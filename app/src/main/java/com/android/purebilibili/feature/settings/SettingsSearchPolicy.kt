@@ -32,8 +32,6 @@ enum class SettingsSearchTarget {
     EXPORT_LOGS,
     OPEN_SOURCE_LICENSES,
     OPEN_SOURCE_HOME,
-    CHECK_UPDATE,
-    VIEW_RELEASE_NOTES,
     REPLAY_ONBOARDING,
     TIPS,
     KEYBOARD_SHORTCUTS,
@@ -71,21 +69,6 @@ internal data class SettingsSearchEntry(
 
 private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(
-        settingId = "legacy.001",
-        target = SettingsSearchTarget.INTERFACE_THEME,
-        title = settingsDestinationCopy(SettingsSearchTarget.INTERFACE_THEME).title,
-        subtitle = settingsDestinationCopy(SettingsSearchTarget.INTERFACE_THEME).summary,
-        section = localizedString(R.string.settings_title, "设置"),
-        aliases = listOf(
-            "界面与主题", "外观与主题", "外观与动画", "外观设置", "外观", "界面", "主题",
-            "ui预设", "md3", "miuix", "字体", "dpi", "动态图标", "应用图标", "开屏", "开屏壁纸",
-            "文字粗细", "参与随机的壁纸", "图标", "皮肤", "动态取色", "自定义颜色", "主题色",
-            "动态颜色", "语言", "应用字体", "本地字体", "导入字体", "自定义字体", "ttf", "otf",
-            "界面缩放", "自定义壁纸", "相册壁纸", "material", "android", "安卓", "原生",
-            "透明底栏", "磨砂玻璃", "毛玻璃", "液态玻璃", "改图标颜色", "夜间纯黑", "护眼黑", "改字体", "风格配方",
-        ),
-    ),
-    SettingsSearchEntry(
         settingId = "legacy.002",
         target = SettingsSearchTarget.HOME_FEED,
         title = localizedString(R.string.settings_search_legacy_002_title, "首页与推荐"),
@@ -100,19 +83,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         subtitle = settingsDestinationCopy(SettingsSearchTarget.NAVIGATION).summary,
         section = localizedString(R.string.settings_title, "设置"),
         aliases = listOf("导航与标签", "导航布局", "导航", "底栏", "底部栏", "顶部标签", "顶部标签页", "首页搜索框", "全局顶栏显示", "首页顶栏显示", "仅回顶显示", "仅收起标签", "全部收起", "始终显示", "首页顶栏收起", "顶栏收起", "标签排序", "平板侧边栏", "侧边导航栏", "底栏顺序", "底栏项目", "底栏搜索入口", "搜索入口", "悬浮搜索", "搜索分类", "搜索分类顺序", "搜索页展示", "大家都在搜", "搜索发现", "搜索框推荐词", "搜索框默认词", "个性化搜索推荐", "搜索推荐词", "搜索联想词", "搜索建议")
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.004",
-        target = SettingsSearchTarget.PLAYBACK_QUALITY,
-        title = settingsDestinationCopy(SettingsSearchTarget.PLAYBACK_QUALITY).title,
-        subtitle = settingsDestinationCopy(SettingsSearchTarget.PLAYBACK_QUALITY).summary,
-        section = localizedString(R.string.settings_title, "设置"),
-        aliases = listOf(
-            "播放与画质", "播放设置", "播放", "解码", "画质", "音质", "默认画质", "默认音质",
-            "Hi-Res", "杜比", "最高画质", "自动最高画质", "省流量", "定向流量", "字幕", "倍速",
-            "自动连播", "动态环境光", "环境光", "光晕", "ambient", "ambilight",
-            "声音忽大忽小", "音量均衡", "响度均衡", "定时淡出", "渐弱淡出", "助眠", "黑胶", "播放配方",
-        )
     ),
     SettingsSearchEntry(
         settingId = "legacy.005",
@@ -226,7 +196,7 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         title = settingsDestinationCopy(SettingsSearchTarget.ABOUT_SUPPORT).title,
         subtitle = settingsDestinationCopy(SettingsSearchTarget.ABOUT_SUPPORT).summary,
         section = localizedString(R.string.settings_title, "设置"),
-        aliases = listOf("SHA-256", "provenance", "安装包来源验证", "版本来源", "关于与支持", "帮助与关于", "关于", "支持", "版本", "更新", "开源", "发布渠道", "小贴士", "默认打开链接", "telegram", "twitter", "捐赠", "打赏")
+        aliases = listOf("SHA-256", "provenance", "版本来源", "关于与支持", "帮助与关于", "关于", "支持", "版本", "开源", "发布渠道", "小贴士", "默认打开链接", "telegram", "twitter", "捐赠", "打赏")
     ),
     SettingsSearchEntry(
         settingId = "legacy.014",
@@ -501,14 +471,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         )
     ),
     SettingsSearchEntry(
-        settingId = "legacy.024",
-        target = SettingsSearchTarget.PLUGINS,
-        title = settingsDestinationCopy(SettingsSearchTarget.PLUGINS).title,
-        subtitle = settingsDestinationCopy(SettingsSearchTarget.PLUGINS).summary,
-        section = localizedString(R.string.settings_category_plugins_title, "插件中心"),
-        aliases = listOf("插件", "扩展", "json", "脚本", "规则", "屏蔽规则")
-    ),
-    SettingsSearchEntry(
         settingId = "legacy.025",
         target = SettingsSearchTarget.EXPORT_LOGS,
         title = settingsDestinationCopy(SettingsSearchTarget.EXPORT_LOGS).title,
@@ -548,22 +510,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         aliases = listOf("github", "git", "仓库", "源码")
     ),
     SettingsSearchEntry(
-        settingId = "legacy.028",
-        target = SettingsSearchTarget.CHECK_UPDATE,
-        title = settingsDestinationCopy(SettingsSearchTarget.CHECK_UPDATE).title,
-        subtitle = settingsDestinationCopy(SettingsSearchTarget.CHECK_UPDATE).summary,
-        section = localizedString(R.string.w16a_srch_app_info, "应用信息"),
-        aliases = listOf("更新渠道", "更新", "升级", "新版本", "检查", "自动检查更新", "版本更新", "检测渠道", "测试版", "正式版", "预发布", "beta", "稳定版")
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.029",
-        target = SettingsSearchTarget.VIEW_RELEASE_NOTES,
-        title = settingsDestinationCopy(SettingsSearchTarget.VIEW_RELEASE_NOTES).title,
-        subtitle = settingsDestinationCopy(SettingsSearchTarget.VIEW_RELEASE_NOTES).summary,
-        section = localizedString(R.string.w16a_srch_app_info, "应用信息"),
-        aliases = listOf("更新日志", "changelog", "版本说明", "本次更新", "更新预览", "更新要点")
-    ),
-    SettingsSearchEntry(
         settingId = "legacy.030",
         target = SettingsSearchTarget.REPLAY_ONBOARDING,
         title = settingsDestinationCopy(SettingsSearchTarget.REPLAY_ONBOARDING).title,
@@ -585,30 +531,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         subtitle = settingsDestinationCopy(SettingsSearchTarget.KEYBOARD_SHORTCUTS).summary,
         section = localizedString(R.string.settings_group_help_tools, "帮助与工具"),
         aliases = listOf("快捷键", "键盘", "键鼠", "鼠标右键", "外接键盘", "Ctrl", "touchpad", "keyboard")
-    ),
-    SettingsSearchEntry(
-        target = SettingsSearchTarget.GAMEPAD_CONTROL,
-        title = settingsDestinationCopy(SettingsSearchTarget.GAMEPAD_CONTROL).title,
-        subtitle = settingsDestinationCopy(SettingsSearchTarget.GAMEPAD_CONTROL).summary,
-        section = localizedString(R.string.settings_title, "设置"),
-        aliases = listOf(
-            "手柄", "手柄控制", "手柄操控", "游戏手柄", "外接手柄",
-            "xbox", "playstation", "ps", "ps4", "ps5", "dualsense", "dualshock",
-            "switch", "nintendo", "joycon", "joy-con", "gamepad", "controller",
-            "自定义键位", "键位映射", "提示栏", "隐藏提示栏", "底部提示栏",
-            "隐藏底部键位", "隐藏底部显示键位", "虚拟光标", "摇杆", "死区", "灵敏度", "互换确认返回",
-        )
-    ),
-    SettingsSearchEntry(
-        settingId = "gamepad.hide_bottom_key_hints",
-        target = SettingsSearchTarget.GAMEPAD_CONTROL,
-        title = localizedString(R.string.w8s_gp_hide_hud_title, "隐藏底部键位显示"),
-        subtitle = localizedString(R.string.w16a_srch_gp_hints_sub, "开启后隐藏屏幕底部的手柄键位提示栏，使用中也可按快捷键随时切换"),
-        section = settingsDestinationCopy(SettingsSearchTarget.GAMEPAD_CONTROL).title,
-        aliases = listOf(
-            "隐藏底部显示键位", "隐藏底部键位", "隐藏底部键位提示", "隐藏键位提示",
-            "隐藏提示栏", "关闭底部提示栏", "底部键位", "手柄提示栏", "HUD",
-        ),
     ),
     SettingsSearchEntry(
         settingId = "legacy.032",
@@ -679,45 +601,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         focusId = SettingsSearchFocusIds.APPEARANCE_THEME
     ),
     SettingsSearchEntry(
-        settingId = "legacy.039",
-        target = SettingsSearchTarget.ANIMATION,
-        title = localizedString(R.string.w15_ob_step_glass, "液态玻璃"),
-        subtitle = localizedString(R.string.w16a_srch_lg_master_sub, "液态玻璃总开关，可在液态玻璃场景中分别控制各处效果"),
-        section = settingsDestinationCopy(SettingsSearchTarget.ANIMATION).title,
-        aliases = listOf(
-            "安卓液态玻璃",
-            "安卓原生液态玻璃",
-            "全局液态玻璃",
-            "评论区液态玻璃",
-            "Android Native 液态玻璃",
-            "顶部标签栏液态玻璃",
-            "顶部 Dock 液态玻璃",
-            "顶部dock栏液态玻璃",
-            "首页搜索框液态玻璃",
-            "底部导航栏液态玻璃",
-            "底栏液态玻璃",
-        ),
-        focusId = SettingsSearchFocusIds.ANIMATION_VISUAL_EFFECTS
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.040",
-        target = SettingsSearchTarget.ANIMATION,
-        title = localizedString(R.string.w16a_dir_card_blur, "卡片背景模糊"),
-        subtitle = localizedString(R.string.w16a_srch_card_blur_sub, "独立控制视频卡片信息区的壁纸模糊"),
-        section = settingsDestinationCopy(SettingsSearchTarget.ANIMATION).title,
-        aliases = listOf("卡片毛玻璃", "卡片模糊", "磨砂卡片", "视频卡片毛玻璃"),
-        focusId = "animation_glass_surfaces",
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.041",
-        target = SettingsSearchTarget.HOME_FEED,
-        title = localizedString(R.string.w16a_dir_card_bg, "视频卡片背景"),
-        subtitle = localizedString(R.string.w16a_srch_card_tint_sub, "选择跟随取色或固定高斯模糊"),
-        section = settingsDestinationCopy(SettingsSearchTarget.HOME_FEED).title,
-        aliases = listOf("卡片跟随背景变色", "卡片动态取色", "壁纸取色", "封面取色", "固定高斯模糊"),
-        focusId = "home_wallpaper",
-    ),
-    SettingsSearchEntry(
         settingId = "legacy.042",
         target = SettingsSearchTarget.APPEARANCE,
         title = localizedString(R.string.w16a_srch_refresh_rate, "屏幕刷新率"),
@@ -743,66 +626,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         section = settingsDestinationCopy(SettingsSearchTarget.APPEARANCE).title,
         aliases = listOf("启动动画", "开屏壁纸 / 启动画面", "开屏壁纸", "自定义壁纸", "相册壁纸", "启动画面", "随机壁纸", "开屏图标遮罩动画", "图标遮罩动画", "显示开屏图标", "隐藏开屏图标", "开屏图标动画", "启动壁纸"),
         focusId = SettingsSearchFocusIds.APPEARANCE_SPLASH
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.045",
-        target = SettingsSearchTarget.ANIMATION,
-        title = settingsDestinationCopy(SettingsSearchTarget.ANIMATION).title,
-        subtitle = settingsDestinationCopy(SettingsSearchTarget.ANIMATION).summary,
-        section = localizedString(R.string.settings_title, "设置"),
-        aliases = listOf(
-            "动画、振动与玻璃效果",
-            "动画与振动",
-            "返回时模糊背景",
-            "加载占位动画",
-            "动画与触感",
-            "动画与效果 / 触感反馈 / 文字复制",
-            "界面入场动画",
-            "打开页面时淡入",
-            "进场动画",
-            "首页卡片淡入",
-            "返回内容跟随进度",
-            "视频返回跟手姿态",
-            "视频返回跟手位移",
-            "预见式返回最大进度",
-            "返回预览幅度",
-            "全屏滑动返回",
-            "页面内右滑返回",
-            "用当前画面过渡",
-            "玻璃形变",
-            "文字对比度",
-            "页面切换动画",
-            "淡入淡出",
-            "四向滑动",
-            "滑动淡入",
-            "缩放淡入",
-            "圆形揭示",
-            "中心展开",
-            "iOS 风格",
-            "侧滑与视差",
-            "一镜到底动画",
-            "卡片展开动画",
-            "系统动画",
-            "首页动画强度",
-            "动效与触感",
-            "骨架呼吸动画",
-            "骨架屏",
-            "加载动画",
-            "呼吸脉冲",
-            "动画与效果",
-            "触感反馈",
-            "点按文字复制",
-            "全局复制",
-            "剪贴板",
-            "动画设置",
-            "页面动画",
-            "玻璃效果",
-            "返回过渡模糊",
-            "Miuix 过渡模糊",
-            "miuix模糊",
-            "返回动画模糊",
-        ),
-        focusId = SettingsSearchFocusIds.ANIMATION_VISUAL_EFFECTS
     ),
     SettingsSearchEntry(
         settingId = "legacy.046",
@@ -1167,7 +990,7 @@ private fun buildSettingsSearchCatalog(
     includeFoldableUnfoldSettings: Boolean,
     localizedAliasesBySettingId: Map<String, List<String>>,
 ): List<PreparedSettingsSearchDocument> {
-    val legacyIndex = settingsSearchIndex()
+    val legacyIndex = settingsSearchIndex().filter { it.target.isAvailable() }
     val legacyByTitle = LinkedHashMap<String, SettingsSearchEntry>(legacyIndex.size)
     legacyIndex.forEach { entry -> legacyByTitle.putIfAbsent(entry.title, entry) }
     val concreteEntries = settingsItemDirectory
@@ -1340,4 +1163,11 @@ internal fun resolveSettingsSearchDescriptionSnippet(description: String, query:
     val start = (queryIndex - 40).coerceAtLeast(0)
     val end = (start + 140).coerceAtMost(matched.length)
     return (if (start > 0) "…" else "") + matched.substring(start, end) + if (end < matched.length) "…" else ""
+}
+
+internal fun SettingsSearchTarget.isAvailable(): Boolean = when (this) {
+    SettingsSearchTarget.INTERFACE_THEME, SettingsSearchTarget.APPEARANCE,
+    SettingsSearchTarget.ANIMATION, SettingsSearchTarget.GAMEPAD_CONTROL,
+    SettingsSearchTarget.PLUGINS -> false
+    else -> true
 }

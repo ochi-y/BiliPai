@@ -138,7 +138,6 @@ class BiliPaiTransferSession(private val context: Context) {
 
     suspend fun confirmImport(
         payload: BiliPaiTransferPayload,
-        approvedPluginKeys: Set<String> = emptySet(),
         importSession: Boolean = !payload.contentOnly,
     ): Boolean = withContext(Dispatchers.IO) {
         check((state as? BiliPaiTransferState.AwaitingConfirmation)?.payload == payload) {
@@ -160,7 +159,6 @@ class BiliPaiTransferSession(private val context: Context) {
             BiliPaiTransferContent.apply(
                 context = context,
                 payload = payload,
-                approvedPluginKeys = approvedPluginKeys,
                 keepsakeAccountMidOverride = keepsakeMidOverride,
             )
         }.getOrElse {

@@ -1,8 +1,5 @@
 package com.android.purebilibili.feature.home.components.cards
 
-import com.android.purebilibili.core.plugin.bpx.BpxActionTarget
-import com.android.purebilibili.feature.plugin.bpx.rememberBpxMenu
-import com.android.purebilibili.core.plugin.bpx.cardActionContext
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
 import com.android.purebilibili.core.ui.transition.NavigationReturnLandingStyle
@@ -740,20 +737,13 @@ internal fun ElegantVideoCard(
     // 单列窗口菜单与网格下拉菜单共用操作及对话框。
     val context = LocalContext.current
     var showBlockDialog by remember(video.bvid) { mutableStateOf(false) }
-    var aiSummaryState by remember(video.bvid, video.cid) { mutableStateOf<VideoCardAiSummaryState?>(null) }
     var pendingDownloadVideos by remember(video.bvid) { mutableStateOf<List<FeedDownloadVideo>?>(null) }
     var pendingDownloadReport by remember(video.bvid) { mutableStateOf<FeedBatchDownloadReport?>(null) }
-    val launchAiSummary: () -> Unit = {
-        if (aiSummaryState?.loading != true && video.cid > 0L && video.bvid.isNotBlank()) {
-            aiSummaryState = VideoCardAiSummaryState()
-        }
-    }
     val downloadVideo = { pendingDownloadVideos = listOf(FeedDownloadVideo(video.bvid, video.title)) }
     val openBlockDialog = { showBlockDialog = true }
     VideoCardActionDialogs(
         video = video,
         showBlockDialog = showBlockDialog,
-        aiSummaryState = aiSummaryState,
         pendingDownloadVideos = pendingDownloadVideos,
         pendingDownloadReport = pendingDownloadReport,
         onDismissBlock = { showBlockDialog = false },
@@ -787,7 +777,6 @@ internal fun ElegantVideoCard(
             onWatchLater = onWatchLater,
             onUnfavorite = onUnfavorite,
             onDownloadVideo = downloadVideo,
-            launchAiSummary = launchAiSummary,
             onBlockAuthor = openBlockDialog,
         )
         return
@@ -1219,7 +1208,6 @@ internal fun ElegantVideoCard(
             onUnfavorite = onUnfavorite,
             dismissMenuText = styleConfig.dismissMenuText,
             onDownloadVideo = downloadVideo,
-            launchAiSummary = launchAiSummary,
             onConfirmUnfavorite = { showUnfavoriteDialog = true },
             onBlockAuthor = openBlockDialog,
         )
@@ -2410,7 +2398,6 @@ private fun VideoCardUnfavoriteDialog(
 private fun VideoCardActionDialogs(
     video: VideoItem,
     showBlockDialog: Boolean,
-    aiSummaryState: VideoCardAiSummaryState?,
     pendingDownloadVideos: List<FeedDownloadVideo>?,
     pendingDownloadReport: FeedBatchDownloadReport?,
     onDismissBlock: () -> Unit,
@@ -2466,47 +2453,6 @@ private fun VideoCardActionDialogs(
         )
     }
 
-    aiSummaryState?.takeIf { it.visible }?.let { summary ->
-        LaunchedEffect(summary, video.bvid, video.cid, video.owner.mid) {
-            if (!summary.loading) return@LaunchedEffect
-            VideoRepository.getAiSummary(video.bvid, video.cid, video.owner.mid).fold(
-                onSuccess = { response ->
-                    summary.data = response.data
-                    summary.loading = false
-                },
-                onFailure = { error ->
-                    summary.error = error.message ?: context.getString(R.string.w8h_ai_summary_failed)
-                    summary.loading = false
-                },
-            )
-        }
-        AppAlertDialog(
-            onDismissRequest = { summary.visible = false },
-            title = { AppText(stringResource(R.string.w8h_ai_summary_title)) },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 360.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    when {
-                        summary.loading -> AppText(stringResource(R.string.w8h_ai_summary_loading), color = AppContentColors.secondaryText())
-                        summary.error != null -> AppText(summary.error!!, color = AppContentColors.error())
-                        else -> AppText(
-                            summary.data?.modelResult?.summary?.takeIf { it.isNotBlank() } ?: stringResource(R.string.w8h_ai_summary_empty),
-                            color = AppContentColors.primaryText()
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                AppDialogAction(onClick = { summary.visible = false }) {
-                    AppText(stringResource(R.string.w8h_close))
-                }
-            }
-        )
-    }
-
     FeedBatchDownloadModalHost(
         request = pendingDownloadVideos,
         onDismissRequest = onDismissDownload,
@@ -2545,7 +2491,6 @@ private fun SingleColumnVideoCard(
     onWatchLater: (() -> Unit)?,
     onUnfavorite: (() -> Unit)?,
     onDownloadVideo: () -> Unit,
-    launchAiSummary: () -> Unit,
     onBlockAuthor: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -2572,13 +2517,6 @@ private fun SingleColumnVideoCard(
                 label = stringResource(R.string.w8h_cache_video),
                 icon = rememberAppDownloadIcon(),
                 onClick = onDownloadVideo,
-            ))
-        }
-        if (video.cid > 0L && video.bvid.isNotBlank()) {
-            add(com.android.purebilibili.core.ui.components.AppWindowAction(
-                label = stringResource(R.string.w8h_ai_summary_short),
-                onClick = launchAiSummary,
-                iconContent = { ClientAiSummaryIcon(it.size(20.dp)) },
             ))
         }
         if (video.owner.mid > 0L) {
@@ -3206,18 +3144,11 @@ private fun BoxScope.VideoCardOverflowMenu(
     onUnfavorite: (() -> Unit)?,
     dismissMenuText: String,
     onDownloadVideo: () -> Unit,
-    launchAiSummary: () -> Unit,
     onConfirmUnfavorite: () -> Unit,
     onBlockAuthor: () -> Unit,
 ) {
     val context = LocalContext.current
     menuState?.let { menu ->
-        val extensions = if (menu.expanded && video.bvid.isNotBlank()) {
-            rememberBpxMenu(BpxActionTarget.CARD, video.bvid to video.cid, { menu.expanded = false }) {
-                video.cardActionContext()
-            }
-        } else null
-        if (extensions?.showing == true) return
         // Equal-height feed rows give this card tight height constraints. The root propagates
         // those minima, so isolate the small popup anchor in an overlay that clears them.
         // matchParentSize keeps the overlay out of the card's intrinsic height calculation.
@@ -3345,14 +3276,6 @@ private fun BoxScope.VideoCardOverflowMenu(
                                 )
                             }
                         )
-                        if (extensions != null) {
-                            AppDropdownMenuItem(
-                                text = { AppText(stringResource(R.string.bpx_actions)) },
-                                leadingIcon = { AppIcon(com.android.purebilibili.core.ui.rememberAppMoreIcon(), null, Modifier.size(20.dp)) },
-                                dismissOnClick = false,
-                                onClick = extensions.showPicker,
-                            )
-                        }
                         if (video.supportsBatchVideoDownload()) {
                             AppDropdownMenuItem(
                                 leadingIcon = {
@@ -3373,16 +3296,6 @@ private fun BoxScope.VideoCardOverflowMenu(
                     }
 
                     // AI 总结（需要 cid 才能请求）
-                    if (video.cid > 0L && video.bvid.isNotBlank()) {
-                        AppDropdownMenuItem(
-                            leadingIcon = { ClientAiSummaryIcon(Modifier.size(20.dp)) },
-                            text = { AppText(stringResource(R.string.w8h_ai_summary_short), color = AppContentColors.primaryText()) },
-                            onClick = {
-                                menu.expanded = false
-                                launchAiSummary()
-                            }
-                        )
-                    }
 
                     // 访问 UP 主
                     if (onUpClick != null && video.owner.mid > 0L) {

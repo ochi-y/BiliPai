@@ -42,7 +42,7 @@ internal fun settingsDestinationCopy(target: SettingsSearchTarget): SettingsDest
     )
     SettingsSearchTarget.ABOUT_SUPPORT -> SettingsDestinationCopy(
         title = localizedString(R.string.settings_category_support_title, "帮助与关于"),
-        summary = localizedString(R.string.settings_category_support_summary, "使用帮助、问题排查、更新和应用信息"),
+        summary = localizedString(R.string.settings_category_support_summary, "使用帮助、问题排查和应用信息"),
     )
 
     // 目的地页面与行入口
@@ -125,14 +125,6 @@ internal fun settingsDestinationCopy(target: SettingsSearchTarget): SettingsDest
     SettingsSearchTarget.OPEN_SOURCE_HOME -> SettingsDestinationCopy(
         title = localizedString(R.string.w16a_dest_oss_home, "开源主页"),
         summary = "GitHub",
-    )
-    SettingsSearchTarget.CHECK_UPDATE -> SettingsDestinationCopy(
-        title = localizedString(R.string.w16a_dest_check_upd, "检查更新"),
-        summary = localizedString(R.string.w16a_dest_check_upd_sub, "立即检查是否有可用的新版本"),
-    )
-    SettingsSearchTarget.VIEW_RELEASE_NOTES -> SettingsDestinationCopy(
-        title = localizedString(R.string.w16a_dest_changelog, "查看更新日志"),
-        summary = localizedString(R.string.w16a_dest_changelog_sub, "查看当前版本和最近版本的功能变化"),
     )
     SettingsSearchTarget.REPLAY_ONBOARDING -> SettingsDestinationCopy(
         title = localizedString(R.string.w16a_dest_onboarding, "重看使用须知"),

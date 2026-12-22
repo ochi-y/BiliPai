@@ -49,7 +49,6 @@ import com.android.purebilibili.core.ui.AppTopBar
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.foldable.FoldableHingePaneSide
-import com.android.purebilibili.core.ui.foldable.foldableHingePaneParallax
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
 import com.android.purebilibili.core.ui.blur.BlurSurfaceType
 import com.android.purebilibili.core.ui.blur.hazeSourceCompat
@@ -161,11 +160,7 @@ fun SettingsTabletShell(
             modifier = Modifier
                 .preferredWidth(layoutPolicy.primaryRatio)
                 .fillMaxHeight()
-                .foldableHingePaneParallax(
-                    side = FoldableHingePaneSide.Start,
-                    isDualPane = !singlePaneOnly,
-                    hingeOrientation = settingsHingeOrientation,
-                )
+
                 .focusGroup(),
         ) {
             val config = LocalAppThemeConfig.current
@@ -321,11 +316,7 @@ fun SettingsTabletShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .foldableHingePaneParallax(
-                    side = FoldableHingePaneSide.End,
-                    isDualPane = !singlePaneOnly,
-                    hingeOrientation = settingsHingeOrientation,
-                ),
+                ,
         ) {
             if (!isDetailActive) emptyDetailPane() else detailPane()
         }

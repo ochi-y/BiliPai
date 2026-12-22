@@ -128,11 +128,6 @@ import com.android.purebilibili.feature.dynamic.components.ImagePreviewTextConte
 import com.android.purebilibili.feature.dynamic.components.ImagePreviewSourceAnchor
 import com.android.purebilibili.core.ui.AdaptiveLoadingIndicator
 import com.android.purebilibili.data.model.response.AiSummaryData
-import com.android.purebilibili.feature.video.ui.section.AiSummarySheet
-import com.android.purebilibili.feature.video.ui.section.VideoSupplementStatsActions
-import com.android.purebilibili.feature.video.ui.section.VideoNoteListSheet
-import com.android.purebilibili.feature.video.ui.section.VideoNoteDeleteConfirmDialog
-import com.android.purebilibili.feature.video.ui.section.VideoNoteEditorSheet
 import com.android.purebilibili.feature.video.note.VideoNoteEditorDocument
 import com.android.purebilibili.feature.video.note.VideoNoteUiState
 import com.android.purebilibili.feature.video.note.buildVideoNoteShareText
@@ -1388,67 +1383,9 @@ internal fun VideoContentSection(
             )
         }
 
-        AiSummarySheet(
-            visible = showAiSummarySheet,
-            aiSummary = aiSummary,
-            promptState = aiSummaryPrompt,
-            onDismiss = { showAiSummarySheet = false },
-            onTimestampClick = onTimestampClick,
-            onRetry = onRetryAiSummary,
-            onCreateNoteDraft = {
-                showAiSummarySheet = false
-                onCreateNoteDraftFromAiSummary()
-            },
-            inlinePanel = true,
-        )
 
-        VideoNoteListSheet(
-            visible = showNoteListSheet,
-            noteState = videoNoteState,
-            isLoggedIn = isLoggedIn,
-            onDismiss = { showNoteListSheet = false },
-            onCreateOrEditClick = {
-                showNoteListSheet = false
-                onOpenVideoNoteEditor()
-            },
-            onRetryClick = onRetryVideoNote,
-            onDeleteClick = {
-                showNoteListSheet = false
-                confirmDeleteNote = true
-            },
-            onShareClick = { document -> onShareVideoNote(document, false) },
-            onPublicNoteClick = onPublicVideoNoteClick,
-            onAuthorClick = { mid ->
-                if (mid > 0L) onDescriptionUrlClick?.invoke("https://space.bilibili.com/$mid")
-            },
-            onLoadMore = onLoadMorePublicVideoNotes,
-            onOfficialEditorClick = {
-                showNoteListSheet = false
-                onDescriptionUrlClick?.invoke(
-                    "https://www.bilibili.com/h5/note-app?oid=${info.aid}&pagefrom=ugcvideo"
-                )
-            }
-        )
 
-        VideoNoteEditorSheet(
-            noteState = videoNoteState,
-            onDismiss = onCloseVideoNoteEditor,
-            onDocumentChange = onVideoNoteDocumentChange,
-            currentTimestampProvider = onInsertVideoNoteTimestamp,
-            onTimestampClick = onVideoNoteTimestampClick,
-            onShare = { document -> onShareVideoNote(document, videoNoteState.editorFromAiSummary) },
-            onSave = onSaveVideoNote
-        )
 
-        VideoNoteDeleteConfirmDialog(
-            visible = confirmDeleteNote,
-            deleting = videoNoteState.deleting,
-            onConfirm = {
-                confirmDeleteNote = false
-                onDeleteVideoNote()
-            },
-            onDismiss = { confirmDeleteNote = false }
-        )
 
         if (showCommentSearchSheet) {
             CommentSearchSheet(
@@ -1807,18 +1744,7 @@ internal fun VideoCommentTab(
                 videoContentAdditionalTopPadding(contentPadding, floatingHeaderContentPadding)
             }
         }
-        val bpxCraftResult by com.android.purebilibili.feature.plugin.bpx.rememberBpxCommunityCraftResult(
-            bvid = bvid,
-            replies = replies,
-        )
-        var bpxShowFoldedReplies by remember(bvid) { mutableStateOf(false) }
-        val foldedReplyIds = remember(bpxCraftResult) {
-            bpxCraftResult?.foldRpids?.toSet().orEmpty()
-        }
-        val effectiveReplies = remember(replies, foldedReplyIds, bpxShowFoldedReplies) {
-            if (foldedReplyIds.isEmpty() || bpxShowFoldedReplies) replies
-            else replies.filterNot { it.rpid in foldedReplyIds }
-        }
+    val effectiveReplies = replies
         VideoCommentRefreshContainer(
             isRefreshing = isRepliesRefreshing,
             onRefresh = onRefreshReplies,
@@ -1879,32 +1805,6 @@ internal fun VideoCommentTab(
                     }
                 }
             } else {
-                bpxCraftResult?.pinnedCard?.let { pinned ->
-                    item(key = "bpx_community_pinned_card", contentType = "bpx_community_pinned") {
-                        com.android.purebilibili.feature.plugin.bpx.BpxCommentPinnedCard(
-                            card = pinned,
-                            onTimestampClick = onTimestampClick,
-                        )
-                    }
-                }
-                if (foldedReplyIds.isNotEmpty() && !bpxShowFoldedReplies && effectiveReplies.size < replies.size) {
-                    val foldedCount = replies.size - effectiveReplies.size
-                    item(key = "bpx_community_folded_bar", contentType = "bpx_community_folded") {
-                        com.android.purebilibili.core.ui.components.AppSurface(
-                            onClick = { bpxShowFoldedReplies = true },
-                            shape = com.android.purebilibili.core.ui.AppShapes.container(com.android.purebilibili.core.ui.ContainerLevel.Chip),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                        ) {
-                            AppText(
-                                text = stringResource(R.string.w10v_spam_folded_fmt, foldedCount),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = commentAppearance.secondaryTextColor,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            )
-                        }
-                    }
-                }
                 items(
                     items = effectiveReplies,
                     key = { it.rpid },
@@ -2374,12 +2274,6 @@ private fun VideoHeaderContent(
             sourceRouteForSharedElement = sourceRouteForSharedElement,
             trailingStatsContent = {
                 // PiliPlus 式：信息行右端的 AI 总结 / 视频笔记小图标，内容在底部抽屉展示
-                VideoSupplementStatsActions(
-                    showAiSummary = headerSettings.showAiSummary,
-                    showNote = headerSettings.showNote,
-                    onAiSummaryClick = onShowAiSummarySheet,
-                    onNoteClick = onShowNoteListSheet,
-                )
             },
             onlineCount = onlineCount,
             showOnlineCount = headerSettings.showOnlineCount,
@@ -2410,10 +2304,6 @@ private fun VideoHeaderContent(
                 onFavoriteLongClick = onFavoriteLongClick,
                 onShareClick = onShareClick,
                 showCommentAction = false,
-            )
-            com.android.purebilibili.feature.plugin.bpx.BpxDetailCompanionStrip(
-                info = info,
-                onTimestampClick = onTimestampClick,
             )
         }
 

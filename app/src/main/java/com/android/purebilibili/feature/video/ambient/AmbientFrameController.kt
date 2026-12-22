@@ -359,3 +359,6 @@ internal class AmbientFrameController(
         }
     }
 }
+
+internal val LocalAmbientPresentation = androidx.compose.runtime.staticCompositionLocalOf<AmbientPresentation?> { null }
+internal val LocalAmbientController = androidx.compose.runtime.staticCompositionLocalOf<AmbientFrameController?> { null }

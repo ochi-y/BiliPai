@@ -131,34 +131,13 @@ internal fun VideoShareSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isLandscape = isLandscapeVideoShare()
     var sharingTarget by remember { mutableStateOf<VideoShareTarget?>(null) }
-    var savingCardToGallery by remember { mutableStateOf(false) }
     var switchingSheet by remember { mutableStateOf(false) }
     var showFollowingPicker by remember { mutableStateOf(false) }
     var showDynamicComposer by remember { mutableStateOf(false) }
     var showMoreTargets by remember { mutableStateOf(false) }
     var moreShareMedia by remember { mutableStateOf<VideoShareCoverFile?>(null) }
-    var shareStyle by remember { mutableStateOf(VideoShareStyle.LINK) }
-    var preparedCardFile by remember(effectivePayload) { mutableStateOf<VideoShareCoverFile?>(null) }
-    val externalDragShareEnabled = LocalExternalDragShareEnabled.current
-    var cardPreviewFailed by remember(effectivePayload, shareStyle, externalDragShareEnabled) {
-        mutableStateOf(false)
-    }
-    val preparingCardPreview = externalDragShareEnabled && shareStyle == VideoShareStyle.CARD &&
-        preparedCardFile == null && !cardPreviewFailed
-    LaunchedEffect(effectivePayload, shareStyle, externalDragShareEnabled) {
-        if (!preparingCardPreview) return@LaunchedEffect
-        val file = prepareVideoShareCardFile(context, effectivePayload)
-        preparedCardFile = file
-        cardPreviewFailed = file == null
-    }
     val neutralIconBackground = MaterialTheme.colorScheme.surfaceContainerHighest
     val neutralIconContent = AppContentColors.primaryText()
-    val styleOptions = remember(context) {
-        listOf(
-            AppSegmentOption(VideoShareStyle.LINK, context.getString(R.string.w10b_share_style_link)),
-            AppSegmentOption(VideoShareStyle.CARD, context.getString(R.string.w10b_share_style_card)),
-        )
-    }
     val items = listOf(
         VideoShareSheetItem(
             target = VideoShareTarget.BILIBILI_DYNAMIC,
@@ -250,22 +229,12 @@ internal fun VideoShareSheet(
     @Suppress("UNUSED_VARIABLE")
     val ignoredGlassSource = glassSource
     val panelScrollState = rememberScrollState()
-    val actionsEnabled = !switchingSheet && sharingTarget == null && !savingCardToGallery
+    val actionsEnabled = !switchingSheet && sharingTarget == null
     val resultHaptic = com.android.purebilibili.core.util.rememberHapticFeedback(AppHapticScene.RESULTS)
     suspend fun hideSharePanel() {
         hideVideoShareSheet(sheetState)
     }
-    suspend fun resolveShareMediaForAction(): VideoShareCoverFile? {
-        if (shareStyle == VideoShareStyle.CARD && preparedCardFile != null) {
-            return preparedCardFile
-        }
-        return prepareVideoShareMedia(
-            context = context,
-            payload = effectivePayload,
-            style = shareStyle,
-            progressMessage = context.getString(R.string.w10b_generating_share_card),
-        )
-    }
+    fun resolveShareMediaForAction(): VideoShareCoverFile? = null
 
     AppModalBottomSheet(
         onDismissRequest = { if (actionsEnabled) onDismiss() },
@@ -300,28 +269,6 @@ internal fun VideoShareSheet(
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                 )
-                BoxWithConstraints(Modifier.widthIn(min = 128.dp, max = 164.dp)) {
-                    if (LocalAppThemeConfig.current.liquidGlassEnabled) {
-                        BottomBarLiquidSegmentedControl(
-                            liquidGlassAdaptIndicatorToLabel = false,
-                            items = styleOptions.map { it.label },
-                            selectedIndex = shareStyle.ordinal,
-                            onSelected = { shareStyle = VideoShareStyle.entries[it] },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = actionsEnabled,
-                            forceEqualWidth = true,
-                        )
-                    } else {
-                        AppNativeSegmentedControl(
-                            options = styleOptions,
-                            selectedValue = shareStyle,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = actionsEnabled,
-                            itemWidth = if (isMiuixNonGlassEnabled()) maxWidth / styleOptions.size else null,
-                            onSelectionChange = { shareStyle = it },
-                        )
-                    }
-                }
                 if (isLandscape) {
                     com.android.purebilibili.core.ui.components.AppTextButton(
                         onClick = onDismiss,
@@ -340,10 +287,6 @@ internal fun VideoShareSheet(
                 // 视频信息预览卡：直观展示封面、标题、UP 主与当前分享形态
                 VideoSharePreviewCard(
                     payload = effectivePayload,
-                    shareStyle = shareStyle,
-                    preparedCardFile = preparedCardFile,
-                    cardPreviewFailed = cardPreviewFailed,
-                    isPreparingCard = savingCardToGallery || preparingCardPreview || (sharingTarget != null && shareStyle == VideoShareStyle.CARD),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp),
@@ -442,61 +385,6 @@ internal fun VideoShareSheet(
                         .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
-                    if (shareStyle == VideoShareStyle.CARD) {
-                        val saveCardClick = appActionWithFeedback(AppHapticScene.RESULTS) {
-                            if (!actionsEnabled) return@appActionWithFeedback
-                            savingCardToGallery = true
-                            shareScope.launch {
-                                try {
-                                    val saved = saveVideoShareCardToGallery(context, effectivePayload)
-                                    if (saved) {
-                                        resultHaptic(com.android.purebilibili.core.util.HapticType.MEDIUM)
-                                        VideoShareFeedbackEvents.prepared(payload.bvid)
-                                        com.android.purebilibili.core.ui.AppStatusPillBus.success(context.getString(R.string.w10b_share_card_saved))
-                                        hideSharePanel()
-                                        onDismiss()
-                                    } else {
-                                        resultHaptic(com.android.purebilibili.core.util.HapticType.HEAVY)
-                                        AppStatusPillBus.showOrToast(context, context.getString(R.string.w10b_share_card_save_failed))
-                                    }
-                                } finally {
-                                    savingCardToGallery = false
-                                }
-                            }
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clickable(enabled = actionsEnabled, role = Role.Button, onClick = saveCardClick)
-                                .padding(horizontal = 14.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (savingCardToGallery) {
-                                AppCircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                AppIcon(
-                                    imageVector = Icons.Outlined.Download,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                            AppText(
-                                text = stringResource(if (savingCardToGallery) R.string.w10b_saving_share_card_dots else R.string.w10b_save_share_card_gallery),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        AppHorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                        )
-                    }
                     if (sourcePayload.positionMs > 0) {
                         Row(
                             modifier = Modifier
@@ -613,10 +501,6 @@ internal fun VideoShareSheet(
 @Composable
 private fun VideoSharePreviewCard(
     payload: VideoSharePayload,
-    shareStyle: VideoShareStyle,
-    preparedCardFile: VideoShareCoverFile?,
-    cardPreviewFailed: Boolean,
-    isPreparingCard: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val metaLine = remember(payload.upName, payload.bvid, payload.page) {
@@ -630,16 +514,6 @@ private fun VideoSharePreviewCard(
     val dragPayloadProvider: () -> ExternalDragPayload? = {
         val label = payload.title.ifBlank { payload.bvid.ifBlank { "BiliPai" } }
         val previewTitle = payload.title.ifBlank { payload.bvid }
-        if (shareStyle == VideoShareStyle.CARD) {
-            preparedCardFile?.let { file ->
-                ExternalDragPayload.ContentUri(
-                    label = label,
-                    uri = file.uri,
-                    mimeType = file.mimeType,
-                    previewTitle = previewTitle,
-                )
-            }
-        } else {
             buildUrlDragShareText(payload.url, payload.title)?.let { shareText ->
                 ExternalDragPayload.PlainText(
                     label = label,
@@ -647,15 +521,10 @@ private fun VideoSharePreviewCard(
                     previewTitle = previewTitle,
                 )
             }
-        }
     }
-    val dragModifier = if (shareStyle == VideoShareStyle.LINK || preparedCardFile != null) {
-        Modifier
+    val dragModifier = Modifier
             .touchLongPressExternalDragSource(payloadProvider = dragPayloadProvider)
             .adaptiveExternalDragSource(payloadProvider = dragPayloadProvider)
-    } else {
-        Modifier
-    }
     Row(
         modifier = modifier
             .then(dragModifier)
@@ -713,18 +582,8 @@ private fun VideoSharePreviewCard(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                 }
-                if (isPreparingCard) {
-                    AppCircularProgressIndicator(
-                        modifier = Modifier.size(12.dp),
-                        strokeWidth = 1.5.dp,
-                    )
-                } else {
                     AppText(
-                        text = when {
-                            cardPreviewFailed -> stringResource(R.string.w10b_card_gen_failed)
-                            shareStyle == VideoShareStyle.CARD -> stringResource(R.string.w10b_image_card)
-                            else -> stringResource(R.string.w10b_direct_link)
-                        },
+                text = stringResource(R.string.w10b_direct_link),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
@@ -733,7 +592,6 @@ private fun VideoSharePreviewCard(
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                         maxLines = 1,
                     )
-                }
             }
         }
     }
@@ -863,69 +721,6 @@ internal suspend fun hideVideoShareSheet(
         throw cancelled
     } catch (_: Exception) {
         // A disappearing host can make hide fail; the caller still completes its action.
-    }
-}
-
-private suspend fun saveVideoShareCardToGallery(
-    context: Context,
-    payload: VideoSharePayload,
-): Boolean {
-    val cardFile = prepareVideoShareCardFile(context, payload) ?: return false
-    return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val resolver = context.contentResolver
-        val fileName = "BiliPai_Share_${payload.bvid.ifBlank { "video" }}_${System.currentTimeMillis()}.png"
-        val values = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, fileName)
-            put(android.provider.MediaStore.Images.Media.MIME_TYPE, cardFile.mimeType)
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/BiliPai")
-                put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
-            }
-        }
-        val targetUri = resolver.insert(
-            android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            values,
-        ) ?: return@withContext false
-        try {
-            resolver.openInputStream(cardFile.uri)?.use { input ->
-                resolver.openOutputStream(targetUri)?.use { output ->
-                    input.copyTo(output)
-                } ?: return@withContext false
-            } ?: return@withContext false
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                values.clear()
-                values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
-                resolver.update(targetUri, values, null, null)
-            }
-            true
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            runCatching { resolver.delete(targetUri, null, null) }
-            false
-        }
-    }
-}
-
-/**
- * 按分享形态准备媒体：链接模式不附图；卡片模式合成卡片图，失败时回退空（走链接）。
- */
-private suspend fun prepareVideoShareMedia(
-    context: Context,
-    payload: VideoSharePayload,
-    style: VideoShareStyle,
-    progressMessage: String,
-): VideoShareCoverFile? {
-    return when (style) {
-        VideoShareStyle.LINK -> null
-        VideoShareStyle.CARD -> {
-            AppStatusPillBus.showOrToast(context, progressMessage)
-            val cardFile = prepareVideoShareCardFile(context, payload)
-            if (cardFile == null) {
-                AppStatusPillBus.showOrToast(context, context.getString(R.string.w10b_card_failed_fallback_link))
-            }
-            cardFile
-        }
     }
 }
 

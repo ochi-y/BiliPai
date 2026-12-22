@@ -55,8 +55,6 @@
     <string name="w8h_menu_up_space">查看 UP 主空間</string>
     <string name="w8h_menu_not_interested_next">不感興趣（換一條）</string>
     <string name="w8h_menu_less_creator">減少此 UP 推薦</string>
-    <string name="w8h_refresh_anchor_title">上次重新整理到這裡，點擊回頂部重新整理</string>
-    <string name="w8h_refresh_anchor_sub">以下是先前的內容</string>
     <string name="w8h_welcome_title">歡迎</string>
     <string name="w8h_welcome_body">本應用程式僅供學習使用。</string>
     <string name="w8h_opensource_url">開源網址: %1$s</string>
@@ -64,8 +62,6 @@
     <string name="w8h_grid_columns_hud">%1$d 欄網格</string>
     <string name="w8h_filtered_videos_msg">已過濾 %1$d 部影片</string>
     <string name="w8h_close_easter_egg">關閉彩蛋</string>
-    <string name="w8h_new_items_tip">發現%1$d條新內容</string>
-    <string name="w8h_no_new_items_tip">暫無新內容</string>
     <string name="w8h_sleep_reminder_title">夜深了，睡個好覺吧~</string>
     <string name="w8h_sleep_reminder_subtitle">點擊設定睡眠時間</string>
     <string name="w8h_sleep_reminder_scheduled_sub">每日 %1$s 提醒 · 點擊調整睡眠時間</string>
@@ -87,7 +83,6 @@
     <string name="w8h_easter_egg_dialog_title">關閉趣味提示？</string>
     <string name="w8h_easter_egg_dialog_body">關閉後下拉重新整理將不再顯示趣味訊息。\n\n你可在「設定」中隨時重新開啟。</string>
     <string name="w8h_keep_easter_egg">保留彩蛋</string>
-    <string name="w8h_undo_refresh">復原重新整理</string>
     <string name="w8h_cover_url_missing">無法取得封面網址</string>
     <string name="w8h_cover_saved">封面已儲存到相簿</string>
     <string name="w8h_cover_save_failed">儲存失敗</string>

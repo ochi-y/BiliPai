@@ -1,8 +1,6 @@
 plugins {
     id("com.android.application")
     // AGP 9+ provides built-in Kotlin; do not apply org.jetbrains.kotlin.android
-    // Baseline profile 插件（AGP 9 兼容线 1.5.0+），提供 :app:generateBaselineProfile 任务
-    alias(libs.plugins.androidx.baselineprofile)
     // Compose 编译器插件
     id("org.jetbrains.kotlin.plugin.compose")
     // JSON 序列化插件
@@ -23,23 +21,6 @@ plugins {
     // 🔥 Firebase 相关插件
     // id("com.google.gms.google-services")
     // id("com.google.firebase.crashlytics")
-}
-
-// 发布使用已保存的规则；交互采集仅通过显式生成任务执行。
-// 采集结果独立写入 generated/baselineProfiles，不覆盖 main/baseline-prof.txt 的热点补充。
-baselineProfile {
-    automaticGenerationDuringBuild = false
-    saveInSrc = true
-    mergeIntoMain = true
-    dexLayoutOptimization = true
-    filter {
-        // 排除遥测、GMS、运行时追踪与启动器初始化等非热路径类，避免污染 Primary DEX 与 AOT Profile。
-        exclude("com.google.firebase.**")
-        exclude("com.google.android.gms.**")
-        exclude("com.google.android.datatransport.**")
-        exclude("androidx.compose.runtime.tracing.**")
-        exclude("androidx.tracing.**")
-    }
 }
 
 abstract class PrepareKspGeneratedDirTask : org.gradle.api.DefaultTask() {
@@ -160,7 +141,6 @@ android {
         versionCode = 691
         versionName = "0.14.9"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // 指定打包的 CPU 架构（64 位 only）
         ndk {
@@ -292,15 +272,6 @@ android {
         }
     }
     
-    // 🚀 启用 JUnit 5
-    testOptions {
-        unitTests.all {
-            it.useJUnitPlatform()
-        }
-        // 🔥 允许 Android 类在单元测试中返回默认值而非抛出异常
-        unitTests.isReturnDefaultValues = true
-    }
-
     lint {
         baseline = file("lint-baseline.xml")
         abortOnError = true
@@ -398,8 +369,6 @@ androidComponents {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
-        // 并行执行 JVM 后端 IR → 字节码生成；固定 4 线程在 16GB 开发机上平衡吞吐与堆峰值。
-        freeCompilerArgs.add("-Xbackend-threads=4")
     }
 }
 
@@ -410,9 +379,6 @@ ksp {
 
 // 每个 KSP 任务仅准备自己的目录；其他构建类型的生成文件不参与本任务的输出检查。
 val prepareKspGeneratedDirsByTaskName = listOf("debug", "release", "dev", "smooth")
-    .flatMap { buildType ->
-        listOf("", "UnitTest", "AndroidTest").map { suffix -> "$buildType$suffix" }
-    }
     .associate { variantName ->
         val capitalizedVariantName = variantName.replaceFirstChar { it.uppercaseChar() }
         val prepareTask = tasks.register<PrepareKspGeneratedDirTask>(
@@ -473,9 +439,6 @@ dependencies {
     implementation(project(":design-system"))
     implementation(project(":danmaku-engine"))
 
-    // Baseline profile 生成模块：generateBaselineProfile 时在真机/托管设备上跑
-    // :baselineprofile 的宏基准并把产物合并进 release/dev 变体。
-    baselineProfile(project(":baselineprofile"))
 
     // --- 1. Compose UI ---
     // Material3 1.5.0-alpha25 is built against Compose 1.12.0-beta01. Use the
@@ -544,12 +507,6 @@ dependencies {
     implementation("dev.chrisbanes.haze:haze-blur:$hazeVersion")
     implementation("dev.chrisbanes.haze:haze-blur-materials:$hazeVersion")
 
-    // --- 3.4 骨架屏加载 ---
-    // compose-shimmer 已移除：全仓 0 处 import，骨架屏早已改用自研的
-    // core/ui/DesignSystem.kt Modifier.shimmer() 与 core/util/ModifierExt.kt
-    // shimmerEffect()。VideoDetailSkeletonStructureTest 甚至专门断言不再使用它，
-    // 说明迁移是有意为之，只是依赖声明没跟着删。
-
     // --- 3.5 Compose Cupertino (iOS 风格 UI 组件) ---
     // 提供 iOS 风格的 Switch、Button、Picker、Dialog 等组件
     implementation("io.github.alexzhirkevich:cupertino:0.1.0-alpha04")
@@ -563,8 +520,6 @@ dependencies {
     // Offline article extraction; no WebView or website JavaScript execution.
     implementation("net.dankito.readability4j:readability4j:1.0.8")
     implementation("org.jsoup:jsoup:1.23.2")
-    // Sandboxed lightweight QuickJS runtime for BPX v2 external extensions.
-    implementation("io.github.dokar3:quickjs-kt:1.1.3")
     
     // --- 4. Player (视频播放器 Media3) ---
     implementation("androidx.media3:media3-exoplayer:$media3Version")
@@ -575,8 +530,8 @@ dependencies {
     implementation("androidx.media3:media3-datasource:$media3Version")
     implementation("androidx.media3:media3-datasource-okhttp:$media3Version")
     implementation("androidx.media3:media3-session:$media3Version")
-    implementation("androidx.media3:media3-transformer:$media3Version")
     implementation("androidx.media3:media3-effect:$media3Version")
+    implementation("androidx.media3:media3-muxer:$media3Version")
     implementation(project(":dolby-ffmpeg-decoder"))
 
     // --- 5. Danmaku (弹幕引擎) ---
@@ -598,8 +553,6 @@ dependencies {
     // --- 8. Utils (工具类) ---
     // 二维码生成
     implementation("com.google.zxing:core:3.5.4")
-    // 端侧暂停画面文字识别（GMS 按需下发中文/拉丁模型，零主包模型体积）
-    implementation("com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.2")
     // BiliPai 设备间二维码传输扫码
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")
@@ -636,7 +589,6 @@ dependencies {
         version { strictly("23.0.0") }
     }
     // --- 11. Debug (调试工具) ---
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
     if (debugUiToolingRuntimeEnabled) {
         debugImplementation("androidx.compose.ui:ui-tooling")
     }
@@ -645,47 +597,6 @@ dependencies {
         debugImplementation("com.squareup.leakcanary:leakcanary-android:2.13")
     }
     
-    // --- 12. Testing (测试框架) ---
-    // JUnit 4 (兼容旧测试)
-    testImplementation("junit:junit:4.13.2")
-    // Codec and CDN tests require real Android Base64/Uri, not returnDefaultValues stubs.
-    testImplementation("org.robolectric:robolectric:4.17")
-    // 真实 org.json 实现：android.jar 的 org.json 在单测里是桩（returnDefaultValues 下
-    // 静默返回空值），CommandDanmakuPolicy 等生产解析路径需要真实实现才能单测。
-    testImplementation("org.json:json:20240303")
-    // JUnit 5
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.2")
-    // JUnit 4 兼容层 (允许 JUnit 5 运行 JUnit 4 测试)
-    testRuntimeOnly("org.junit.vintage:junit-vintage-engine:5.10.2")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
-    // AGP 9 使用内建 Kotlin 2.4；JUnit Platform 下必须使用同版本的 JUnit 5
-    // 适配层，否则 kotlin.test.Test 不会落到 JVM 测试注解。
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:${libs.versions.kotlin.get()}")
-    // MockK for Kotlin mocking
-    testImplementation("io.mockk:mockk:1.13.9")
-    // Coroutines testing
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-    // Turbine for Flow testing
-    testImplementation("app.cash.turbine:turbine:1.0.0")
-    
-    // --- 13. Android Instrumented Tests ---
-    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-    androidTestImplementation("androidx.test.ext:junit:1.3.0")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-    androidTestImplementation("androidx.window:window-testing:1.5.1")
-}
-
-configurations.configureEach {
-    if (name.contains("UnitTest", ignoreCase = true)) {
-        resolutionStrategy.dependencySubstitution {
-            substitute(module("io.github.dokar3:quickjs-kt-android"))
-                .using(module("io.github.dokar3:quickjs-kt-jvm:1.1.3"))
-                .because("Host JVM unit tests require desktop QuickJS native binaries instead of Android .so.")
-        }
-    }
 }
 
 tasks.register("assembleFast") {

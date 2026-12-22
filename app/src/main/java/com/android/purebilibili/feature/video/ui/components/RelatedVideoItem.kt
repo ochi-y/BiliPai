@@ -506,9 +506,6 @@ internal fun RelatedVideoGridRow(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var menuVideo by remember { mutableStateOf<RelatedVideo?>(null) }
-    var summaryVideo by remember { mutableStateOf<RelatedVideo?>(null) }
-    var summaryLoading by remember { mutableStateOf(false) }
-    var summaryText by remember { mutableStateOf("") }
     val actionMenuSource = rememberAppGlassMenuSource()
     Row(
         modifier = Modifier
@@ -595,21 +592,6 @@ internal fun RelatedVideoGridRow(
                                 }
                             )
                         }
-                        if (video.cid > 0L && video.bvid.isNotBlank()) {
-                            AppDropdownMenuItem(text = { AppText(stringResource(R.string.w10v_ai_summary_nospace)) }, leadingIcon = { com.android.purebilibili.core.ui.ClientAiSummaryIcon(Modifier.size(20.dp)) }, onClick = {
-                                menuVideo = null
-                                summaryVideo = video
-                                summaryLoading = true
-                                summaryText = ""
-                                scope.launch {
-                                    VideoRepository.getAiSummary(video.bvid, video.cid, video.owner.mid).fold(
-                                        { summaryText = it.data?.modelResult?.summary?.takeIf(String::isNotBlank) ?: context.getString(R.string.w10v_ai_summary_none) },
-                                        { summaryText = it.message ?: context.getString(R.string.w10v_ai_summary_failed) },
-                                    )
-                                    summaryLoading = false
-                                }
-                            })
-                        }
                         if (video.owner.mid > 0L && onUpClick != null) {
                             AppDropdownMenuItem(text = { AppText(stringResource(R.string.w10v_visit_owner_fmt, video.owner.name)) }, leadingIcon = { AppIcon(Icons.Outlined.Person, null) }, onClick = {
                                 menuVideo = null
@@ -622,13 +604,5 @@ internal fun RelatedVideoGridRow(
         }
     }
 
-    if (summaryVideo != null) {
-        AppAlertDialog(
-            onDismissRequest = { summaryVideo = null },
-            title = { AppText(stringResource(R.string.w10v_ai_summary)) },
-            text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) { AppText(if (summaryLoading) stringResource(R.string.w10v_loading_ai_summary) else summaryText) } },
-            confirmButton = { AppDialogAction(onClick = { summaryVideo = null }) { AppText(stringResource(R.string.w10v_close)) } },
-        )
-    }
 
 }

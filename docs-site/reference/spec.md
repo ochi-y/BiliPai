@@ -80,4 +80,4 @@ node plugins/tools/validate-bpx.mjs ./demo --target-app-code=686
 node plugins/tools/run-bpx.mjs ./demo/demo.bpx.js --target-app-code=686
 ```
 
-静态检查不执行扩展。社区工具额外检查源码可读性、疑似混淆和正则风险。使用 `node --test plugins/tools/bpx-compatibility.test.mjs` 可单独检查兼容行为。错误阻止通过，警告保留预览和投稿能力。未提供目标版本时，校验器报告最低要求，试跑器按参考应用版本执行。仅试跑可信代码，Node 模拟器无法代替 QuickJS 的隔离、网络和原生渲染。发布工具 `build-registry.mjs` 自动计算每个条目的最低版本，`--min-app-version-code` 只能提高下限。签名覆盖规范化扩展源码，请把硬性要求写入源码清单。
+静态检查不执行扩展。社区工具额外检查源码可读性、疑似混淆和正则风险。错误阻止通过，警告保留预览和投稿能力。未提供目标版本时，校验器报告最低要求，试跑器按参考应用版本执行。仅试跑可信代码，Node 模拟器无法代替 QuickJS 的隔离、网络和原生渲染。发布工具 `build-registry.mjs` 自动计算每个条目的最低版本，`--min-app-version-code` 只能提高下限。签名覆盖规范化扩展源码，请把硬性要求写入源码清单。

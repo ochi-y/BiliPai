@@ -23,8 +23,6 @@ import com.android.purebilibili.data.model.response.Page
 import com.android.purebilibili.data.model.response.PublicVideoNoteItem
 import com.android.purebilibili.data.model.response.ViewInfo
 import com.android.purebilibili.data.repository.ActionRepository
-import com.android.purebilibili.data.repository.VideoNoteRepository
-import com.android.purebilibili.data.repository.VideoNoteSavePayload
 import com.android.purebilibili.data.repository.VideoRepository
 import com.android.purebilibili.data.repository.vipVideoQualityIds
 import com.android.purebilibili.feature.download.DownloadManager
@@ -40,9 +38,6 @@ import com.android.purebilibili.feature.video.note.VideoNotePublicPreview
 import com.android.purebilibili.feature.video.note.VideoNoteUiState
 import com.android.purebilibili.feature.video.note.buildVideoNoteShareText
 import com.android.purebilibili.feature.video.note.resolveVideoNoteEditableDocument
-import com.android.purebilibili.feature.video.ui.section.VideoNoteDeleteConfirmDialog
-import com.android.purebilibili.feature.video.ui.section.VideoNoteEditorSheet
-import com.android.purebilibili.feature.video.ui.section.VideoNoteListSheet
 import com.android.purebilibili.feature.video.usecase.VideoPlaybackUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -134,46 +129,6 @@ private fun rememberPiliVideoContentActionsForIdentity(
             feedback(context.getString(R.string.w10b_no_app_share_note))
         }
     }
-    fun loadNotes() {
-        if (noteState.status == VideoNoteLoadStatus.LOADING) return
-        noteState = noteState.copy(status = VideoNoteLoadStatus.LOADING, errorMessage = null)
-        scope.launch {
-            try {
-                val info = targetInfo()
-                val snapshot = VideoNoteRepository.getVideoNoteSnapshot(info.aid).getOrThrow()
-                val document = snapshot.privateNote?.let {
-                    VideoNoteContentCodec.decode(it.title.ifBlank { info.title }, it.content)
-                }
-                publicPage = 1
-                noteState = noteState.copy(
-                    status = VideoNoteLoadStatus.READY,
-                    forbidNoteEntrance = snapshot.forbidNoteEntrance,
-                    privateNoteId = snapshot.privateNoteId,
-                    privateNoteTitle = snapshot.privateNote?.title.orEmpty(),
-                    privateNoteSummary = snapshot.privateNote?.summary.orEmpty(),
-                    privateNoteDocument = document,
-                    publicNoteCount = snapshot.publicNoteTotal,
-                    publicNotes = snapshot.publicNotes.map { it.toPiliPreview() },
-                    publicNotesEnd = snapshot.publicNotes.size >= snapshot.publicNoteTotal,
-                    errorMessage = null
-                )
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                noteState = noteState.copy(status = VideoNoteLoadStatus.ERROR, errorMessage = error.message ?: context.getString(R.string.w10b_note_load_failed))
-            }
-        }
-    }
-    val openEditor: () -> Unit = {
-        when {
-            !isLoggedIn -> feedback(context.getString(R.string.w10b_login_before_edit_note))
-            noteState.forbidNoteEntrance -> feedback(context.getString(R.string.w10b_note_forbid_entrance))
-            noteState.status != VideoNoteLoadStatus.READY -> feedback(context.getString(R.string.w10b_note_wait_load))
-            else -> {
-                showNotes = false
-                noteState = noteState.copy(editorVisible = true, editorDocument = resolveVideoNoteEditableDocument(noteState, activeTitle))
-            }
-        }
-    }
     PlayerNativeMenuTheme {
     coverToSave?.let { targetUrl ->
         AppAlertDialog(
@@ -202,107 +157,6 @@ private fun rememberPiliVideoContentActionsForIdentity(
             }
         )
     }
-    VideoNoteListSheet(
-        visible = showNotes,
-        noteState = noteState,
-        isLoggedIn = isLoggedIn,
-        onDismiss = { showNotes = false },
-        onCreateOrEditClick = openEditor,
-        onOfficialEditorClick = {
-            if (!isLoggedIn) feedback(context.getString(R.string.w10b_please_login))
-            else if (noteState.forbidNoteEntrance) feedback(context.getString(R.string.w10b_note_forbid_entrance))
-            else metadata?.let { openUrl("https://www.bilibili.com/h5/note-app?oid=${it.aid}&pagefrom=ugcvideo") }
-                ?: feedback(context.getString(R.string.w10b_wait_video_load))
-        },
-        onRetryClick = { loadNotes() },
-        onDeleteClick = { if (isLoggedIn) confirmDelete = true else feedback(context.getString(R.string.w10b_please_login)) },
-        onShareClick = { share(it) },
-        onPublicNoteClick = { cvid, url -> openUrl(url.ifBlank { "https://www.bilibili.com/read/cv$cvid" }) },
-        onAuthorClick = { mid -> openUrl("https://space.bilibili.com/$mid") },
-        onLoadMore = {
-            if (!noteState.publicNotesLoadingMore && !noteState.publicNotesEnd) {
-                noteState = noteState.copy(publicNotesLoadingMore = true)
-                scope.launch {
-                    try {
-                        val nextPage = publicPage + 1
-                        val result = VideoNoteRepository.getPublicVideoNotePage(targetInfo().aid, nextPage).getOrThrow()
-                        val combined = (noteState.publicNotes + result.notes.map { it.toPiliPreview() }).distinctBy { it.cvid }
-                        publicPage = nextPage
-                        noteState = noteState.copy(publicNotes = combined, publicNoteCount = result.total,
-                            publicNotesEnd = result.notes.isEmpty() || combined.size >= result.total,
-                            publicNotesLoadingMore = false, errorMessage = null)
-                    } catch (error: Exception) {
-                        if (error is CancellationException) throw error
-                        noteState = noteState.copy(publicNotesLoadingMore = false, errorMessage = error.message ?: context.getString(R.string.w10b_public_notes_load_failed))
-                    }
-                }
-            }
-        }
-    )
-    VideoNoteEditorSheet(
-        noteState = noteState,
-        onDismiss = { if (!noteState.saving) noteState = noteState.copy(editorVisible = false) },
-        onDocumentChange = { noteState = noteState.copy(editorDocument = it) },
-        onTimestampClick = { seconds -> player?.seekTo(seconds.coerceAtLeast(0L) * 1000L) },
-        onShare = { share(it) },
-        currentTimestampProvider = {
-            player?.let { buildPiliVideoNoteTimestamp(cid, activePages.ifEmpty { metadata?.pages.orEmpty() }, it.currentPosition) }
-        },
-        onSave = { source ->
-            if (!isLoggedIn) feedback(context.getString(R.string.w10b_please_login))
-            else if (noteState.forbidNoteEntrance) feedback(context.getString(R.string.w10b_note_forbid_entrance))
-            else if (!noteState.saving) {
-                val document = source.copy(title = source.title.ifBlank { activeTitle })
-                val encoded = VideoNoteContentCodec.encode(document)
-                if (encoded.contentLength <= 0) {
-                    noteState = noteState.copy(errorMessage = context.getString(R.string.w10b_note_empty_warning))
-                } else {
-                    noteState = noteState.copy(saving = true, errorMessage = null)
-                    scope.launch {
-                        try {
-                            val id = VideoNoteRepository.savePrivateNote(VideoNoteSavePayload(
-                                aid = targetInfo().aid, noteId = noteState.privateNoteId, title = document.title,
-                                summary = encoded.summary, content = encoded.content, tags = encoded.tags,
-                                contentLength = encoded.contentLength
-                            )).getOrThrow()
-                            noteState = noteState.copy(privateNoteId = id, privateNoteTitle = document.title,
-                                privateNoteSummary = encoded.summary, privateNoteDocument = document,
-                                editorDocument = document, saving = false, editorVisible = false, feedbackMessage = context.getString(R.string.w10b_note_saved))
-                            showNotes = true
-                        } catch (error: Exception) {
-                            if (error is CancellationException) throw error
-                            noteState = noteState.copy(saving = false, errorMessage = error.message ?: context.getString(R.string.w10b_note_save_failed))
-                        }
-                    }
-                }
-            }
-        }
-    )
-    VideoNoteDeleteConfirmDialog(
-        visible = confirmDelete,
-        deleting = noteState.deleting,
-        onDismiss = { if (!noteState.deleting) confirmDelete = false },
-        onConfirm = {
-            val id = noteState.privateNoteId
-            if (!isLoggedIn) feedback(context.getString(R.string.w10b_please_login))
-            else if (id != null && !noteState.deleting) {
-                noteState = noteState.copy(deleting = true, errorMessage = null)
-                scope.launch {
-                    try {
-                        VideoNoteRepository.deletePrivateNote(targetInfo().aid, id).getOrThrow()
-                        noteState = noteState.copy(privateNoteId = null, privateNoteDocument = null,
-                            privateNoteTitle = "", privateNoteSummary = "", editorDocument = VideoNoteEditorDocument(),
-                            deleting = false, feedbackMessage = context.getString(R.string.w10b_note_deleted))
-                        confirmDelete = false
-                    } catch (error: Exception) {
-                        if (error is CancellationException) throw error
-                        noteState = noteState.copy(deleting = false, errorMessage = error.message ?: context.getString(R.string.w10b_note_delete_failed))
-                        confirmDelete = false
-                    }
-                }
-            }
-        }
-    )
     if (showDownload) {
         DownloadQualityDialog(
             title = metadata?.title ?: title,
@@ -383,7 +237,7 @@ private fun rememberPiliVideoContentActionsForIdentity(
                 }
             }
         },
-        onShowNotes = { showNotes = true; loadNotes() },
+        onShowNotes = {},
         onDownloadVideo = {
             if (!isLoggedIn) feedback(context.getString(R.string.w10b_login_to_download))
             else if (!downloadBusy) {

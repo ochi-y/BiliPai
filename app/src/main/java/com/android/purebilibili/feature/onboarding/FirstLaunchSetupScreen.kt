@@ -219,9 +219,7 @@ fun FirstLaunchSetupScreen(
         systemInDarkTheme = systemInDarkTheme,
     )
 
-    val previewLiquidGlass = shouldAllowHomeChromeLiquidGlass(sdkInt) &&
-        draft.liquidGlassEnabled &&
-        currentStep != FirstLaunchSetupStep.THEME_STYLE
+    val previewLiquidGlass = false
     val previewConfig = remember(currentThemeConfig, previewLiquidGlass) {
         currentThemeConfig.copy(
             liquidGlassEnabled = previewLiquidGlass,
@@ -252,21 +250,6 @@ fun FirstLaunchSetupScreen(
         isSaving = true
         scope.launch {
             try {
-                if (shouldPersistLiquidGlassChoice(sdkInt)) {
-                    SettingsManager.setThemePresentation(
-                        context = context,
-                        uiStyle = draft.uiStyle,
-                        liquidGlassEnabled = draft.liquidGlassEnabled,
-                    )
-                } else {
-                    SettingsManager.setUiStyle(context, draft.uiStyle)
-                }
-                SettingsManager.setThemeMode(context, draft.themeMode)
-                if (shouldOfferDynamicColorOption(sdkInt) && draft.dynamicColor) {
-                    SettingsManager.setDynamicColor(context, true)
-                } else {
-                    SettingsManager.setThemeColorIndex(context, draft.themeColorIndex)
-                }
                 context.getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
                     .edit()
                     .putInt("display_mode", draft.displayMode)

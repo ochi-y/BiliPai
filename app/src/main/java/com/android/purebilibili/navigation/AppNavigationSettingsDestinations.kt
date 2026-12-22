@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.android.purebilibili.feature.settings.AppearanceSettingsScreen
 import com.android.purebilibili.feature.settings.PlaybackSettingsScreen
 import com.android.purebilibili.feature.settings.SettingsScreen
 import com.android.purebilibili.feature.settings.SettingsViewModel
@@ -187,19 +186,7 @@ internal fun RenderAppSettingsNavigationDestination(
                 )
             }
         }
-        BiliPaiNavEntryContentRole.APPEARANCE_SETTINGS -> {
-            SettingsTabletNavEntryShell(
-                key = key,
-                onSystemBack = onSystemBack,
-                onPushKey = onPushKey,
-            ) {
-                AppearanceSettingsScreen(
-                    viewModel = settingsViewModelProvider(),
-                    onBack = onSystemBack,
-                    onNavigateToIconSettings = { onPushKey(BiliPaiNavKey.IconSettings) },
-                )
-            }
-        }
+        BiliPaiNavEntryContentRole.APPEARANCE_SETTINGS -> androidx.compose.runtime.LaunchedEffect(key) { onSystemBack() }
         BiliPaiNavEntryContentRole.HOME_SETTINGS -> {
             SettingsTabletNavEntryShell(
                 key = key,
@@ -224,17 +211,13 @@ internal fun RenderAppSettingsNavigationDestination(
                 )
             }
         }
-        BiliPaiNavEntryContentRole.ANIMATION_SETTINGS -> {
-            SettingsTabletNavEntryShell(
-                key = key,
-                onSystemBack = onSystemBack,
-                onPushKey = onPushKey,
-            ) {
-                com.android.purebilibili.feature.settings.AnimationSettingsScreen(
-                    viewModel = settingsViewModelProvider(),
-                    onBack = onSystemBack,
-                )
-            }
+        BiliPaiNavEntryContentRole.ANIMATION_SETTINGS,
+        BiliPaiNavEntryContentRole.PLUGINS_SETTINGS,
+        BiliPaiNavEntryContentRole.PLUGIN_CENTER_DETAIL,
+        BiliPaiNavEntryContentRole.JS_PLUGIN_CONTENT,
+        BiliPaiNavEntryContentRole.EXTERNAL_MEDIA,
+        BiliPaiNavEntryContentRole.GAMEPAD_CONTROL_SETTINGS -> {
+            androidx.compose.runtime.LaunchedEffect(key) { onSystemBack() }
         }
         BiliPaiNavEntryContentRole.PLAYBACK_SETTINGS -> {
             SettingsTabletNavEntryShell(
@@ -292,33 +275,6 @@ internal fun RenderAppSettingsNavigationDestination(
                 )
             }
         }
-        BiliPaiNavEntryContentRole.PLUGINS_SETTINGS -> {
-            val pluginsKey = key as BiliPaiNavKey.PluginsSettings
-            SettingsTabletNavEntryShell(
-                key = key,
-                onSystemBack = onSystemBack,
-                onPushKey = onPushKey,
-            ) {
-                com.android.purebilibili.feature.settings.PluginsScreen(
-                    onBack = onSystemBack,
-                    initialImportUrl = pluginsKey.importUrl,
-                    onNavigate = onPushKey,
-                )
-            }
-        }
-        BiliPaiNavEntryContentRole.PLUGIN_CENTER_DETAIL -> {
-            SettingsTabletNavEntryShell(
-                key = key,
-                onSystemBack = onSystemBack,
-                onPushKey = onPushKey,
-            ) {
-                com.android.purebilibili.feature.settings.PluginCenterDetailScreen(
-                    key = key,
-                    onBack = onSystemBack,
-                    onOpenFilterHistory = { onPushKey(BiliPaiNavKey.ContentFilterHistory) },
-                )
-            }
-        }
         BiliPaiNavEntryContentRole.CONTENT_FILTER_HISTORY -> {
             SettingsTabletNavEntryShell(
                 key = key,
@@ -329,35 +285,6 @@ internal fun RenderAppSettingsNavigationDestination(
                     onBack = onSystemBack,
                     onVideoClick = { bvid -> onNavigateToVideo(bvid, 0L, "") },
                     onDynamicClick = { dynamicId -> onPushKey(BiliPaiNavKey.DynamicDetail(dynamicId)) },
-                )
-            }
-        }
-        BiliPaiNavEntryContentRole.JS_PLUGIN_CONTENT -> {
-            val jsPluginKey = key as BiliPaiNavKey.JsPluginContent
-            SettingsTabletNavEntryShell(
-                key = key,
-                onSystemBack = onSystemBack,
-                onPushKey = onPushKey,
-            ) {
-                com.android.purebilibili.feature.plugin.js.BiliPaiJsPluginContentScreen(
-                    pluginId = jsPluginKey.pluginId,
-                    onBack = onSystemBack,
-                    onPlayMedia = { launchId ->
-                        onPushKey(BiliPaiNavKey.ExternalMedia(launchId))
-                    },
-                )
-            }
-        }
-        BiliPaiNavEntryContentRole.EXTERNAL_MEDIA -> {
-            val mediaKey = key as BiliPaiNavKey.ExternalMedia
-            SettingsTabletNavEntryShell(
-                key = key,
-                onSystemBack = onSystemBack,
-                onPushKey = onPushKey,
-            ) {
-                com.android.purebilibili.feature.plugin.js.ExternalMediaPlayerScreen(
-                    launchId = mediaKey.launchId,
-                    onBack = onSystemBack,
                 )
             }
         }
@@ -407,17 +334,6 @@ internal fun RenderAppSettingsNavigationDestination(
                 onPushKey = onPushKey,
             ) {
                 com.android.purebilibili.feature.settings.KeyboardShortcutsSettingsScreen(
-                    onBack = onSystemBack,
-                )
-            }
-        }
-        BiliPaiNavEntryContentRole.GAMEPAD_CONTROL_SETTINGS -> {
-            SettingsTabletNavEntryShell(
-                key = key,
-                onSystemBack = onSystemBack,
-                onPushKey = onPushKey,
-            ) {
-                com.android.purebilibili.feature.settings.GamepadControlSettingsScreen(
                     onBack = onSystemBack,
                 )
             }

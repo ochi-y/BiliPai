@@ -139,11 +139,9 @@ internal fun resolveHomeMemoryAnchorIndex(
     anchor: HomeFeedScrollAnchor,
     videoKeys: List<String>,
     headerItemCount: Int,
-    dividerIndex: Int?,
-): Int? = resolveHomeOldContentGridItemIndex(
+): Int? = resolveHomeVideoGridItemIndex(
     anchorVideoIndex = videoKeys.indexOf(anchor.key),
     itemCount = videoKeys.size,
-    dividerIndex = dividerIndex,
     headerItemCount = headerItemCount,
 )
 

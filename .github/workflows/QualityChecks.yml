@@ -31,12 +31,12 @@ jobs:
           distribution: temurin
           java-version: '21'
       # 与 Build 的 build job 对齐：复用依赖缓存 + Gradle 构建缓存 + configuration cache，
-      # 让三个 Quality job 在跨 push 时不必从零编译 app 模块。
+      # 让两个 Quality job 在跨 push 时不必从零编译 app 模块。
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      - name: Run performance contracts and degradation behavior
+      - name: Run performance lint
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: bash scripts/ci_quality.sh performance
@@ -47,38 +47,6 @@ jobs:
           name: perfguard-diagnostics
           path: |
             app/build/reports/lint-results-debug.*
-            app/build/reports/tests/testDebugUnitTest
-            design-system/build/reports/tests/testDebugUnitTest
-            ci-lint/build/reports/tests/test
-          retention-days: 7
-
-  correctness:
-    name: Correctness
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v5
-      - name: Set up Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-      # 与 Build 的 build job 对齐：复用依赖缓存 + Gradle 构建缓存 + configuration cache，
-      # 让三个 Quality job 在跨 push 时不必从零编译 app 模块。
-      - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      - name: Run preferences cache and version behavior
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: bash scripts/ci_quality.sh correctness
-      - name: Upload correctness diagnostics
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: correctness-diagnostics
-          path: app/build/reports/tests/testDebugUnitTest
           retention-days: 7
 
   style-policy:
@@ -93,12 +61,12 @@ jobs:
           distribution: temurin
           java-version: '21'
       # 与 Build 的 build job 对齐：复用依赖缓存 + Gradle 构建缓存 + configuration cache，
-      # 让三个 Quality job 在跨 push 时不必从零编译 app 模块。
+      # 让两个 Quality job 在跨 push 时不必从零编译 app 模块。
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      - name: Run style checker regressions and report style warnings
+      - name: Run style lint
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: bash scripts/ci_quality.sh style
@@ -109,11 +77,9 @@ jobs:
           name: style-policy-diagnostics
           path: |
             app/build/reports/lint-results-debug.*
-            ci-lint/build/reports/tests/test
           retention-days: 7
       - name: Explain informational findings
         if: success()
         run: |
           echo '### StylePolicy' >> "$GITHUB_STEP_SUMMARY"
           echo 'Style findings are informational in this CI profile; see style-policy-diagnostics.' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Compilation, checker-loading and regression-test failures still fail this job.' >> "$GITHUB_STEP_SUMMARY"

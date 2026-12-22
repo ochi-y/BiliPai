@@ -13,8 +13,6 @@ internal enum class SettingsBackTarget {
     EASTER_EGG_DIALOG,
     DONATE_DIALOG,
     RELEASE_DISCLAIMER_DIALOG,
-    UPDATE_RESULT,
-    CHANGELOG_RESULT,
 }
 
 internal data class SettingsBottomBarScrollState(
@@ -88,11 +86,7 @@ internal fun resolveSettingsBackTarget(
     showEasterEggDialog: Boolean = false,
     showDonateDialog: Boolean = false,
     showReleaseDisclaimerDialog: Boolean = false,
-    showUpdateResult: Boolean = false,
-    showChangelogResult: Boolean = false,
 ): SettingsBackTarget = when {
-    showChangelogResult -> SettingsBackTarget.CHANGELOG_RESULT
-    showUpdateResult -> SettingsBackTarget.UPDATE_RESULT
     showReleaseDisclaimerDialog -> SettingsBackTarget.RELEASE_DISCLAIMER_DIALOG
     showDonateDialog -> SettingsBackTarget.DONATE_DIALOG
     showEasterEggDialog -> SettingsBackTarget.EASTER_EGG_DIALOG

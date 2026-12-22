@@ -140,7 +140,6 @@ import com.android.purebilibili.feature.dynamic.components.isDrawer
 import com.android.purebilibili.feature.dynamic.components.resolveDynamicReportReasons
 import com.android.purebilibili.feature.dynamic.components.RepostDialog
 import com.android.purebilibili.feature.home.LocalHomeFeedScrollInProgress
-import com.android.purebilibili.feature.home.components.FeedRefreshDivider
 import com.android.purebilibili.feature.home.LocalHomeScrollOffset
 import com.android.purebilibili.feature.home.components.BottomBarMatchedDockEdge
 import com.android.purebilibili.feature.home.components.BottomBarMatchedDockVisibility
@@ -472,8 +471,6 @@ fun DynamicScreen(
         )
     }
     //  [新增] 动态 Feed 布局模式（瀑布流 / 列表）
-    val refreshLocatorButtonVisible by remember(context) { SettingsManager.getRefreshLocatorButtonVisible(context) }
-        .collectAsStateWithLifecycle(initialValue = true)
     val dynamicFeedLayoutMode by remember(context) { SettingsManager.getDynamicFeedLayoutMode(context) }
         .collectAsStateWithLifecycle(initialValue = SettingsManager.DynamicFeedLayoutMode.WATERFALL)
 
@@ -778,29 +775,6 @@ fun DynamicScreen(
         resolveDynamicPagePresentation(state, displayedLogicalTab, selectedUserId)
     }
     val filteredItems = activePresentation.items
-    val prevAllLabel = stringResource(R.string.sm_dyn_prev_all)
-    val tabFallbackLabel = stringResource(R.string.sm_dyn_tab_fallback)
-    val selectedTabTitle = visibleTabs.firstOrNull { it.logicalIndex == displayedLogicalTab }?.localizedTitle() ?: tabFallbackLabel
-    val prevTabLabel = stringResource(R.string.sm_dyn_prev_tab, selectedTabTitle)
-    val oldContentDividerLabel = remember(displayedLogicalTab, prevAllLabel, prevTabLabel) {
-        if (displayedLogicalTab == 0) prevAllLabel else prevTabLabel
-    }
-    val oldContentDividerIndex = remember(
-        filteredItems,
-        selectedUserId,
-        activePresentation.incrementalRefreshBoundaryKey,
-        activePresentation.incrementalPrependedCount
-    ) {
-        if (isSelectedUserTabActive) {
-            -1
-        } else {
-            resolveOldContentDividerIndex(
-                displayKeys = filteredItems.map(::dynamicFeedItemKey),
-                boundaryKey = activePresentation.incrementalRefreshBoundaryKey,
-                showDivider = activePresentation.incrementalPrependedCount > 0
-            )
-        }
-    }
     val currentHasMore = activePresentation.hasMore
     val activeLoading = activePresentation.isLoading
     val activeError = activePresentation.error
@@ -1186,22 +1160,6 @@ fun DynamicScreen(
                                         recordFilteredDynamicFeedTypeHits(pagePresentation.items, feedFilterState)
                                     }
                                 }
-                                val pageDividerIndex = remember(pagePresentation, pageFilteredItems) {
-                                    if (pagePresentation.isSelectedUserFeed) {
-                                        -1
-                                    } else {
-                                        resolveOldContentDividerIndex(
-                                            displayKeys = pageFilteredItems.map(::dynamicFeedItemKey),
-                                            boundaryKey = pagePresentation.incrementalRefreshBoundaryKey,
-                                            showDivider = pagePresentation.incrementalPrependedCount > 0
-                                        )
-                                    }
-                                }
-                                val pageDividerLabel = if (tab.logicalIndex == 0) {
-                                    stringResource(R.string.sm_dyn_prev_all)
-                                } else {
-                                    stringResource(R.string.sm_dyn_prev_tab, tab.localizedTitle())
-                                }
                                 val pageListTopExtra = resolveDynamicListTopPaddingExtraDp(
                                     isHorizontalMode = false,
                                     actionDockCollapsed = dynamicTopActionsCollapsed,
@@ -1236,8 +1194,6 @@ fun DynamicScreen(
                                         statusBarHeight = statusBarHeight,
                                         topPaddingExtra = pageListTopExtra,
                                         bottomPadding = dynamicListBottomPadding,
-                                        oldContentDividerIndex = pageDividerIndex,
-                                        oldContentDividerLabel = pageDividerLabel,
                                         onVideoClick = onVideoClick,
                                         onBangumiClick = onBangumiClick,
                                         onArticleClick = onArticleClick,
@@ -1424,22 +1380,6 @@ fun DynamicScreen(
                                     recordFilteredDynamicFeedTypeHits(pagePresentation.items, feedFilterState)
                                 }
                             }
-                            val pageDividerIndex = remember(pagePresentation, pageFilteredItems) {
-                                if (pagePresentation.isSelectedUserFeed) {
-                                    -1
-                                } else {
-                                    resolveOldContentDividerIndex(
-                                        displayKeys = pageFilteredItems.map(::dynamicFeedItemKey),
-                                        boundaryKey = pagePresentation.incrementalRefreshBoundaryKey,
-                                        showDivider = pagePresentation.incrementalPrependedCount > 0
-                                    )
-                                }
-                            }
-                            val pageDividerLabel = if (tab.logicalIndex == 0) {
-                                stringResource(R.string.sm_dyn_prev_all)
-                            } else {
-                                stringResource(R.string.sm_dyn_prev_tab, tab.localizedTitle())
-                            }
                             val pageListTopExtra = resolveDynamicListTopPaddingExtraDp(
                                 isHorizontalMode = true,
                                 actionDockCollapsed = dynamicTopActionsCollapsed,
@@ -1474,8 +1414,6 @@ fun DynamicScreen(
                                     statusBarHeight = statusBarHeight,
                                     topPaddingExtra = pageListTopExtra,
                                     bottomPadding = dynamicListBottomPadding,
-                                    oldContentDividerIndex = pageDividerIndex,
-                                    oldContentDividerLabel = pageDividerLabel,
                                     onVideoClick = onVideoClick,
                                     onBangumiClick = onBangumiClick,
                                     onArticleClick = onArticleClick,
@@ -1643,33 +1581,6 @@ fun DynamicScreen(
                 onDismissEditor = { editingQuickFilterTarget = null },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
-            val locatorRefreshKey = "$displayedLogicalTab:${activePresentation.incrementalRefreshBoundaryKey}"
-            var oldContentLocatorDismissed by rememberSaveable(locatorRefreshKey) {
-                mutableStateOf(false)
-            }
-            if (refreshLocatorButtonVisible && oldContentDividerIndex >= 0 && !oldContentLocatorDismissed) {
-                com.android.purebilibili.feature.home.components.LastPositionPill(
-                    refreshKey = locatorRefreshKey,
-                    visible = isCurrentPage,
-                    // 内容录制在 AnimatedContent 内，定位按钮在其外侧。
-                    backdrop = activeDynamicBackdrop,
-                    onDismiss = { oldContentLocatorDismissed = true },
-                    onClick = {
-                        val gridIndex = resolveDynamicRefreshDividerGridIndex(oldContentDividerIndex)
-                        if (gridIndex >= 0) {
-                            scope.launch { activeListState?.animateScrollToItem(gridIndex) }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(
-                            start = AppSpacingTokens.Large + AppSpacingTokens.ExtraSmall,
-                            end = AppSpacingTokens.Large + AppSpacingTokens.ExtraSmall,
-                            top = statusBarHeight + AppSpacingTokens.Medium,
-                            bottom = dynamicListBottomPadding + AppSpacingTokens.Medium,
-                        ),
-                )
-            }
         }
     }
 
@@ -1906,8 +1817,6 @@ internal fun DynamicList(
     statusBarHeight: androidx.compose.ui.unit.Dp,
     topPaddingExtra: androidx.compose.ui.unit.Dp,
     bottomPadding: androidx.compose.ui.unit.Dp,
-    oldContentDividerIndex: Int,
-    oldContentDividerLabel: String,
     onVideoClick: (String) -> Unit,
     onBangumiClick: (Long, Long) -> Unit,
     onArticleClick: ((Long, String) -> Unit)?,
@@ -2042,11 +1951,6 @@ internal fun DynamicList(
         // Keyed masonry lanes retain their visible content across prepends. Re-anchoring with
         // scrollToItem after lane balancing can rebuild a tablet viewport from another lane.
         prependItemKeys = if (useManualPrependAnchor) dynamicGridKeys else emptyList(),
-        prependDividerIndex = if (useManualPrependAnchor && !isSelectedUserTabActive) {
-            oldContentDividerIndex
-        } else {
-            -1
-        },
         contentPadding = PaddingValues(
             top = statusBarHeight + topPaddingExtra,
             bottom = bottomPadding
@@ -2108,46 +2012,13 @@ internal fun DynamicList(
 
         // 动态卡片列表
         // 每张卡都挂 animateItem，保持结果进入列表时的淡入。
-        if (oldContentDividerIndex in 0..filteredItems.size) {
-            items(
-                count = oldContentDividerIndex,
-                key = { index -> dynamicGridKeys[index] },
-                contentType = { index -> "dynamic_card_${filteredItems[index].type}" }
-            ) { index ->
-                Box(modifier = asyncStaggeredItemMotion(listMotionPhase)) {
-                    dynamicCard(filteredItems[index])
-                }
-            }
-            item(
-                span = StaggeredGridItemSpan.FullLine,
-                key = "old_content_divider",
-                contentType = "dynamic_old_content_divider"
-            ) {
-                OldContentDivider(label = oldContentDividerLabel)
-            }
-            items(
-                count = filteredItems.size - oldContentDividerIndex,
-                key = { offset ->
-                    val index = oldContentDividerIndex + offset
-                    dynamicGridKeys[index]
-                },
-                contentType = { offset ->
-                    "dynamic_card_${filteredItems[oldContentDividerIndex + offset].type}"
-                }
-            ) { offset ->
-                Box(modifier = asyncStaggeredItemMotion(listMotionPhase)) {
-                    dynamicCard(filteredItems[oldContentDividerIndex + offset])
-                }
-            }
-        } else {
-            items(
-                count = filteredItems.size,
-                key = { index -> dynamicGridKeys[index] },
-                contentType = { index -> "dynamic_card_${filteredItems[index].type}" }
-            ) { index ->
-                Box(modifier = asyncStaggeredItemMotion(listMotionPhase)) {
-                    dynamicCard(filteredItems[index])
-                }
+        items(
+            count = filteredItems.size,
+            key = { index -> dynamicGridKeys[index] },
+            contentType = { index -> "dynamic_card_${filteredItems[index].type}" }
+        ) { index ->
+            Box(modifier = asyncStaggeredItemMotion(listMotionPhase)) {
+                dynamicCard(filteredItems[index])
             }
         }
 
@@ -2288,17 +2159,6 @@ private fun DynamicEmptyState(
             color = AppSurfaceTokens.onSurfaceVariantActions(),
         )
     }
-}
-
-@Composable
-private fun OldContentDivider(label: String) {
-    FeedRefreshDivider(
-        title = stringResource(R.string.sm_dyn_last_refresh_here),
-        summary = label,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacingTokens.Large, vertical = AppSpacingTokens.Small),
-    )
 }
 
 /**

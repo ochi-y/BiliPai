@@ -77,7 +77,7 @@ enum class SettingsRootCategory(
     ),
     SYSTEM_ABOUT(
         defaultTitle = "帮助与关于",
-        defaultSubtitle = "使用帮助、问题排查、更新和应用信息",
+        defaultSubtitle = "使用帮助、问题排查和应用信息",
         titleRes = R.string.settings_category_support_title,
         subtitleRes = R.string.settings_category_support_summary,
         searchTarget = SettingsSearchTarget.ABOUT_SUPPORT,
@@ -173,14 +173,11 @@ internal fun canonicalSettingsRootCategory(category: SettingsRootCategory): Sett
     }
 
 internal fun resolveSettingsRootCategoryOrder(): List<SettingsRootCategory> = listOf(
-    SettingsRootCategory.APPEARANCE_THEME,
-    SettingsRootCategory.ANIMATION_HAPTICS,
     SettingsRootCategory.PLAYBACK_QUALITY,
     SettingsRootCategory.HOME_RECOMMENDATION,
     SettingsRootCategory.NAVIGATION_INTERACTION,
     SettingsRootCategory.PRIVACY_PERMISSION,
     SettingsRootCategory.STORAGE_BACKUP,
-    SettingsRootCategory.PLUGINS_EXTENSIONS,
     SettingsRootCategory.SYSTEM_ABOUT,
 )
 
@@ -226,8 +223,6 @@ internal fun resolveSettingsRootCategoryForSearchTarget(
     SettingsSearchTarget.ABOUT_SUPPORT,
     SettingsSearchTarget.OPEN_SOURCE_LICENSES,
     SettingsSearchTarget.OPEN_SOURCE_HOME,
-    SettingsSearchTarget.CHECK_UPDATE,
-    SettingsSearchTarget.VIEW_RELEASE_NOTES,
     SettingsSearchTarget.REPLAY_ONBOARDING,
     SettingsSearchTarget.DISCLAIMER,
     SettingsSearchTarget.TELEGRAM,

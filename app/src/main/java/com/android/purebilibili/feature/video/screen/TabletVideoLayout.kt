@@ -101,11 +101,6 @@ import com.android.purebilibili.feature.video.note.VideoNoteEditorDocument
 import com.android.purebilibili.feature.video.note.VideoNoteUiState
 import com.android.purebilibili.feature.video.note.buildVideoNoteShareText
 import com.android.purebilibili.feature.video.ui.section.ActionButtonsRow
-import com.android.purebilibili.feature.video.ui.section.AiSummarySheet
-import com.android.purebilibili.feature.video.ui.section.VideoNoteListSheet
-import com.android.purebilibili.feature.video.ui.section.VideoSupplementStatsActions
-import com.android.purebilibili.feature.video.ui.section.VideoNoteDeleteConfirmDialog
-import com.android.purebilibili.feature.video.ui.section.VideoNoteEditorSheet
 import com.android.purebilibili.feature.video.ui.section.UpInfoSection
 import com.android.purebilibili.feature.video.ui.section.VideoPlayerSection
 import com.android.purebilibili.feature.video.ui.section.VideoPlayerSectionActions
@@ -571,7 +566,6 @@ internal fun TabletVideoLayout(
                     resolveNextWatch = playbackActions.resolveNextWatch,
                     playNextWatch = playbackActions.playNextWatch,
                     playbackEnds = playbackActions.playbackEnds,
-                                    onSavePostcardToNote = playbackActions.openVideoNoteWithPostcard,
                                     onJumpToLastPlayedPart = playbackActions.jumpToLastPlayedPart,
                                     onDismissPartResumeNotice = playbackActions.dismissPartResumeNotice,
                                     onToggleFullscreen = onToggleFullscreen,
@@ -1024,25 +1018,7 @@ internal fun TabletVideoInfoPane(
         modifier = modifier,
     )
 
-    VideoNoteEditorSheet(
-        noteState = success.videoNoteState,
-        onDismiss = playbackActions.closeVideoNoteEditor,
-        onDocumentChange = playbackActions.updateVideoNoteEditorDocument,
-        currentTimestampProvider = playbackActions.currentVideoNoteTimestamp,
-        onTimestampClick = { timestamp -> playbackActions.seekTo(timestamp) },
-        onShare = { document -> onShareVideoNote(document, success.videoNoteState.editorFromAiSummary) },
-        onSave = playbackActions.saveVideoNote
-    )
 
-    VideoNoteDeleteConfirmDialog(
-        visible = confirmDeleteNote,
-        deleting = success.videoNoteState.deleting,
-        onConfirm = {
-            confirmDeleteNote = false
-            playbackActions.deleteVideoNote()
-        },
-        onDismiss = { confirmDeleteNote = false }
-    )
 }
 
 /**
@@ -2039,12 +2015,6 @@ private fun ScrollableVideoInfoSection(
                     ),
                     sponsorLabel = sponsorVideoLabel,
                     trailingStatsContent = {
-                        VideoSupplementStatsActions(
-                            showAiSummary = headerSettings.showAiSummary,
-                            showNote = headerSettings.showNote,
-                            onAiSummaryClick = { showAiSummarySheet = true },
-                            onNoteClick = { showNoteListSheet = true },
-                        )
                     },
                     onBgmClick = onBgmClick,
                     onDescriptionUrlClick = onOpenBilibiliLink,
@@ -2257,46 +2227,7 @@ private fun ScrollableVideoInfoSection(
         }
     }
 
-    AiSummarySheet(
-        visible = showAiSummarySheet,
-        aiSummary = aiSummary,
-        promptState = aiSummaryPrompt,
-        onDismiss = { showAiSummarySheet = false },
-        onTimestampClick = onTimestampClick,
-        onRetry = onRetryAiSummary,
-        onCreateNoteDraft = {
-            showAiSummarySheet = false
-            onCreateNoteDraftFromAiSummary()
-        }
-    )
 
-    VideoNoteListSheet(
-        visible = showNoteListSheet,
-        noteState = videoNoteState,
-        isLoggedIn = isLoggedIn,
-        onDismiss = { showNoteListSheet = false },
-        onCreateOrEditClick = {
-            showNoteListSheet = false
-            onOpenVideoNoteEditor()
-        },
-        onRetryClick = onRetryVideoNote,
-        onDeleteClick = {
-            showNoteListSheet = false
-            onDeleteVideoNoteClick()
-        },
-        onShareClick = onShareVideoNote,
-        onPublicNoteClick = onPublicVideoNoteClick,
-        onAuthorClick = { mid ->
-            if (mid > 0L) onOpenBilibiliLink?.invoke("https://space.bilibili.com/$mid")
-        },
-        onLoadMore = onLoadMoreVideoNotes,
-        onOfficialEditorClick = {
-            showNoteListSheet = false
-            onOpenBilibiliLink?.invoke(
-                "https://www.bilibili.com/h5/note-app?oid=${info.aid}&pagefrom=ugcvideo"
-            )
-        }
-    )
 }
 
 @Composable

@@ -55,8 +55,6 @@
     <string name="w8h_menu_up_space">Open Creator Space</string>
     <string name="w8h_menu_not_interested_next">Not interested (swap)</string>
     <string name="w8h_menu_less_creator">Show less from creator</string>
-    <string name="w8h_refresh_anchor_title">Last refreshed here · Tap to scroll top &amp; refresh</string>
-    <string name="w8h_refresh_anchor_sub">Older content below</string>
     <string name="w8h_welcome_title">Welcome</string>
     <string name="w8h_welcome_body">For educational and personal learning purposes only.</string>
     <string name="w8h_opensource_url">Repository: %1$s</string>
@@ -64,8 +62,6 @@
     <string name="w8h_grid_columns_hud">%1$d Columns</string>
     <string name="w8h_filtered_videos_msg">Filtered %1$d videos</string>
     <string name="w8h_close_easter_egg">Disable Fun Tips</string>
-    <string name="w8h_new_items_tip">Found %1$d new items</string>
-    <string name="w8h_no_new_items_tip">No new items</string>
     <string name="w8h_sleep_reminder_title">It\'s late, get a good sleep~</string>
     <string name="w8h_sleep_reminder_subtitle">Tap to set bedtime reminder</string>
     <string name="w8h_sleep_reminder_scheduled_sub">Daily %1$s · Tap to adjust bedtime</string>
@@ -87,7 +83,6 @@
     <string name="w8h_easter_egg_dialog_title">Turn off fun refresh tips?</string>
     <string name="w8h_easter_egg_dialog_body">Pull-to-refresh will no longer show fun messages.\n\nYou can re-enable this anytime in Settings.</string>
     <string name="w8h_keep_easter_egg">Keep Enabled</string>
-    <string name="w8h_undo_refresh">Undo Refresh</string>
     <string name="w8h_cover_url_missing">Unable to get cover URL</string>
     <string name="w8h_cover_saved">Cover saved to gallery</string>
     <string name="w8h_cover_save_failed">Save failed</string>

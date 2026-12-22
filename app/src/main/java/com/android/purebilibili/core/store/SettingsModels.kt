@@ -1254,13 +1254,7 @@ data class HomeSettings(
     val singleColumnCardStyle: SingleColumnCardStyle = SingleColumnCardStyle.HORIZONTAL,
     val homeHeroCarouselEnabled: Boolean = false,
     val homeHeroCarouselAutoplayEnabled: Boolean = false,
-    val homeRefreshTipVisible: Boolean = true, // 推荐流刷新后在旧内容分界处显示提示
     val homeRefreshCount: Int = DEFAULT_HOME_REFRESH_COUNT,
-    val refreshLocatorButtonVisible: Boolean = true,
-    val refreshLocatorDurationSeconds: Int = 3, // 0 表示不自动收起
-    val refreshLocatorPositionX: Float = 1f,
-    val refreshLocatorPositionY: Float = 1f,
-    val homeRefreshUndoVisible: Boolean = true, // 刷新后的撤销按钮默认开启，防止手滑丢失想看的视频
     val cardAnimationEnabled: Boolean = false,    //  卡片进场动画（默认关闭）
     val cardTransitionEnabled: Boolean = DEFAULT_CARD_TRANSITION_ENABLED,
     val cardTransitionMethod: CardTransitionMethod = CardTransitionMethod.Default,

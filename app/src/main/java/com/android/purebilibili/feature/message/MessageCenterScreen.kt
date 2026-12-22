@@ -33,7 +33,6 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import com.android.purebilibili.R
 import com.android.purebilibili.core.store.TokenManager
 import com.android.purebilibili.core.ui.components.AppText
-import com.android.purebilibili.core.ui.foldable.foldableHingePaneParallax
 import com.android.purebilibili.core.util.LocalWindowSizeClass
 import com.android.purebilibili.core.util.WindowHeightSizeClass
 import com.android.purebilibili.navigation3.BiliPaiNavKey
@@ -117,11 +116,7 @@ internal fun MessageCenterScreen(
                             Box(
                                 Modifier
                                     .fillMaxSize()
-                                    .foldableHingePaneParallax(
-                                        side = com.android.purebilibili.core.ui.foldable.FoldableHingePaneSide.End,
-                                        isDualPane = !singlePane,
-                                        hingeOrientation = hingeOrientation,
-                                    ),
+                                    ,
                                 contentAlignment = Alignment.Center,
                             ) {
                                 AppText(
@@ -135,11 +130,7 @@ internal fun MessageCenterScreen(
                     BoxWithConstraints(
                         Modifier
                             .fillMaxSize()
-                            .foldableHingePaneParallax(
-                                side = com.android.purebilibili.core.ui.foldable.FoldableHingePaneSide.Start,
-                                isDualPane = !singlePane,
-                                hingeOrientation = hingeOrientation,
-                            )
+
                             .focusGroup()
                     ) {
                         InboxScreen(
@@ -174,11 +165,7 @@ internal fun MessageCenterScreen(
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .foldableHingePaneParallax(
-                                side = com.android.purebilibili.core.ui.foldable.FoldableHingePaneSide.End,
-                                isDualPane = !singlePane,
-                                hingeOrientation = hingeOrientation,
-                            )
+
                             .focusGroup()
                     ) {
                         ChatScreen(

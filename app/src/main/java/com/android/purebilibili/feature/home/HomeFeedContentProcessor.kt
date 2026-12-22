@@ -36,7 +36,6 @@ internal fun selectHomeFeedIncomingVideos(
 internal data class PreparedHomeFeedMerge(
     val incomingVideos: List<VideoItem>,
     val videos: kotlinx.collections.immutable.ImmutableList<VideoItem>,
-    val addedCount: Int,
 )
 
 /** 在后台过滤增量刷新保留的旧卡片，再合并新内容；调用方负责发布前的列表身份检查。 */
@@ -64,12 +63,11 @@ internal suspend fun prepareHomeFeedMerge(
     val incoming = selectHomeFeedIncomingVideos(
         eligibleResponse, retainedVideos, isLoadMore || preserveLoadedPages, isIncrementalRefresh,
     )
-    var addedCount = 0
     val merged = when {
         isLoadMore -> appendDistinctByKey(currentVideos, incoming, keySelector)
         isIncrementalRefresh -> {
             val prepended = prependDistinctByKey(retainedVideos, incoming, keySelector)
-            addedCount = (prepended.size - retainedVideos.size).coerceAtLeast(0)
+            val addedCount = (prepended.size - retainedVideos.size).coerceAtLeast(0)
             val keptOldCount = resolveHomeRefreshKeptOldItemCount(retainedVideos.size)
             if (keptOldCount < retainedVideos.size) prepended.take(addedCount + keptOldCount)
             else prepended
@@ -85,7 +83,7 @@ internal suspend fun prepareHomeFeedMerge(
     } else {
         merged
     }
-    return PreparedHomeFeedMerge(incoming, visible.toImmutableList(), addedCount)
+    return PreparedHomeFeedMerge(incoming, visible.toImmutableList())
 }
 
 internal fun fillHomeRecommendationAvatars(
@@ -171,56 +169,16 @@ internal suspend fun prepareHomeFeedVideos(
     val validVideos = videos.filter { it.bvid.isNotEmpty() && it.title.isNotEmpty() }
     val blockedFiltered = validVideos.filter { video -> video.owner.mid !in blockedMids }
     val feedbackFiltered = feedbackFilter(blockedFiltered)
-    val builtinFiltered = PluginManager.filterFeedItemsBeforeContentProjection(feedbackFiltered, feedKind = feedKind)
     val ruleFiltered = com.android.purebilibili.feature.plugin.filterVideoTagMatchesCachedAndPrefetch(
-        com.android.purebilibili.core.plugin.json.JsonPluginManager.filterVideos(builtinFiltered),
+        feedbackFiltered,
         bvid = { it.bvid },
         asVideoItem = { it },
     )
-    val filteredVideos = if (appContext != null && feedKind == FeedKind.HOME_RECOMMEND) {
-        com.android.purebilibili.core.plugin.bpx.BpxSandboxRuntime.applyHomeLensIfEnabled(
-            context = appContext,
-            videos = ruleFiltered,
-            consumedBvids = consumedBvids,
-        )
-    } else {
-        ruleFiltered
-    }
+    val filteredVideos = ruleFiltered
     return PreparedHomeFeedVideos(
         validVideoCount = validVideos.size,
         filteredVideos = filteredVideos,
     )
-}
-
-internal data class HomeRefreshUndoSnapshot(
-    val videos: List<VideoItem>,
-    val pageIndex: Int,
-    val hasMore: Boolean
-)
-
-internal fun buildHomeRefreshUndoSnapshot(
-    refreshingCategory: HomeCategory,
-    recommendCategoryState: CategoryContent?,
-    fallbackVideos: List<VideoItem>,
-    maxItems: Int = 20
-): HomeRefreshUndoSnapshot? {
-    if (refreshingCategory != HomeCategory.RECOMMEND) return null
-    val sourceVideos = recommendCategoryState?.videos ?: fallbackVideos
-    if (sourceVideos.isEmpty()) return null
-    val sourcePageIndex = recommendCategoryState?.pageIndex ?: 1
-    val sourceHasMore = recommendCategoryState?.hasMore ?: true
-    return HomeRefreshUndoSnapshot(
-        videos = sourceVideos.take(maxItems.coerceAtLeast(1)),
-        pageIndex = sourcePageIndex,
-        hasMore = sourceHasMore
-    )
-}
-
-internal fun shouldExposeHomeRefreshUndo(
-    refreshingCategory: HomeCategory,
-    snapshot: HomeRefreshUndoSnapshot?
-): Boolean {
-    return refreshingCategory == HomeCategory.RECOMMEND && snapshot != null
 }
 
 internal fun shouldRefreshHomeUserInfoAfterFeedLoad(isLoadMore: Boolean): Boolean {
@@ -239,20 +197,5 @@ internal fun applyHomeFeedLoadFailure(
         error = message.takeIf { !isLoadMore && !hasContent },
         loadMoreError = message.takeIf { isLoadMore },
         refreshError = message.takeIf { !isLoadMore && hasContent },
-    )
-}
-
-internal fun applyHomeRefreshUndoSnapshot(
-    oldState: CategoryContent,
-    snapshot: HomeRefreshUndoSnapshot
-): CategoryContent {
-    return oldState.copy(
-        videos = snapshot.videos.toImmutableList(),
-        pageIndex = snapshot.pageIndex,
-        hasMore = snapshot.hasMore,
-        isLoading = false,
-        error = null,
-        loadMoreError = null,
-        refreshError = null,
     )
 }

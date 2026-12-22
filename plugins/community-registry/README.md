@@ -6,9 +6,9 @@
 
 ## 维护开发契约
 
-[协议与兼容说明](https://github.com/jay3-yy/BiliPai-Plugins/blob/main/docs/SLOTS_AND_RUNTIME.md) 覆盖八个插槽与版本要求。独立建仓后运行 `node --test scripts/bpx-compatibility.test.mjs` 检查兼容行为。
+[协议与兼容说明](https://github.com/jay3-yy/BiliPai-Plugins/blob/main/docs/SLOTS_AND_RUNTIME.md) 覆盖八个插槽与版本要求。
 
-在 BiliPai 主仓库维护 `plugins/tools/`、`plugins/types/bpx-env.d.ts` 和 `docs-site/reference/spec.md`。从主仓库根目录运行 `node plugins/tools/sync-bpx.mjs --registry=../BiliPai-Plugins` 可只读检查模板与独立仓库。确认差异后加 `--write` 同步，随后运行 `node --test plugins/tools/bpx-*.test.mjs`（Node 24）。不提供 `--registry` 时仅检查或同步主仓库的模板和 AI 上下文。
+在 BiliPai 主仓库维护 `plugins/tools/`、`plugins/types/bpx-env.d.ts` 和 `docs-site/reference/spec.md`。从主仓库根目录运行 `node plugins/tools/sync-bpx.mjs --registry=../BiliPai-Plugins` 可只读检查模板与独立仓库。确认差异后加 `--write` 同步。不提供 `--registry` 时仅检查或同步主仓库的模板和 AI 上下文。
 
 ## 用户如何订阅
 

@@ -363,7 +363,6 @@ internal fun VideoSettingsPanel(
     bottomControlOverflowEntries: Set<FullscreenMoreMenuEntry> = emptySet(),
     onOpenMovedQualityMenu: (() -> Unit)? = null,
     onOpenMovedSpeedMenu: (() -> Unit)? = null,
-    onBpxActions: (() -> Unit)? = null,
     // 关闭面板
     onDismiss: () -> Unit
 ) {
@@ -500,9 +499,6 @@ internal fun VideoSettingsPanel(
             buildMap<FullscreenMoreMenuEntry, @Composable () -> Unit> {
                 onWatchLater?.let { action ->
                     put(WATCH_LATER) { PlayerSettingsRow(WATCH_LATER.localizedTitle()) { dismissWithAction(action) } }
-                }
-                onShowNotes?.let { action ->
-                    put(NOTES) { PlayerSettingsRow(NOTES.localizedTitle()) { dismissWithAction(action) } }
                 }
                 onDownloadVideo?.let { action ->
                     put(DOWNLOAD) { PlayerSettingsRow(DOWNLOAD.localizedTitle()) { dismissWithAction(action) } }
@@ -715,11 +711,6 @@ internal fun VideoSettingsPanel(
                     item {
                         mainRows.values.forEach { row -> row() }
                         PlayerSettingsRow(stringResource(R.string.w9v_gesture_guide_title), stringResource(R.string.w9v_gesture_guide_subtitle)) { page = "gestureGuide" }
-                    }
-                }
-                if (onBpxActions != null) {
-                    item(key = "bpx_actions", contentType = "bpx_actions") {
-                        PlayerSettingsRow(stringResource(R.string.bpx_actions), onClick = onBpxActions)
                     }
                 }
             } else if (page == "playbackSettings") {
@@ -1051,14 +1042,6 @@ internal fun VideoSettingsPanel(
                             onClick = { dismissWithAction(onDownloadAudio) },
                             policy = actionPolicy
                         )
-                        if (onOpenClipStudio != null) {
-                            SettingsActionPill(
-                                icon = Icons.Outlined.PlayCircle,
-                                label = stringResource(R.string.w9v_clip_segment),
-                                onClick = { dismissWithAction(onOpenClipStudio) },
-                                policy = actionPolicy
-                            )
-                        }
                         if (onOpenInAdjacentWindow != null) {
                             SettingsActionPill(
                                 icon = Icons.Outlined.PlayCircle,

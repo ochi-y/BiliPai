@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LookaheadScope
 import com.android.purebilibili.core.ui.components.AppAdaptiveSplitLayout
 import com.android.purebilibili.core.ui.foldable.FoldableHingePaneSide
-import com.android.purebilibili.core.ui.foldable.foldableHingePaneParallax
 import com.android.purebilibili.core.ui.motion.continuityTween
 import com.android.purebilibili.core.util.AppFoldPosture
 import com.android.purebilibili.core.util.AppHingeOrientation
@@ -211,12 +210,7 @@ fun AppSplitLayout(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(boundsModifier)
-                        .foldableHingePaneParallax(
-                            side = latestPrimarySide,
-                            enabled = latestAllowPaneParallax,
-                            isDualPane = latestPrimaryParallaxActive,
-                            hingeOrientation = latestHingeOrientation,
-                        )
+
                 ) {
                     paneStateHolder.SaveableStateProvider(AppSplitPane.Primary.name) {
                         latestPrimaryContent()
@@ -238,12 +232,7 @@ fun AppSplitLayout(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(boundsModifier)
-                        .foldableHingePaneParallax(
-                            side = latestTrailingSide,
-                            enabled = latestAllowPaneParallax,
-                            isDualPane = latestSecondaryParallaxActive,
-                            hingeOrientation = latestHingeOrientation,
-                        )
+
                 ) {
                     paneStateHolder.SaveableStateProvider(AppSplitPane.Secondary.name) {
                         latestSecondaryContent()
@@ -265,12 +254,7 @@ fun AppSplitLayout(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(boundsModifier)
-                        .foldableHingePaneParallax(
-                            side = latestTrailingSide,
-                            enabled = latestAllowPaneParallax,
-                            isDualPane = latestTertiaryParallaxActive,
-                            hingeOrientation = latestHingeOrientation,
-                        )
+
                 ) {
                     paneStateHolder.SaveableStateProvider(AppSplitPane.Tertiary.name) {
                         latestTertiaryContent?.invoke()

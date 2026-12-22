@@ -48,8 +48,6 @@ internal enum class SettingsIconRole(
     PROFILE_SPACE_PULL_EXPAND_FULL_IMAGE(R.drawable.ms_open_in_full_24, R.drawable.ph_arrows_out_24),
     SCROLL_FEEDBACK(R.drawable.ic_settings_scroll_feedback_24),
     PLAYER_CONTROLS_TIMEOUT(R.drawable.ic_settings_player_controls_timeout_24),
-    REFRESH_LOCATOR_BUTTON(R.drawable.ph_crosshair_simple_24),
-    REFRESH_LOCATOR_DURATION(R.drawable.ic_settings_refresh_locator_duration_24),
     PLAYER_ADJUSTMENT_PERSISTENCE(R.drawable.ic_settings_player_adjustments_24),
     PLAYER_ROTATION_SENSITIVITY(R.drawable.ic_settings_rotation_sensitivity_24),
     DYNAMIC_VISIBILITY_CHECK(R.drawable.ic_settings_dynamic_visibility_check_24),
@@ -62,12 +60,6 @@ internal enum class SettingsIconRole(
     EXPORT_LOGS(R.drawable.ms_article_24, R.drawable.ph_file_text_24),
     OPEN_SOURCE_LICENSES(R.drawable.ms_gavel_24, R.drawable.ph_scales_24),
     OPEN_SOURCE_HOME(R.drawable.ms_open_in_new_24, R.drawable.ph_arrow_square_out_24),
-    CHECK_UPDATE(R.drawable.ms_system_update_24, R.drawable.ph_download_24),
-    UPDATE_CHANNEL(R.drawable.ic_settings_update_channel_24),
-    UPDATE_MIRROR_ENABLED(R.drawable.ms_cloud_done_24, R.drawable.ph_cloud_check_24),
-    UPDATE_MIRROR(R.drawable.ms_cloud_download_24, R.drawable.ph_cloud_arrow_down_24),
-    UPDATE_MIRROR_ADDRESS(R.drawable.ms_link_24, R.drawable.ph_link_24),
-    VIEW_RELEASE_NOTES(R.drawable.ms_newspaper_24, R.drawable.ph_newspaper_24),
     REPLAY_ONBOARDING(R.drawable.ms_replay_24, R.drawable.ph_arrow_counter_clockwise_24),
     TIPS(R.drawable.ms_lightbulb_24, R.drawable.ph_lightbulb_24),
     KEYBOARD_SHORTCUTS(R.drawable.ms_keyboard_24, R.drawable.ph_keyboard_24),
@@ -94,10 +86,8 @@ internal enum class SettingsIconRole(
     DYNAMIC_UP_UPDATE_RED_DOT(R.drawable.ms_notifications_24, R.drawable.ph_bell_24),
     DYNAMIC_RETURN_AUTO_REFRESH(R.drawable.ms_replay_24, R.drawable.ph_clock_clockwise_24),
     EASTER_EGG(R.drawable.ms_auto_awesome_24, R.drawable.ph_sparkle_24),
-    AUTO_CHECK_UPDATE(R.drawable.ms_update_24, R.drawable.ph_clock_countdown_24),
     BUILD_SOURCE(R.drawable.ms_tag_24, R.drawable.ph_tag_24),
     BUILD_FINGERPRINT(R.drawable.ms_fingerprint_24, R.drawable.ph_fingerprint_24),
-    BUILD_VERIFICATION(R.drawable.ms_verified_user_24, R.drawable.ph_shield_chevron_24),
     ANDROID_LIQUID_GLASS(R.drawable.ms_water_drop_24, R.drawable.ph_drop_24),
     LIQUID_GLASS_SCENES(R.drawable.ms_grid_view_24, R.drawable.ph_grid_four_24),
     DYNAMIC_COLOR(R.drawable.ms_format_color_text_24, R.drawable.ph_text_a_underline_24),
@@ -117,8 +107,6 @@ internal enum class SettingsIconRole(
     WALLPAPER_EFFECT(R.drawable.ms_blur_on_24),
     SETTINGS_CONTAINER_MORPH(R.drawable.ms_bottom_panel_open_24, R.drawable.ph_corners_out_24),
     HOME_UP_BADGES(R.drawable.ms_workspace_premium_24, R.drawable.ph_medal_24),
-    HOME_REFRESH_TIP(R.drawable.ms_history_24, R.drawable.ph_clock_counter_clockwise_24),
-    HOME_REFRESH_UNDO(R.drawable.ms_undo_24, R.drawable.ph_arrow_u_up_left_24),
     HOME_CARD_DYNAMIC_TINT(R.drawable.ms_colors_24, R.drawable.ph_selection_all_24),
     NOW_PLAYING_BAR(R.drawable.ms_bottom_panel_open_24, R.drawable.ph_music_note_simple_24),
     LOUDNESS_NORMALIZATION(R.drawable.ms_instant_mix_24, R.drawable.ph_sliders_24),
@@ -500,8 +488,6 @@ internal fun resolveSettingsSearchTargetIconRole(
     SettingsSearchTarget.EXPORT_LOGS -> SettingsIconRole.EXPORT_LOGS
     SettingsSearchTarget.OPEN_SOURCE_LICENSES -> SettingsIconRole.OPEN_SOURCE_LICENSES
     SettingsSearchTarget.OPEN_SOURCE_HOME -> SettingsIconRole.OPEN_SOURCE_HOME
-    SettingsSearchTarget.CHECK_UPDATE -> SettingsIconRole.CHECK_UPDATE
-    SettingsSearchTarget.VIEW_RELEASE_NOTES -> SettingsIconRole.VIEW_RELEASE_NOTES
     SettingsSearchTarget.REPLAY_ONBOARDING -> SettingsIconRole.REPLAY_ONBOARDING
     SettingsSearchTarget.TIPS -> SettingsIconRole.TIPS
     SettingsSearchTarget.KEYBOARD_SHORTCUTS -> SettingsIconRole.KEYBOARD_SHORTCUTS
@@ -531,7 +517,6 @@ internal fun resolveSettingsSemanticIconSizeDp(
 
         SettingsIconRole.PLAYBACK_QUALITY,
         SettingsIconRole.FOLLOW_BUTTON,
-        SettingsIconRole.BUILD_VERIFICATION,
         SettingsIconRole.AUTO_EXIT_FULLSCREEN,
         SettingsIconRole.HEADER_COLLAPSE -> 21
 

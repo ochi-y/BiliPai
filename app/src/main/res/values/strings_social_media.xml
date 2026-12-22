@@ -2,9 +2,6 @@
 <resources>
     <string name="sm_dyn_image_saved">已保存动态图片</string>
     <string name="sm_dyn_image_save_failed">保存动态失败</string>
-    <string name="sm_dyn_prev_all">以下是之前的动态</string>
-    <string name="sm_dyn_tab_fallback">内容</string>
-    <string name="sm_dyn_prev_tab">以下是之前的%1$s</string>
     <string name="sm_dyn_search_up">搜索 UP 主</string>
     <string name="sm_dyn_publish_clear_failed">发布成功，但草稿清除失败</string>
     <string name="sm_dyn_report_title">举报动态</string>
@@ -33,7 +30,6 @@
     <string name="sm_dyn_header_user">%1$s的%2$s</string>
     <string name="sm_dyn_header_up">UP的%1$s</string>
     <string name="sm_dyn_view_space">查看主页</string>
-    <string name="sm_dyn_last_refresh_here">上次刷新到这里</string>
     <string name="sm_dyn_user_hidden_tag">%1$s(隐)</string>
     <string name="sm_dyn_unpin">取消置顶</string>
     <string name="sm_dyn_pin">置顶</string>

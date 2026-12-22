@@ -119,11 +119,7 @@ internal fun settingsFocusKey(
             "appearance.show_online_count" -> HOME_LIST_CARD_ITEMS
             ContentDisplaySetting.KEEP_RECOMMEND,
             ContentDisplaySetting.HOME_BACKGROUND_AUTO_REFRESH,
-            "appearance.home_refresh_count",
-            "appearance.home_refresh_tip_visible",
-            "appearance.refresh_locator_button_visible",
-            "appearance.refresh_locator_duration",
-            "appearance.home_refresh_undo_visible" -> HOME_LIST_REFRESH_ITEMS
+            "appearance.home_refresh_count" -> HOME_LIST_REFRESH_ITEMS
             else -> sectionKey
         }
         "animation_glass" -> when (settingId) {
@@ -344,8 +340,6 @@ internal fun resolveSettingsSceneDetailFocus(
     SettingsSearchTarget.EXPORT_LOGS,
     SettingsSearchTarget.OPEN_SOURCE_LICENSES,
     SettingsSearchTarget.OPEN_SOURCE_HOME,
-    SettingsSearchTarget.CHECK_UPDATE,
-    SettingsSearchTarget.VIEW_RELEASE_NOTES,
     SettingsSearchTarget.REPLAY_ONBOARDING,
     SettingsSearchTarget.TIPS,
     SettingsSearchTarget.KEYBOARD_SHORTCUTS,

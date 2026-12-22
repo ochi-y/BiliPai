@@ -908,15 +908,6 @@ object LocalSponsorDetector {
                 }
             }
 
-            val aiSummaryDeferred = async {
-                videoContext?.aiSummary?.let { return@async it }
-                if (!config.localDetectAiSummaryEnabled || aid <= 0L || upMid <= 0L) return@async null
-                if (TokenManager.sessDataCache.isNullOrEmpty()) return@async null
-                val response = VideoRepository.getAiSummary(bvid, cid, upMid).getOrNull() ?: return@async null
-                if (diagnoseAiSummaryResponse(response).status == AiSummaryFetchStatus.AVAILABLE) {
-                    response.data
-                } else null
-            }
 
             val replyData = commentsDeferred.await()
             val topReplies = buildList {
@@ -931,7 +922,7 @@ object LocalSponsorDetector {
 
             detectAllLocalInferredSegments(
                 viewPoints = viewPoints,
-                aiSummary = aiSummaryDeferred.await(),
+        aiSummary = null,
                 replies = normalReplies,
                 topReplies = topReplies,
                 subtitleCues = subtitleDeferred.await(),

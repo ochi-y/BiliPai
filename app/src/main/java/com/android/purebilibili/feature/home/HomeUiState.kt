@@ -188,18 +188,6 @@ data class HomeUiState(
     val refreshMessage: String? = null,
     //  [彩蛋] 趣味消息已消费键（防止旋转或返回页面后重复弹出）
     val refreshMessageHandledKey: Long = 0L,
-    //  [新增] 增量刷新新增条数（null 表示不展示）
-    val refreshNewItemsCount: Int? = null,
-    //  [新增] 新增条数提示触发键（用于一次性 UI 动效）
-    val refreshNewItemsKey: Long = 0L,
-    //  [新增] 新增条数提示已消费键（防止离开页面后重复弹出）
-    val refreshNewItemsHandledKey: Long = 0L,
-    //  [新增] 推荐流旧内容锚点（刷新前首条视频 bvid）
-    val recommendOldContentAnchorBvid: String? = null,
-    //  [新增] 推荐流中“旧内容起始”索引（用于插入分割线）
-    val recommendOldContentStartIndex: Int? = null,
-    //  [新增] 推荐流旧内容分割线已解锁的刷新键
-    val recommendOldContentRevealKey: Long = 0L,
     //  [新增] 正在消散动画中的视频 BVIDs（动画完成后移除）
     val dissolvingVideos: ImmutableSet<String> = persistentSetOf(),
     //  [新增] 今日看什么推荐单
@@ -210,6 +198,4 @@ data class HomeUiState(
     val todayWatchPluginEnabled: Boolean = false,
     val todayWatchCollapsed: Boolean = false,
     val todayWatchCardConfig: TodayWatchCardUiConfig = TodayWatchCardUiConfig(),
-    //  [新增] 刷新撤销状态
-    val undoAvailable: Boolean = false
 )

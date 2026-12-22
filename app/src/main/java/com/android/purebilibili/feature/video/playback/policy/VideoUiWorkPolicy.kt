@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.transformLatest
 
-internal enum class VideoUiWorkKind { DETAIL, AI_SUMMARY, SEEK_PREVIEW }
+internal enum class VideoUiWorkKind { DETAIL, SEEK_PREVIEW }
 internal data class VideoUiWorkMedia(val bvid: String, val cid: Long)
 internal data class VideoUiWorkConsumer(val kind: VideoUiWorkKind, val media: VideoUiWorkMedia)
 internal enum class VideoUiWorkPermission { Visible, Hidden, Stale }

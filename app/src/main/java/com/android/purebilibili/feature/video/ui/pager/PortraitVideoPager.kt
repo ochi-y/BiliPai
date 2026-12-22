@@ -3132,7 +3132,7 @@ private fun VideoPageItem(
     val itemAid = if (item is ViewInfo) item.aid else (item as RelatedVideo).aid
     val currentUiState = viewModel.uiState.collectAsStateWithLifecycle().value
     val currentSuccess = currentUiState as? VideoPlaybackUiState.Success
-    
+
     // [修复] 手动监听 ExoPlayer 播放状态，确保 UI 及时更新
     var isPlaying by remember { mutableStateOf(exoPlayer.isPlaying) }
     var portraitSubtitleControls by remember(bvid) {
@@ -3223,7 +3223,7 @@ private fun VideoPageItem(
             )
         )
     }
-    
+
     DisposableEffect(
         exoPlayer,
         bvid,
@@ -3605,7 +3605,7 @@ private fun VideoPageItem(
             )
         )
     }
-    
+
     // 进度提交节流：避免每 200ms 把位置写回详情页巨型状态。
     var lastProgressCommitBvid by remember(bvid) { mutableStateOf<String?>(null) }
     var lastProgressCommitCid by remember(bvid) { mutableLongStateOf(0L) }
@@ -3693,7 +3693,7 @@ private fun VideoPageItem(
         exoPlayer.playWhenReady = true
         exoPlayer.play()
     }
-    
+
     // 手势调整进度状态
     var isSeekGesture by remember { mutableStateOf(false) }
     // 中央横滑调进度的刻度触感：拖起轻振，跨过整秒时短振，快速滑动按 60ms 限频。
@@ -5426,22 +5426,6 @@ private fun VideoPageItem(
                 onUserClick = onUserClick,
                 onOpenBilibiliLink = onOpenBilibiliLink,
                 preferEndSideSheet = useSideCommentPane,
-                bpxVideoContextProvider = {
-                    val info = (viewModel.uiState.value as? VideoPlaybackUiState.Success)?.info
-                    if (info != null) {
-                        com.android.purebilibili.core.plugin.bpx.BpxComposerVideoContext(
-                            bvid = info.bvid,
-                            aid = info.aid,
-                            cid = info.cid,
-                            title = info.title,
-                            desc = info.desc,
-                            ownerName = info.owner.name,
-                            ownerMid = info.owner.mid,
-                            durationSec = info.pages.firstOrNull { it.cid == info.cid }?.duration ?: 0L,
-                            url = if (info.bvid.isNotBlank()) "https://www.bilibili.com/video/${info.bvid}" else "",
-                        )
-                    } else null
-                },
             )
         }
 
@@ -5497,22 +5481,6 @@ private fun VideoPageItem(
                     viewModel.updateCommentDraft(draftVideoId, draftSessionId, draftReplyRpid, text, images, sync)
                 },
                 currentVideoPositionMsProvider = { exoPlayer.currentPosition.coerceAtLeast(0L) },
-                bpxVideoContextProvider = {
-                    val info = (viewModel.uiState.value as? VideoPlaybackUiState.Success)?.info
-                    if (info != null) {
-                        com.android.purebilibili.core.plugin.bpx.BpxComposerVideoContext(
-                            bvid = info.bvid,
-                            aid = info.aid,
-                            cid = info.cid,
-                            title = info.title,
-                            desc = info.desc,
-                            ownerName = info.owner.name,
-                            ownerMid = info.owner.mid,
-                            durationSec = info.pages.firstOrNull { it.cid == info.cid }?.duration ?: 0L,
-                            url = if (info.bvid.isNotBlank()) "https://www.bilibili.com/video/${info.bvid}" else "",
-                        )
-                    } else null
-                },
                 onSend = { message, imageUris, syncToDynamic ->
                     val current = viewModel.composerDrafts.value
                     if (current.videoId == draftVideoId && current.comments.sessionId == draftSessionId &&
@@ -5529,7 +5497,7 @@ private fun VideoPageItem(
                 }
             )
         }
-        
+
         PortraitDetailSheet(
             visible = isCurrentPage && showDetailSheet,
             modifier = Modifier.fillMaxSize(),

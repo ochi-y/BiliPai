@@ -480,12 +480,7 @@ fun VideoProgressBar(
                             val isStylusOrMouse =
                                 change.type == androidx.compose.ui.input.pointer.PointerType.Stylus ||
                                     change.type == androidx.compose.ui.input.pointer.PointerType.Mouse
-                            val hoverAllowed = com.android.purebilibili.feature.video.annotation
-                                .shouldActivatePointerHoverPreview(
-                                    isStylusOrMouse = isStylusOrMouse,
-                                    isSeekScrubbing = isSeekScrubbing,
-                                    durationMs = duration,
-                                )
+                val hoverAllowed = isStylusOrMouse && !isSeekScrubbing && duration > 0L
                             when (event.type) {
                                 androidx.compose.ui.input.pointer.PointerEventType.Enter,
                                 androidx.compose.ui.input.pointer.PointerEventType.Move -> {

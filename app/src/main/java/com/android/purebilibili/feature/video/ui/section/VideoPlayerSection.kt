@@ -144,7 +144,6 @@ import com.android.purebilibili.feature.video.ambient.AmbientFrameController
 import com.android.purebilibili.feature.video.ambient.LocalAmbientPresentation
 import com.android.purebilibili.feature.video.ambient.LocalAmbientController
 import com.android.purebilibili.feature.video.ambient.PlayerAmbientGlow
-import com.android.purebilibili.feature.video.ambient.BindPlayerAmbient
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.*
@@ -941,9 +940,6 @@ private fun VideoPlayerSectionContent(
     val onSubtitleDisplayModePreferenceOverrideChange =
         actions.onSubtitleDisplayModePreferenceOverrideChange
     val context = LocalContext.current
-    var pendingPostcardHintDraft by remember(bvid) {
-        mutableStateOf<com.android.purebilibili.feature.video.postcard.VideoPostcardDraft?>(null)
-    }
     val localDensity = LocalDensity.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
@@ -1463,7 +1459,6 @@ private fun VideoPlayerSectionContent(
         landscapeCommentPanelVisible = landscapeCommentPanelVisible,
         localDensity = localDensity,
         isScrubbingProvider = { sharedSeekSession.isSliderMoving },
-        onPostcardDraft = { pendingPostcardHintDraft = it },
         onHideControls = { showControls = false },
     )
     val haptic = hapticsAndDrawerState.haptic
@@ -1624,32 +1619,6 @@ private fun VideoPlayerSectionContent(
     }
 
     // 🎮 Xbox / 通用手柄场景注册与播放快捷动作订阅（即使焦点不在播放器或处于光标模式也能直通操控）
-    VideoPlayerGamepadControllerEffect(
-        context = context,
-        playerState = playerState,
-        danmakuManager = danmakuManager,
-        audioManager = audioManager,
-        settingsScope = settingsScope,
-        uiState = uiState,
-        isFullscreen = isFullscreen,
-        isInPipMode = isInPipMode,
-        isScreenLocked = isScreenLocked,
-        likeStatusKnown = likeStatusKnown,
-        currentAudioQuality = currentAudioQuality,
-        getActivity = ::getActivity,
-        onShowControls = { showControls = true },
-        onToggleControls = { showControls = !showControls },
-        onToggleScreenLock = {
-            isScreenLocked = !isScreenLocked
-            showControls = true
-            showPlayerFeedback(if (isScreenLocked) "屏幕已锁定" else "屏幕已解锁")
-        },
-        onToggleFullscreen = onToggleFullscreen,
-        onToggleLike = onToggleLike,
-        onTriple = onTriple,
-        onPageSelect = onPageSelect,
-        showPlayerFeedback = showPlayerFeedback,
-    )
 
     val recordOverlayDrawerHaze = isFullscreen ||
         showEndDrawer ||
@@ -2290,8 +2259,6 @@ private fun VideoPlayerSectionContent(
                     panelAvoidanceEnabled = panelAvoidanceEnabled,
                     shouldShowLevelIndicator = shouldShowLevelIndicator,
                     pageBackdropCapture = pageBackdropCapture,
-                    pendingPostcardHintDraft = pendingPostcardHintDraft,
-                    onClearPendingPostcardHint = { pendingPostcardHintDraft = null },
                 ),
             )
         }
@@ -2351,46 +2318,6 @@ private fun rememberVideoPlayerZoomController(
     return controller
 }
 
-@Composable
-private fun rememberVideoPlayerPostcardScreenshotAction(
-    player: androidx.media3.exoplayer.ExoPlayer,
-    uiState: VideoPlaybackUiState,
-    danmakuManager: com.android.purebilibili.feature.video.danmaku.DanmakuManager,
-    onPostcardDraft: (com.android.purebilibili.feature.video.postcard.VideoPostcardDraft) -> Unit,
-): (PlayerView, Int, Int, String) -> Unit = rememberVideoScreenshotAction(
-    onScreenshotSaved = { savedUri ->
-        val capturedPosMs = player.currentPosition.coerceAtLeast(0L)
-        val subtitleSuccess = uiState as? VideoPlaybackUiState.Success
-        val primarySub = subtitleSuccess?.let {
-            resolveSubtitleDisplayTextAt(it.subtitlePrimaryCues, capturedPosMs)
-        }
-        val secondarySub = subtitleSuccess?.let {
-            resolveSubtitleDisplayTextAt(it.subtitleSecondaryCues, capturedPosMs)
-        }
-        val nearbyDanmaku = com.android.purebilibili.feature.video.postcard.selectNearbyPostcardDanmaku(
-            candidates = danmakuManager.getLoadedDanmakuList().mapNotNull { item ->
-                val raw = item.mergedOriginalText?.takeIf { it.isNotBlank() } ?: item.text
-                raw?.let { item.showAtTime to it }
-            },
-            positionMs = capturedPosMs,
-        )
-        val initialQuote = com.android.purebilibili.feature.video.postcard.resolvePostcardInitialQuote(
-            primarySubtitle = primarySub,
-            secondarySubtitle = secondarySub,
-            nearbyDanmaku = nearbyDanmaku,
-        )
-        onPostcardDraft(
-            com.android.purebilibili.feature.video.postcard.VideoPostcardDraft(
-                imageUri = savedUri,
-                videoTitle = subtitleSuccess?.info?.title.orEmpty(),
-                upName = subtitleSuccess?.info?.owner?.name.orEmpty(),
-                positionMs = capturedPosMs,
-                initialQuote = initialQuote,
-                danmakuCandidates = nearbyDanmaku,
-            )
-        )
-    }
-)
 
 @Composable
 private fun Modifier.withVideoPlayerSectionGestures(
@@ -4571,83 +4498,6 @@ private fun rememberVideoHdrPresentationEffect(
     return hdrPresentation
 }
 
-@Composable
-internal fun BoxScope.VideoPlayerFrameCaptureHost(
-    bvid: String,
-    pendingPostcardHintDraft: com.android.purebilibili.feature.video.postcard.VideoPostcardDraft?,
-    onClearPendingHint: () -> Unit,
-    onSavePostcardToNote: ((String, String, Long) -> Unit)?,
-    showPlayerFeedback: (String) -> Unit,
-) {
-    val context = LocalContext.current
-    var activePostcardSheetDraft by remember(bvid) {
-        mutableStateOf<com.android.purebilibili.feature.video.postcard.VideoPostcardDraft?>(null)
-    }
-    var activeFrameOcrDraft by remember(bvid) {
-        mutableStateOf<com.android.purebilibili.feature.video.postcard.VideoPostcardDraft?>(null)
-    }
-    var activeFrameAnnotationDraft by remember(bvid) {
-        mutableStateOf<com.android.purebilibili.feature.video.postcard.VideoPostcardDraft?>(null)
-    }
-
-    com.android.purebilibili.feature.video.postcard.PostcardCaptureHintPill(
-        draft = pendingPostcardHintDraft,
-        onOpenPostcard = { draft ->
-            onClearPendingHint()
-            activePostcardSheetDraft = draft
-        },
-        onExtractText = { draft ->
-            onClearPendingHint()
-            activeFrameOcrDraft = draft
-        },
-        onAnnotateFrame = { draft ->
-            onClearPendingHint()
-            activeFrameAnnotationDraft = draft
-        },
-        onShareRawImage = { uri ->
-            onClearPendingHint()
-            try {
-                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                    type = "image/png"
-                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                    clipData = android.content.ClipData.newRawUri("视频截图", uri)
-                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                context.startActivity(android.content.Intent.createChooser(intent, "分享视频截图"))
-            } catch (_: Exception) {
-                showPlayerFeedback("无法打开分享，请稍后重试")
-            }
-        },
-        onDismiss = onClearPendingHint,
-        modifier = Modifier
-            .align(Alignment.BottomStart)
-            .padding(bottom = 58.dp, start = 14.dp),
-    )
-
-    activePostcardSheetDraft?.let { postcardDraft ->
-        com.android.purebilibili.feature.video.postcard.VideoPostcardSheet(
-            draft = postcardDraft,
-            onDismiss = { activePostcardSheetDraft = null },
-            onSaveToPrivateNote = onSavePostcardToNote,
-        )
-    }
-
-    activeFrameOcrDraft?.let { ocrDraft ->
-        com.android.purebilibili.feature.video.ocr.VideoFrameOcrSheet(
-            draft = ocrDraft,
-            onDismiss = { activeFrameOcrDraft = null },
-            onInsertIntoNote = onSavePostcardToNote,
-        )
-    }
-
-    activeFrameAnnotationDraft?.let { annotationDraft ->
-        com.android.purebilibili.feature.video.annotation.VideoFrameAnnotationSheet(
-            draft = annotationDraft,
-            onDismiss = { activeFrameAnnotationDraft = null },
-            onSaveToPrivateNote = onSavePostcardToNote,
-        )
-    }
-}
 
 private class VideoPlayerDragGestureState {
     val gestureMode = mutableStateOf(VideoGestureMode.None)
@@ -7173,7 +7023,6 @@ private fun rememberVideoPlayerHapticsAndDrawerState(
     landscapeCommentPanelVisible: Boolean,
     localDensity: androidx.compose.ui.unit.Density,
     isScrubbingProvider: () -> Boolean,
-    onPostcardDraft: (com.android.purebilibili.feature.video.postcard.VideoPostcardDraft) -> Unit,
     onHideControls: () -> Unit,
 ): VideoPlayerHapticsAndDrawerState {
     val haptic = com.android.purebilibili.core.ui.rememberAppHapticFeedback(com.android.purebilibili.core.ui.AppHapticScene.PLAYER_GESTURES)
@@ -7185,12 +7034,7 @@ private fun rememberVideoPlayerHapticsAndDrawerState(
         val effectiveAspectRatio = if (isFullscreen || isPortraitFullscreen) currentAspectRatio else VideoAspectRatio.FIT
         danmakuManager.updateMaskScaleMode(effectiveAspectRatio.toDanmakuMaskScaleMode())
     }
-    val captureScreenshot = rememberVideoPlayerPostcardScreenshotAction(
-        player = player,
-        uiState = uiState,
-        danmakuManager = danmakuManager,
-        onPostcardDraft = onPostcardDraft,
-    )
+    val captureScreenshot = rememberVideoScreenshotAction()
     val abLoopController = com.android.purebilibili.feature.video.playback.policy.rememberPlayerAbLoopController(
         player = player,
         identityKey = bvid to currentSeekSessionCid,

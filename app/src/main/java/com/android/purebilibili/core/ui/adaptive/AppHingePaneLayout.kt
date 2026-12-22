@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.LocalSystemReduceMotion
 import com.android.purebilibili.core.ui.WindowRegionLayout
 import com.android.purebilibili.core.ui.foldable.FoldableHingePaneSide
-import com.android.purebilibili.core.ui.foldable.foldableHingePaneParallax
 import com.android.purebilibili.core.util.AppHingeOrientation
 import com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo
 import com.android.purebilibili.core.util.layoutHinges
@@ -40,12 +39,7 @@ internal fun AppHingePaneLayout(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .foldableHingePaneParallax(
-                        side = primarySide,
-                        enabled = true,
-                        isDualPane = true,
-                        hingeOrientation = hingeOrientation,
-                    )
+
             ) {
                 primaryContent()
             }
@@ -59,12 +53,7 @@ internal fun AppHingePaneLayout(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .foldableHingePaneParallax(
-                            side = trailingSide,
-                            enabled = true,
-                            isDualPane = true,
-                            hingeOrientation = hingeOrientation,
-                        )
+
                 ) {
                     content()
                 }
@@ -79,12 +68,7 @@ internal fun AppHingePaneLayout(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .foldableHingePaneParallax(
-                            side = trailingSide,
-                            enabled = true,
-                            isDualPane = true,
-                            hingeOrientation = hingeOrientation,
-                        )
+
                 ) {
                     content()
                 }

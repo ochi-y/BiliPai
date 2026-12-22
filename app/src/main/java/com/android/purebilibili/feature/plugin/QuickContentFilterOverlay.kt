@@ -414,7 +414,6 @@ fun QuickContentFilterSheet(
                                     newKeywords = formattedKeywords,
                                     ensureScopes = selectedScopes,
                                 )
-                                PluginManager.setEnabled(BuiltinPluginIds.FEED_FILTER, true)
                                 summaryParts.add(if (added > 0) context.getString(R.string.w15_qf_added_kw_fmt, added) else context.getString(R.string.w15_qf_updated_scopes))
                             }
                             if (blockAuthor && target.authorMid > 0L) {

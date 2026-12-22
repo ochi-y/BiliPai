@@ -127,7 +127,7 @@ docs/performance/*
 !docs/wiki/ui-design/**/*.md
 .omx/
 
-# Local-only design specifications and their repository validation test
+# Local-only design specifications
 docs/wiki/ui-design/
 docs/wiki/FRONTEND_ARCHITECTURE_THEME_SIMPLIFICATION_PLAN.md
 docs/wiki/FRONTEND_THEME_SYSTEM_REFACTOR_PLAN_V2.md
@@ -136,7 +136,6 @@ docs/wiki/MIUIX_ALIGNMENT.md
 docs/wiki/NATIVE_THEME_COMPONENT_MIGRATION.md
 docs/wiki/THEME_SIMPLIFICATION_PHASE0_BASELINE.md
 docs/perf/
-app/src/test/java/com/android/purebilibili/docs/UiDesignDocumentationStructureTest.kt
 
 # Local Reasonix session settings and metadata
 .reasonix/
@@ -159,7 +158,6 @@ reasonix.toml
 /artwork/brand-motion/preview.html
 /artwork/brand-motion/preview-*-frames.png
 /artwork/settings-icons/README.md
-/baselineprofile/README.md
 /design-tokens/README.md
 /docs/BPSKIN_DEVELOPMENT.md
 /docs/NATIVE_PLUGIN_DEVELOPMENT.md

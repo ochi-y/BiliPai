@@ -42,9 +42,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.ui.PlayerView
 import com.android.purebilibili.R
-import com.android.purebilibili.core.input.gamepad.GamepadControlEngine
-import com.android.purebilibili.core.input.gamepad.GamepadPlayerAction
-import com.android.purebilibili.core.input.gamepad.GamepadScene
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.LocalVisualWorkAllowed
@@ -68,7 +65,6 @@ import com.android.purebilibili.feature.video.danmaku.shouldUseIndependentDanmak
 import com.android.purebilibili.feature.video.player.PlayerKeyAction
 import com.android.purebilibili.feature.video.player.calculateSeekTargetPositionMs
 import com.android.purebilibili.feature.video.player.resolvePlayerKeyAction
-import com.android.purebilibili.feature.video.postcard.VideoPostcardDraft
 import com.android.purebilibili.feature.video.screen.TabletTheaterModeController
 import com.android.purebilibili.feature.video.state.VideoPlayerState
 import com.android.purebilibili.feature.video.ui.components.SponsorContributionOverlay
@@ -97,188 +93,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import com.android.purebilibili.core.ui.AppDialogAction
 
-/**
- * 拆出手柄/键盘事件分发、弹幕复合层与尾部浮层宿主，
- * 降低 VideoPlayerSectionContent 单方法 DEX 指令规模以稳定落在 ART 16,384 上限内。
- */
-@Composable
-internal fun VideoPlayerGamepadControllerEffect(
-    context: Context,
-    playerState: VideoPlayerState,
-    danmakuManager: DanmakuManager,
-    audioManager: AudioManager,
-    settingsScope: CoroutineScope,
-    uiState: VideoPlaybackUiState,
-    isFullscreen: Boolean,
-    isInPipMode: Boolean,
-    isScreenLocked: Boolean,
-    likeStatusKnown: Boolean,
-    currentAudioQuality: Int,
-    getActivity: () -> Activity?,
-    onShowControls: () -> Unit,
-    onToggleControls: () -> Unit,
-    onToggleScreenLock: () -> Unit,
-    onToggleFullscreen: () -> Unit,
-    onToggleLike: () -> Unit,
-    onTriple: () -> Unit,
-    onPageSelect: (Int) -> Unit,
-    showPlayerFeedback: (String) -> Unit,
-) {
-    val gamepadSceneToken = remember { Any() }
-    var gamepadSavedSpeedParams by remember { mutableStateOf<PlaybackParameters?>(null) }
-    val latestGamepadUiState by rememberUpdatedState(uiState)
-    val latestGamepadInPip by rememberUpdatedState(isInPipMode)
-    val latestGamepadLocked by rememberUpdatedState(isScreenLocked)
-    val latestGamepadToggleFullscreen by rememberUpdatedState(onToggleFullscreen)
-    val latestGamepadToggleLike by rememberUpdatedState(onToggleLike)
-    val latestGamepadTriple by rememberUpdatedState(onTriple)
-    val latestGamepadLikeKnown by rememberUpdatedState(likeStatusKnown)
-    val latestGamepadPageSelect by rememberUpdatedState(onPageSelect)
-    val latestGamepadAudioQuality by rememberUpdatedState(currentAudioQuality)
-    val latestShowControls by rememberUpdatedState(onShowControls)
-    val latestToggleControls by rememberUpdatedState(onToggleControls)
-    val latestToggleScreenLock by rememberUpdatedState(onToggleScreenLock)
-    val latestShowFeedback by rememberUpdatedState(showPlayerFeedback)
-
-    DisposableEffect(gamepadSceneToken, isFullscreen, isInPipMode) {
-        if (!isInPipMode) {
-            GamepadControlEngine.registerScene(
-                token = gamepadSceneToken,
-                scene = if (isFullscreen) {
-                    GamepadScene.VIDEO_FULLSCREEN
-                } else {
-                    GamepadScene.VIDEO_DETAIL
-                },
-            )
-        } else {
-            GamepadControlEngine.unregisterScene(gamepadSceneToken)
-        }
-        onDispose {
-            gamepadSavedSpeedParams?.let { saved ->
-                playerState.player.playbackParameters = saved
-                gamepadSavedSpeedParams = null
-            }
-            GamepadControlEngine.unregisterScene(gamepadSceneToken)
-        }
-    }
-
-    LaunchedEffect(gamepadSceneToken) {
-        GamepadControlEngine.playerActions.collect { action ->
-            if (!GamepadControlEngine.isTopScene(gamepadSceneToken)) {
-                return@collect
-            }
-            if (latestGamepadInPip) return@collect
-            if (latestGamepadLocked && action !is GamepadPlayerAction.ToggleScreenLock) {
-                return@collect
-            }
-            val player = playerState.player
-            when (action) {
-                GamepadPlayerAction.PlayPause -> {
-                    togglePlayerPlaybackFromUserAction(player)
-                    latestShowControls()
-                }
-                is GamepadPlayerAction.SeekRelative -> {
-                    val target = calculateSeekTargetPositionMs(
-                        currentPositionMs = player.currentPosition,
-                        durationMs = player.duration,
-                        action = PlayerKeyAction.SeekRelative(action.deltaMs),
-                    ) ?: return@collect
-                    seekPlayerFromUserAction(player, target)
-                    danmakuManager.seekTo(target)
-                    latestShowControls()
-                }
-                is GamepadPlayerAction.AdjustVolume -> {
-                    audioManager.adjustStreamVolume(
-                        AudioManager.STREAM_MUSIC,
-                        if (action.direction >= 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
-                        AudioManager.FLAG_SHOW_UI,
-                    )
-                }
-                is GamepadPlayerAction.AdjustBrightness -> {
-                    val window = getActivity()?.window ?: return@collect
-                    val params = window.attributes
-                    val base = if (params.screenBrightness >= 0f) {
-                        params.screenBrightness
-                    } else {
-                        com.android.purebilibili.core.util.SystemBrightnessController
-                            .readSystemBrightnessFraction(context)
-                    }
-                    params.screenBrightness = (base + action.deltaFraction).coerceIn(0.02f, 1.0f)
-                    window.attributes = params
-                }
-                GamepadPlayerAction.ToggleMute -> {
-                    audioManager.adjustStreamVolume(
-                        AudioManager.STREAM_MUSIC,
-                        AudioManager.ADJUST_TOGGLE_MUTE,
-                        AudioManager.FLAG_SHOW_UI,
-                    )
-                }
-                GamepadPlayerAction.ToggleDanmaku -> {
-                    val newState = !danmakuManager.isEnabled
-                    danmakuManager.isEnabled = newState
-                    if (!newState) danmakuManager.clear()
-                    settingsScope.launch {
-                        SettingsManager.setDanmakuEnabled(context, newState)
-                    }
-                    latestShowFeedback(context.getString(if (newState) R.string.w10v_danmaku_is_on else R.string.w10v_danmaku_is_off))
-                }
-                GamepadPlayerAction.ToggleFullscreen -> {
-                    latestGamepadToggleFullscreen()
-                }
-                GamepadPlayerAction.ToggleLike -> {
-                    latestGamepadToggleLike()
-                }
-                GamepadPlayerAction.TripleAction -> {
-                    if (latestGamepadLikeKnown) latestGamepadTriple()
-                }
-                GamepadPlayerAction.ToggleScreenLock -> {
-                    latestToggleScreenLock()
-                }
-                GamepadPlayerAction.PreviousPart -> {
-                    val pages = (latestGamepadUiState as? VideoPlaybackUiState.Success)?.info?.pages.orEmpty()
-                    val currentCid = (latestGamepadUiState as? VideoPlaybackUiState.Success)?.info?.cid ?: 0L
-                    val currentIndex = pages.indexOfFirst { it.cid == currentCid }
-                    if (currentIndex > 0) {
-                        latestGamepadPageSelect(pages[currentIndex - 1].page)
-                        latestShowFeedback(context.getString(R.string.w10v_prev_part))
-                    } else {
-                        latestShowFeedback(context.getString(R.string.w10v_first_part_already))
-                    }
-                }
-                GamepadPlayerAction.NextPart -> {
-                    val pages = (latestGamepadUiState as? VideoPlaybackUiState.Success)?.info?.pages.orEmpty()
-                    val currentCid = (latestGamepadUiState as? VideoPlaybackUiState.Success)?.info?.cid ?: 0L
-                    val currentIndex = pages.indexOfFirst { it.cid == currentCid }
-                    if (currentIndex in 0 until pages.lastIndex) {
-                        latestGamepadPageSelect(pages[currentIndex + 1].page)
-                        latestShowFeedback(context.getString(R.string.w10v_next_part))
-                    } else {
-                        latestShowFeedback(context.getString(R.string.w10v_last_part_already))
-                    }
-                }
-                GamepadPlayerAction.ToggleControls -> {
-                    latestToggleControls()
-                }
-                is GamepadPlayerAction.SpeedBoostChanged -> {
-                    if (action.active) {
-                        if (gamepadSavedSpeedParams == null) {
-                            gamepadSavedSpeedParams = player.playbackParameters
-                        }
-                        player.playbackParameters = resolveSpeedSafePlaybackParameters(
-                            requestedSpeed = action.speed,
-                            currentAudioQuality = latestGamepadAudioQuality,
-                        )
-                    } else {
-                        gamepadSavedSpeedParams?.let { saved ->
-                            player.playbackParameters = saved
-                            gamepadSavedSpeedParams = null
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 internal fun handleVideoPlayerKeyEvent(
     event: KeyEvent,
@@ -835,9 +649,6 @@ internal fun BoxScope.VideoPlayerSuccessPostOverlayHost(
     onSponsorContributionEdit: (SponsorContributionEditorAction) -> Unit,
     onSponsorContributionSubmit: () -> Unit,
     onSponsorContributionCancel: () -> Unit,
-    pendingPostcardHintDraft: VideoPostcardDraft?,
-    onClearPendingPostcardHint: () -> Unit,
-    onSavePostcardToNote: ((String, String, Long) -> Unit)?,
     showPlayerFeedback: (String) -> Unit,
     showDanmakuPoolSheet: Boolean,
     likedDanmakuIdsFlow: StateFlow<Set<Long>>,
@@ -870,13 +681,6 @@ internal fun BoxScope.VideoPlayerSuccessPostOverlayHost(
         onEdit = onSponsorContributionEdit,
         onSubmit = onSponsorContributionSubmit,
         onCancel = onSponsorContributionCancel,
-    )
-    VideoPlayerFrameCaptureHost(
-        bvid = bvid,
-        pendingPostcardHintDraft = pendingPostcardHintDraft,
-        onClearPendingHint = onClearPendingPostcardHint,
-        onSavePostcardToNote = onSavePostcardToNote,
-        showPlayerFeedback = showPlayerFeedback,
     )
     if (showDanmakuPoolSheet) {
         VideoPlayerDanmakuPoolHost(

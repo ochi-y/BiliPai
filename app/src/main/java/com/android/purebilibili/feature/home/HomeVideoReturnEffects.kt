@@ -43,16 +43,6 @@ internal fun HomeVideoReturnEffects(
             val sharedTransitionReady = cardTransitionEnabled &&
                 CardPositionManager.lastClickedCardBounds != null && CardPositionManager.isCardFullyVisible
             latestOnConsumed()
-            val builtinPluginEnabledCount = com.android.purebilibili.core.plugin.PluginManager.getEnabledCount()
-            val playerPluginEnabledCount = com.android.purebilibili.core.plugin.PluginManager.getEnabledPlayerPlugins().size
-            val feedPluginEnabledCount = com.android.purebilibili.core.plugin.PluginManager.getEnabledFeedPlugins().size
-            val danmakuPluginEnabledCount = com.android.purebilibili.core.plugin.PluginManager.getEnabledDanmakuPlugins().size
-            val jsonEnabledPlugins = com.android.purebilibili.core.plugin.json.JsonPluginManager.plugins.value
-                .count { it.enabled }
-            val jsonFeedPluginEnabledCount = com.android.purebilibili.core.plugin.json.JsonPluginManager.plugins.value
-                .count { it.enabled && it.plugin.type == "feed" }
-            val jsonDanmakuPluginEnabledCount = com.android.purebilibili.core.plugin.json.JsonPluginManager.plugins.value
-                .count { it.enabled && it.plugin.type == "danmaku" }
             com.android.purebilibili.core.util.AnalyticsHelper.logHomeReturnAnimationPerformance(
                 actualDurationMs = actualDurationMs,
                 plannedSuppressionMs = returnAnimationSuppressionDurationMs,
@@ -61,13 +51,13 @@ internal fun HomeVideoReturnEffects(
                 isQuickReturn = isQuickReturn,
                 isTabletLayout = isTabletLayout,
                 cardAnimationEnabled = cardAnimationEnabled,
-                builtinPluginEnabledCount = builtinPluginEnabledCount,
-                playerPluginEnabledCount = playerPluginEnabledCount,
-                feedPluginEnabledCount = feedPluginEnabledCount,
-                danmakuPluginEnabledCount = danmakuPluginEnabledCount,
-                jsonPluginEnabledCount = jsonEnabledPlugins,
-                jsonFeedPluginEnabledCount = jsonFeedPluginEnabledCount,
-                jsonDanmakuPluginEnabledCount = jsonDanmakuPluginEnabledCount
+                builtinPluginEnabledCount = 0,
+                playerPluginEnabledCount = 0,
+                feedPluginEnabledCount = 0,
+                danmakuPluginEnabledCount = 0,
+                jsonPluginEnabledCount = 0,
+                jsonFeedPluginEnabledCount = 0,
+                jsonDanmakuPluginEnabledCount = 0,
             )
         }
     }

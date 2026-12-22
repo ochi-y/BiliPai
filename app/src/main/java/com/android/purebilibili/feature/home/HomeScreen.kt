@@ -108,7 +108,6 @@ import com.android.purebilibili.core.store.SettingsManager //  引入 SettingsMa
 import com.android.purebilibili.core.store.resolveEffectiveHomeSettings
 
 import com.android.purebilibili.core.store.resolveHomeHeaderBlurEnabled
-import com.android.purebilibili.core.plugin.skin.rememberUiSkinState
 //  从 components 包导入拆分后的组件
 import com.android.purebilibili.feature.home.components.BottomNavItem
 import com.android.purebilibili.feature.home.components.FluidHomeTopBar
@@ -337,10 +336,6 @@ internal fun HomeScreen(
     val displayedTabEntryFromState by viewModel.displayedTabEntry.collectAsStateWithLifecycle()
     val popularSubCategory by viewModel.popularSubCategory.collectAsStateWithLifecycle()
     val user by viewModel.user.collectAsStateWithLifecycle()
-    val refreshNewItemsKey by viewModel.refreshNewItemsKey.collectAsStateWithLifecycle()
-    val recommendOldContentAnchorBvid by viewModel.recommendOldContentAnchorBvid.collectAsStateWithLifecycle()
-    val recommendOldContentStartIndex by viewModel.recommendOldContentStartIndex.collectAsStateWithLifecycle()
-    val recommendOldContentRevealKey by viewModel.recommendOldContentRevealKey.collectAsStateWithLifecycle()
 // val pullRefreshState = rememberPullToRefreshState() // [Removed] Moved inside HorizontalPager
     val context = LocalContext.current
     val benchmarkNativePager = if (BuildConfig.BUILD_TYPE.startsWith("benchmark")) {
@@ -354,7 +349,7 @@ internal fun HomeScreen(
     val messageBadgeMode = remember(context) {
         com.android.purebilibili.core.store.MessageCenterPreferences.messageBadgeMode(context)
     }
-    val uiSkinState by rememberUiSkinState(context)
+    val uiSkinState = com.android.purebilibili.core.plugin.skin.LocalUiSkinState.current
     val homeUiSkinDecoration = rememberHomeUiSkinDecoration(uiSkinState)
     val overlayMotionSpec = remember { resolveHomeOverlayMotionSpec() }
     val homeSettings = com.android.purebilibili.feature.settings.rememberSettingsHomeConfiguration()
@@ -695,34 +690,15 @@ internal fun HomeScreen(
     val pullRefreshIndicatorStyle = pullRefreshProfile.indicatorStyle
 
 
-    val refreshDeltaTipText = remember { mutableStateOf<String?>(null) }
     val easterEggDialogVisible = remember { mutableStateOf(false) }
     HomeRefreshFeedbackHost(
         viewModel = viewModel,
         snackbarHostState = snackbarHostState,
-        currentCategory = currentCategory,
-        isRefreshing = isRefreshing,
-        homeFeedWorkAllowed = homeFeedWorkAllowed,
-        useRegularHomeGrid = useRegularHomeGrid,
-        gridStates = gridStates,
         easterEggEnabled = homeSettings.easterEggEnabled,
-        refreshDeltaTipText = refreshDeltaTipText,
         easterEggDialogVisible = easterEggDialogVisible,
         bulletinController = bulletinController,
     )
 
-    HomeOldContentRevealEffect(
-        viewModel = viewModel,
-        currentCategory = currentCategory,
-        refreshNewItemsKey = refreshNewItemsKey,
-        recommendOldContentAnchorBvid = recommendOldContentAnchorBvid,
-        recommendOldContentRevealKey = recommendOldContentRevealKey,
-        useRegularHomeGrid = useRegularHomeGrid,
-        homeFeedWorkAllowed = homeFeedWorkAllowed,
-        homeVisualWorkActive = homeVisualWorkActive,
-        homeRefreshTipVisible = homeSettings.homeRefreshTipVisible,
-        gridStates = gridStates,
-    )
 
     //  [修复] 确保首页显示时 WindowInsets 配置正确，防止从视频页返回时布局跳动
     val view = androidx.compose.ui.platform.LocalView.current
@@ -1382,9 +1358,8 @@ internal fun HomeScreen(
         onScrollToTop = ::requestHomeScrollToTop,
     )
 
-    val chromeBackdropAndRefresh = rememberHomeChromeBackdropAndRefreshState(
+    val chromeBackdrop = rememberHomeChromeBackdropState(
         viewModel = viewModel,
-        refreshDeltaTipText = refreshDeltaTipText,
         isTopLevelActive = isTopLevelActive,
         pageOnScreen = pageOnScreen,
         homeFeedUnobscured = homeFeedUnobscured,
@@ -1406,31 +1381,19 @@ internal fun HomeScreen(
         topChromeMaterialMode = topChromeMaterialMode,
         headerMounted = headerMounted,
         homeSettings = homeSettings,
-        refreshNewItemsKey = refreshNewItemsKey,
-        recommendOldContentRevealKey = recommendOldContentRevealKey,
-        recommendOldContentAnchorBvid = recommendOldContentAnchorBvid,
-        recommendOldContentStartIndex = recommendOldContentStartIndex,
         targetVideoItem = targetVideoItemState.value,
     )
-    val refreshDeltaTipVisibility = chromeBackdropAndRefresh.refreshDeltaTipVisibility
-    val sleepReminderBannerVisibleState = chromeBackdropAndRefresh.sleepReminderBannerVisibleState
-    val sleepReminderBannerHeightPxState = chromeBackdropAndRefresh.sleepReminderBannerHeightPxState
-    val sleepReminderNeedsBackdrop = chromeBackdropAndRefresh.sleepReminderNeedsBackdrop
-    val refreshDeltaTipNeedsBackdrop = chromeBackdropAndRefresh.refreshDeltaTipNeedsBackdrop
-    val pinchHudNeedsBackdrop = chromeBackdropAndRefresh.pinchHudNeedsBackdrop
-    val homeMiuixBackdropSource = chromeBackdropAndRefresh.homeMiuixBackdropSource
-    val readyHomeMiuixBackdrop = chromeBackdropAndRefresh.readyHomeMiuixBackdrop
-    val hazeState = chromeBackdropAndRefresh.hazeState
-    val headerUsesHomeHaze = chromeBackdropAndRefresh.headerUsesHomeHaze
-    val recordHomeHaze = chromeBackdropAndRefresh.recordHomeHaze
-    val readyHomeHaze = chromeBackdropAndRefresh.readyHomeHaze
-    val refreshUndoVisible = chromeBackdropAndRefresh.refreshUndoVisible
-    var refreshUndoDismissed by chromeBackdropAndRefresh.refreshUndoDismissedState
-    val hasRefreshDivider = chromeBackdropAndRefresh.hasRefreshDivider
-    var refreshLocatorDismissed by chromeBackdropAndRefresh.refreshLocatorDismissedState
-    val refreshLocatorVisible = chromeBackdropAndRefresh.refreshLocatorVisible
-    val refreshPillBackdropSource = chromeBackdropAndRefresh.refreshPillBackdropSource
-    val videoPreviewPeekSession = chromeBackdropAndRefresh.videoPreviewPeekSession
+    val sleepReminderBannerVisibleState = chromeBackdrop.sleepReminderBannerVisibleState
+    val sleepReminderBannerHeightPxState = chromeBackdrop.sleepReminderBannerHeightPxState
+    val sleepReminderNeedsBackdrop = chromeBackdrop.sleepReminderNeedsBackdrop
+    val pinchHudNeedsBackdrop = chromeBackdrop.pinchHudNeedsBackdrop
+    val homeMiuixBackdropSource = chromeBackdrop.homeMiuixBackdropSource
+    val readyHomeMiuixBackdrop = chromeBackdrop.readyHomeMiuixBackdrop
+    val hazeState = chromeBackdrop.hazeState
+    val headerUsesHomeHaze = chromeBackdrop.headerUsesHomeHaze
+    val recordHomeHaze = chromeBackdrop.recordHomeHaze
+    val readyHomeHaze = chromeBackdrop.readyHomeHaze
+    val videoPreviewPeekSession = chromeBackdrop.videoPreviewPeekSession
     val scaffoldLayout: @Composable () -> Unit = {
         CompositionLocalProvider(
             LocalVideoPreviewPeekSession provides videoPreviewPeekSession,
@@ -2088,24 +2051,6 @@ internal fun HomeScreen(
                                          settledShowHomeUpAvatars = settledShowHomeUpAvatars,
                                          onHeroCarouselGestureActiveChange = onHeroCarouselGestureActiveChange,
                                          openDrawerFromPager = openDrawerFromPager.takeIf { page == 0 && drawerSwipeConfigured },
-                                         recommendOldContentAnchorBvid = recommendOldContentAnchorBvid,
-                                         recommendOldContentStartIndex = recommendOldContentStartIndex,
-                                         hasRefreshDivider = hasRefreshDivider,
-                                         refreshNewItemsKey = refreshNewItemsKey,
-                                         refreshLocatorVisible = refreshLocatorVisible,
-                                         onOldContentLocatorDismiss = { refreshLocatorDismissed = true },
-                                         refreshPillBackdropSource = refreshPillBackdropSource,
-                                         onOldContentDividerClick = {
-                                             val identity = currentHomeScrollRequestIdentity()
-                                             if (identity.entry == HomeTopTabEntry.Category(category)) {
-                                                 coroutineScope.launch {
-                                                     performHomeScrollRequest(
-                                                         identity,
-                                                         HomeScrollRequest.SCROLL_TO_TOP_AND_REFRESH,
-                                                     )
-                                                 }
-                                             }
-                                         },
                                          onPopularSubCategoryChange = onPopularSubCategoryChange,
                                          onWeeklySeriesClick = onWeeklySeriesClick,
                                          onTodayWatchVideoClick = onTodayWatchVideoClick,
@@ -2256,21 +2201,12 @@ internal fun HomeScreen(
             isHeaderBlurEnabled = isHeaderBlurEnabled,
             isBottomBarBlurEnabled = isBottomBarBlurEnabled,
             sleepReminderBackdrop = homeMiuixBackdropSource?.takeIf { sleepReminderNeedsBackdrop && it.isReady }?.backdrop,
-            refreshDeltaTipBackdrop = homeMiuixBackdropSource?.takeIf { refreshDeltaTipNeedsBackdrop && it.isReady }?.backdrop,
             pinchHudBackdrop = homeMiuixBackdropSource?.takeIf { pinchHudNeedsBackdrop && it.isReady }?.backdrop,
-            refreshPillBackdrop = refreshPillBackdropSource?.takeIf { it.isReady }?.backdrop,
             homeLiquidGlassTuning = homeLiquidGlassTuning,
             sleepReminderBannerVisibleState = sleepReminderBannerVisibleState,
             sleepReminderBannerHeightPxState = sleepReminderBannerHeightPxState,
-            refreshDeltaTipText = refreshDeltaTipText,
-            refreshDeltaTipVisibility = refreshDeltaTipVisibility,
             isPinchPillVisible = isPinchPillVisible,
             effectiveGridColumns = effectiveGridColumns,
-            refreshUndoVisible = refreshUndoVisible,
-            refreshUndoDismissed = refreshUndoDismissed,
-            onDismissRefreshUndo = { refreshUndoDismissed = true },
-            refreshNewItemsKey = refreshNewItemsKey,
-            refreshLocatorVisible = refreshLocatorVisible,
             currentCategory = currentCategory,
             downloadSelection = downloadSelection,
             onDownloadClick = onDownloadClick,
@@ -2737,14 +2673,6 @@ private fun HomeScreenCategoryPageHost(
     settledShowHomeUpAvatars: Boolean,
     onHeroCarouselGestureActiveChange: (Boolean) -> Unit,
     openDrawerFromPager: (() -> Boolean)?,
-    recommendOldContentAnchorBvid: String?,
-    recommendOldContentStartIndex: Int?,
-    hasRefreshDivider: Boolean,
-    refreshNewItemsKey: Long,
-    refreshLocatorVisible: Boolean,
-    onOldContentLocatorDismiss: () -> Unit,
-    refreshPillBackdropSource: com.android.purebilibili.core.ui.blur.ChromeBackdropSource?,
-    onOldContentDividerClick: () -> Unit,
     onPopularSubCategoryChange: (PopularSubCategory) -> Unit,
     onWeeklySeriesClick: () -> Unit,
     onTodayWatchVideoClick: (VideoItem) -> Unit,
@@ -2880,17 +2808,6 @@ private fun HomeScreenCategoryPageHost(
             onHeroCarouselGestureActiveChange = onHeroCarouselGestureActiveChange,
             onOpenDrawerFromHeroSwipe = openDrawerFromPager,
             onGetPreviewUrl = { bvid, cid -> viewModel.getPreviewVideoUrl(bvid, cid) },
-            oldContentAnchorBvid = recommendOldContentAnchorBvid.takeIf {
-                hasRefreshDivider && category == HomeCategory.RECOMMEND
-            },
-            oldContentStartIndex = recommendOldContentStartIndex.takeIf {
-                hasRefreshDivider && category == HomeCategory.RECOMMEND
-            },
-            oldContentLocatorRefreshKey = refreshNewItemsKey,
-            oldContentLocatorVisible = refreshLocatorVisible && category == HomeCategory.RECOMMEND,
-            onOldContentLocatorDismiss = onOldContentLocatorDismiss,
-            refreshPillBackdropSource = refreshPillBackdropSource.takeIf { category == HomeCategory.RECOMMEND },
-            onOldContentDividerClick = onOldContentDividerClick,
             todayWatchEnabled = todayWatch.enabled,
             todayWatchMode = todayWatch.mode,
             todayWatchPlan = todayWatch.plan,
@@ -3047,21 +2964,12 @@ private fun BoxScope.HomeChromeOverlayHost(
     isHeaderBlurEnabled: Boolean,
     isBottomBarBlurEnabled: Boolean,
     sleepReminderBackdrop: MiuixBackdrop?,
-    refreshDeltaTipBackdrop: MiuixBackdrop?,
     pinchHudBackdrop: MiuixBackdrop?,
-    refreshPillBackdrop: MiuixBackdrop?,
     homeLiquidGlassTuning: LiquidGlassTuning,
     sleepReminderBannerVisibleState: MutableState<Boolean>,
     sleepReminderBannerHeightPxState: MutableIntState,
-    refreshDeltaTipText: MutableState<String?>,
-    refreshDeltaTipVisibility: MutableTransitionState<Boolean>,
     isPinchPillVisible: Boolean,
     effectiveGridColumns: Int,
-    refreshUndoVisible: Boolean,
-    refreshUndoDismissed: Boolean,
-    onDismissRefreshUndo: () -> Unit,
-    refreshNewItemsKey: Long,
-    refreshLocatorVisible: Boolean,
     currentCategory: HomeCategory,
     downloadSelection: HomeDownloadSelection,
     onDownloadClick: () -> Unit,
@@ -3170,18 +3078,6 @@ private fun BoxScope.HomeChromeOverlayHost(
         bannerHeightPxState = sleepReminderBannerHeightPxState,
     )
 
-    HomeRefreshDeltaTip(
-        text = refreshDeltaTipText,
-        visibilityState = refreshDeltaTipVisibility,
-        listTopPadding = listTopPadding,
-        isLiquidGlassEnabled = isLiquidGlassEnabled,
-        isHeaderBlurEnabled = isHeaderBlurEnabled,
-        isBottomBarBlurEnabled = isBottomBarBlurEnabled,
-        backdrop = refreshDeltaTipBackdrop,
-        liquidGlassTuning = homeLiquidGlassTuning,
-        extraTopPaddingPx = sleepReminderBannerHeightPxState,
-    )
-
     GridPinchColumnHudPill(
         visible = isPinchPillVisible,
         columns = effectiveGridColumns,
@@ -3190,19 +3086,6 @@ private fun BoxScope.HomeChromeOverlayHost(
             .align(Alignment.TopCenter)
             .padding(top = listTopPadding + AppSpacingTokens.Small),
     )
-
-    if (homeSettings.homeRefreshUndoVisible) {
-        HomeRefreshUndoHost(
-            undoVisible = refreshUndoVisible,
-            undoDismissed = refreshUndoDismissed,
-            refreshNewItemsKey = refreshNewItemsKey,
-            homeListBottomPadding = homeListBottomPadding,
-            oldContentLocatorVisible = refreshLocatorVisible && currentCategory == HomeCategory.RECOMMEND,
-            backdrop = refreshPillBackdrop,
-            onUndo = viewModel::undoRefresh,
-            onUndoDismiss = onDismissRefreshUndo,
-        )
-    }
 
     androidx.compose.runtime.key(downloadSelection) {
         HomeBatchDownloadHost(
@@ -3725,61 +3608,6 @@ private fun HomeForegroundAutoRefreshEffect(
     }
 }
 
-@Composable
-private fun HomeOldContentRevealEffect(
-    viewModel: HomeViewModel,
-    currentCategory: HomeCategory,
-    refreshNewItemsKey: Long,
-    recommendOldContentAnchorBvid: String?,
-    recommendOldContentRevealKey: Long,
-    useRegularHomeGrid: Boolean,
-    homeFeedWorkAllowed: Boolean,
-    homeVisualWorkActive: Boolean,
-    homeRefreshTipVisible: Boolean,
-    gridStates: Map<HomeCategory, HomeFeedGridState>,
-) {
-    val refreshNewItemsCount by viewModel.refreshNewItemsCount.collectAsStateWithLifecycle()
-    // 仅在推荐页检测“刷新后是否已下滑”，用于激活旧内容分割线
-    LaunchedEffect(
-        currentCategory,
-        refreshNewItemsKey,
-        refreshNewItemsCount,
-        recommendOldContentAnchorBvid,
-        recommendOldContentRevealKey,
-        useRegularHomeGrid,
-        homeFeedWorkAllowed,
-        homeVisualWorkActive,
-        homeRefreshTipVisible,
-    ) {
-        if (!homeFeedWorkAllowed || !homeVisualWorkActive) return@LaunchedEffect
-        if (currentCategory != HomeCategory.RECOMMEND) return@LaunchedEffect
-        if (!homeRefreshTipVisible) return@LaunchedEffect
-        if ((refreshNewItemsCount ?: 0) <= 0) return@LaunchedEffect
-        val targetKey = refreshNewItemsKey
-        if (targetKey <= 0L || recommendOldContentRevealKey == targetKey) return@LaunchedEffect
-
-        val anchorBvid = recommendOldContentAnchorBvid ?: return@LaunchedEffect
-        val recommendState = gridStates[HomeCategory.RECOMMEND] ?: return@LaunchedEffect
-        viewModel.getCategoryState(HomeCategory.RECOMMEND)
-            .mapFlow { content ->
-                content.videos.indexOfFirst { it.bvid == anchorBvid } to
-                    resolveHomeCategoryVideoGridKeys(content.videos)
-            }
-            .distinctUntilChanged()
-            .collectLatest { (anchorIndex, videoKeys) ->
-                if (anchorIndex <= 0) return@collectLatest
-                val videoIndicesByKey = videoKeys.withIndex().associate { it.value to it.index }
-                snapshotFlow {
-                    // Grid indices also include chrome, carousel and divider rows.
-                    recommendState.anyVisibleItem { key ->
-                        (videoIndicesByKey[key] ?: -1) >= anchorIndex
-                    }
-                }.first { it }
-                viewModel.markRecommendOldContentDividerRevealed(targetKey)
-            }
-    }
-}
-
 @Stable
 private class HomeWallpaperBackdropState(
     val backgroundColor: Color,
@@ -4094,12 +3922,10 @@ private fun rememberHomeTopChromeMetricsState(
 }
 
 @Stable
-private class HomeChromeBackdropAndRefreshState(
-    val refreshDeltaTipVisibility: MutableTransitionState<Boolean>,
+private class HomeChromeBackdropState(
     val sleepReminderBannerVisibleState: MutableState<Boolean>,
     val sleepReminderBannerHeightPxState: MutableIntState,
     val sleepReminderNeedsBackdrop: Boolean,
-    val refreshDeltaTipNeedsBackdrop: Boolean,
     val pinchHudNeedsBackdrop: Boolean,
     val homeMiuixBackdropSource: com.android.purebilibili.core.ui.blur.ChromeBackdropSource?,
     val readyHomeMiuixBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
@@ -4107,19 +3933,12 @@ private class HomeChromeBackdropAndRefreshState(
     val headerUsesHomeHaze: Boolean,
     val recordHomeHaze: Boolean,
     val readyHomeHaze: dev.chrisbanes.haze.HazeState?,
-    val refreshUndoVisible: Boolean,
-    val refreshUndoDismissedState: MutableState<Boolean>,
-    val hasRefreshDivider: Boolean,
-    val refreshLocatorDismissedState: MutableState<Boolean>,
-    val refreshLocatorVisible: Boolean,
-    val refreshPillBackdropSource: com.android.purebilibili.core.ui.blur.ChromeBackdropSource?,
     val videoPreviewPeekSession: VideoPreviewPeekSession,
 )
 
 @Composable
-private fun rememberHomeChromeBackdropAndRefreshState(
+private fun rememberHomeChromeBackdropState(
     viewModel: HomeViewModel,
-    refreshDeltaTipText: MutableState<String?>,
     isTopLevelActive: Boolean,
     pageOnScreen: Boolean,
     homeFeedUnobscured: Boolean,
@@ -4141,15 +3960,8 @@ private fun rememberHomeChromeBackdropAndRefreshState(
     topChromeMaterialMode: com.android.purebilibili.feature.home.components.TopTabMaterialMode,
     headerMounted: Boolean,
     homeSettings: com.android.purebilibili.core.store.HomeSettings,
-    refreshNewItemsKey: Long,
-    recommendOldContentRevealKey: Long,
-    recommendOldContentAnchorBvid: String?,
-    recommendOldContentStartIndex: Int?,
     targetVideoItem: VideoItem?,
-): HomeChromeBackdropAndRefreshState {
-    val refreshDeltaTipVisible by remember { derivedStateOf { refreshDeltaTipText.value != null } }
-    val refreshDeltaTipVisibility = remember { MutableTransitionState(false) }
-    refreshDeltaTipVisibility.targetState = refreshDeltaTipVisible
+): HomeChromeBackdropState {
     val sleepReminderBannerVisibleState = remember { mutableStateOf(false) }
     val sleepReminderBannerHeightPxState = remember { mutableIntStateOf(0) }
     val sleepReminderOverlayGlassEnabled = refreshOverlayGlassEnabled()
@@ -4165,16 +3977,13 @@ private fun rememberHomeChromeBackdropAndRefreshState(
                 sleepReminderBannerVisibleState.value
         }
     }
-    val refreshDeltaTipNeedsBackdrop = refreshOverlayGlassEnabled() &&
-        isTopLevelActive && pageOnScreen && homeFeedUnobscured &&
-        (refreshDeltaTipVisibility.currentState || refreshDeltaTipVisibility.targetState)
     val pinchHudNeedsBackdrop = refreshOverlayGlassEnabled() && isPinchPillVisible
-    val mountHomeChromeBackdrop = shouldCaptureHomeChromeBackdrop || refreshDeltaTipNeedsBackdrop ||
+    val mountHomeChromeBackdrop = shouldCaptureHomeChromeBackdrop ||
         sleepReminderNeedsBackdrop || pinchHudNeedsBackdrop
     val homeChromeRecordingAllowed = LocalChromeBackdropRecordingAllowed.current
     val recordHomeChromeBackdrop = mountHomeChromeBackdrop && homeChromeRecordingAllowed && (
         headerNeedsBackdrop || (drawerMounted && isLiquidGlassEnabled) || previewNeedsBackdrop ||
-            refreshDeltaTipNeedsBackdrop || sleepReminderNeedsBackdrop || pinchHudNeedsBackdrop
+            sleepReminderNeedsBackdrop || pinchHudNeedsBackdrop
         )
     val rasterizeHomeChromeBackdrop by remember(
         isLiquidGlassEnabled, cardTransitionEnabled, systemReduceMotion,
@@ -4228,41 +4037,16 @@ private fun rememberHomeChromeBackdropAndRefreshState(
         (headerMounted && headerUsesHomeHaze) || (drawerMounted && isHeaderBlurEnabled) || previewNeedsBackdrop
         )
     val readyHomeHaze = hazeState?.takeIf { recordHomeHaze && recoverableBlurEnabled(it) }
-    val refreshUndoVisible = homeSettings.homeRefreshUndoVisible &&
-        currentCategory == HomeCategory.RECOMMEND && viewModel.undoAvailable.collectAsStateWithLifecycle().value
-    val refreshUndoDismissedState = remember(refreshNewItemsKey, homeSettings.homeRefreshUndoVisible) {
-        mutableStateOf(false)
-    }
-    val hasRefreshDivider = shouldShowRecommendOldContentDivider(
-        currentCategory = HomeCategory.RECOMMEND,
-        refreshNewItemsKey = refreshNewItemsKey,
-        revealedRefreshKey = recommendOldContentRevealKey,
-        anchorBvid = recommendOldContentAnchorBvid,
-        oldContentStartIndex = recommendOldContentStartIndex,
-        refreshTipVisible = homeSettings.homeRefreshTipVisible,
-    )
-    val refreshLocatorDismissedState = rememberSaveable(refreshNewItemsKey) { mutableStateOf(false) }
-    val refreshLocatorVisible = homeSettings.refreshLocatorButtonVisible &&
-        hasRefreshDivider && !refreshLocatorDismissedState.value
-    val refreshPillCaptureNeeded = currentCategory == HomeCategory.RECOMMEND &&
-        ((refreshUndoVisible && !refreshUndoDismissedState.value) || refreshLocatorVisible)
-    val refreshPillBackdropSource = if (refreshPillCaptureNeeded && refreshOverlayGlassEnabled()) {
-        rememberChromeBackdropSource(
-            recordingEnabled = homeChromeRecordingAllowed && pageOnScreen && homeFeedUnobscured,
-        )
-    } else null
     val videoPreviewPeekSession = remember { VideoPreviewPeekSession() }
     LaunchedEffect(targetVideoItem) {
         if (targetVideoItem == null) {
             videoPreviewPeekSession.reset()
         }
     }
-    return HomeChromeBackdropAndRefreshState(
-        refreshDeltaTipVisibility = refreshDeltaTipVisibility,
+    return HomeChromeBackdropState(
         sleepReminderBannerVisibleState = sleepReminderBannerVisibleState,
         sleepReminderBannerHeightPxState = sleepReminderBannerHeightPxState,
         sleepReminderNeedsBackdrop = sleepReminderNeedsBackdrop,
-        refreshDeltaTipNeedsBackdrop = refreshDeltaTipNeedsBackdrop,
         pinchHudNeedsBackdrop = pinchHudNeedsBackdrop,
         homeMiuixBackdropSource = homeMiuixBackdropSource,
         readyHomeMiuixBackdrop = readyHomeMiuixBackdrop,
@@ -4270,12 +4054,6 @@ private fun rememberHomeChromeBackdropAndRefreshState(
         headerUsesHomeHaze = headerUsesHomeHaze,
         recordHomeHaze = recordHomeHaze,
         readyHomeHaze = readyHomeHaze,
-        refreshUndoVisible = refreshUndoVisible,
-        refreshUndoDismissedState = refreshUndoDismissedState,
-        hasRefreshDivider = hasRefreshDivider,
-        refreshLocatorDismissedState = refreshLocatorDismissedState,
-        refreshLocatorVisible = refreshLocatorVisible,
-        refreshPillBackdropSource = refreshPillBackdropSource,
         videoPreviewPeekSession = videoPreviewPeekSession,
     )
 }

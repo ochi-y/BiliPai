@@ -37,7 +37,6 @@ import com.android.purebilibili.core.ui.transition.LocalVideoCardTransitionBackg
 import com.android.purebilibili.core.ui.transition.VideoCardTransitionBackgroundPhase
 import com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo
 import com.android.purebilibili.feature.video.ambient.AmbientPresentation
-import com.android.purebilibili.feature.video.ambient.BindPlayerAmbient
 import com.android.purebilibili.feature.video.ambient.PlayerAmbientGlow
 import com.android.purebilibili.feature.video.player.MiniPlayerManager
 import com.android.purebilibili.feature.video.screen.LocalCompanionVideoFillsWindow
@@ -154,29 +153,6 @@ internal fun VideoPlayerOutputStage(
         }
     }
 
-    BindPlayerAmbient(
-        player = playerState.player,
-        playerView = playerViewRef,
-        identity = params.currentPlaybackIdentity,
-        quality = params.currentQualityId,
-        width = params.videoSizeState.first,
-        height = params.videoSizeState.second,
-        foreground = params.hostLifecycleStarted,
-        excluded = params.isInPipMode || params.isPortraitFullscreen ||
-            MiniPlayerManager.getInstance(context).isMiniMode,
-        hdr = params.requiresHdrSurface,
-        transitioning = params.forceCoverDuringReturnAnimation || params.liveBackPreview ||
-            params.ambientFlipSettling,
-        firstFrameReady = params.isFirstFrameRendered && params.hasStartedSmoothReveal,
-        statusBar = params.statusBarBackdrop != null && params.shouldCaptureStatusBarAmbientFrame &&
-            params.playerVisualWorkActive && params.hasCurrentOutputFrame &&
-            currentVideoInfo != null && currentVideoInfo.bvid == params.bvid &&
-            currentVideoInfo.cid == params.statusBarBackdrop.targetCid,
-        diagnosticLogging = playerDiagnosticLoggingEnabled,
-        statusBarCollapseProgress = params.statusBarBackdrop?.collapseProgress,
-        statusBarFrame = params.statusBarBackdrop?.ambientFrame,
-        glassFrame = params.pageBackdropCapture.surfaceFrame,
-    )
 
     // 退出竖屏全屏保留 PlayerView，由 AndroidView.update 接回共享播放器。
     // HDR/杜比视界在平板同窗全屏或伴随分栏下必须使用 SurfaceView，切全屏时按宿主状态重建

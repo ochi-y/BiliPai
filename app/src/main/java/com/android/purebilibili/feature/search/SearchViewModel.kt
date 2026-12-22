@@ -247,7 +247,7 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
 
     private val database = AppDatabase.getDatabase(application)
     private val searchDao = database.searchHistoryDao()
-    
+
     //  防抖任务
     private var discoverSectionEnabled = true
     private var searchSuggestionsEnabled = true
@@ -373,7 +373,7 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
     }
-    
+
     //  防抖加载搜索建议
     private fun loadSuggestions(keyword: String) {
         suggestJob?.cancel()
@@ -459,7 +459,7 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
             search(normalizedQuery, updateDraft = false)
         }
     }
-    
+
     //  设置搜索排序
     fun setSearchOrder(order: SearchOrder) {
         if (_uiState.value.searchOrder == order) return
@@ -468,7 +468,7 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
             search(_uiState.value.submittedQuery, updateDraft = false)
         }
     }
-    
+
     //  设置时长筛选；空集合表示“全部时长”，多个值会在仓库层分别请求后合并去重。
     fun toggleSearchDuration(duration: SearchDuration) {
         _uiState.update {
@@ -693,11 +693,7 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
         val empty = SearchResultPageUiState(query = keyword)
         suspend fun videos(items: List<VideoItem>): List<VideoItem> {
             val filtered = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                val builtin = com.android.purebilibili.core.plugin.PluginManager.filterFeedItemsBeforeContentProjection(
-                    items,
-                    feedKind = FeedKind.SEARCH,
-                )
-                com.android.purebilibili.core.plugin.json.JsonPluginManager.filterVideos(builtin)
+                items
             }
             return filterVideoTagMatchesCachedAndPrefetch(
                 filtered,
@@ -1038,7 +1034,7 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
     }
-    
+
     private val _watchLaterAddedEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
     val watchLaterAddedEvents: SharedFlow<Unit> = _watchLaterAddedEvents.asSharedFlow()
 

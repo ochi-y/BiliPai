@@ -1777,13 +1777,7 @@ private fun PlaybackCommentsInteractionSettingsSection(
         .collectAsStateWithLifecycle(initialValue = true)
     val hideInteractiveCommandDanmaku by remember(context) { com.android.purebilibili.core.store.SettingsManager.getDanmakuHideInteractiveCommands(context) }
         .collectAsStateWithLifecycle(initialValue = false)
-    val videoAiSummaryEntryEnabled by remember(context) { com.android.purebilibili.core.store.SettingsManager.getVideoAiSummaryEntryEnabled(context) }
-        .collectAsStateWithLifecycle(initialValue = true)
     val videoDetailBgmVisible by remember(context) { com.android.purebilibili.core.store.SettingsManager.getVideoDetailBgmVisible(context) }
-        .collectAsStateWithLifecycle(initialValue = true)
-    val videoNoteEnabled by remember(context) { com.android.purebilibili.core.store.SettingsManager.getVideoNoteEnabled(context) }
-        .collectAsStateWithLifecycle(initialValue = true)
-    val videoNoteDefaultCollapsed by remember(context) { com.android.purebilibili.core.store.SettingsManager.getVideoNoteDefaultCollapsed(context) }
         .collectAsStateWithLifecycle(initialValue = true)
     val videoInfoDefaultExpanded by remember(context) { com.android.purebilibili.core.store.SettingsManager.getVideoInfoDefaultExpanded(context) }
         .collectAsStateWithLifecycle(initialValue = false)
@@ -2002,68 +1996,6 @@ SettingsItemAnchor("playback.video_tag_size_preset") {
                 iconTint = AppContentColors.secondaryText()
             )
         }
-        AppPreferenceDivider()
-        SettingsItemAnchor("playback.video_ai_summary_entry_enabled") {
-            AppSwitchPreference(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.AI_SUMMARY),
-                title = playbackSettingTitle("playback.video_ai_summary_entry_enabled", context),
-                subtitle = if (videoAiSummaryEntryEnabled) {
-                    stringResource(R.string.pb_ai_summary_on)
-                } else {
-                    stringResource(R.string.pb_ai_summary_off)
-                },
-                checked = videoAiSummaryEntryEnabled,
-                onCheckedChange = {
-                    scope.launch {
-                        com.android.purebilibili.core.store.SettingsManager
-                            .setVideoAiSummaryEntryEnabled(context, it)
-                    }
-                },
-                iconTint = AppContentColors.secondaryText()
-            )
-        }
-        AppPreferenceDivider()
-        SettingsItemAnchor("playback.video_note_enabled") {
-            AppSwitchPreference(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.VIDEO_NOTE),
-                title = playbackSettingTitle("playback.video_note_enabled", context),
-                subtitle = if (videoNoteEnabled) {
-                    stringResource(R.string.pb_video_note_on)
-                } else {
-                    stringResource(R.string.pb_video_note_off)
-                },
-                checked = videoNoteEnabled,
-                onCheckedChange = {
-                    scope.launch {
-                        com.android.purebilibili.core.store.SettingsManager
-                            .setVideoNoteEnabled(context, it)
-                    }
-                },
-                iconTint = AppContentColors.secondaryText()
-            )
-        }
-
-            AppPreferenceDivider()
-            SettingsItemAnchor("playback.video_note_default_collapsed") {
-                AppSwitchPreference(
-                    icon = rememberSettingsSemanticIcon(SettingsIconRole.VIDEO_NOTE_COLLAPSE),
-                    title = playbackSettingTitle("playback.video_note_default_collapsed", context),
-                    enabled = videoNoteEnabled,
-                    subtitle = if (!videoNoteEnabled) stringResource(R.string.pb_note_collapse_need_note) else if (videoNoteDefaultCollapsed) {
-                        stringResource(R.string.pb_note_collapse_collapsed)
-                    } else {
-                        stringResource(R.string.pb_note_collapse_expanded)
-                    },
-                    checked = videoNoteDefaultCollapsed,
-                    onCheckedChange = {
-                        scope.launch {
-                            com.android.purebilibili.core.store.SettingsManager
-                                .setVideoNoteDefaultCollapsed(context, it)
-                        }
-                    },
-                    iconTint = AppContentColors.secondaryText()
-                )
-            }
 
         AppPreferenceDivider()
         SettingsItemAnchor("playback.double_tap_like") {
@@ -3420,86 +3352,9 @@ SettingsItemAnchor("playback.fullscreen_aspect_ratio") {
     fullscreenPreferenceGroup(PlaybackFullscreenGroup.AMBIENT_AND_AUTO_FULLSCREEN) {
         val playerConfiguration = rememberSettingsPlayerConfiguration()
         val autoEnterFullscreen = playerConfiguration.autoEnterFullscreenEnabled
-        val videoAmbientSettings by remember(context) { SettingsManager.getVideoAmbientSettings(context) }
-            .collectAsStateWithLifecycle(initialValue = com.android.purebilibili.feature.video.ambient.AmbientSettings())
         val immersiveVideoPageStatusBar by remember(context) { com.android.purebilibili.core.store.SettingsManager.getHideVideoPageStatusBar(context) }
             .collectAsStateWithLifecycle(initialValue = false)
 
-        AppPreferenceDivider()
-        SettingsItemAnchor("playback.video_ambient_settings.enabled") {
-            AppSwitchPreference(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.VIDEO_AMBIENT_LIGHT),
-                title = playbackSettingTitle("playback.video_ambient_settings.enabled", context),
-                subtitle = stringResource(R.string.pb_ambient_subtitle),
-                checked = videoAmbientSettings.enabled,
-                onCheckedChange = { enabled -> scope.launch { SettingsManager.setVideoAmbientEnabled(context, enabled) } },
-                iconTint = AppContentColors.secondaryText(),
-            )
-        }
-        val animateAmbientOptions = com.android.purebilibili.core.ui.LocalComponentMotionEnabled.current &&
-            !com.android.purebilibili.core.ui.motion.rememberSystemReduceMotion()
-        androidx.compose.animation.AnimatedVisibility(
-            visible = videoAmbientSettings.enabled,
-            enter = if (animateAmbientOptions) androidx.compose.animation.expandVertically(
-                animationSpec = com.android.purebilibili.core.ui.motion.continuityTween(180),
-            ) else androidx.compose.animation.EnterTransition.None,
-            exit = if (animateAmbientOptions) androidx.compose.animation.shrinkVertically(
-                animationSpec = com.android.purebilibili.core.ui.motion.continuityTween(140),
-            ) else androidx.compose.animation.ExitTransition.None,
-        ) {
-            Column {
-            AppPreferenceDivider()
-SettingsItemAnchor("playback.video_ambient_settings.strength") {
-            SettingsSingleChoicePreference(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.AMBIENT_STRENGTH),
-                title = settingItemTitle("playback.video_ambient_settings.strength", context),
-                subtitle = stringResource(R.string.pb_ambient_strength_subtitle),
-                options = listOf(
-                    com.android.purebilibili.core.ui.components.AppSegmentOption(0, stringResource(R.string.pb_ambient_soft)),
-                    com.android.purebilibili.core.ui.components.AppSegmentOption(1, stringResource(R.string.pb_ambient_standard)),
-                    com.android.purebilibili.core.ui.components.AppSegmentOption(2, stringResource(R.string.pb_ambient_strong)),
-                ),
-                selectedValue = videoAmbientSettings.strength,
-                onSelectionChange = { value -> scope.launch { SettingsManager.setVideoAmbientStrength(context, value) } },
-            )
-}
-            AppPreferenceDivider()
-SettingsItemAnchor("playback.video_ambient_settings.power_saving") {
-            SettingsSingleChoicePreference(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.AMBIENT_POWER_SAVING),
-                title = settingItemTitle("playback.video_ambient_settings.power_saving", context),
-                subtitle = stringResource(R.string.pb_ambient_power_subtitle),
-                options = listOf(
-                    com.android.purebilibili.core.ui.components.AppSegmentOption(false, stringResource(R.string.pb_ambient_power_auto)),
-                    com.android.purebilibili.core.ui.components.AppSegmentOption(true, stringResource(R.string.pb_ambient_power_eco)),
-                ),
-                selectedValue = videoAmbientSettings.powerSaving,
-                onSelectionChange = { value -> scope.launch { SettingsManager.setVideoAmbientPowerSaving(context, value) } },
-            )
-}
-                AppPreferenceDivider()
-                val portraitLetterboxAmbientHaze = playerConfiguration.portraitLetterboxAmbientHaze
-                SettingsItemAnchor("playback.portrait_letterbox_ambient_haze") {
-                    AppSwitchPreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.PORTRAIT_AMBIENT_HAZE),
-                        title = playbackSettingTitle("playback.portrait_letterbox_ambient_haze", context),
-                        subtitle = if (portraitLetterboxAmbientHaze) {
-                            stringResource(R.string.pb_portrait_ambient_on)
-                        } else {
-                            stringResource(R.string.pb_portrait_ambient_off)
-                        },
-                        checked = portraitLetterboxAmbientHaze,
-                        onCheckedChange = {
-                            scope.launch {
-                                com.android.purebilibili.core.store.SettingsManager
-                                    .setPortraitLetterboxAmbientHaze(context, it)
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText()
-                    )
-                }
-        }
-        }
         AppPreferenceDivider()
             SettingsItemAnchor("playback.immersive_video_page_status_bar") {
                 AppSwitchPreference(

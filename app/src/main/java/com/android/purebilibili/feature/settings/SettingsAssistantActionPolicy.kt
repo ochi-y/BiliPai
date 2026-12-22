@@ -4,8 +4,6 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.android.purebilibili.R
 import com.android.purebilibili.core.plugin.PluginInfo
-import com.android.purebilibili.core.plugin.bpx.BpxPermissions
-import com.android.purebilibili.core.plugin.bpx.InstalledBpxRecord
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.plugin.sdk.PluginCapability
 import java.util.Locale
@@ -140,24 +138,12 @@ internal fun formatCapabilityLabel(capability: PluginCapability): String = when 
     PluginCapability.FEED_SOURCE -> "信息流来源"
 }
 
-internal fun formatBpxPermissionTags(permissions: BpxPermissions): List<String> = buildList {
-    if (permissions.networkDomains.isNotEmpty()) add("网络(${permissions.networkDomains.size}个域名)")
-    if (permissions.videoContext.isNotEmpty()) add("视频上下文")
-    if (permissions.storage) add("插件存储")
-    if (permissions.externalPlayback) add("外部播放")
-    if (permissions.clipboardWrite) add("剪贴板写入")
-    if (permissions.openExternalLink) add("打开外链")
-    if (permissions.draftRead) add("草稿读取")
-    if (permissions.playerControl) add("播控")
-    if (permissions.events.isNotEmpty()) add("事件订阅")
-}
 
 internal fun buildPluginPermissionSummary(
     builtinPlugins: List<PluginInfo>,
-    bpxRecords: List<InstalledBpxRecord>,
     maxItems: Int = 14,
 ): String {
-    if (builtinPlugins.isEmpty() && bpxRecords.isEmpty()) return ""
+    if (builtinPlugins.isEmpty()) return ""
     val lines = mutableListOf<String>()
     for (info in builtinPlugins.take(maxItems)) {
         val status = if (info.enabled) "已启用" else "已停用"
@@ -167,15 +153,7 @@ internal fun buildPluginPermissionSummary(
             .ifBlank { "无特殊能力" }
         lines += "- 内置 ${info.plugin.name} | $status | $caps"
     }
-    val remaining = (maxItems - lines.size).coerceAtLeast(0)
-    for ((index, record) in bpxRecords.take(remaining).withIndex()) {
-        val status = if (record.enabled) "已启用" else "已停用"
-        val tags = formatBpxPermissionTags(record.manifest.permissions)
-            .joinToString("、")
-            .ifBlank { "无特殊权限" }
-        lines += "- 扩展 #${index + 1} | $status | $tags"
-    }
-    val total = builtinPlugins.size + bpxRecords.size
+    val total = builtinPlugins.size
     if (total > maxItems) {
         lines += "- 其余 ${total - maxItems} 项已省略"
     }

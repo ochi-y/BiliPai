@@ -1,8 +1,5 @@
 package com.android.purebilibili.feature.video.ui.components
 
-import com.android.purebilibili.core.plugin.bpx.BpxActionTarget
-import com.android.purebilibili.feature.plugin.bpx.rememberBpxMenu
-import com.android.purebilibili.core.plugin.bpx.commentActionContext
 import com.android.purebilibili.feature.comment.rememberCommentLikeFeedback
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.core.plugin.skin.assetPath
@@ -1908,14 +1905,6 @@ fun ReplyItemView(
     })
     var showFreeCopyDialog by remember(item.rpid) { mutableStateOf(false) }
     var showReportDialog by remember(item.rpid) { mutableStateOf(false) }
-    // [新增] 评论翻译状态：结果由会话级 ReplyTranslationViewModel 缓存，开关只切换显示不重复请求。
-    val replyTranslation = com.android.purebilibili.feature.video.viewmodel.LocalReplyTranslation.current
-    val canTranslate = remember(item.replyControl?.translationSwitch, item.content.message, item.oid, item.rpid) {
-        shouldOfferCommentTranslation(item.replyControl?.translationSwitch, item.content.message, item.oid, item.rpid)
-    }
-    val translationState = replyTranslation?.state(item)
-    val translatedMessage = translationState?.takeIf { it.visible }?.text
-    val isTranslating = replyTranslation?.isTranslating(item) == true
     // [新增] 点踩折叠：已点踩的评论正文收起为一行，点击展开；取消点踩自动恢复
     var hatedBodyExpanded by remember(item.rpid, effectiveIsHated) { mutableStateOf(false) }
     val collapseHatedBody = effectiveIsHated && !hatedBodyExpanded
@@ -1927,9 +1916,7 @@ fun ReplyItemView(
         )
     val bodyCollapseSpring: SpringSpec<androidx.compose.ui.unit.IntSize> =
         com.android.purebilibili.core.ui.motion.softLandingSpring()
-    val displayMessage = remember(translatedMessage, item.content.message) {
-        translatedMessage ?: item.content.message
-    }
+    val displayMessage = item.content.message
     val copyText = remember(item.content.message) { item.content.message.trim() }
     var activeVoteId by remember(item.rpid) { mutableStateOf<Long?>(null) }
     val openVote: (Long) -> Unit = { voteId -> if (voteId > 0L) activeVoteId = voteId }
@@ -2458,43 +2445,6 @@ fun ReplyItemView(
                     }
 
                     // [新增] 翻译按钮 (胶囊样式)
-                    if (!collapseFilteredBody && canTranslate && replyTranslation != null) {
-                        val isTranslated = translatedMessage != null
-                        val translateLabel = stringResource(if (isTranslating) R.string.vp_cmt_translating else if (isTranslated) R.string.vp_cmt_original else R.string.vp_cmt_translate)
-                        AppSurface(
-                            shape = AppShapes.container(ContainerLevel.Pill),
-                            color = if (isTranslated) appearance.accentColor.copy(alpha = 0.14f) else appearance.actionTint.copy(alpha = 0.10f),
-                            modifier = Modifier
-                                .appActionClickable(enabled = !isTranslating) {
-                                    if (translationState != null) {
-                                        replyTranslation.toggleVisible(item)
-                                    } else {
-                                        replyTranslation.translate(item) { message ->
-                                            AppStatusPillBus.showOrToast(context.applicationContext, message)
-                                        }
-                                    }
-                                }
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                AppIcon(
-                                    imageVector = Icons.Outlined.Translate,
-                                    contentDescription = null,
-                                    tint = if (isTranslated) appearance.accentColor else appearance.actionTint,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                AppText(
-                                    text = translateLabel,
-                                    fontSize = VideoCommentTypographyTokens.action,
-                                    color = if (isTranslated) appearance.accentColor else appearance.actionTint
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
 
                     if (!specialLabelText.isNullOrEmpty()) {
                         Spacer(modifier = Modifier.width(10.dp))
@@ -3932,12 +3882,6 @@ internal fun ReplyActionSheet(
             canBlockCommentNickname = onBlockCommentNickname != null,
         ).filter { action -> allowedActions == null || action in allowedActions }
     }
-    val extensions = if (actionReply != null && actionReply.rpid > 0 && actionReply.content.message.isNotBlank()) {
-        rememberBpxMenu(BpxActionTarget.COMMENT, actionReply.oid to actionReply.rpid, onDismiss) {
-            actionReply.commentActionContext()
-        }
-    } else null
-    if (extensions?.showing == true) return
     val actionItems: @Composable () -> Unit = {
         actions.forEach { action ->
             ReplyActionSheetItem(
@@ -3988,9 +3932,6 @@ internal fun ReplyActionSheet(
                     onDismiss()
                 }
             )
-            if (action == ReplyActionSheetAction.COPY_ALL && extensions != null) {
-                ReplyActionSheetItem(label = stringResource(R.string.bpx_actions), dismissOnClick = false, onClick = extensions.showPicker)
-            }
         }
     }
     if (com.android.purebilibili.core.ui.components.AppGlassMenu(

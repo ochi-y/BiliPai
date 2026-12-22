@@ -2,9 +2,6 @@
 <resources>
     <string name="sm_dyn_image_saved">Dynamic image saved</string>
     <string name="sm_dyn_image_save_failed">Failed to save dynamic image</string>
-    <string name="sm_dyn_prev_all">Previous dynamics below</string>
-    <string name="sm_dyn_tab_fallback">content</string>
-    <string name="sm_dyn_prev_tab">Previous %1$s below</string>
     <string name="sm_dyn_search_up">Search creators</string>
     <string name="sm_dyn_publish_clear_failed">Published, but failed to clear draft</string>
     <string name="sm_dyn_report_title">Report Dynamic</string>
@@ -33,7 +30,6 @@
     <string name="sm_dyn_header_user">%1$s\'s %2$s</string>
     <string name="sm_dyn_header_up">Creator %1$s</string>
     <string name="sm_dyn_view_space">Profile</string>
-    <string name="sm_dyn_last_refresh_here">Last refreshed here</string>
     <string name="sm_dyn_user_hidden_tag">%1$s (Hidden)</string>
     <string name="sm_dyn_unpin">Unpin</string>
     <string name="sm_dyn_pin">Pin</string>

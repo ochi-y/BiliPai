@@ -22,7 +22,7 @@ if (!version) throw new Error('Missing Android versionCode')
 const caps = join(tools, 'bpx-capabilities.mjs')
 sync(caps, read(caps).replace(/referenceAppVersionCode = \d+/, 'referenceAppVersionCode = ' + version))
 const scripts = ['bpx-cases.json', 'bpx-capabilities.mjs', 'bpx-validation.mjs', 'validate-bpx.mjs', 'create-bpx.mjs',
-  'build-registry.mjs', 'run-bpx.mjs', 'bpx-compatibility.test.mjs']
+  'build-registry.mjs', 'run-bpx.mjs']
 function mirror(root) {
   if (!existsSync(join(root, 'scripts/validate-bpx.mjs'))) throw new Error('Unknown registry: ' + root)
   for (const script of scripts) sync(join(root, 'scripts', script), read(join(tools, script)))

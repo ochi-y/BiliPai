@@ -85,7 +85,6 @@ import com.android.purebilibili.feature.home.HomeViewModel
 import com.android.purebilibili.core.util.applyPlayerRequestedOrientation
 import com.android.purebilibili.core.util.WindowHeightSizeClass
 import com.android.purebilibili.core.ui.foldable.FoldableHingePaneSide
-import com.android.purebilibili.core.ui.foldable.foldableHingePaneParallax
 import com.android.purebilibili.core.ui.wallpaper.LocalHomeWallpaperSelection
 import com.android.purebilibili.core.ui.wallpaper.LocalWallpaperPlaybackCoordinator
 import com.android.purebilibili.core.ui.wallpaper.WallpaperPlaybackCoordinator
@@ -229,7 +228,6 @@ import com.android.purebilibili.core.util.resolveCompanionPaneWidthFraction
 import com.android.purebilibili.core.util.resolveVideoDetailPresentation
 import com.android.purebilibili.core.util.resolveDockPlacementForLayout
 import com.android.purebilibili.core.util.shouldUseSidebarNavigationForLayout
-import com.android.purebilibili.core.plugin.skin.rememberUiSkinState
 // import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass (Removed)
 // import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass (Removed)
 // import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass (Removed)
@@ -383,7 +381,7 @@ fun AppNavigation(
     val videoDetailViewModelOwners = remember {
         mutableMapOf<BiliPaiNavKey.VideoDetail, ViewModelStoreOwner>()
     }
-    
+
     // 单一首页视觉配置源：减少根导航层多路 DataStore 收集导致的全局重组。
     val context = androidx.compose.ui.platform.LocalContext.current
     val hostActivity = context.findActivity() as androidx.activity.ComponentActivity
@@ -522,7 +520,7 @@ fun AppNavigation(
             navigationIconCrossScaleEnabled = homeSettings.navigationIconCrossScaleEnabled,
         )
     }
-    val uiSkinState by rememberUiSkinState(context)
+    val uiSkinState = com.android.purebilibili.core.plugin.skin.LocalUiSkinState.current
     val bottomBarUiSkinDecoration = rememberBottomBarUiSkinDecoration(uiSkinState)
     val homeUiSkinDecoration = rememberHomeUiSkinDecoration(uiSkinState)
     val dynamicPublishSkinDecoration = rememberDynamicPublishSkinDecoration(uiSkinState)
@@ -694,7 +692,6 @@ fun AppNavigation(
                 effectiveHomeSettings.homeCardFixedBlurEnabled,
             com.android.purebilibili.feature.home.components.cards.LocalHomeCardFrostedGlassEnabled provides
                 effectiveHomeSettings.homeCardFrostedGlassEnabled,
-            com.android.purebilibili.core.plugin.skin.LocalUiSkinState provides uiSkinState,
         ) {
         // [新增] 全局底栏状态管理
         val initialNavigationBackStack = remember(
@@ -2437,7 +2434,7 @@ fun AppNavigation(
             shouldDeferReveal = shouldDeferBottomBarReveal,
             isChildWindow = isChildWindow,
         )
-        
+
         // 核心可见性逻辑：
         // 1. 永久隐藏模式 -> 始终隐藏
         // 2. 始终显示模式 -> 始终显示
@@ -2473,7 +2470,7 @@ fun AppNavigation(
             }
             isBottomBarVisible = true
         }
-        
+
         // 最终决定是否显示：
         // - 必须是用户配置的可见主入口页面
         // - 不是侧边栏模式
@@ -2567,13 +2564,6 @@ fun AppNavigation(
                 onPendingAppShortcutNavIndexConsumed(index)
             }
         }
-        NavigationBottomTabGamepadEffect(
-            visibleBottomBarItems = visibleBottomBarItems,
-            currentBottomNavItem = currentBottomNavItem,
-            handleNavItemClick = handleNavItemClick,
-            currentNavigation3Key = currentNavigation3Key,
-            hostWindowFocused = hostWindowFocused,
-        )
 
         fun pushSearchRouteInNavigation3(keyword: String) {
             val normalizedKeyword = keyword.trim()
@@ -5612,11 +5602,7 @@ fun AppNavigation(
                             active = (companionSessionVisible && feedPaneVisible) ||
                                 companionPaneMotionState.isFeedCloseSettling,
                         )
-                        .foldableHingePaneParallax(
-                            side = FoldableHingePaneSide.Start,
-                            isDualPane = companionSessionVisible && useCompanionFeedWidth && !companionVideoFillsWindow,
-                            hingeOrientation = appWindowAdaptiveInfo.foldingFeature.hingeOrientation,
-                        )
+
                         .onGloballyPositioned { coordinates ->
                             navigationHostOriginInRoot = coordinates.positionInRoot()
                         },
@@ -5679,11 +5665,7 @@ fun AppNavigation(
                                 motionState = companionPaneMotionState,
                                 layoutDirection = windowLayoutDirection,
                             )
-                            .foldableHingePaneParallax(
-                                side = FoldableHingePaneSide.End,
-                                isDualPane = companionSessionVisible && useCompanionFeedWidth && !companionVideoFillsWindow,
-                                hingeOrientation = appWindowAdaptiveInfo.foldingFeature.hingeOrientation,
-                            ),
+                            ,
                     )
                     if (useCompanionFeedWidth && !companionImmersivePlayback) CompanionPaneDivider(
                         state = companionPaneState,
@@ -6447,39 +6429,6 @@ private fun rememberDynamicUnreadDisplay(
     return dynamicUnreadDisplay
 }
 
-@Composable
-private fun NavigationBottomTabGamepadEffect(
-    visibleBottomBarItems: List<BottomNavItem>,
-    currentBottomNavItem: BottomNavItem,
-    handleNavItemClick: (BottomNavItem) -> Unit,
-    currentNavigation3Key: BiliPaiNavKey?,
-    hostWindowFocused: Boolean,
-) {
-    // 🎮 手柄 LB/RB 切换底栏与 Y 键回顶刷新，复用同一套底栏导航语义。
-    val latestVisibleBottomItems by rememberUpdatedState(visibleBottomBarItems)
-    val latestCurrentBottomItem by rememberUpdatedState(currentBottomNavItem)
-    val latestHandleNavItemClick by rememberUpdatedState(handleNavItemClick)
-    val latestCurrentNavKey by rememberUpdatedState(currentNavigation3Key)
-    val latestHostWindowFocused by rememberUpdatedState(hostWindowFocused)
-    LaunchedEffect(Unit) {
-        com.android.purebilibili.core.input.gamepad.GamepadControlEngine.navigationActions.collect { action ->
-            if (latestCurrentNavKey != BiliPaiNavKey.MainHost || !latestHostWindowFocused) return@collect
-            when (action) {
-                is com.android.purebilibili.core.input.gamepad.GamepadNavigationAction.SwitchBottomTabDelta -> {
-                    val items = latestVisibleBottomItems
-                    if (items.size <= 1) return@collect
-                    val currentIndex = items.indexOf(latestCurrentBottomItem).coerceAtLeast(0)
-                    val nextIndex = Math.floorMod(currentIndex + action.delta, items.size)
-                    latestHandleNavItemClick(items[nextIndex])
-                }
-                com.android.purebilibili.core.input.gamepad.GamepadNavigationAction.ReselectCurrentTab -> {
-                    latestHandleNavItemClick(latestCurrentBottomItem)
-                }
-                else -> Unit
-            }
-        }
-    }
-}
 
 @Composable
 private fun NavigationReturnSessionCleanupEffect(

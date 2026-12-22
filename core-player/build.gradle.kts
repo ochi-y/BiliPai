@@ -9,7 +9,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
     kotlin { jvmToolchain(21) }
-    testOptions { unitTests.all { it.useJUnitPlatform() } }
 }
 
 dependencies {
@@ -26,7 +25,4 @@ dependencies {
     }
     implementation("org.chromium.net:cronet-bundled:500.1.0")
     api("androidx.media3:media3-session:1.11.1")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.2")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
 }

@@ -282,7 +282,7 @@
     <string name="settings_category_gamepad_title">手把控制</string>
     <string name="settings_category_gamepad_summary">Xbox / PlayStation / Switch 手把適配、提示列與自訂按鍵配置</string>
     <string name="settings_category_support_title">幫助與關於</string>
-    <string name="settings_category_support_summary">使用幫助、問題疑難排解、更新和應用程式資訊</string>
+    <string name="settings_category_support_summary">使用幫助、問題疑難排解和應用程式資訊</string>
     <string name="settings_category_select_hint">選擇左側分類以檢視設定</string>
     <string name="tips_section_basics">基礎技巧</string>
     <string name="tips_section_hidden">隱藏技巧</string>
@@ -741,10 +741,6 @@
     <string name="settings_download_folder_set">已設定匯出目錄</string>
     <string name="settings_download_folder_permission_failed">無法儲存匯出資料夾的授權，請選擇可寫入的資料夾</string>
     <string name="settings_image_folder_set">已設定圖片儲存目錄</string>
-    <string name="settings_update_checking">檢查中…</string>
-    <string name="settings_update_failed">檢查失敗</string>
-    <string name="settings_update_error">更新檢查失敗，請稍後重試</string>
-    <string name="settings_update_in_progress">正在檢查更新，請稍候</string>
     <string name="settings_log_export_title">匯出診斷日誌</string>
     <string name="settings_log_export_description">普通匯出包含去識別化的當機摘要、系統退出紀錄和運行日誌，以及已有的效能診斷附件。</string>
     <string name="settings_log_export_raw_warning">原始系統堆疊追蹤可能包含裝置路徑等敏感資訊。</string>
@@ -775,7 +771,6 @@
     <string name="settings_feed_api_changed">已切換為%1$s，下拉重新整理後生效</string>
     <string name="settings_donate_qr_description">贊助QR Code</string>
     <string name="settings_donate_thanks">感謝您的支援！</string>
-    <string name="settings_update_tap_to_check">點選檢查</string>
     <string name="settings_search_history_title">搜尋歷史</string>
     <string name="settings_search_history_clear_all">清空全部</string>
     <string name="settings_search_history_empty">暫無搜尋歷史，搜尋設定功能後會顯示在這裡</string>
@@ -801,7 +796,7 @@
     <string name="settings_search_legacy_011_title">診斷與日誌</string>
     <string name="settings_search_legacy_011_summary">紀錄和匯出資訊，幫助疑難排解問題</string>
     <string name="settings_search_legacy_012_title">幫助與關於</string>
-    <string name="settings_search_legacy_012_summary">使用幫助、問題疑難排解、更新和應用程式資訊</string>
+    <string name="settings_search_legacy_012_summary">使用幫助、問題疑難排解和應用程式資訊</string>
     <string name="search_filter">篩選</string>
     <string name="search_filter_publish_time">發布時間</string>
     <string name="search_filter_to">至</string>
@@ -1106,11 +1101,6 @@
     <string name="appearance_home_avatars_off">隱藏頭像，為 UP 主名稱留出更多空間</string>
     <string name="appearance_home_badges_on">首頁和相關推薦顯示 UP 標誌</string>
     <string name="appearance_home_badges_off">首頁和相關推薦隱藏 UP 標誌</string>
-    <string name="appearance_home_refresh_tip_on">保留舊推薦時顯示上次重新整理位置，內容是否保留由單獨開關控制</string>
-    <string name="appearance_home_refresh_tip_off">隱藏重新整理位置提示，不改變推薦內容的保留方式</string>
-    <string name="appearance_refresh_locator_button_title">定位上次重新整理按鈕</string>
-    <string name="appearance_refresh_locator_button_description">在首頁和動態顯示重新整理定位按鈕，關閉後仍可保留列表分界提示</string>
-    <string name="appearance_home_refresh_undo">重新整理推薦流後顯示撤銷按鈕，可恢復重新整理前的內容</string>
     <string name="appearance_home_online_on">在影片卡片顯示“xx 人正在看”，不影響影片頁</string>
     <string name="appearance_home_online_off">關閉後隱藏卡片觀看人數，不影響影片頁</string>
     <string name="appearance_home_wallpaper_section">頁面桌布</string>
@@ -1429,7 +1419,6 @@
     <string name="live_update_cast_action_pause">暫停</string>
     <string name="live_update_cast_action_stop">中斷</string>
     <string name="live_update_reserve_action_dismiss">關閉</string>
-    <string name="live_update_app_update_title">正在下載應用程式更新</string>
     <string name="media_route2_provider_label">BiliPai 投屏與裝置接力</string>
     <string name="app_functions_description">透過系統 AI 助理搜尋 B 站內容、開啟稍後再看、續播聽影片與查詢今日追番</string>
     <string name="watchlater_bangumi_widget_name">稍後再看與今日追番</string>
@@ -1454,9 +1443,6 @@
     <string name="appearance_image_display_section">圖片顯示</string>
     <string name="home_settings_refresh_count_summary">單次最多請求 %1$d 條推薦內容，實際顯示可能較少</string>
     <string name="home_settings_refresh_count_value">%1$d 條</string>
-    <string name="home_settings_refresh_locator_duration_summary">首頁與動態的定位按鈕可拖動，放開後記住位置並重新計時</string>
-    <string name="home_settings_refresh_locator_never">不自動收合</string>
-    <string name="home_settings_refresh_locator_seconds">%1$d 秒</string>
 
     <string name="animation_progressive_renderer_enable_first">開啟頂欄漸進模糊後生效</string>
     <string name="animation_external_drag_share_on">允許長按分享卡片或以鍵鼠拖曳內容至中繼站、原子島與分割畫面視窗</string>
@@ -1549,7 +1535,6 @@
     <string name="common_select">選擇</string>
     <string name="home_refreshing">正在重新整理</string>
     <string name="home_pull_release_to_refresh">放開重新整理</string>
-    <string name="home_locator_last_refresh">定位上次重新整理</string>
     <string name="home_expand_bottom_bar_desc">%1$s，展開底欄</string>
     <string name="home_collapse_nav_desc">收起導覽</string>
     <string name="home_expand_nav_desc">展開導覽</string>
@@ -1741,24 +1726,16 @@
     <string name="network_proxy_domains_label">代理網域（每行一個）</string>
     <string name="network_proxy_domains_hint">填寫主網域即可，自動匹配其子網域；例如 aicu.cc 會同時涵蓋 www.aicu.cc</string>
     <string name="network_proxy_invalid_input">請填寫有效的主機與連接埠（1–65535）</string>
-    <string name="about_verification_unverified">未驗證</string>
-    <string name="about_verification_no_official_info">尚未取得官方發布資訊</string>
     <string name="about_build_source_unlinked">未關聯 GitHub 官方發布</string>
     <string name="about_build_fingerprint_unscanned">尚未讀取安裝包 SHA-256</string>
     <string name="about_easter_egg_unlocked">彩蛋已解鎖</string>
     <string name="about_easter_egg_remaining">還差 %1$d 次</string>
     <string name="about_group_source_verification">來源與驗證</string>
-    <string name="about_apk_verification_title">安裝包來源驗證</string>
     <string name="about_build_source_title">版本來源</string>
-    <string name="about_group_updates">更新</string>
     <string name="about_current_release_title">本次更新</string>
     <string name="about_current_release_summary">檢視目前版本的更新說明</string>
-    <string name="about_update_channel_title">更新頻道</string>
     <string name="about_group_usage_feedback">使用與回饋</string>
     <string name="about_easter_egg_summary">重新整理、按讚、投幣、搜尋時顯示趣味提示</string>
-    <string name="about_mirror_source_title">鏡像來源</string>
-    <string name="about_mirror_custom_url_title">自訂來源位址</string>
-    <string name="about_mirror_custom_url_hint">點選填寫 HTTPS 鏡像前綴</string>
     <string name="about_developer_avatar_desc">%1$s 頭像</string>
     <string name="settings_search_suggestion_compact_style_title">緊湊型搜尋聯想框</string>
     <string name="settings_search_suggestion_compact_style_summary">將頂部搜尋聯想框改為更緊湊、帶圓角的樣式</string>

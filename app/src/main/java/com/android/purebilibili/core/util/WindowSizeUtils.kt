@@ -145,18 +145,18 @@ data class WindowSizeClass(
     /** 是否为稳定意义上的平板宽度设备 */
     val isTabletDevice: Boolean
         get() = !isCompactDevice
-    
+
     /** 是否为大屏设备（平板横屏） */
     val isExpandedScreen: Boolean
         get() = widthSizeClass >= WindowWidthSizeClass.Expanded
 
     val isExtraLargeScreen: Boolean
         get() = widthSizeClass == WindowWidthSizeClass.ExtraLarge
-    
+
     /** 是否应该使用分栏布局 */
     val shouldUseSplitLayout: Boolean
         get() = isTablet && heightSizeClass != WindowHeightSizeClass.Compact
-    
+
     /** 平板在中等宽度竖屏保留侧栏；紧凑分屏回退底栏，恢复宽度后自动还原。 */
     val shouldUseSideNavigation: Boolean
         get() = isTablet && (isTabletDevice || widthSizeClass >= WindowWidthSizeClass.Expanded)
@@ -236,9 +236,7 @@ val LocalAppWindowAdaptiveInfo = compositionLocalOf {
  * it also changes while the activity rotates. A flat posture requires a reported folding feature.
  */
 @Composable
-fun rememberIsFlatFoldable(): Boolean {
-    return LocalAppWindowAdaptiveInfo.current.posture == AppFoldPosture.Flat
-}
+fun rememberIsFlatFoldable(): Boolean { return false }
 
 @OptIn(ExperimentalMediaQueryApi::class)
 @Composable
@@ -248,10 +246,7 @@ fun rememberAppWindowAdaptiveInfo(
 ): AppWindowAdaptiveInfo {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    val mediaPosture = mediaQuery { this.windowPosture }
-    val foldingFeatureInfo = remember(windowPosture, mediaPosture) {
-        windowPosture.toAppFoldingFeatureInfo(mediaPosture)
-    }
+    val foldingFeatureInfo = remember { AppFoldingFeatureInfo() }
     val activity = remember(context) { context.findHostActivity() }
     val displayRotation by produceState(
         initialValue = activity.resolveCurrentDisplayRotation(),
@@ -310,14 +305,14 @@ fun rememberAppWindowAdaptiveInfo(
     }
     val inputConnectionState by produceState(
         initialValue = context.hasPrecisePointer() to
-            com.android.purebilibili.core.input.gamepad.GamepadControlEngine.hasConnectedGamepad(context),
+            false,
         key1 = context,
     ) {
         val inputManager = context.getSystemService(InputManager::class.java)
             ?: return@produceState
         fun refresh() {
             value = context.hasPrecisePointer() to
-                com.android.purebilibili.core.input.gamepad.GamepadControlEngine.hasConnectedGamepad(context)
+                false
         }
         val listener = object : InputManager.InputDeviceListener {
             override fun onInputDeviceAdded(deviceId: Int) = refresh()
@@ -372,58 +367,6 @@ private fun Activity?.resolveCurrentDisplayRotation(): Int? {
     }.getOrNull()
 }
 
-@OptIn(ExperimentalMediaQueryApi::class)
-private fun androidx.compose.material3.adaptive.Posture.toAppFoldingFeatureInfo(
-    mediaPosture: UiMediaScope.WindowPosture,
-): AppFoldingFeatureInfo {
-    val hinges = hingeList.map { hinge ->
-        AppHingeFeature(
-            orientation = if (hinge.isVertical) {
-                AppHingeOrientation.Vertical
-            } else {
-                AppHingeOrientation.Horizontal
-            },
-            bounds = IntRect(
-                hinge.bounds.left.toInt(),
-                hinge.bounds.top.toInt(),
-                hinge.bounds.right.toInt(),
-                hinge.bounds.bottom.toInt(),
-            ),
-            isSeparating = hinge.isSeparating,
-            isOccluding = hinge.isOccluding,
-            isFlat = hinge.isFlat,
-        )
-    }
-    val halfOpenedHinges = hinges.filterNot { hinge -> hinge.isFlat }
-    val queriedOrientation = when {
-        mediaPosture.isTabletop -> AppHingeOrientation.Horizontal
-        mediaPosture.folds.any { fold ->
-            fold.state == UiMediaScope.FoldState.HalfOpened &&
-                fold.orientation == UiMediaScope.FoldOrientation.Vertical
-        } -> AppHingeOrientation.Vertical
-        else -> AppHingeOrientation.None
-    }
-    // The two APIs collect window layout independently. Use the reported geometry while the
-    // posture query is catching up, so a half-open window is never treated as fully unfolded.
-    val postureHinge = halfOpenedHinges.firstOrNull { hinge -> hinge.orientation == queriedOrientation }
-        ?: halfOpenedHinges.firstOrNull { hinge -> hinge.orientation == AppHingeOrientation.Horizontal }
-        ?: halfOpenedHinges.firstOrNull()
-    val primary = postureHinge ?: selectPrimaryHingeFeature(hinges)
-        ?: return AppFoldingFeatureInfo()
-    val posture = when (postureHinge?.orientation) {
-        AppHingeOrientation.Horizontal -> AppFoldPosture.Tabletop
-        AppHingeOrientation.Vertical -> AppFoldPosture.Book
-        else -> AppFoldPosture.Flat
-    }
-    return AppFoldingFeatureInfo(
-        posture = posture,
-        hingeOrientation = primary.orientation,
-        hingeBounds = primary.bounds,
-        isSeparating = hinges.any { hinge -> hinge.isSeparating },
-        isOccluding = hinges.any { hinge -> hinge.isOccluding },
-        hinges = hinges,
-    )
-}
 
 internal fun isPrecisePointerSource(sources: Int): Boolean {
     return (sources and InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE ||
@@ -475,14 +418,14 @@ fun calculateWindowSizeClass(
     val deviceWidthSizeClass = resolveStableDeviceWidthSizeClass(
         min(currentDisplayMaximumMetrics.widthDp, currentDisplayMaximumMetrics.heightDp).toInt()
     )
-    
+
     val (widthSizeClass, heightSizeClass) = resolveScaledWindowSizeClasses(
         densityMultiplier = safeMultiplier,
         metricsWidthDp = metrics.widthDp,
         metricsHeightDp = metrics.heightDp,
         adaptiveWindowSizeClass = adaptiveWindowSizeClass,
     )
-    
+
     return remember(widthDp, heightDp, widthSizeClass, heightSizeClass, deviceWidthSizeClass) {
         WindowSizeClass(
             widthSizeClass = widthSizeClass,

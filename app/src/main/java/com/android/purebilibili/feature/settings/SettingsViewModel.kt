@@ -51,9 +51,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.async
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -112,7 +110,6 @@ data class SettingsUiState(
     val cacheSize: String = localizedString(R.string.w16a_calculating_dots, "计算中…"),
     val cacheBreakdown: CacheUtils.CacheBreakdown? = null,  //  详细缓存统计
     val installedApkSha256: String? = null,
-    val currentReleaseEvidence: AppUpdateCheckResult? = null,
     val diagnosticsLoadState: SettingsDiagnosticsLoadState =
         SettingsDiagnosticsLoadState.NOT_LOADED,
     //  实验性功能
@@ -352,7 +349,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private data class DiagnosticsState(
         val installedApkSha256: String? = null,
-        val currentReleaseEvidence: AppUpdateCheckResult? = null,
         val loadState: SettingsDiagnosticsLoadState = SettingsDiagnosticsLoadState.NOT_LOADED,
     )
 
@@ -754,7 +750,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             cacheSize = cache.first,
             cacheBreakdown = cache.second,  //  详细缓存统计
             installedApkSha256 = diagnostics.installedApkSha256,
-            currentReleaseEvidence = diagnostics.currentReleaseEvidence,
             diagnosticsLoadState = diagnostics.loadState,
             //  实验性功能
             auto1080p = experimental.auto1080p,
@@ -799,21 +794,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 it.copy(loadState = SettingsDiagnosticsLoadState.LOADING)
             }
             try {
-                val (installedApkSha256, releaseEvidence) = coroutineScope {
-                    val digest = async { calculateInstalledApkSha256(context) }
-                    val release = async {
-                        AppUpdateChecker
-                            .check(
-                                currentVersion = com.android.purebilibili.BuildConfig.VERSION_NAME,
-                                currentVersionCode = com.android.purebilibili.BuildConfig.VERSION_CODE
-                            )
-                            .getOrNull()
-                    }
-                    digest.await() to release.await()
-                }
                 _diagnosticsState.value = DiagnosticsState(
-                    installedApkSha256 = installedApkSha256,
-                    currentReleaseEvidence = releaseEvidence,
+                    installedApkSha256 = calculateInstalledApkSha256(context),
                     loadState = SettingsDiagnosticsLoadState.LOADED,
                 )
             } catch (error: CancellationException) {
@@ -823,10 +805,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 throw error
             }
         }
-    }
-
-    fun recordReleaseEvidence(evidence: AppUpdateCheckResult) {
-        _diagnosticsState.update { it.copy(currentReleaseEvidence = evidence) }
     }
 
     suspend fun clearCache(

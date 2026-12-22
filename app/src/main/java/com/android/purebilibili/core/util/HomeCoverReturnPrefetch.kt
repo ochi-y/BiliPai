@@ -86,10 +86,6 @@ internal object HomeCoverReturnPrefetchRegistry {
     @Synchronized
     fun snapshot(): List<HomeCoverReturnPrefetchEntry> = entries.values.toList().asReversed()
 
-    @Synchronized
-    internal fun clearForTest() {
-        entries.clear()
-    }
 }
 
 /**

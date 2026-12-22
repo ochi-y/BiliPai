@@ -39,54 +39,14 @@ typealias BiliPaiSessionBundle = com.android.purebilibili.data.session.BiliPaiSe
 const val BILIPAI_TRANSFER_PAYLOAD_VERSION = 2
 
 @Serializable
-data class BiliPaiTransferredJsPlugin(
-    val manifest: com.android.purebilibili.core.plugin.js.BiliPaiJsPluginManifest,
-    val script: String,
-    val grantedCapabilities: Set<com.android.purebilibili.plugin.sdk.PluginCapability> = emptySet(),
-    val enabled: Boolean = false,
-)
-
-@Serializable
-data class BiliPaiTransferredBpxExtension(
-    val id: String,
-    val name: String,
-    val source: String,
-    val settingValues: Map<String, String> = emptyMap(),
-    val enabled: Boolean = false,
-)
-
-/** Raw installable package (skin or external Kotlin plugin) re-shared from local storage. */
-@Serializable
-data class BiliPaiTransferredPackage(
-    val name: String,
-    val bytesBase64: String,
-)
-
-/** JSON rule plugins: their shared_prefs XML plus per-plugin JSON files. */
-@Serializable
-data class BiliPaiTransferredJsonRules(
-    val sharedPrefsXml: String? = null,
-    val files: List<BiliPaiTransferredFile> = emptyList(),
-)
-
-@Serializable
-data class BiliPaiTransferredFile(val name: String, val content: String)
-
-@Serializable
 data class BiliPaiTransferPayload(
     val version: Int = BILIPAI_TRANSFER_PAYLOAD_VERSION,
     val session: BiliPaiSessionBundle,
     val contentOnly: Boolean = false,
     val settingsJson: String? = null,
-    val jsonRules: BiliPaiTransferredJsonRules? = null,
-    val jsPlugins: List<BiliPaiTransferredJsPlugin> = emptyList(),
-    val bpxExtensions: List<BiliPaiTransferredBpxExtension> = emptyList(),
-    val skins: List<BiliPaiTransferredPackage> = emptyList(),
-    val kotlinPlugins: List<BiliPaiTransferredPackage> = emptyList(),
     val keepsakes: List<com.android.purebilibili.feature.personal.CompletionKeepsakeRecord> = emptyList(),
 ) {
-    fun isContentEmpty(): Boolean = settingsJson == null && jsonRules == null &&
-        jsPlugins.isEmpty() && bpxExtensions.isEmpty() && skins.isEmpty() && kotlinPlugins.isEmpty() && keepsakes.isEmpty()
+    fun isContentEmpty(): Boolean = settingsJson == null && keepsakes.isEmpty()
 }
 
 object BiliPaiTransferCodec {

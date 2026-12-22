@@ -151,11 +151,8 @@ internal data class SettingsRootCategoryActions(
     val onDonateClick: () -> Unit,
     val onDisclaimerClick: () -> Unit,
     val onLicenseClick: () -> Unit,
-    val onVerificationClick: () -> Unit,
     val onBuildSourceClick: () -> Unit,
     val onBuildFingerprintClick: () -> Unit,
-    val onCheckUpdateClick: () -> Unit,
-    val onViewReleaseNotesClick: () -> Unit,
     val onVersionClick: () -> Unit,
     val onReplayOnboardingClick: () -> Unit,
     val onTipsClick: () -> Unit,
@@ -170,8 +167,6 @@ internal data class SettingsRootCategoryActions(
     val onAnalyticsChange: (Boolean) -> Unit,
     val onEnhancedDiagnosticLoggingChange: (Boolean) -> Unit,
     val onEasterEggChange: (Boolean) -> Unit,
-    val onAutoCheckUpdateChange: (Boolean) -> Unit,
-    val onAppUpdateChannelChange: (com.android.purebilibili.core.store.SettingsManager.AppUpdateChannel) -> Unit,
     val onFeedSourcesChange: (List<com.android.purebilibili.core.store.SettingsManager.FeedSource>) -> Unit,
     val onIncrementalTimelineRefreshChange: (Boolean) -> Unit,
     val onDynamicImagePreviewTextVisibleChange: (Boolean) -> Unit,
@@ -199,12 +194,6 @@ internal data class SettingsRootCategoryState(
     val versionName: String,
     val appIcon: String,
     val easterEggEnabled: Boolean,
-    val updateStatusText: String,
-    val isCheckingUpdate: Boolean,
-    val autoCheckUpdateEnabled: Boolean,
-    val appUpdateChannel: com.android.purebilibili.core.store.SettingsManager.AppUpdateChannel,
-    val verificationLabel: String,
-    val verificationSubtitle: String,
     val buildSourceValue: String,
     val buildSourceSubtitle: String,
     val buildFingerprintValue: String,
@@ -526,16 +515,6 @@ internal fun SettingsRootCategoryContent(
                     SettingsDetailGroup(title = stringResource(R.string.settings_group_display_style)) {
                         SettingsDetailEntrySection(
                             entries = listOf(
-                                SettingsDetailEntry(
-                                    target = SettingsSearchTarget.INTERFACE_THEME,
-                                    title = settingsDestinationCopy(SettingsSearchTarget.APPEARANCE).title,
-                                    value = settingsDestinationCopy(SettingsSearchTarget.APPEARANCE).summary,
-                                    openFocus = SettingsSceneDetailFocus(
-                                        SettingsSearchTarget.APPEARANCE,
-                                        SettingsSearchFocusIds.APPEARANCE_THEME,
-                                    ),
-                                    onClick = actions.onAppearanceClick,
-                                ),
                             ),
                         )
                     }
@@ -627,31 +606,12 @@ internal fun SettingsRootCategoryContent(
                     }
                 }
             }
-            SettingsRootCategory.PLUGINS_EXTENSIONS -> {
-                SettingsRootCategoryEntranceSection {
-                    SettingsDetailGroup(title = stringResource(R.string.settings_group_plugins_extensions)) {
-                        PluginCenterSection(
-                            pluginCount = state.pluginCount,
-                            onPluginsClick = actions.onPluginsClick,
-                        )
-                    }
-                }
-            }
+        SettingsRootCategory.PLUGINS_EXTENSIONS -> Unit
             SettingsRootCategory.APPEARANCE_INTERACTION -> {
                 SettingsRootCategoryEntranceSection {
                     SettingsDetailGroup(title = stringResource(R.string.settings_group_display_interaction)) {
                         SettingsDetailEntrySection(
                             entries = listOf(
-                                SettingsDetailEntry(
-                                    target = SettingsSearchTarget.INTERFACE_THEME,
-                                    title = settingsDestinationCopy(SettingsSearchTarget.APPEARANCE).title,
-                                    value = settingsDestinationCopy(SettingsSearchTarget.APPEARANCE).summary,
-                                    openFocus = SettingsSceneDetailFocus(
-                                        SettingsSearchTarget.APPEARANCE,
-                                        SettingsSearchFocusIds.APPEARANCE_THEME,
-                                    ),
-                                    onClick = actions.onAppearanceClick
-                                )
                             )
                         )
                     }
@@ -821,14 +781,7 @@ internal fun SettingsRootCategoryContent(
                     onHeroHeightChanged = onAboutHeroHeightChanged,
                 )
             }
-            SettingsRootCategory.GAMEPAD_CONTROL -> {
-                SettingsRootCategoryEntranceSection {
-                    com.android.purebilibili.feature.settings.GamepadControlSettingsBody(
-                        showMasterSwitch = true,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-            }
+        SettingsRootCategory.GAMEPAD_CONTROL -> Unit
         }
     }
 }
@@ -851,7 +804,6 @@ private fun SettingsAboutCategoryContent(
         }
     }
     val diagnostics: @Composable () -> Unit = {
-        var showFoldableDiagnosticsSheet by remember { mutableStateOf(false) }
         SettingsRootCategoryEntranceSection {
             SettingsDetailGroup(title = stringResource(R.string.settings_group_troubleshooting)) {
                 DiagnosticsSection(
@@ -882,28 +834,7 @@ private fun SettingsAboutCategoryContent(
                         ),
                     ),
                 )
-                if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                } else {
-                    SettingsAdaptiveDivider()
-                }
-                SettingsCardGroup {
-                    SettingsItemAnchor("diagnostics.foldable_unfold_diagnostics") {
-                        SettingClickableItem(
-                            icon = rememberSettingsSemanticIcon(SettingsIconRole.FOLDABLE_UNFOLD_DIAGNOSTICS),
-                            title = stringResource(R.string.animation_title_foldable_unfold_diagnostics),
-                            subtitle = com.android.purebilibili.feature.settings.screen.rememberFoldableDiagnosticsEntrySubtitle(),
-                            onClick = { showFoldableDiagnosticsSheet = true },
-                            iconTint = rememberSettingsSiblingIconTints(1, paletteOffset = 6)[0],
-                        )
-                    }
-                }
             }
-        }
-        if (showFoldableDiagnosticsSheet) {
-            com.android.purebilibili.feature.settings.screen.FoldableUnfoldDiagnosticsSheet(
-                onDismiss = { showFoldableDiagnosticsSheet = false },
-            )
         }
     }
     val help: @Composable () -> Unit = {
@@ -924,22 +855,11 @@ private fun SettingsAboutCategoryContent(
             easterEggEnabled = state.easterEggEnabled,
             onLicenseClick = actions.onLicenseClick,
             onGithubClick = actions.onGithubClick,
-            onVerificationClick = actions.onVerificationClick,
             onBuildSourceClick = actions.onBuildSourceClick,
             onBuildFingerprintClick = actions.onBuildFingerprintClick,
-            onCheckUpdateClick = actions.onCheckUpdateClick,
-            onViewReleaseNotesClick = actions.onViewReleaseNotesClick,
-            autoCheckUpdateEnabled = state.autoCheckUpdateEnabled,
-            onAutoCheckUpdateChange = actions.onAutoCheckUpdateChange,
-            appUpdateChannel = state.appUpdateChannel,
-            onAppUpdateChannelChange = actions.onAppUpdateChannelChange,
             onVersionClick = actions.onVersionClick,
             onReplayOnboardingClick = actions.onReplayOnboardingClick,
             onEasterEggChange = actions.onEasterEggChange,
-            updateStatusText = state.updateStatusText,
-            isCheckingUpdate = state.isCheckingUpdate,
-            verificationLabel = state.verificationLabel,
-            verificationSubtitle = state.verificationSubtitle,
             buildSourceValue = state.buildSourceValue,
             buildSourceSubtitle = state.buildSourceSubtitle,
             buildFingerprintValue = state.buildFingerprintValue,
@@ -2025,31 +1945,6 @@ fun DataStorageSection(
     }
 }
 
-@Composable
-private fun PluginCenterSection(
-    pluginCount: Int,
-    onPluginsClick: () -> Unit,
-) {
-    val pluginsVisual = rememberSettingsEntryVisual(SettingsSearchTarget.PLUGINS)
-    SettingsCardGroup {
-        SettingsNavigationContainerOrigin(
-            target = com.android.purebilibili.navigation3.BiliPaiNavKey.PluginsSettings(),
-            first = true,
-            last = true,
-            onClick = onPluginsClick,
-        ) { contentModifier, open ->
-            SettingClickableItem(
-                icon = pluginsVisual.icon,
-                iconPainter = pluginsVisual.iconResId?.let { painterResource(id = it) },
-                title = settingsDestinationCopy(SettingsSearchTarget.PLUGINS).title,
-                value = stringResource(R.string.plugins_enabled_count, pluginCount),
-                contentModifier = contentModifier,
-                onClick = open,
-                iconTint = pluginsVisual.iconTint,
-            )
-        }
-    }
-}
 
 @Composable
 private fun DiagnosticsSection(
@@ -2305,22 +2200,11 @@ fun AboutSection(
     easterEggEnabled: Boolean,
     onLicenseClick: () -> Unit,
     onGithubClick: () -> Unit,
-    onVerificationClick: () -> Unit,
     onBuildSourceClick: () -> Unit,
     onBuildFingerprintClick: () -> Unit,
-    onCheckUpdateClick: () -> Unit,
-    onViewReleaseNotesClick: () -> Unit,
-    autoCheckUpdateEnabled: Boolean,
-    onAutoCheckUpdateChange: (Boolean) -> Unit,
-    appUpdateChannel: SettingsManager.AppUpdateChannel,
-    onAppUpdateChannelChange: (SettingsManager.AppUpdateChannel) -> Unit,
     onVersionClick: () -> Unit,
     onReplayOnboardingClick: () -> Unit,
     onEasterEggChange: (Boolean) -> Unit,
-    updateStatusText: String = stringResource(R.string.settings_update_tap_to_check),
-    isCheckingUpdate: Boolean = false,
-    verificationLabel: String = stringResource(R.string.about_verification_unverified),
-    verificationSubtitle: String = stringResource(R.string.about_verification_no_official_info),
     buildSourceValue: String = stringResource(R.string.settings_build_source_local),
     buildSourceSubtitle: String = stringResource(R.string.about_build_source_unlinked),
     buildFingerprintValue: String = stringResource(R.string.settings_build_fingerprint_unavailable),
@@ -2342,15 +2226,10 @@ fun AboutSection(
     }
     var detailDialogContent by remember { mutableStateOf<AppBuildInfoDialogContent?>(null) }
     val easterEggTint = rememberSettingsEntryTint(AppSemanticAccentRole.TERTIARY, AppContentColors.warning())
-    val updateSiblingTints = rememberSettingsSiblingIconTints(8, paletteOffset = 3)
     val licensesVisual = rememberSettingsEntryVisual(SettingsSearchTarget.OPEN_SOURCE_LICENSES)
     val openSourceHomeVisual = rememberSettingsEntryVisual(SettingsSearchTarget.OPEN_SOURCE_HOME)
-    val checkUpdateVisual = rememberSettingsEntryVisual(SettingsSearchTarget.CHECK_UPDATE)
-    val releaseNotesVisual = rememberSettingsEntryVisual(SettingsSearchTarget.VIEW_RELEASE_NOTES)
     val replayOnboardingVisual = rememberSettingsEntryVisual(SettingsSearchTarget.REPLAY_ONBOARDING)
-    val notificationIcon = rememberSettingsSemanticIcon(SettingsIconRole.AUTO_CHECK_UPDATE)
     val sparklesIcon = rememberSettingsSemanticIcon(SettingsIconRole.EASTER_EGG)
-    val verificationIcon = rememberSettingsSemanticIcon(SettingsIconRole.BUILD_VERIFICATION)
     val buildSourceIcon = rememberSettingsSemanticIcon(SettingsIconRole.BUILD_SOURCE)
     val buildFingerprintIcon = rememberSettingsSemanticIcon(SettingsIconRole.BUILD_FINGERPRINT)
 
@@ -2391,7 +2270,6 @@ fun AboutSection(
                 AppDialogAction(
                     onClick = {
                         when (dialogContent.action) {
-                            AppBuildInfoDialogAction.VIEW_VERIFICATION -> onVerificationClick()
                             AppBuildInfoDialogAction.VIEW_BUILD_SOURCE -> onBuildSourceClick()
                             AppBuildInfoDialogAction.VIEW_BUILD_FINGERPRINT -> onBuildFingerprintClick()
                         }
@@ -2461,24 +2339,6 @@ fun AboutSection(
         }
         SettingsAdaptiveDivider()
         SettingClickableItem(
-            icon = verificationIcon,
-            title = stringResource(R.string.about_apk_verification_title),
-            subtitle = verificationSubtitle,
-            value = verificationLabel,
-            onClick = {
-                detailDialogContent = resolveVerificationDialogContent(
-                    label = verificationLabel,
-                    summary = verificationSubtitle
-                )
-            },
-            iconTint = when (verificationLabel) {
-                localizedString(R.string.w16a_verified, "已验证") -> AppContentColors.success()
-                localizedString(R.string.w16a_likely_verified, "基本可验证") -> AppContentColors.accent()
-                else -> AppContentColors.warning()
-            }
-        )
-        SettingsAdaptiveDivider()
-        SettingClickableItem(
             icon = buildSourceIcon,
             title = stringResource(R.string.about_build_source_title),
             subtitle = buildSourceSubtitle,
@@ -2514,63 +2374,6 @@ fun AboutSection(
     }
     Spacer(modifier = Modifier.height(12.dp))
 
-    SettingsSectionTitle(title = stringResource(R.string.about_group_updates))
-    SettingsCardGroup {
-        SettingClickableItem(
-            icon = checkUpdateVisual.icon,
-            iconPainter = checkUpdateVisual.iconResId?.let { painterResource(id = it) },
-            title = settingsDestinationCopy(SettingsSearchTarget.CHECK_UPDATE).title,
-            value = if (isCheckingUpdate) {
-                stringResource(R.string.settings_update_checking)
-            } else {
-                updateStatusText
-            },
-            onClick = onCheckUpdateClick,
-            iconTint = updateSiblingTints[1]
-        )
-        SettingsAdaptiveDivider()
-        SettingClickableItem(
-            icon = releaseNotesVisual.icon,
-            iconPainter = releaseNotesVisual.iconResId?.let { painterResource(id = it) },
-            title = settingsDestinationCopy(SettingsSearchTarget.VIEW_RELEASE_NOTES).title,
-            onClick = onViewReleaseNotesClick,
-            iconTint = updateSiblingTints[2]
-        )
-        SettingsAdaptiveDivider()
-        SettingsItemAnchor("help.auto_check_update_enabled") {
-            SettingSwitchItem(
-                icon = notificationIcon,
-                title = settingItemTitle("help.auto_check_update_enabled"),
-                subtitle = resolveAutoCheckUpdateSubtitle(autoCheckEnabled = autoCheckUpdateEnabled),
-                checked = autoCheckUpdateEnabled,
-                onCheckedChange = onAutoCheckUpdateChange,
-                iconTint = updateSiblingTints[3]
-            )
-        }
-        SettingsAdaptiveDivider()
-        SettingsSingleChoicePreference(
-            title = stringResource(R.string.about_update_channel_title),
-            subtitle = appUpdateChannel.description,
-            options = SettingsManager.AppUpdateChannel.entries.map { channel ->
-                com.android.purebilibili.core.ui.components.AppSegmentOption(
-                    value = channel,
-                    label = channel.label
-                )
-            },
-            selectedValue = appUpdateChannel,
-            icon = rememberSettingsSemanticIcon(SettingsIconRole.UPDATE_CHANNEL),
-            iconTint = updateSiblingTints[4],
-            onSelectionChange = onAppUpdateChannelChange
-        )
-        SettingsAdaptiveDivider()
-        AppUpdateMirrorPreferences(
-            switchIconTint = updateSiblingTints[5],
-            sourceIconTint = updateSiblingTints[6],
-            addressIconTint = updateSiblingTints[7],
-        )
-    }
-    Spacer(modifier = Modifier.height(12.dp))
-
     SettingsSectionTitle(title = stringResource(R.string.about_group_usage_feedback))
     SettingsCardGroup {
         SettingClickableItem(
@@ -2592,70 +2395,6 @@ fun AboutSection(
                 iconTint = easterEggTint
             )
         }
-    }
-}
-
-@Composable
-private fun AppUpdateMirrorPreferences(
-    switchIconTint: Color,
-    sourceIconTint: Color,
-    addressIconTint: Color,
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val preference = rememberAppUpdateMirrorPreference()
-    var editCustomMirror by rememberSaveable { mutableStateOf(false) }
-    SettingsItemAnchor("help.github_mirror_enabled") {
-        SettingSwitchItem(
-            icon = rememberSettingsSemanticIcon(SettingsIconRole.UPDATE_MIRROR_ENABLED),
-            title = settingItemTitle("help.github_mirror_enabled"),
-            subtitle = resolveGithubMirrorEnabledSubtitle(preference.enabled),
-            checked = preference.enabled,
-            onCheckedChange = { enabled ->
-                scope.launch { SettingsManager.setAppUpdateMirrorEnabled(context, enabled) }
-            },
-            iconTint = switchIconTint,
-        )
-    }
-    if (preference.enabled) {
-        SettingsAdaptiveDivider()
-        SettingsSingleChoicePreference(
-            title = stringResource(R.string.about_mirror_source_title),
-            options = AppUpdateMirror.entries.map { mirror ->
-                com.android.purebilibili.core.ui.components.AppSegmentOption(value = mirror, label = mirror.label)
-            },
-            selectedValue = preference.source,
-            icon = rememberSettingsSemanticIcon(SettingsIconRole.UPDATE_MIRROR),
-            iconTint = sourceIconTint,
-            onSelectionChange = { mirror ->
-                if (mirror == AppUpdateMirror.CUSTOM && preference.customPrefix.isEmpty()) {
-                    editCustomMirror = true
-                } else {
-                    scope.launch { SettingsManager.setAppUpdateMirror(context, mirror) }
-                }
-            },
-        )
-        if (preference.source == AppUpdateMirror.CUSTOM) {
-            SettingsAdaptiveDivider()
-            SettingClickableItem(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.UPDATE_MIRROR_ADDRESS),
-                title = stringResource(R.string.about_mirror_custom_url_title),
-                subtitle = preference.customPrefix.takeIf(String::isNotEmpty)
-                    ?: stringResource(R.string.about_mirror_custom_url_hint),
-                iconTint = addressIconTint,
-                onClick = { editCustomMirror = true },
-            )
-        }
-    }
-    if (editCustomMirror) {
-        AppUpdateCustomMirrorDialog(
-            initialPrefix = preference.customPrefix,
-            onConfirm = { prefix ->
-                editCustomMirror = false
-                scope.launch { SettingsManager.setAppUpdateCustomMirror(context, prefix, useAsDefault = true) }
-            },
-            onDismiss = { editCustomMirror = false },
-        )
     }
 }
 

@@ -230,7 +230,7 @@ open class VideoActivity : FragmentActivity() {
             HandoffActivityData.createWebHandoff(Uri.parse("https://www.bilibili.com"))
         }
     }
-    
+
 
     //  1. 权限回调
     private val requestPermissionLauncher = registerForActivityResult(
@@ -412,8 +412,6 @@ open class VideoActivity : FragmentActivity() {
             }.collectAsStateWithLifecycle(initialValue = remember { SettingsManager.getInitialHomeCardFrostedGlassEnabled() })
             val replyPreviewReactions: com.android.purebilibili.feature.video.viewmodel.ReplyPreviewReactionViewModel =
                 androidx.lifecycle.viewmodel.compose.viewModel()
-            val replyTranslations: com.android.purebilibili.feature.video.viewmodel.ReplyTranslationViewModel =
-                androidx.lifecycle.viewmodel.compose.viewModel()
             val subReplyPreviewLikesEnabled = commentDisplaySettings.subReplyPreviewLikesEnabled
             val commentIpLocationEnabled = commentDisplaySettings.commentIpLocationEnabled
             val commentSexEnabled = commentDisplaySettings.commentSexEnabled
@@ -495,7 +493,6 @@ open class VideoActivity : FragmentActivity() {
                     com.android.purebilibili.core.ui.LocalHideGlobalStatusBar provides hideGlobalStatusBar,
                     com.android.purebilibili.core.util.LocalAppOrientationPolicy provides appOrientationPolicy,
                     com.android.purebilibili.feature.video.viewmodel.LocalReplyPreviewReactions provides replyPreviewReactions,
-                    com.android.purebilibili.feature.video.viewmodel.LocalReplyTranslation provides replyTranslations,
                     com.android.purebilibili.core.ui.LocalSubReplyPreviewLikesEnabled provides subReplyPreviewLikesEnabled,
                     com.android.purebilibili.core.ui.LocalCommentIpLocationEnabled provides commentIpLocationEnabled,
                     com.android.purebilibili.core.ui.LocalCommentSexEnabled provides commentSexEnabled,
@@ -551,16 +548,9 @@ open class VideoActivity : FragmentActivity() {
                 }
                 val isVideoActivityPip = isInPipMode ||
                     miniForHandoff.shouldKeepPlaybackForPipTransition()
-                com.android.purebilibili.core.ui.foldable.FoldableUnfoldEffectHost(
-                    adaptiveInfo = appWindowAdaptiveInfo,
-                    isPipMode = isVideoActivityPip,
-                    isDarkTheme = themePreference.useDarkTheme,
-                    liquidGlassEnabled = liquidGlassEnabled,
-                ) { foldableRootEffectModifier ->
                 Box(
                     modifier = androidx.compose.ui.Modifier
                         .fillMaxSize()
-                        .then(foldableRootEffectModifier)
                 ) {
                 com.android.purebilibili.navigation.AppNavigation(
                     initialVideoRoute = request.toInitialRoute(),
@@ -575,9 +565,8 @@ open class VideoActivity : FragmentActivity() {
                     miniPlayerManager = MiniPlayerManager.getInstance(this@VideoActivity),
                     isInPipMode = isVideoActivityPip,
                 )
-                com.android.purebilibili.feature.plugin.GamepadOverlayHost()
                 }
-                }
+
                 }
                 }
                 }
@@ -615,7 +604,6 @@ open class VideoActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        com.android.purebilibili.core.input.gamepad.GamepadControlEngine.attachActivity(this)
         playbackWindowActive = true
         refreshAndroid17HandoffAvailability()
         refreshOfficialReturn("on_resume")
@@ -631,19 +619,14 @@ open class VideoActivity : FragmentActivity() {
     }
 
     override fun onPause() {
-        com.android.purebilibili.core.input.gamepad.GamepadControlEngine.detachActivity(this)
         super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        com.android.purebilibili.core.input.gamepad.GamepadControlEngine.onActivityWindowFocusChanged(this, hasFocus)
     }
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (com.android.purebilibili.core.input.gamepad.GamepadControlEngine.handleKeyEvent(event)) {
-            return true
-        }
         if (
             event.keyCode == android.view.KeyEvent.KEYCODE_ESCAPE &&
             !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed
@@ -657,14 +640,10 @@ open class VideoActivity : FragmentActivity() {
     }
 
     override fun dispatchGenericMotionEvent(ev: android.view.MotionEvent): Boolean {
-        if (com.android.purebilibili.core.input.gamepad.GamepadControlEngine.handleGenericMotionEvent(ev)) {
-            return true
-        }
         return super.dispatchGenericMotionEvent(ev)
     }
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        com.android.purebilibili.core.input.gamepad.GamepadControlEngine.observeActivityTouchEvent(ev)
         return super.dispatchTouchEvent(ev)
     }
 
@@ -783,7 +762,7 @@ open class VideoActivity : FragmentActivity() {
         runtimeJankStats?.isTrackingEnabled = false
         super.onStop()
     }
-    
+
     override fun onDestroy() {
         if (!isChangingConfigurations) {
             VideoActivityLauncher.unregisterAdjacentWindow(this)

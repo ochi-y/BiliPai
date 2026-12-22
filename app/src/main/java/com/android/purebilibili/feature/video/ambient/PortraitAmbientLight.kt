@@ -29,23 +29,6 @@ internal fun rememberStandaloneAmbientPresentation(
         LocalAmbientPresentation provides presentation,
         LocalAmbientController provides controller,
     ) {
-        BindPlayerAmbient(
-            player = player,
-            playerView = playerView,
-            identity = identity,
-            quality = quality,
-            width = width,
-            height = height,
-            foreground = true,
-            excluded = false,
-            hdr = hdr,
-            transitioning = false,
-            firstFrameReady = firstFrameReady,
-            statusBar = false,
-            glassFrame = glassFrame,
-            allowGlow = enabled,
-            diagnosticLogging = false,
-        )
     }
     return presentation.takeIf { enabled }
 }

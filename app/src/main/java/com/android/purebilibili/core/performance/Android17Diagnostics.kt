@@ -58,20 +58,11 @@ internal fun isAbnormalProcessExitReason(reason: Int): Boolean = reason in setOf
     ApplicationExitInfo.REASON_INITIALIZATION_FAILURE,
 )
 
-internal const val APP_UPDATE_EXIT_WINDOW_MILLIS = 30 * 60_000L
-
-/**
- * 应用内安装会杀掉前台进程。部分系统不记 [ApplicationExitInfo.REASON_PACKAGE_UPDATED]，
- * 而是记成 status=9（SIGKILL）。版本已变化，或这次退出落在用户刚拉起的安装器窗口内时，
- * 这种退出是更新换包，不是闪退。Java/Native 崩溃和 ANR 即使发生在更新前后也继续保留。
- */
-internal fun isAppUpdateProcessReplacement(
+internal fun isPackageReplacementExit(
     reason: Int,
     status: Int,
-    exitTimestampMillis: Long,
     currentVersionCode: Int,
     exitedVersionCode: Int,
-    updateInstallStartedAtMillis: Long,
     description: String? = null,
 ): Boolean {
     if (
@@ -90,10 +81,7 @@ internal fun isAppUpdateProcessReplacement(
     }
     if (descriptionIndicatesPackageReplacement(description)) return true
     val versionChanged = exitedVersionCode > 0 && exitedVersionCode != currentVersionCode
-    val installCoversExit = updateInstallStartedAtMillis > 0L &&
-        exitTimestampMillis + 5_000L >= updateInstallStartedAtMillis &&
-        exitTimestampMillis - updateInstallStartedAtMillis <= APP_UPDATE_EXIT_WINDOW_MILLIS
-    if (!versionChanged && !installCoversExit) return false
+    if (!versionChanged) return false
     return reason == ApplicationExitInfo.REASON_SIGNALED && status == 9
 }
 
@@ -292,7 +280,6 @@ internal object Android17Diagnostics {
     private const val KEY_LAST_EXIT_TIMESTAMP = "last_exit_timestamp"
     private const val KEY_LAST_CRASH_SNAPSHOT_TIMESTAMP = "last_crash_snapshot_timestamp"
     private const val KEY_LAST_LAUNCHED_VERSION_CODE = "last_launched_version_code"
-    private const val KEY_APP_UPDATE_INSTALL_STARTED_AT = "app_update_install_started_at"
 
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private val exitBaselineLock = Any()
@@ -388,29 +375,11 @@ internal object Android17Diagnostics {
         }.getOrDefault(emptyList())
     }
 
-    /** 用户已拉起系统安装器。进程若随后被换包杀掉，下次启动不把这次退出当成闪退。 */
-    fun markAppUpdateInstallStarted(context: Context) {
-        context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putLong(KEY_APP_UPDATE_INSTALL_STARTED_AT, System.currentTimeMillis())
-            .apply()
-    }
-
-    /** 安装器被取消、应用回到前台时清掉标记，避免之后无关的 SIGKILL 被算进这次安装。 */
-    fun discardAppUpdateInstallMarker(context: Context) {
-        context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .remove(KEY_APP_UPDATE_INSTALL_STARTED_AT)
-            .apply()
-    }
-
     /**
      * 去掉由应用更新换包写成的崩溃快照。与 [persistLatestAbnormalExitSnapshot] 共用同一次
      * 版本和安装标记读取，避免界面先读到快照、后台又把它清掉时弹窗已经出现。
      */
-    fun suppressAppUpdateCrashPrompt(context: Context) {
+    fun suppressPackageReplacementCrashPrompt(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         val appContext = context.applicationContext
         val manager = appContext.getSystemService(ActivityManager::class.java) ?: return
@@ -522,7 +491,6 @@ internal object Android17Diagnostics {
 
     private data class ExitBaseline(
         val previousVersionCode: Int,
-        val updateInstallStartedAtMillis: Long,
     )
 
     /**
@@ -535,15 +503,8 @@ internal object Android17Diagnostics {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val created = ExitBaseline(
                 previousVersionCode = prefs.getInt(KEY_LAST_LAUNCHED_VERSION_CODE, 0),
-                updateInstallStartedAtMillis = prefs.getLong(KEY_APP_UPDATE_INSTALL_STARTED_AT, 0L),
             )
             val editor = prefs.edit().putInt(KEY_LAST_LAUNCHED_VERSION_CODE, BuildConfig.VERSION_CODE)
-            if (
-                created.updateInstallStartedAtMillis != 0L &&
-                prefs.getLong(KEY_APP_UPDATE_INSTALL_STARTED_AT, 0L) == created.updateInstallStartedAtMillis
-            ) {
-                editor.remove(KEY_APP_UPDATE_INSTALL_STARTED_AT)
-            }
             editor.apply()
             exitBaseline = created
             return created
@@ -584,13 +545,11 @@ internal object Android17Diagnostics {
     private fun isUpdateExit(exitInfo: ApplicationExitInfo, baseline: ExitBaseline): Boolean {
         val exitedVersion = readExitProcessContext(exitInfo)?.versionCode?.takeIf { it > 0 }
             ?: baseline.previousVersionCode
-        return isAppUpdateProcessReplacement(
+        return isPackageReplacementExit(
             reason = exitInfo.reason,
             status = exitInfo.status,
-            exitTimestampMillis = exitInfo.timestamp,
             currentVersionCode = BuildConfig.VERSION_CODE,
             exitedVersionCode = exitedVersion,
-            updateInstallStartedAtMillis = baseline.updateInstallStartedAtMillis,
             description = exitInfo.description,
         )
     }

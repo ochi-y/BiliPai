@@ -286,7 +286,7 @@
     <string name="settings_category_gamepad_title">Gamepad Control</string>
     <string name="settings_category_gamepad_summary">Xbox, PlayStation &amp; Switch controllers, HUD toggle, and custom bindings</string>
     <string name="settings_category_support_title">Help &amp; About</string>
-    <string name="settings_category_support_summary">Tips, troubleshooting, updates, and app information</string>
+    <string name="settings_category_support_summary">Tips, troubleshooting, and app information</string>
     <string name="settings_category_select_hint">Choose a category on the left to view its settings</string>
     <string name="tips_section_basics">Getting Started</string>
     <string name="tips_section_hidden">Handy Shortcuts</string>
@@ -745,10 +745,6 @@
     <string name="settings_download_folder_set">Export folder set</string>
     <string name="settings_download_folder_permission_failed">Could not save access to the export folder. Choose a writable folder.</string>
     <string name="settings_image_folder_set">Image save folder set</string>
-    <string name="settings_update_checking">Checking…</string>
-    <string name="settings_update_failed">Check failed</string>
-    <string name="settings_update_error">Could not check for updates. Try again later.</string>
-    <string name="settings_update_in_progress">An update check is already in progress. Please wait.</string>
     <string name="settings_log_export_title">Export diagnostic logs</string>
     <string name="settings_log_export_description">The standard export includes redacted crash summaries, system exit records, runtime logs, and any available performance diagnostics.</string>
     <string name="settings_log_export_raw_warning">Raw system traces may contain sensitive information such as device paths.</string>
@@ -779,7 +775,6 @@
     <string name="settings_feed_api_changed">Switched to %1$s. Pull to refresh to apply.</string>
     <string name="settings_donate_qr_description">Donation QR code</string>
     <string name="settings_donate_thanks">Thank you for your support!</string>
-    <string name="settings_update_tap_to_check">Tap to check</string>
     <string name="settings_search_history_title">Search history</string>
     <string name="settings_search_history_clear_all">Clear all</string>
     <string name="settings_search_history_empty">No search history yet. Search for a setting to see it here.</string>
@@ -805,7 +800,7 @@
     <string name="settings_search_legacy_011_title">Diagnostics and logs</string>
     <string name="settings_search_legacy_011_summary">Record and export information to help diagnose issues</string>
     <string name="settings_search_legacy_012_title">Help and about</string>
-    <string name="settings_search_legacy_012_summary">Help, troubleshooting, updates, and app info</string>
+    <string name="settings_search_legacy_012_summary">Help, troubleshooting, and app info</string>
 
     <!-- Search filters -->
     <string name="search_filter">Filter</string>
@@ -1141,11 +1136,6 @@
     <string name="appearance_home_avatars_off">Hide avatars to make more room for uploader names</string>
     <string name="appearance_home_badges_on">Show uploader badges on Home and related videos</string>
     <string name="appearance_home_badges_off">Hide uploader badges on Home and related videos</string>
-    <string name="appearance_home_refresh_tip_on">Show the previous refresh position when older recommendations are kept</string>
-    <string name="appearance_home_refresh_tip_off">Hide the position notice without changing whether older recommendations are kept</string>
-    <string name="appearance_refresh_locator_button_title">Refresh locator button</string>
-    <string name="appearance_refresh_locator_button_description">Show the refresh locator button on Home and Dynamic. The in-feed divider can stay visible when the button is off.</string>
-    <string name="appearance_home_refresh_undo">Show an undo button after refreshing recommendations to restore previous content</string>
     <string name="appearance_home_online_on">Show “xx watching” on video cards; video pages are controlled separately</string>
     <string name="appearance_home_online_off">Hide viewer counts on cards; video pages are controlled separately</string>
 
@@ -1472,7 +1462,6 @@
     <string name="live_update_cast_action_pause">Pause</string>
     <string name="live_update_cast_action_stop">Disconnect</string>
     <string name="live_update_reserve_action_dismiss">Dismiss</string>
-    <string name="live_update_app_update_title">Downloading app update</string>
     <string name="media_route2_provider_label">BiliPai Cast &amp; Handoff</string>
     <string name="app_functions_description">Search Bilibili, open Watch Later, resume audio playback, and query today\'s anime schedule via system AI</string>
     <string name="watchlater_bangumi_widget_name">Watch Later &amp; Anime</string>
@@ -1497,9 +1486,6 @@
     <string name="appearance_image_display_section">Image display</string>
     <string name="home_settings_refresh_count_summary">Requests up to %1$d recommendations per refresh; actual results may vary</string>
     <string name="home_settings_refresh_count_value">%1$d items</string>
-    <string name="home_settings_refresh_locator_duration_summary">Locator button on Home and Dynamic is draggable; remembers position and resets timer on release</string>
-    <string name="home_settings_refresh_locator_never">Keep visible</string>
-    <string name="home_settings_refresh_locator_seconds">%1$ds</string>
 
     <string name="animation_progressive_renderer_enable_first">Takes effect after enabling progressive top blur</string>
     <string name="animation_external_drag_share_on">Allow dragging shared cards or content to system docks and split windows</string>
@@ -1592,7 +1578,6 @@
     <string name="common_select">Select</string>
     <string name="home_refreshing">Refreshing</string>
     <string name="home_pull_release_to_refresh">Release to refresh</string>
-    <string name="home_locator_last_refresh">Jump to last refresh</string>
     <string name="home_expand_bottom_bar_desc">%1$s, expand bottom bar</string>
     <string name="home_collapse_nav_desc">Collapse navigation</string>
     <string name="home_expand_nav_desc">Expand navigation</string>
@@ -1784,24 +1769,16 @@
     <string name="network_proxy_domains_label">Proxied domains (one per line)</string>
     <string name="network_proxy_domains_hint">Enter root domains to match subdomains automatically (e.g. aicu.cc covers www.aicu.cc)</string>
     <string name="network_proxy_invalid_input">Enter a valid host and port (1–65535)</string>
-    <string name="about_verification_unverified">Unverified</string>
-    <string name="about_verification_no_official_info">Official release info not fetched</string>
     <string name="about_build_source_unlinked">Not linked to official GitHub release</string>
     <string name="about_build_fingerprint_unscanned">APK SHA-256 not read yet</string>
     <string name="about_easter_egg_unlocked">Easter egg unlocked</string>
     <string name="about_easter_egg_remaining">%1$d more taps</string>
     <string name="about_group_source_verification">Source &amp; verification</string>
-    <string name="about_apk_verification_title">APK source verification</string>
     <string name="about_build_source_title">Build source</string>
-    <string name="about_group_updates">Updates</string>
     <string name="about_current_release_title">What\'s new</string>
     <string name="about_current_release_summary">View release highlights for the current version</string>
-    <string name="about_update_channel_title">Update channel</string>
     <string name="about_group_usage_feedback">Usage &amp; feedback</string>
     <string name="about_easter_egg_summary">Show playful messages when refreshing, liking, coining, or searching</string>
-    <string name="about_mirror_source_title">Mirror source</string>
-    <string name="about_mirror_custom_url_title">Custom mirror URL</string>
-    <string name="about_mirror_custom_url_hint">Tap to enter HTTPS mirror prefix</string>
     <string name="about_developer_avatar_desc">%1$s avatar</string>
     <string name="settings_search_suggestion_compact_style_title">Compact search suggestions</string>
     <string name="settings_search_suggestion_compact_style_summary">Show top search suggestions in a more compact, rounded style</string>

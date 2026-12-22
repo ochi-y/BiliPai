@@ -12,7 +12,6 @@ import com.android.purebilibili.feature.settings.playbackSettingTitle
 
 internal enum class FullscreenMoreMenuEntry(override val id: String, override val title: String) : PlayerMenuEntry {
     WATCH_LATER("watch_later", "稍后再看（添加 / 移出）"),
-    NOTES("notes", "查看笔记"),
     DOWNLOAD("download", "离线缓存"),
     SAVE_COVER("save_cover", "保存封面"),
     AB_LOOP("ab_loop", "A-B 区间循环"),
@@ -92,13 +91,11 @@ internal enum class PortraitMoreMenuEntry(override val id: String, override val 
     CHAPTERS("chapters", "分段信息"),
     HEATMAP("heatmap", "高能进度条"),
     RELATED("related", "相关推荐"),
-    AI_SUMMARY("ai_summary", "AI 总结"),
     LANDSCAPE("landscape", "横屏播放"),
     PIP("pip", "画中画"),
     LOCK("lock", "锁定屏幕"),
     SCREENSHOT("screenshot", "截图"),
     SPONSOR_CONTRIBUTE("sponsor_contribute", "提交片段"),
-    SPONSOR_ENABLE("sponsor_enable", "开启空降助手"),
     SPONSOR_SEGMENTS("sponsor_segments", "片段信息"),
     HOME("home", "返回首页"),
 }
@@ -130,7 +127,6 @@ internal fun PlayerMenuEntry.localizedTitle(): String {
                 PortraitMoreMenuEntry.CHAPTERS -> com.android.purebilibili.R.string.w9v_chapters_title
                 PortraitMoreMenuEntry.HEATMAP -> com.android.purebilibili.R.string.w9v_entry_heatmap
                 PortraitMoreMenuEntry.RELATED -> com.android.purebilibili.R.string.w9v_entry_related
-                PortraitMoreMenuEntry.AI_SUMMARY -> com.android.purebilibili.R.string.w9v_entry_ai_summary
                 PortraitMoreMenuEntry.LANDSCAPE -> com.android.purebilibili.R.string.w9v_entry_landscape
                 PortraitMoreMenuEntry.PIP -> if (
                     LocalPlayerPipEntryAction.current == PlayerPipEntryAction.SystemPip
@@ -142,7 +138,6 @@ internal fun PlayerMenuEntry.localizedTitle(): String {
                 PortraitMoreMenuEntry.LOCK -> com.android.purebilibili.R.string.w9v_entry_lock
                 PortraitMoreMenuEntry.SCREENSHOT -> com.android.purebilibili.R.string.w9v_entry_screenshot
                 PortraitMoreMenuEntry.SPONSOR_CONTRIBUTE -> com.android.purebilibili.R.string.w9v_entry_sponsor_contribute
-                PortraitMoreMenuEntry.SPONSOR_ENABLE -> com.android.purebilibili.R.string.w9v_entry_sponsor_enable
                 PortraitMoreMenuEntry.SPONSOR_SEGMENTS -> com.android.purebilibili.R.string.w9v_entry_sponsor_segments
                 PortraitMoreMenuEntry.HOME -> com.android.purebilibili.R.string.w9v_home
             }
@@ -156,7 +151,6 @@ internal fun FullscreenMoreMenuEntry.localizedTitle(
     context: android.content.Context = androidx.compose.ui.platform.LocalContext.current,
 ): String = when (this) {
     FullscreenMoreMenuEntry.WATCH_LATER -> context.getString(com.android.purebilibili.R.string.w9v_entry_watch_later)
-    FullscreenMoreMenuEntry.NOTES -> context.getString(com.android.purebilibili.R.string.w9v_entry_notes)
     FullscreenMoreMenuEntry.DOWNLOAD -> context.getString(com.android.purebilibili.R.string.w9v_entry_download)
     FullscreenMoreMenuEntry.SAVE_COVER -> context.getString(com.android.purebilibili.R.string.w9v_entry_save_cover)
     FullscreenMoreMenuEntry.AB_LOOP -> context.getString(com.android.purebilibili.R.string.w9v_entry_ab_loop)

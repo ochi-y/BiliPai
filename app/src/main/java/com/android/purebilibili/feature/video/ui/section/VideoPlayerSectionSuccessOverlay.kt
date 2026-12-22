@@ -43,7 +43,6 @@ import com.android.purebilibili.feature.video.playback.session.PlaybackSeekSessi
 import com.android.purebilibili.feature.video.playback.session.cancelPlaybackSeekInteraction
 import com.android.purebilibili.feature.video.playback.session.startPlaybackSeekInteraction
 import com.android.purebilibili.feature.video.playback.session.updatePlaybackSeekInteraction
-import com.android.purebilibili.feature.video.postcard.VideoPostcardDraft
 import com.android.purebilibili.feature.video.progress.PbpRidgeSample
 import com.android.purebilibili.feature.video.ui.components.LocalPlaybackRecoveryUpdate
 import com.android.purebilibili.feature.video.ui.components.PlayerAspectRatioSession
@@ -138,8 +137,6 @@ internal class VideoPlayerSuccessOverlayRuntime(
     val panelAvoidanceEnabled: Boolean,
     val shouldShowLevelIndicator: Boolean,
     val pageBackdropCapture: PlayerPageBackdropCapture,
-    val pendingPostcardHintDraft: VideoPostcardDraft?,
-    val onClearPendingPostcardHint: () -> Unit,
 )
 
 @Composable
@@ -220,9 +217,6 @@ internal fun BoxScope.VideoPlayerSectionSuccessOverlay(
         onSponsorContributionEdit = actions.onSponsorContributionEdit,
         onSponsorContributionSubmit = actions.onSponsorContributionSubmit,
         onSponsorContributionCancel = actions.onSponsorContributionCancel,
-        pendingPostcardHintDraft = runtime.pendingPostcardHintDraft,
-        onClearPendingPostcardHint = runtime.onClearPendingPostcardHint,
-        onSavePostcardToNote = actions.onSavePostcardToNote,
         showPlayerFeedback = runtime.showPlayerFeedback,
         showDanmakuPoolSheet = runtime.showDanmakuPoolSheet,
         likedDanmakuIdsFlow = actions.likedDanmakuIds,

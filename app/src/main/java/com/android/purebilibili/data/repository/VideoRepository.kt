@@ -325,7 +325,7 @@ object VideoRepository {
     private val playUrlCooldownLock = Any()
     private var playUrlCooldownUntilMs = 0L
     private var playUrlCooldownScope: String? = null
-    
+
     internal fun playbackAccount() = NetworkModule.playbackAccount()
 
     internal fun isUsingDedicatedPlaybackAccount(): Boolean = playbackAccount() != null
@@ -418,7 +418,7 @@ object VideoRepository {
             title
         }
     }
-    
+
     // buvid 引导已下沉 core-data/BuvidManager；保留原入口供手机既有调用路径使用。
     private suspend fun ensurePlaybackBuvid() {
         com.android.purebilibili.core.network.BuvidManager.ensureBuvid3(playbackAccount())
@@ -964,7 +964,7 @@ object VideoRepository {
     //  PC 端推荐流（复用 WBI 推荐接口，使用官方 Windows 客户端参数）
     private suspend fun fetchDesktopFeed(idx: Int): Result<List<VideoItem>> =
         fetchWbiFeed(buildHomeDesktopFeedParams(idx), "desktop")
-    
+
     // 推荐凭证在签名前固定；查询参数与账号身份使用同一会话。
     private suspend fun fetchMobileFeed(
         idx: Int,
@@ -1081,7 +1081,7 @@ object VideoRepository {
             return Result.failure(e)
         }
     }
-    
+
     //  [新增] 热门视频（下沉 core-data/VideoCatalogRepository，两端消费同一实现）
     suspend fun getPopularVideos(page: Int = 1): Result<List<VideoItem>> =
         VideoCatalogRepository.getPopularVideos(page).also { prefetchVerticalFlagsForVideos(it.getOrNull().orEmpty()) }
@@ -1102,7 +1102,7 @@ object VideoRepository {
     //  [新增] 分区视频（按分类 ID 获取视频；下沉后两端消费同一实现）
     suspend fun getRegionVideos(tid: Int, page: Int = 1): Result<List<VideoItem>> =
         VideoCatalogRepository.getRegionVideos(tid, page).also { prefetchVerticalFlagsForVideos(it.getOrNull().orEmpty()) }
-    
+
     //  [新增] 上报播放心跳（记录到历史记录）
     suspend fun reportPlayHeartbeat(
         bvid: String,
@@ -1348,51 +1348,6 @@ object VideoRepository {
         }
     }
 
-    // [新增] 获取 AI 视频总结
-    suspend fun getAiSummary(bvid: String, cid: Long, upMid: Long): Result<AiSummaryResponse> = withContext(Dispatchers.IO) {
-        ensurePlaybackBuvid()
-        logAiSummaryPreflight(
-            bvid = bvid,
-            cid = cid,
-            upMid = upMid
-        )
-
-        try {
-            val (imgKey, subKey) = getWbiKeys()
-            val params = buildAiSummaryParams(
-                bvid = bvid,
-                cid = cid,
-                upMid = upMid
-            )
-            val signedParams = WbiUtils.sign(params, imgKey, subKey)
-
-            com.android.purebilibili.core.util.Logger.d(
-                "VideoRepo",
-                "🤖 AI Summary request: bvid=$bvid cid=$cid upMidPresent=${upMid > 0L}"
-            )
-            val response = api.getAiConclusion(signedParams)
-            val diagnosis = diagnoseAiSummaryResponse(response)
-            logAiSummaryResponse(
-                bvid = bvid,
-                cid = cid,
-                diagnosis = diagnosis,
-                hasModelResult = response.data?.modelResult != null,
-                summaryLength = response.data?.modelResult?.summary?.length ?: 0,
-                outlineCount = response.data?.modelResult?.outline?.size ?: 0
-            )
-
-            Result.success(response)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            val diagnosis = diagnoseAiSummaryFailure(e)
-            com.android.purebilibili.core.util.Logger.w(
-                "VideoRepo",
-                "🤖 AI Summary request failed: bvid=$bvid cid=$cid status=${diagnosis.status} reason=${diagnosis.reason} retryable=${diagnosis.shouldRetryRequest}"
-            )
-            Result.failure(e)
-        }
-    }
 
     private fun buildAiSummaryParams(
         bvid: String,
@@ -1733,7 +1688,7 @@ object VideoRepository {
         val data = fetchAsGuestFallback(bvid, resolvedCid, qualities = listOf(16, 32))
         return data?.durl?.firstOrNull()?.getValidUrl()?.takeIf { it.isNotBlank() }
     }
-    
+
     //  [新增] 以游客身份获取视频（忽略登录凭证）
     //  [修复] 使用 guestApi 确保不携带 SESSDATA/bili_jct
     private suspend fun fetchAsGuestFallback(
@@ -1743,7 +1698,7 @@ object VideoRepository {
     ): PlayUrlData? {
         try {
             com.android.purebilibili.core.util.Logger.d("VideoRepo", " fetchAsGuestFallback: bvid=$bvid, cid=$cid (using guestApi)")
-            
+
             // ✅ 使用 guestApi - 不携带登录凭证
             val guestApi = NetworkModule.guestApi
 
@@ -1774,20 +1729,20 @@ object VideoRepository {
                     )
                 }
             }
-            
+
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {
             android.util.Log.w("VideoRepo", "Guest fallback failed: ${e.message}")
         }
-        
+
         return null
     }
-    
+
     //  内部方法：单次请求播放地址 (使用 fnval=4048 获取全部 DASH 流)
     private suspend fun fetchPlayUrlWithWbiInternal(bvid: String, cid: Long, qn: Int, audioLang: String? = null): PlayUrlData? {
         com.android.purebilibili.core.util.Logger.d("VideoRepo", "fetchPlayUrlWithWbiInternal: bvid=$bvid, cid=$cid, qn=$qn, audioLang=$audioLang")
-        
+
         //  使用缓存的 Keys
         if (isAppApiCoolingDown()) {
             throw IllegalStateException(localizedString(R.string.w17_playurl_cool, "播放接口安全校验冷却中，请稍后重试"))
@@ -1820,13 +1775,13 @@ object VideoRepository {
                 )
             }
         }
-        
+
         com.android.purebilibili.core.util.Logger.d("VideoRepo", " PlayUrl response: code=${response.code}, requestedQn=$qn, returnedQuality=${response.data?.quality}")
         com.android.purebilibili.core.util.Logger.d("VideoRepo", " accept_quality=${response.data?.accept_quality}, accept_description=${response.data?.accept_description}")
         //  [调试] 输出 DASH 视频流 ID 列表
         val dashIds = response.data?.dash?.video?.map { it.id }?.distinct()?.sortedDescending()
         com.android.purebilibili.core.util.Logger.d("VideoRepo", " DASH video IDs: $dashIds")
-        
+
         val hasVoucher = !response.data?.vVoucher.isNullOrBlank()
         if (isPlayUrlRiskControlResponse(response.code, hasVoucher)) {
             recordPlayUrlRiskCooldown()
@@ -1849,7 +1804,7 @@ object VideoRepository {
             )
             throw EmptyPlayUrlPayloadException(riskControl = false)
         }
-        
+
         //  [优化] API 返回错误码分类处理，提供更明确的错误信息
         val errorMessage = classifyPlayUrlError(response.code, response.message)
         android.util.Log.e("VideoRepo", " PlayUrl API error: code=${response.code}, message=${response.message}, classified=$errorMessage")
@@ -1859,7 +1814,7 @@ object VideoRepository {
         }
         return null
     }
-    
+
     fun init(context: android.content.Context) {
         AppScope.ioScope.launch {
             val feedSources = SettingsManager.getFeedSourcesSync(context)
@@ -1994,7 +1949,7 @@ object VideoRepository {
             Result.failure(e)
         }
     }
-    
+
     suspend fun getRelatedVideos(bvid: String): List<RelatedVideo> =
         filterRelatedVideoTags(VideoCatalogRepository.getRelatedVideos(bvid)).also { related ->
             // 相关推荐里常混有竖屏视频，提前预热判定，点击时不必等详情页接口。

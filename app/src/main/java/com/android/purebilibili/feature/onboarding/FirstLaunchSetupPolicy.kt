@@ -34,11 +34,6 @@ internal val FIRST_LAUNCH_ACCENT_PRESET_INDICES = listOf(0, 1, 2, 3, 4, 5)
  * and backdrop refraction are supported.
  */
 internal fun resolveFirstLaunchSetupSteps(sdkInt: Int): List<FirstLaunchSetupStep> = buildList {
-    add(FirstLaunchSetupStep.THEME_STYLE)
-    add(FirstLaunchSetupStep.APPEARANCE_COLOR)
-    if (shouldAllowHomeChromeLiquidGlass(sdkInt)) {
-        add(FirstLaunchSetupStep.LIQUID_GLASS)
-    }
     add(FirstLaunchSetupStep.HOME_LAYOUT)
 }
 

@@ -2,8 +2,6 @@ package com.android.purebilibili.feature.video.screen
 
 import com.android.purebilibili.feature.video.ambient.PlayerAmbientLayout
 import com.android.purebilibili.core.ui.foldable.FoldableHingePaneSide
-import com.android.purebilibili.core.ui.foldable.foldableHingePaneParallax
-import com.android.purebilibili.core.ui.foldable.foldablePaneFallbackFrostedEffect
 import com.android.purebilibili.feature.video.danmaku.DanmakuManager
 import android.content.res.Configuration
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -632,15 +630,8 @@ internal fun LargeScreenVideoLayout(
                         modifier = Modifier
                             .width(metrics.sidePaneWidthDp.dp)
                             .fillMaxHeight()
-                            .foldableHingePaneParallax(
-                                side = FoldableHingePaneSide.End,
-                                hingeOrientation = theaterHingeOrientation,
-                            )
-                            .foldablePaneFallbackFrostedEffect(
-                                adaptiveInfo = theaterFoldableAdaptiveInfo,
-                                isDarkTheme = theaterDarkTheme,
-                                liquidGlassEnabled = theaterLiquidGlass,
-                            )
+
+
                             .videoDetailTransitionSurface(sidePaneSurfaceColor, transitionChromeAlphaProvider),
                     ) {
                         side(true, null)
@@ -680,15 +671,8 @@ internal fun LargeScreenVideoLayout(
                             modifier = Modifier
                                 .weight(windowWidthDp - metrics.sidePaneWidthDp)
                                 .fillMaxHeight()
-                                .foldableHingePaneParallax(
-                                    side = FoldableHingePaneSide.Start,
-                                    hingeOrientation = foldableHingeOrientation,
-                                )
-                                .foldablePaneFallbackFrostedEffect(
-                                    adaptiveInfo = foldableAdaptiveInfo,
-                                    isDarkTheme = foldableDarkTheme,
-                                    liquidGlassEnabled = foldableLiquidGlass,
-                                ),
+
+                                ,
                         ) {
                             intro(Modifier.fillMaxSize().nestedScroll(stacked.connection))
                         }
@@ -702,15 +686,8 @@ internal fun LargeScreenVideoLayout(
                             modifier = Modifier
                                 .weight(metrics.sidePaneWidthDp)
                                 .fillMaxHeight()
-                                .foldableHingePaneParallax(
-                                    side = FoldableHingePaneSide.End,
-                                    hingeOrientation = foldableHingeOrientation,
-                                )
-                                .foldablePaneFallbackFrostedEffect(
-                                    adaptiveInfo = foldableAdaptiveInfo,
-                                    isDarkTheme = foldableDarkTheme,
-                                    liquidGlassEnabled = foldableLiquidGlass,
-                                )
+
+
                                 .videoDetailTransitionSurface(sidePaneSurfaceColor, transitionChromeAlphaProvider),
                         ) {
                             side(false, stacked)
@@ -757,15 +734,8 @@ internal fun LargeScreenVideoLayout(
                         modifier = Modifier
                             .width(metrics.sidePaneWidthDp.dp)
                             .fillMaxHeight()
-                            .foldableHingePaneParallax(
-                                side = FoldableHingePaneSide.End,
-                                hingeOrientation = foldableHingeOrientation,
-                            )
-                            .foldablePaneFallbackFrostedEffect(
-                                adaptiveInfo = foldableAdaptiveInfo,
-                                isDarkTheme = foldableDarkTheme,
-                                liquidGlassEnabled = foldableLiquidGlass,
-                            )
+
+
                             .videoDetailTransitionSurface(sidePaneSurfaceColor, transitionChromeAlphaProvider),
                     ) {
                         side(!metrics.introBelowPlayer, null)
@@ -892,7 +862,6 @@ private fun LargeScreenPlayerHost(
                     resolveNextWatch = playbackActions.resolveNextWatch,
                     playNextWatch = playbackActions.playNextWatch,
                     playbackEnds = playbackActions.playbackEnds,
-                    onSavePostcardToNote = playbackActions.openVideoNoteWithPostcard,
                     onToggleFullscreen = onToggleFullscreen,
                     onQualityChange = playbackActions.changeQuality,
                     onBack = onBack,

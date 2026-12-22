@@ -27,7 +27,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.data.model.response.EmotePackage
 import com.android.purebilibili.data.model.response.MentionSearchUser
-import com.android.purebilibili.core.plugin.bpx.BpxComposerVideoContext
 import com.android.purebilibili.feature.video.ui.components.CommentInputDialog
 import com.android.purebilibili.feature.video.ui.components.DanmakuSendDialog
 import com.android.purebilibili.feature.video.ui.components.shouldUseInlineDanmakuComposer
@@ -246,23 +245,6 @@ private fun DetailCommentInputHost(
         }
     }
     val (commentInputHint, canInputComment) = commentInputAvailability
-    val bpxVideoContextProvider = remember(viewModel) {
-        {
-            val info = (viewModel.uiState.value as? VideoPlaybackUiState.Success)?.info
-            if (info == null) null
-            else BpxComposerVideoContext(
-                bvid = info.bvid,
-                aid = info.aid,
-                cid = info.cid,
-                title = info.title,
-                desc = info.desc,
-                ownerName = info.owner.name,
-                ownerMid = info.owner.mid,
-                durationSec = info.pages.firstOrNull { it.cid == info.cid }?.duration ?: 0L,
-                url = if (info.bvid.isNotBlank()) "https://www.bilibili.com/video/${info.bvid}" else "",
-            )
-        }
-    }
     VideoDetailCommentInputOverlayContent(
         snapshot = CommentInputSnapshot(
             // 竖屏全屏由当前 Pager 页持有输入框，底层详情不能同时弹出并争抢键盘焦点。
@@ -300,7 +282,6 @@ private fun DetailCommentInputHost(
             },
         ),
         currentVideoPositionMsProvider = currentVideoPositionMsProvider,
-        bpxVideoContextProvider = bpxVideoContextProvider,
     )
 }
 
@@ -332,7 +313,6 @@ private fun VideoDetailCommentInputOverlayContent(
     snapshot: CommentInputSnapshot,
     actions: CommentInputActions,
     currentVideoPositionMsProvider: () -> Long,
-    bpxVideoContextProvider: () -> BpxComposerVideoContext?,
 ) {
     CommentInputDialog(
         visible = snapshot.visible,
@@ -352,7 +332,6 @@ private fun VideoDetailCommentInputOverlayContent(
         initialSyncToDynamic = snapshot.draft.syncToDynamic,
         onDraftChange = actions.updateDraft,
         currentVideoPositionMsProvider = currentVideoPositionMsProvider,
-        bpxVideoContextProvider = bpxVideoContextProvider,
         onSend = actions.send,
     )
 }

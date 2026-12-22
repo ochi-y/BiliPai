@@ -66,8 +66,6 @@ object DualEngineAiStore {
         return probability >= DualEngineFilterConfig.clampAiThreshold(threshold)
     }
 
-    internal fun cacheSizeForTest(): Int = synchronized(cacheLock) { probabilities.size }
-
     fun clear() {
         synchronized(cacheLock) { probabilities.clear() }
         pending.clear()

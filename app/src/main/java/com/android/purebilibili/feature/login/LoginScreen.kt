@@ -489,15 +489,10 @@ internal fun BiliPaiTransferDialog(
     var lastImportedSession by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf(context.getString(R.string.login_transfer_choose_direction)) }
     var busy by remember { mutableStateOf(false) }
-    var approvals by remember { mutableStateOf<List<BiliPaiTransferPluginApproval>>(emptyList()) }
-    var approvedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var inventory by remember {
         mutableStateOf(
             BiliPaiTransferContentInventory(
                 settingCount = 0,
-                jsPlugins = emptyList(),
-                skins = emptyList(),
-                hasJsonRules = false,
             )
         )
     }
@@ -523,7 +518,6 @@ internal fun BiliPaiTransferDialog(
         busy = true
         requestQr = null; qrChunks = emptyList(); chunkIndex = 0; requestAccepted = false
         pendingPayload = null; importReport = null; chunkProgress = null; missingChunks = emptyList()
-        approvals = emptyList(); approvedKeys = emptySet()
         try {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { session.clear() }
             message = if (receiving) {
@@ -606,33 +600,9 @@ internal fun BiliPaiTransferDialog(
                                 enabled = !busy,
                             ) { keepCurrentAccountOnReceive = it }
                         }
-                        if (approvals.isNotEmpty()) {
-                            AppText(
-                                stringResource(R.string.login_transfer_plugin_notice),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            approvals.forEach { approval ->
-                                if (approval.error != null) {
-                                    AppText("${approval.name}：${approval.error}", color = AppContentColors.error())
-                                } else {
-                                    val permissions = com.android.purebilibili.feature.settings
-                                        .resolvePluginCapabilityUiModels(approval.capabilities)
-                                        .joinToString("、") { it.label }
-                                        .ifBlank { stringResource(R.string.login_transfer_no_extra_perm) }
-                                    TransferCheckRow(
-                                        stringResource(R.string.login_transfer_allow_plugin, approval.name, permissions),
-                                        approval.key in approvedKeys,
-                                        enabled = !busy,
-                                    ) { checked ->
-                                        approvedKeys = if (checked) approvedKeys + approval.key else approvedKeys - approval.key
-                                    }
-                                }
-                            }
-                        }
                         AppButton(onClick = {
-                            val granted = approvedKeys.toSet()
                             runAction(context.getString(R.string.login_transfer_import_failed)) {
-                                if (session.confirmImport(payload, granted, importSession = willImportSession)) {
+                                if (session.confirmImport(payload, importSession = willImportSession)) {
                                     lastImportedSession = willImportSession
                                     importReport = (session.state as? BiliPaiTransferState.Completed)?.importReport
                                         ?: BiliPaiTransferImportReport(emptyList())
@@ -780,8 +750,6 @@ internal fun BiliPaiTransferDialog(
                                     missingChunks = session.chunkBuffer.missingIndices()
                                     message = context.getString(R.string.login_transfer_receiving_chunks)
                                 } else {
-                                    approvals = BiliPaiTransferContent.pluginApprovals(context, payload)
-                                    approvedKeys = emptySet()
                                     pendingPayload = payload; chunkProgress = null; missingChunks = emptyList()
                                     message = context.getString(R.string.login_transfer_decrypted_confirm)
                                 }
@@ -797,11 +765,7 @@ internal fun BiliPaiTransferDialog(
                                 }
                                 selection = BiliPaiTransferContentSelection(
                                     settings = true,
-                                    jsonRules = inventory.hasJsonRules,
                                     keepsakes = inventory.keepsakeCount > 0,
-                                    jsPluginIds = inventory.jsPlugins.mapTo(mutableSetOf()) { it.id },
-                                    bpxExtensionIds = inventory.bpxExtensions.mapTo(mutableSetOf()) { it.id },
-                                    skinIds = inventory.skins.mapTo(mutableSetOf()) { it.id },
                                 )
                                 requestAccepted = true
                                 message = context.getString(R.string.login_transfer_select_content_hint)
@@ -880,11 +844,7 @@ private fun transferPreviewText(payload: BiliPaiTransferPayload, context: androi
     }
     val extras = mutableListOf<String>()
     payload.settingsJson?.let { extras.add(context.getString(R.string.settings_title)) }
-    payload.jsonRules?.let { extras.add(context.getString(R.string.login_transfer_item_json_rules)) }
     if (payload.keepsakes.isNotEmpty()) extras.add(context.getString(R.string.login_transfer_item_keepsakes_x, payload.keepsakes.size))
-    if (payload.jsPlugins.isNotEmpty()) extras.add(context.getString(R.string.login_transfer_item_js_plugins_x, payload.jsPlugins.size))
-    if (payload.bpxExtensions.isNotEmpty()) extras.add("BPX 扩展（${payload.bpxExtensions.size} 个）")
-    if (payload.skins.isNotEmpty()) extras.add(context.getString(R.string.login_transfer_item_skins_x, payload.skins.size))
     if (extras.isNotEmpty()) append(context.getString(R.string.login_transfer_preview_extras_prefix, extras.joinToString("、")))
 }
 
@@ -898,24 +858,10 @@ private fun TransferContentSelectionUi(
         TransferCheckRow(stringResource(R.string.login_transfer_shared_settings_count, inventory.settingCount), selection.settings) { checked ->
             onChange(selection.copy(settings = checked))
         }
-        if (inventory.hasJsonRules) {
-            TransferCheckRow(stringResource(R.string.login_transfer_item_json_rules), selection.jsonRules) { checked ->
-                onChange(selection.copy(jsonRules = checked))
-            }
-        }
         if (inventory.keepsakeCount > 0) {
             TransferCheckRow(stringResource(R.string.login_transfer_keepsakes_count, inventory.keepsakeCount), selection.keepsakes) { checked ->
                 onChange(selection.copy(keepsakes = checked))
             }
-        }
-        TransferGroup(stringResource(R.string.login_transfer_group_js_plugins), inventory.jsPlugins, selection.jsPluginIds) { ids ->
-            onChange(selection.copy(jsPluginIds = ids))
-        }
-        TransferGroup("BPX 扩展（不含敏感密钥）", inventory.bpxExtensions, selection.bpxExtensionIds) { ids ->
-            onChange(selection.copy(bpxExtensionIds = ids))
-        }
-        TransferGroup(stringResource(R.string.login_transfer_group_skins), inventory.skins, selection.skinIds) { ids ->
-            onChange(selection.copy(skinIds = ids))
         }
     }
 }
@@ -928,33 +874,6 @@ private fun TransferCheckRow(label: String, checked: Boolean, enabled: Boolean =
     }
 }
 
-@Composable
-private fun TransferGroup(
-    label: String,
-    items: List<BiliPaiTransferContentItem>,
-    selected: Set<String>,
-    onSelected: (Set<String>) -> Unit,
-) {
-    if (items.isEmpty()) return
-    AppText("$label（${selected.size}/${items.size}）", style = MaterialTheme.typography.labelMedium,
-        color = AppContentColors.secondaryText())
-    items.forEach { item ->
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            com.android.purebilibili.core.ui.components.AppCheckbox(
-                checked = item.id in selected,
-                onCheckedChange = { checked ->
-                    onSelected(if (checked) selected + item.id else selected - item.id)
-                },
-            )
-            val sizeHint = if (item.bytes > 0L) {
-                " (${formatLoginTransferSize(item.bytes)})"
-            } else {
-                ""
-            }
-            AppText("${item.name}$sizeHint", style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
 
 private fun formatLoginTransferSize(bytes: Long): String = when {
     bytes >= 1024L * 1024L -> "%.1f MB".format(bytes / 1024.0 / 1024.0)

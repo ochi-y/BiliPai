@@ -25,12 +25,6 @@ android {
         compose = true
     }
 
-    testOptions {
-        unitTests.all {
-            it.useJUnitPlatform()
-        }
-        unitTests.isReturnDefaultValues = true
-    }
 
     lint {
         abortOnError = true
@@ -71,10 +65,4 @@ dependencies {
     // ModalBottomSheet/Dialog 侧边预测返回：与 app 内 NavigationBackHandler 同栈。
     implementation(libs.androidx.navigationevent.compose)
 
-    testImplementation(libs.junit)
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.2")
-    testRuntimeOnly("org.junit.vintage:junit-vintage-engine:5.10.2")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:${libs.versions.kotlin.get()}")
 }

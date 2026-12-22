@@ -37,7 +37,6 @@ enum class FullscreenTopBarItem(
     PIP("画中画", FullscreenTopBarItemGroup.PRIMARY, "show_fs_top_pip"),
     COMMENT("评论", FullscreenTopBarItemGroup.ENGAGEMENT, "show_fs_top_comment"),
     RELATED("相关推荐", FullscreenTopBarItemGroup.ENGAGEMENT, "show_fs_top_related"),
-    AI_SUMMARY("AI 总结", FullscreenTopBarItemGroup.ENGAGEMENT, "show_fs_top_ai_summary"),
     LIKE("点赞", FullscreenTopBarItemGroup.ENGAGEMENT, "show_fs_top_like"),
     DISLIKE("点踩", FullscreenTopBarItemGroup.ENGAGEMENT, "show_fs_top_dislike"),
     COIN("投币", FullscreenTopBarItemGroup.ENGAGEMENT, "show_fs_top_coin"),
@@ -57,7 +56,6 @@ enum class FullscreenTopBarItem(
             PIP -> R.string.w9v_entry_pip
             COMMENT -> R.string.w9v_comment
             RELATED -> R.string.w9v_entry_related
-            AI_SUMMARY -> R.string.w15_sb_sig_ai
             LIKE -> R.string.w11_like
             DISLIKE -> R.string.w12_dislike
             COIN -> R.string.w12_coin

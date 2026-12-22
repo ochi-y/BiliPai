@@ -230,8 +230,6 @@ fun TopControlBar(
         showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.COMMENT)
     val showRelatedBtn = onRelatedVideosClick != null &&
         showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.RELATED)
-    val showAiSummaryBtn = onAiSummaryClick != null &&
-        showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.AI_SUMMARY)
     val showLikeBtn = policy.showEngagement && onLikeClick != null &&
         showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.LIKE)
     val showDislikeBtn = policy.showEngagement && policy.showDislike && allowDislikeAction && onDislikeClick != null &&
@@ -244,7 +242,7 @@ fun TopControlBar(
         showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.SHARE)
     // 侧栏入口属于浏览功能，不随点赞、投币等互动快捷键一起隐藏。
     val hasSecondaryActionRow = !simplifiedPortrait &&
-        (showCommentBtn || showRelatedBtn || showAiSummaryBtn || showLikeBtn || showDislikeBtn || showCoinBtn || showFavoriteBtn || showShareBtn)
+        (showCommentBtn || showRelatedBtn || showLikeBtn || showDislikeBtn || showCoinBtn || showFavoriteBtn || showShareBtn)
 
     val secondaryActionRow: @Composable (Boolean) -> Unit = { centered ->
         Row(
@@ -276,14 +274,6 @@ fun TopControlBar(
             if (showRelatedBtn) {
                 HeaderIcon(Icons.Outlined.VideoLibrary, stringResource(R.string.w9v_entry_related), requireNotNull(onRelatedVideosClick),
                     active = relatedVideosVisible, iconSize = 18)
-            }
-            if (showAiSummaryBtn) {
-                HeaderButton(stringResource(R.string.w9v_entry_ai_summary), requireNotNull(onAiSummaryClick), active = aiSummaryVisible) {
-                    com.android.purebilibili.core.ui.ClientAiSummaryIcon(
-                        modifier = Modifier.size(18.dp),
-                        description = null,
-                    )
-                }
             }
             if (showLikeBtn) {
                 Box(Modifier.likeBurstAnchor()) {

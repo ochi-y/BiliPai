@@ -1,9 +1,6 @@
 package com.android.purebilibili.feature.home.components
 
 import com.android.purebilibili.feature.plugin.FeedVideoStatusBadges
-import com.android.purebilibili.core.plugin.bpx.BpxActionTarget
-import com.android.purebilibili.feature.plugin.bpx.rememberBpxMenu
-import com.android.purebilibili.core.plugin.bpx.cardActionContext
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
@@ -264,12 +261,9 @@ fun VideoPreviewDialog(
     }
 
     // 同窗预测返回：绑定当前导航作用域，左右边缘轻滑实时回缩预览卡片；正在播放预览时先停播再退出。
-    val extensions = if (video.bvid.isNotBlank() && !isNotInterestedDissolving) {
-        rememberBpxMenu(BpxActionTarget.CARD, video.bvid to video.cid, onDismiss) { video.cardActionContext() }
-    } else null
     AppDialogPredictiveBackHandler(
         state = previewBackState,
-        enabled = !isNotInterestedDissolving && extensions?.showing != true,
+        enabled = !isNotInterestedDissolving,
         windowScoped = false,
         onBackCompleted = {
             if (!isNotInterestedDissolving) {
@@ -587,17 +581,6 @@ fun VideoPreviewDialog(
                                 }
                             )
 
-                            if (extensions != null) {
-                                MenuDivider()
-                                PreviewMenuItem(
-                                    itemId = "bpx_actions",
-                                    text = stringResource(R.string.bpx_actions),
-                                    icon = com.android.purebilibili.core.ui.rememberAppMoreIcon(),
-                                    isHovered = hoveredMenuId == "bpx_actions",
-                                    onRegisterAnchor = registerMenuAnchor,
-                                    onClick = extensions.showPicker,
-                                )
-                            }
 
                             if (onBlockCreator != null && shouldShowBlockCreatorAction(video.owner.mid)) {
                                 MenuDivider()

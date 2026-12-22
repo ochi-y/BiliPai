@@ -85,7 +85,7 @@ internal val appearanceDetails = listOf(
     SettingsDetail.Colors, SettingsDetail.Text, SettingsDetail.Controls, SettingsDetail.Splash, SettingsDetail.Display,
 )
 internal val homeDetails = listOf(
-    SettingsDetail.Layout, SettingsDetail.Cards, SettingsDetail.Modules, SettingsDetail.Wallpaper,
+    SettingsDetail.Layout, SettingsDetail.Cards, SettingsDetail.Modules,
     SettingsDetail.Refresh, SettingsDetail.Browse, SettingsDetail.Dynamic,
 )
 internal val motionDetails = listOf(

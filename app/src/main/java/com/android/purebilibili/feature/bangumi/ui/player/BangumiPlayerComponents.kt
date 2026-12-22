@@ -326,29 +326,6 @@ internal fun BangumiPlayerView(
     }
     val pageBackdropCapture = remember { PlayerPageBackdropCapture() }
     val videoFrameVisible = effectiveSharedSurfaceVisible && !waitingForManualStart && outputFrameReady
-    com.android.purebilibili.feature.video.ambient.BindPlayerAmbient(
-        player = exoPlayer,
-        playerView = playerViewRef,
-        identity = cid,
-        quality = currentQuality,
-        width = videoSizeState.first,
-        height = videoSizeState.second,
-        foreground = hostLifecycleStarted,
-        excluded = features.isInPipMode,
-        allowGlow = !isFullscreen,
-        glassFrame = pageBackdropCapture.surfaceFrame,
-        hdr = com.android.purebilibili.feature.video.ui.section.requiresHdrSurfaceOutput(
-            currentQualityId = currentQuality,
-            colorTransfer = videoInputFormat?.colorInfo?.colorTransfer ?: 0,
-        ),
-        transitioning = !effectiveSharedSurfaceVisible,
-        firstFrameReady = videoFrameVisible,
-        statusBar = !isFullscreen && statusBarBackdrop?.enabled == true && statusBarBackdrop.targetCid == cid &&
-            LocalChromeBackdropRecordingAllowed.current,
-        diagnosticLogging = false,
-        statusBarCollapseProgress = statusBarBackdrop?.collapseProgress,
-        statusBarFrame = statusBarBackdrop?.ambientFrame,
-    )
 
     BindBangumiVideoOutput(
         exoPlayer, epId, cid, useTextureSurface,

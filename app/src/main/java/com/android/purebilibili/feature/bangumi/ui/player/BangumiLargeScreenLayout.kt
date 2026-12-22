@@ -13,8 +13,6 @@ import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.components.AppVerticalDivider
 import com.android.purebilibili.core.ui.components.LocalContentImageDarkTheme
 import com.android.purebilibili.core.ui.foldable.FoldableHingePaneSide
-import com.android.purebilibili.core.ui.foldable.foldableHingePaneParallax
-import com.android.purebilibili.core.ui.foldable.foldablePaneFallbackFrostedEffect
 import com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -86,15 +84,8 @@ internal fun BangumiLargeScreenLayout(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .foldableHingePaneParallax(
-                                side = FoldableHingePaneSide.End,
-                                hingeOrientation = foldableHingeOrientation,
-                            )
-                            .foldablePaneFallbackFrostedEffect(
-                                adaptiveInfo = foldableAdaptiveInfo,
-                                isDarkTheme = foldableDarkTheme,
-                                liquidGlassEnabled = foldableLiquidGlass,
-                            )
+
+
                             .videoDetailTransitionChrome(transitionChromeAlphaProvider),
                     ) {
                         supportingContent(
@@ -125,15 +116,8 @@ internal fun BangumiLargeScreenLayout(
                             Modifier
                                 .weight(windowWidthDp - metrics.sidePaneWidthDp)
                                 .fillMaxHeight()
-                                .foldableHingePaneParallax(
-                                    side = FoldableHingePaneSide.Start,
-                                    hingeOrientation = foldableHingeOrientation,
-                                )
-                                .foldablePaneFallbackFrostedEffect(
-                                    adaptiveInfo = foldableAdaptiveInfo,
-                                    isDarkTheme = foldableDarkTheme,
-                                    liquidGlassEnabled = foldableLiquidGlass,
-                                ),
+
+                                ,
                         ) {
                             supportingContent(BangumiPlayerContentMode.Introduction)
                         }
@@ -142,15 +126,8 @@ internal fun BangumiLargeScreenLayout(
                             Modifier
                                 .weight(metrics.sidePaneWidthDp)
                                 .fillMaxHeight()
-                                .foldableHingePaneParallax(
-                                    side = FoldableHingePaneSide.End,
-                                    hingeOrientation = foldableHingeOrientation,
-                                )
-                                .foldablePaneFallbackFrostedEffect(
-                                    adaptiveInfo = foldableAdaptiveInfo,
-                                    isDarkTheme = foldableDarkTheme,
-                                    liquidGlassEnabled = foldableLiquidGlass,
-                                ),
+
+                                ,
                         ) {
                             supportingContent(BangumiPlayerContentMode.Comments)
                         }

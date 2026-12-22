@@ -17,9 +17,7 @@ import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.core.ui.components.LocalAppBulletinController
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
 import com.android.purebilibili.core.ui.AppDialogAction
 import com.android.purebilibili.core.ui.AppDialogActionTone
 
@@ -28,13 +26,7 @@ import com.android.purebilibili.core.ui.AppDialogActionTone
 internal fun HomeRefreshFeedbackHost(
     viewModel: HomeViewModel,
     snackbarHostState: SnackbarHostState,
-    currentCategory: HomeCategory,
-    isRefreshing: Boolean,
-    homeFeedWorkAllowed: Boolean,
-    useRegularHomeGrid: Boolean,
-    gridStates: Map<HomeCategory, HomeFeedGridState>,
     easterEggEnabled: Boolean,
-    refreshDeltaTipText: MutableState<String?>,
     easterEggDialogVisible: MutableState<Boolean>,
     bulletinController: AppBulletinController? = LocalAppBulletinController.current,
 ) {
@@ -43,9 +35,6 @@ internal fun HomeRefreshFeedbackHost(
     val refreshKey by viewModel.refreshKey.collectAsStateWithLifecycle()
     val refreshMessage by viewModel.refreshMessage.collectAsStateWithLifecycle()
     val refreshMessageHandledKey by viewModel.refreshMessageHandledKey.collectAsStateWithLifecycle()
-    val refreshNewItemsKey by viewModel.refreshNewItemsKey.collectAsStateWithLifecycle()
-    val refreshNewItemsCount by viewModel.refreshNewItemsCount.collectAsStateWithLifecycle()
-    val refreshNewItemsHandledKey by viewModel.refreshNewItemsHandledKey.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel, snackbarHostState, bulletinController) {
         viewModel.feedbackEvents.collect { message ->
             if (bulletinController != null) {
@@ -58,30 +47,6 @@ internal fun HomeRefreshFeedbackHost(
             }
         }
     }
-    val effectMatchHintsEnabled by com.android.purebilibili.core.plugin.PluginStore
-        .effectMatchHintsEnabledFlow(context)
-        .collectAsStateWithLifecycle(initialValue = false)
-    val filterFeedbackEvent by com.android.purebilibili.core.plugin.json.JsonPluginManager.filterFeedbackEvent.collectAsStateWithLifecycle()
-
-    //  当有视频被过滤时显示提示（受「显示插件生效提示」开关控制）
-    LaunchedEffect(filterFeedbackEvent?.id, effectMatchHintsEnabled, bulletinController) {
-        val event = filterFeedbackEvent ?: return@LaunchedEffect
-        try {
-            if (effectMatchHintsEnabled && event.count > 0) {
-                val message = context.getString(R.string.w8h_filtered_videos_msg, event.count)
-                if (bulletinController != null) {
-                    bulletinController.show(message = message)
-                } else {
-                    snackbarHostState.showSnackbar(
-                        message = " $message",
-                        duration = SnackbarDuration.Short
-                    )
-                }
-            }
-        } finally {
-            com.android.purebilibili.core.plugin.json.JsonPluginManager.consumeFilterFeedbackEvent(event.id)
-        }
-    }
 
     var showEasterEggDialog by easterEggDialogVisible
 
@@ -91,7 +56,7 @@ internal fun HomeRefreshFeedbackHost(
         val message = refreshMessage
         if (
             message != null &&
-            shouldHandleRefreshNewItemsEvent(currentRefreshKey, refreshMessageHandledKey) &&
+            shouldHandleRefreshMessage(currentRefreshKey, refreshMessageHandledKey) &&
             easterEggEnabled
         ) {
             viewModel.markRefreshMessageHandled(currentRefreshKey)
@@ -113,43 +78,6 @@ internal fun HomeRefreshFeedbackHost(
             }
         }
     }
-
-    LaunchedEffect(refreshNewItemsKey, isRefreshing, currentCategory, homeFeedWorkAllowed, useRegularHomeGrid) {
-        if (!homeFeedWorkAllowed) return@LaunchedEffect
-        val refreshKey = refreshNewItemsKey
-        if (!shouldHandleRefreshNewItemsEvent(refreshKey, refreshNewItemsHandledKey)) {
-            return@LaunchedEffect
-        }
-        val count = refreshNewItemsCount ?: return@LaunchedEffect
-        if (count > 0) {
-            val targetGridState = when (currentCategory) {
-                HomeCategory.RECOMMEND -> gridStates[HomeCategory.RECOMMEND]
-                HomeCategory.FOLLOW -> gridStates[HomeCategory.FOLLOW]
-                else -> null
-            }
-            if (targetGridState != null && shouldResetToTopAfterIncrementalRefresh(
-                    currentCategory = currentCategory,
-                    newItemsCount = count,
-                    isRefreshing = isRefreshing,
-                    firstVisibleItemIndex = targetGridState.firstVisibleItemIndex,
-                    firstVisibleItemScrollOffset = targetGridState.firstVisibleItemScrollOffset
-                )
-            ) {
-                // 等 PullToRefresh 释放手势后再回顶，避免在手势临界点抢占滚动。
-                yield()
-                targetGridState.scrollToItem(0)
-            }
-        }
-        refreshDeltaTipText.value = if (count > 0) context.getString(R.string.w8h_new_items_tip, count) else context.getString(R.string.w8h_no_new_items_tip)
-        // The scroll/result has been handled; leaving during the tip must not replay it on return.
-        viewModel.markRefreshNewItemsHandled(refreshKey)
-        try {
-            delay(2200)
-        } finally {
-            refreshDeltaTipText.value = null
-        }
-    }
-
     //  [彩蛋] 关闭确认对话框
     if (showEasterEggDialog) {
         AppAlertDialog(

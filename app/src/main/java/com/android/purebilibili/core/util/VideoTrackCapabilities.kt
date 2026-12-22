@@ -96,12 +96,6 @@ internal object VideoTrackCapabilities {
         return resolved
     }
 
-    internal fun clearCacheForTest() {
-        synchronized(cacheLock) {
-            supportCache.clear()
-        }
-    }
-
     fun filterForPlayback(context: Context, tracks: List<DashVideo>): List<DashVideo> {
         val appContext = context.applicationContext
         return selectPlayableVideoTracks(tracks, PlayerSettingsCache.isHwDecodeEnabled(appContext)) { track ->

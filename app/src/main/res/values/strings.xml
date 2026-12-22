@@ -288,7 +288,7 @@
     <string name="settings_category_gamepad_title">手柄控制</string>
     <string name="settings_category_gamepad_summary">Xbox / PlayStation / Switch 手柄适配、提示栏与自定义键位</string>
     <string name="settings_category_support_title">帮助与关于</string>
-    <string name="settings_category_support_summary">使用帮助、问题排查、更新和应用信息</string>
+    <string name="settings_category_support_summary">使用帮助、问题排查和应用信息</string>
     <string name="settings_category_select_hint">选择左侧分类以查看设置</string>
     <string name="tips_section_basics">基础技巧</string>
     <string name="tips_section_hidden">隐藏技巧</string>
@@ -747,10 +747,6 @@
     <string name="settings_download_folder_set">已设置导出目录</string>
     <string name="settings_download_folder_permission_failed">无法保存导出目录授权，请选择可写入的目录</string>
     <string name="settings_image_folder_set">已设置图片保存目录</string>
-    <string name="settings_update_checking">检查中…</string>
-    <string name="settings_update_failed">检查失败</string>
-    <string name="settings_update_error">更新检查失败，请稍后重试</string>
-    <string name="settings_update_in_progress">正在检查更新，请稍候</string>
     <string name="settings_log_export_title">导出诊断日志</string>
     <string name="settings_log_export_description">普通导出包含脱敏的崩溃摘要、系统退出记录和运行日志，以及已有的性能诊断附件。</string>
     <string name="settings_log_export_raw_warning">原始系统回溯可能包含设备路径等敏感信息。</string>
@@ -781,7 +777,6 @@
     <string name="settings_feed_api_changed">已切换为%1$s，下拉刷新后生效</string>
     <string name="settings_donate_qr_description">打赏二维码</string>
     <string name="settings_donate_thanks">感谢您的支持！</string>
-    <string name="settings_update_tap_to_check">点击检查</string>
     <string name="settings_search_history_title">搜索历史</string>
     <string name="settings_search_history_clear_all">清空全部</string>
     <string name="settings_search_history_empty">暂无搜索历史，搜索设置功能后会显示在这里</string>
@@ -807,7 +802,7 @@
     <string name="settings_search_legacy_011_title">诊断与日志</string>
     <string name="settings_search_legacy_011_summary">记录和导出信息，帮助排查问题</string>
     <string name="settings_search_legacy_012_title">帮助与关于</string>
-    <string name="settings_search_legacy_012_summary">使用帮助、问题排查、更新和应用信息</string>
+    <string name="settings_search_legacy_012_summary">使用帮助、问题排查和应用信息</string>
 
     <!-- Search filters -->
     <string name="search_filter">筛选</string>
@@ -1143,11 +1138,6 @@
     <string name="appearance_home_avatars_off">隐藏头像，为 UP 主名称留出更多空间</string>
     <string name="appearance_home_badges_on">首页和相关推荐显示 UP 标识</string>
     <string name="appearance_home_badges_off">首页和相关推荐隐藏 UP 标识</string>
-    <string name="appearance_home_refresh_tip_on">保留旧推荐时显示上次刷新位置，内容是否保留由单独开关控制</string>
-    <string name="appearance_home_refresh_tip_off">隐藏刷新位置提示，不改变推荐内容的保留方式</string>
-    <string name="appearance_refresh_locator_button_title">定位上次刷新按钮</string>
-    <string name="appearance_refresh_locator_button_description">在首页和动态显示刷新定位按钮，关闭后仍可保留列表分界提示</string>
-    <string name="appearance_home_refresh_undo">刷新推荐流后显示撤销按钮，可恢复刷新前的内容</string>
     <string name="appearance_home_online_on">在视频卡片显示“xx 人正在看”，不影响视频页</string>
     <string name="appearance_home_online_off">关闭后隐藏卡片观看人数，不影响视频页</string>
     <string name="appearance_home_wallpaper_section">页面壁纸</string>
@@ -1473,7 +1463,6 @@
     <string name="live_update_cast_action_pause">暂停</string>
     <string name="live_update_cast_action_stop">断开</string>
     <string name="live_update_reserve_action_dismiss">关闭</string>
-    <string name="live_update_app_update_title">正在下载应用更新</string>
     <string name="media_route2_provider_label">BiliPai 投屏与设备接力</string>
     <string name="app_functions_description">通过系统 AI 助手搜索 B 站内容、打开稍后再看、续播听视频与查询今日追番</string>
     <string name="watchlater_bangumi_widget_name">稍后再看与今日追番</string>
@@ -1498,9 +1487,6 @@
     <string name="appearance_image_display_section">图片显示</string>
     <string name="home_settings_refresh_count_summary">单次最多请求 %1$d 条推荐内容，实际显示可能更少</string>
     <string name="home_settings_refresh_count_value">%1$d 条</string>
-    <string name="home_settings_refresh_locator_duration_summary">首页与动态的定位按钮可拖动，松手后记住位置并重新计时</string>
-    <string name="home_settings_refresh_locator_never">不自动收起</string>
-    <string name="home_settings_refresh_locator_seconds">%1$d 秒</string>
 
     <string name="animation_progressive_renderer_enable_first">开启顶栏渐进模糊后生效</string>
     <string name="animation_external_drag_share_on">允许长按分享卡片或用键鼠拖拽内容至中转站、原子岛与分屏窗口</string>
@@ -1593,7 +1579,6 @@
     <string name="common_select">选择</string>
     <string name="home_refreshing">正在刷新</string>
     <string name="home_pull_release_to_refresh">松开刷新</string>
-    <string name="home_locator_last_refresh">定位上次刷新</string>
     <string name="home_expand_bottom_bar_desc">%1$s，展开底栏</string>
     <string name="home_collapse_nav_desc">收起导航</string>
     <string name="home_expand_nav_desc">展开导航</string>
@@ -1791,24 +1776,16 @@
     <string name="network_proxy_domains_label">代理域名（每行一个）</string>
     <string name="network_proxy_domains_hint">填写主域名即可，自动匹配其子域；例如 aicu.cc 会同时覆盖 www.aicu.cc</string>
     <string name="network_proxy_invalid_input">请填写有效的主机与端口（1–65535）</string>
-    <string name="about_verification_unverified">未验证</string>
-    <string name="about_verification_no_official_info">尚未获取官方发布信息</string>
     <string name="about_build_source_unlinked">未关联 GitHub 官方发布</string>
     <string name="about_build_fingerprint_unscanned">尚未读取安装包 SHA-256</string>
     <string name="about_easter_egg_unlocked">彩蛋已解锁</string>
     <string name="about_easter_egg_remaining">还差 %1$d 次</string>
     <string name="about_group_source_verification">来源与验证</string>
-    <string name="about_apk_verification_title">安装包来源验证</string>
     <string name="about_build_source_title">版本来源</string>
-    <string name="about_group_updates">更新</string>
     <string name="about_current_release_title">本次更新</string>
     <string name="about_current_release_summary">查看当前版本的更新说明</string>
-    <string name="about_update_channel_title">更新渠道</string>
     <string name="about_group_usage_feedback">使用与反馈</string>
     <string name="about_easter_egg_summary">刷新、点赞、投币、搜索时显示趣味提示</string>
-    <string name="about_mirror_source_title">镜像源</string>
-    <string name="about_mirror_custom_url_title">自定义源地址</string>
-    <string name="about_mirror_custom_url_hint">点击填写 HTTPS 镜像前缀</string>
     <string name="about_developer_avatar_desc">%1$s 头像</string>
     <string name="settings_search_suggestion_compact_style_title">紧凑型搜索联想框</string>
     <string name="settings_search_suggestion_compact_style_summary">将顶部搜索联想框改为更紧凑、带圆角的样式</string>

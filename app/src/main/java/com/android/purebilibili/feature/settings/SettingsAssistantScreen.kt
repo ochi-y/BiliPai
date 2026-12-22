@@ -57,7 +57,6 @@ import com.android.purebilibili.core.ui.foldable.rememberFoldableUnfoldEffectSup
 import com.android.purebilibili.core.ui.rememberAppSettingsIcon
 import com.android.purebilibili.core.ui.rememberAppSparklesIcon
 import com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo
-import com.android.purebilibili.feature.plugin.bpx.formatBpxMarkdown
 import com.android.purebilibili.feature.settings.screen.rememberSettingsSearchResults
 import com.android.purebilibili.feature.settings.ui.LocalSettingsBottomContentPadding
 import com.android.purebilibili.feature.settings.ui.LocalSettingsTopContentPadding
@@ -815,7 +814,7 @@ private fun AssistantTurnCard(
         }
     }
     val formattedAnswer = remember(turn.answer, accent, codeBg) {
-        if (turn.answer.isEmpty()) null else formatBpxMarkdown(turn.answer, accent, codeBg)
+        turn.answer.takeIf { it.isNotEmpty() }?.let { androidx.compose.ui.text.AnnotatedString(it) }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AppContentCard(

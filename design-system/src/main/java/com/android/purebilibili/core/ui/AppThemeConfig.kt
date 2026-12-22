@@ -54,14 +54,11 @@ data class AppThemeConfig(
 )
 
 fun isMiuixNonGlassEnabled(uiStyle: AppUiStyle, liquidGlassEnabled: Boolean): Boolean =
-    uiStyle == AppUiStyle.MIUIX && !liquidGlassEnabled
+    false
 
 @Composable
 @ReadOnlyComposable
-fun isMiuixNonGlassEnabled(): Boolean = isMiuixNonGlassEnabled(
-    LocalAppUiStyle.current,
-    LocalAppThemeConfig.current.liquidGlassEnabled,
-)
+fun isMiuixNonGlassEnabled(): Boolean = false
 
 enum class AppChromeMaterial { SOLID, BLUR, LIQUID_GLASS }
 

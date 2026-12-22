@@ -1,9 +1,6 @@
 // 文件路径: feature/video/VideoPlayerOverlay.kt
 package com.android.purebilibili.feature.video.ui.overlay
 
-import com.android.purebilibili.core.plugin.bpx.BpxActionTarget
-import com.android.purebilibili.feature.plugin.bpx.rememberBpxMenu
-import com.android.purebilibili.core.plugin.bpx.bpxVideoAction
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.ui.unit.Dp
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
@@ -1765,24 +1762,8 @@ private fun VideoPlayerOverlayContent(
             onSwitchCdnTo = onSwitchCdnTo,
         )
 
-        val bpxMenu = if ((showPortraitMore || showVideoSettings) && !isScreenLocked && bvid.isNotBlank()) {
-            rememberBpxMenu(BpxActionTarget.PLAYER, bvid to cid, onComplete = {
-                showPortraitMore = false
-                showVideoSettings = false
-                openAudioDialogDirectly = false
-            }) {
-                bpxVideoAction(
-                    BpxActionTarget.PLAYER, bvid, state.currentAid, cid,
-                    state.videoTitle.ifBlank { state.title }, state.videoOwnerName, state.videoOwnerMid,
-                    durationSec = player.duration.takeIf { it > 0 }?.div(1000L),
-                    positionMs = player.currentPosition,
-                    page = currentPageIndex + 1,
-                )
-            }
-        } else null
-        if ((showPortraitMore || showPortraitMoreEditor) && bpxMenu?.showing != true) {
+    if (showPortraitMore || showPortraitMoreEditor) {
             OverlayPortraitMoreMenuHost(
-                onBpxActions = bpxMenu?.showPicker,
                 state = state,
                 actions = actions,
                 settingsUiStyle = settingsUiStyle,
@@ -1828,9 +1809,8 @@ private fun VideoPlayerOverlayContent(
             },
         )
 
-        if (showVideoSettings && bpxMenu?.showing != true) {
+    if (showVideoSettings) {
             OverlayVideoSettingsPanelHost(
-                onBpxActions = bpxMenu?.showPicker,
                 context = context,
                 scope = scope,
                 state = state,
@@ -2319,7 +2299,6 @@ private fun BoxScope.OverlaySideAndCenterIndicatorsHost(
 
 @Composable
 private fun OverlayPortraitMoreMenuHost(
-    onBpxActions: (() -> Unit)?,
     state: VideoPlayerOverlayState,
     actions: VideoPlayerOverlayActions,
     settingsUiStyle: com.android.purebilibili.core.theme.AppUiStyle,
@@ -2443,9 +2422,6 @@ private fun OverlayPortraitMoreMenuHost(
         if (landscapeSidePanelsAvailable && state.relatedVideos.isNotEmpty()) {
             add(PortraitMoreMenuEntry.RELATED) { actions.onShowEndDrawer(0) }
         }
-        if (state.bvid.isNotBlank()) {
-            add(PortraitMoreMenuEntry.AI_SUMMARY, action = onShowPortraitAiSummarySheet)
-        }
         if (state.isFullscreen) add(PortraitMoreMenuEntry.LANDSCAPE, action = actions.onToggleFullscreen)
         add(PortraitMoreMenuEntry.PIP, action = actions.onPipClick)
         if (state.isFullscreen && showFullscreenLockButton) add(PortraitMoreMenuEntry.LOCK, action = actions.onLockToggle)
@@ -2454,8 +2430,6 @@ private fun OverlayPortraitMoreMenuHost(
         }
         if (state.sponsorContributionAvailable) {
             add(PortraitMoreMenuEntry.SPONSOR_CONTRIBUTE, action = actions.onOpenSponsorContributionEditor)
-        } else if (state.isFullscreen && state.bvid.isNotBlank() && sponsorPluginDisabled) {
-            add(PortraitMoreMenuEntry.SPONSOR_ENABLE, action = onShowEnableSponsorPlugin)
         }
         if (state.sponsorSegmentInfo.isNotEmpty()) {
             add(PortraitMoreMenuEntry.SPONSOR_SEGMENTS, action = onShowSponsorSegments)
@@ -2481,7 +2455,7 @@ private fun OverlayPortraitMoreMenuHost(
         val displayConfiguration = menuConfiguration
             ?: PlayerMenuConfiguration(hidden = PlayerMenuStore.PORTRAIT.defaultHidden)
         val entries = displayConfiguration.visibleEntries(PortraitMoreMenuEntry.entries, actionsByEntry.keys)
-        val optionCount = entries.size + if (onBpxActions == null) 1 else 2
+    val optionCount = entries.size + 1
         com.android.purebilibili.feature.video.ui.components.PlayerSelectionPopup(
             title = stringResource(R.string.common_more),
             showTitle = false,
@@ -2520,15 +2494,6 @@ private fun OverlayPortraitMoreMenuHost(
                         },
                     )
                 }
-            }
-            if (onBpxActions != null) {
-                com.android.purebilibili.feature.video.ui.components.PlayerSelectionItem(
-                    text = stringResource(R.string.bpx_actions),
-                    index = optionCount - 1,
-                    optionCount = optionCount,
-                    dismissOnClick = false,
-                    onClick = onBpxActions,
-                )
             }
         }
     }
@@ -2599,7 +2564,6 @@ private fun BoxScope.OverlayAudioRouteSwitchBanner(
 
 @Composable
 private fun OverlayVideoSettingsPanelHost(
-    onBpxActions: (() -> Unit)?,
     context: android.content.Context,
     scope: kotlinx.coroutines.CoroutineScope,
     state: VideoPlayerOverlayState,
@@ -2636,7 +2600,6 @@ private fun OverlayVideoSettingsPanelHost(
 ) {
     CompositionLocalProvider(com.android.purebilibili.core.ui.components.LocalAppGlassMenuSource provides activeMoreSource) {
         VideoSettingsPanel(
-            onBpxActions = onBpxActions,
             uiStyle = settingsUiStyle,
             customizeFullscreenMoreMenu = customizeFullscreenMoreMenu,
             menuConfiguration = fullscreenMenuConfiguration,
@@ -2741,11 +2704,7 @@ private fun OverlayVideoSettingsPanelHost(
             onSaveCover = actions.onSaveCover,
             onCaptureScreenshot = { actions.onCaptureScreenshot() },
             onDownloadAudio = { actions.onDownloadAudio() },
-            onOpenClipStudio = if (state.currentVideoUrl.isNotBlank() || state.currentAudioUrl.isNotBlank()) {
-                {
-                    onOpenClipStudio(effectiveProgressState.value.current, effectiveProgressState.value.duration)
-                }
-            } else null,
+            onOpenClipStudio = null,
             onOpenInAdjacentWindow = if (
                 state.bvid.isNotBlank() &&
                 com.android.purebilibili.core.ui.adaptive.canLaunchAdjacentMultiInstance(
@@ -2860,17 +2819,6 @@ private fun OverlaySecondarySheetsHost(
     sponsorSession: PiliSponsorMenuSession,
     commitSeek: (Long) -> Unit,
 ) {
-    if (showClipStudioSheet) {
-        com.android.purebilibili.feature.video.clip.VideoClipStudioSheet(
-            videoTitle = state.title,
-            videoUrl = state.currentVideoUrl,
-            audioUrl = state.currentAudioUrl,
-            initialPositionMs = clipStudioInitialPositionMs,
-            totalDurationMs = clipStudioInitialDurationMs.takeIf { it > 0L }
-                ?: effectiveProgressState.value.duration,
-            onDismiss = onDismissClipStudioSheet,
-        )
-    }
 
     if (showChapterList && state.viewPoints.isNotEmpty()) {
         OverlayChapterListPanel(
@@ -2937,42 +2885,6 @@ private fun OverlaySecondarySheetsHost(
         )
     }
 
-    if (showEnableSponsorPlugin) {
-        com.android.purebilibili.core.ui.AppAlertDialog(
-            onDismissRequest = { if (!enablingSponsorPlugin) onDismissEnableSponsorPlugin() },
-            title = { AppText(stringResource(R.string.vp_ov_enable_sponsor_title)) },
-            text = { AppText(stringResource(R.string.vp_ov_enable_sponsor_msg)) },
-            confirmButton = {
-                AppDialogAction(
-                    enabled = !enablingSponsorPlugin,
-                    onClick = {
-                        onEnablingSponsorPluginChange(true)
-                        scope.launch {
-                            try {
-                                val pluginId = com.android.purebilibili.core.plugin.BuiltinPluginIds.SPONSOR_BLOCK
-                                com.android.purebilibili.core.plugin.PluginManager.setEnabled(pluginId, true)
-                                val enabled = com.android.purebilibili.core.plugin.PluginManager.plugins
-                                    .any { it.plugin.id == pluginId && it.enabled }
-                                if (enabled) {
-                                    onDismissEnableSponsorPlugin()
-                                    AppStatusPillBus.showOrToast(context, context.getString(R.string.vp_ov_sponsor_enabled_toast))
-                                } else {
-                                    AppStatusPillBus.showOrToast(context, context.getString(R.string.vp_ov_sponsor_enable_failed))
-                                }
-                            } finally {
-                                onEnablingSponsorPluginChange(false)
-                            }
-                        }
-                    },
-                ) { AppText(stringResource(if (enablingSponsorPlugin) R.string.vp_ov_enabling else R.string.vp_ov_enable)) }
-            },
-            dismissButton = {
-                AppDialogAction(enabled = !enablingSponsorPlugin, onClick = onDismissEnableSponsorPlugin) {
-                    AppText(stringResource(R.string.pb_pip_perm_later))
-                }
-            },
-        )
-    }
 
     if (showSponsorSegments && sponsorSession.configReady) {
         PlayerSponsorSegmentsPanel(
@@ -3045,36 +2957,6 @@ private fun BoxScope.OverlayEndDrawerAndAiSummaryHost(
             modifier = Modifier.align(Alignment.CenterEnd),
         )
 
-        if (showPortraitAiSummarySheet) {
-            com.android.purebilibili.core.ui.AppModalBottomSheet(
-                onDismissRequest = onDismissPortraitAiSummarySheet,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 520.dp)
-                        .navigationBarsPadding(),
-                ) {
-                    AppText(
-                        text = stringResource(R.string.vp_ov_ai_summary),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AppContentColors.primaryText(),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                    com.android.purebilibili.feature.video.ui.section.LandscapeAiSummaryDrawerContent(
-                        aiSummary = state.aiSummary,
-                        aiSummaryPrompt = state.aiSummaryPrompt,
-                        onTimestampClick = { seconds ->
-                            val targetMs = (seconds * 1000L).coerceAtLeast(0L)
-                            actions.onSeekTo?.invoke(targetMs) ?: state.player.seekTo(targetMs)
-                            onDismissPortraitAiSummarySheet()
-                        },
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -3514,12 +3396,10 @@ fun LandscapeEndDrawer(
 
                     // 2. Tab Row
                     val hasSeason = ugcSeason != null && ugcSeason.sections.isNotEmpty()
-                    val showAiSummaryTab = currentBvid.isNotBlank()
-                    var selectedTab by remember { mutableIntStateOf(0) } // 0: 推荐, 1: 合集, 2: AI 总结
-                    LaunchedEffect(visible, initialSelectedTab, hasSeason, showAiSummaryTab) {
+                    var selectedTab by remember { mutableIntStateOf(0) }
+                    LaunchedEffect(visible, initialSelectedTab, hasSeason) {
                         if (visible) {
                             selectedTab = when {
-                                initialSelectedTab == 2 && showAiSummaryTab -> 2
                                 initialSelectedTab == 1 && hasSeason -> 1
                                 else -> 0
                             }
@@ -3529,7 +3409,6 @@ fun LandscapeEndDrawer(
                     val tabOptions = buildList {
                         add(AppSegmentOption(0, stringResource(R.string.vp_ov_related_videos)))
                         if (hasSeason) add(AppSegmentOption(1, stringResource(R.string.vp_ov_collection_list)))
-                        if (showAiSummaryTab) add(AppSegmentOption(2, stringResource(R.string.vp_ov_ai_summary)))
                     }
                     if (tabOptions.size > 1) {
                         AppThemeAdaptiveTabRow(
@@ -3559,14 +3438,7 @@ fun LandscapeEndDrawer(
 
                     // 3. 列表内容
                     Box(modifier = Modifier.weight(1f).landscapeControlCenterGroup(index = 2)) {
-                        if (selectedTab == 2) {
-                            com.android.purebilibili.feature.video.ui.section.LandscapeAiSummaryDrawerContent(
-                                aiSummary = aiSummary,
-                                aiSummaryPrompt = aiSummaryPrompt,
-                                onTimestampClick = onTimestampClick,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else if (selectedTab == 0) {
+                        if (selectedTab == 0) {
                             // 推荐视频列表（滚动位置跨抽屉开关保留）
                             val relatedListState = rememberSaveable(
                                 saver = LazyListState.Saver

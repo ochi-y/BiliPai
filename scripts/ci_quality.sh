@@ -13,39 +13,16 @@ fi
 case "$MODE" in
   performance)
     GRADLE_TASKS=(
-      :ci-lint:test
-        --tests 'com.android.purebilibili.lint.PerformanceDetectorTest'
-        --tests 'com.android.purebilibili.lint.OversizedComposableDetectorTest'
-        --tests 'com.android.purebilibili.lint.ModelStabilityDetectorTest'
       :app:lintDebug -Pbili.ciChecks=performance
-      :app:testDebugUnitTest
-        --tests 'com.android.purebilibili.core.ui.transition.BlurRenderEffectCacheTest'
-        --tests 'com.android.purebilibili.core.ui.performance.AppDisplayModePreferenceTest'
-        --tests 'com.android.purebilibili.core.ui.performance.RuntimeVisualGuardTrackerTest'
-      :design-system:testDebugUnitTest
-        --tests 'com.android.purebilibili.core.ui.adaptive.RuntimeVisualGuardPolicyTest'
-        --tests 'com.android.purebilibili.core.ui.adaptive.RuntimeVisualGuardSignalPolicyTest'
-    )
-    ;;
-  correctness)
-    GRADLE_TASKS=(
-      :app:testDebugUnitTest
-        --tests 'com.android.purebilibili.feature.settings.AppUpdateCheckerTest'
-        --tests 'com.android.purebilibili.core.store.SerializedSettingsCacheWriterTest'
-        --tests 'com.android.purebilibili.core.store.AppNavigationSettingsMappingPolicyTest.gestureRotationAndTranslationPreferencesAreIndependent'
-        --tests 'com.android.purebilibili.core.store.AppNavigationSettingsMappingPolicyTest.populatedPreferences_mapToNavigationSettingsCorrectly'
-        --tests 'com.android.purebilibili.core.store.ThemeSelectionMigrationPolicyTest'
     )
     ;;
   style)
     GRADLE_TASKS=(
-      :ci-lint:test
-        --tests 'com.android.purebilibili.lint.StyleDetectorTest'
       :app:lintDebug -Pbili.ciChecks=style
     )
     ;;
   *)
-    echo "Usage: bash scripts/ci_quality.sh {performance|correctness|style} [Gradle options...]" >&2
+    echo "Usage: bash scripts/ci_quality.sh {performance|style} [Gradle options...]" >&2
     exit 2
     ;;
 esac

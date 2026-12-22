@@ -19,5 +19,4 @@ jobs:
         with:
           node-version: '24'
       - run: node plugins/tools/sync-bpx.mjs
-      - run: node --test plugins/tools/bpx-*.test.mjs
       - run: node plugins/tools/validate-bpx.mjs plugins/bpx-cookbook

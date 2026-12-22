@@ -106,7 +106,6 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
 import com.android.purebilibili.data.model.response.VideoItem
-import com.android.purebilibili.feature.home.components.FeedRefreshDivider
 import com.android.purebilibili.feature.home.components.BottomBarLiquidSegmentedControl
 import com.android.purebilibili.feature.home.components.HomeHeroCarousel
 import com.android.purebilibili.feature.home.components.HomeHeroCarouselImmersive
@@ -129,7 +128,6 @@ import com.android.purebilibili.feature.home.components.cards.StoryVideoCard
 import com.android.purebilibili.feature.common.ListLoadError
 
 import androidx.compose.ui.Alignment
-import com.android.purebilibili.feature.home.components.LastPositionPill
 import kotlinx.coroutines.yield
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
@@ -194,15 +192,13 @@ internal fun resolveHomeFeedAlignedRows(
 internal fun resolveHomeFeedVideoRangesByLazyKey(videoGridKeys: List<String>): Map<String, IntRange> =
     videoGridKeys.mapIndexed { index, key -> key to (index..index) }.toMap()
 
-internal fun resolveHomeOldContentGridItemIndex(
+internal fun resolveHomeVideoGridItemIndex(
     anchorVideoIndex: Int,
     itemCount: Int,
-    dividerIndex: Int?,
     headerItemCount: Int,
 ): Int? {
     if (anchorVideoIndex !in 0 until itemCount) return null
-    val dividerItemBeforeAnchor = dividerIndex != null && anchorVideoIndex >= dividerIndex
-    return headerItemCount + anchorVideoIndex + if (dividerItemBeforeAnchor) 1 else 0
+    return headerItemCount + anchorVideoIndex
 }
 
 internal fun resolveHomeHeroCarouselDedupKey(video: VideoItem): String {
@@ -315,13 +311,6 @@ internal fun HomeCategoryPageContent(
     onHeroCarouselGestureActiveChange: (Boolean) -> Unit = {},
     onOpenDrawerFromHeroSwipe: (() -> Boolean)? = null,
     onGetPreviewUrl: suspend (String, Long) -> String? = { _, _ -> null },
-    oldContentAnchorBvid: String? = null,
-    oldContentStartIndex: Int? = null,
-    oldContentLocatorRefreshKey: Long = 0L,
-    oldContentLocatorVisible: Boolean = true,
-    onOldContentLocatorDismiss: () -> Unit = {},
-    refreshPillBackdropSource: ChromeBackdropSource? = null,
-    onOldContentDividerClick: () -> Unit = {},
     todayWatchEnabled: Boolean = false,
     todayWatchMode: TodayWatchMode = TodayWatchMode.RELAX,
     todayWatchPlan: TodayWatchPlan? = null,
@@ -453,15 +442,6 @@ internal fun HomeCategoryPageContent(
     val videoGridKeys = remember(visibleGridVideos) {
         resolveHomeCategoryVideoGridKeys(visibleGridVideos)
     }
-    // 旧内容定位与分界共用一次查找，滚动启停等无关重组不再遍历全部视频。
-    val oldContentAnchorIndex = remember(visibleGridVideos, oldContentAnchorBvid) {
-        oldContentAnchorBvid?.let { anchor ->
-            visibleGridVideos.indexOfFirst { it.bvid == anchor }.takeIf { it >= 0 }
-        }
-    }
-    val oldContentVideoIndex = oldContentAnchorIndex ?: oldContentStartIndex
-    val oldContentDividerIndex = oldContentAnchorIndex?.takeIf { it > 0 }
-        ?: oldContentStartIndex?.takeIf { it > 0 && it < visibleGridVideos.size }
     val gridHeaderItemCount =
         (if (gridState.regularLayout && contentPadding.calculateTopPadding() > cardLayout.verticalItemSpacingDp.dp) 1 else 0) +
         (if (categoryState.refreshError != null) 1 else 0) +
@@ -469,35 +449,10 @@ internal fun HomeCategoryPageContent(
         (if (category == HomeCategory.RECOMMEND && showHeroCarousel) 1 else 0) +
         (if (category == HomeCategory.RECOMMEND && todayWatchEnabled) 1 else 0) +
         (if (category == HomeCategory.POPULAR && popularSubCategory == PopularSubCategory.WEEKLY) 1 else 0)
-    val oldContentGridItemIndex = remember(
-        category, visibleGridVideos, oldContentVideoIndex, oldContentDividerIndex, gridHeaderItemCount,
-    ) {
-        if (category != HomeCategory.RECOMMEND) {
-            null
-        } else {
-            oldContentVideoIndex?.let { videoIndex ->
-                resolveHomeOldContentGridItemIndex(
-                    anchorVideoIndex = videoIndex,
-                    itemCount = visibleGridVideos.size,
-                    dividerIndex = oldContentDividerIndex,
-                    headerItemCount = gridHeaderItemCount,
-                )
-            }
-        }
-    }
-    val oldContentLocatorScope = rememberCoroutineScope()
 
     // Share key extraction for cover load ranges and full-width header visibility.
     val visibleLazyItemKeys = remember(gridState) {
         derivedStateOf { gridState.visibleItemKeys() }
-    }
-    val alignedDividerIndex = remember(
-        category, visibleGridVideos, oldContentAnchorBvid, oldContentStartIndex, oldContentAnchorIndex,
-    ) {
-        if (category != HomeCategory.RECOMMEND) null
-        else if (oldContentAnchorBvid != null) {
-            oldContentAnchorIndex?.takeIf { it > 0 }
-        } else oldContentStartIndex?.takeIf { it > 0 && it < visibleGridVideos.size }
     }
     val memoryRecoveryDensity = LocalDensity.current
     LaunchedEffect(memoryRecovery?.id, videoGridKeys, gridHeaderItemCount, gridState, pageOnScreen) {
@@ -508,7 +463,7 @@ internal fun HomeCategoryPageContent(
         val anchor = saved.anchor
         var located = false
         if (anchor != null) {
-            val target = resolveHomeMemoryAnchorIndex(anchor, videoGridKeys, gridHeaderItemCount, alignedDividerIndex)
+            val target = resolveHomeMemoryAnchorIndex(anchor, videoGridKeys, gridHeaderItemCount)
             if (target != null) {
                 snapshotFlow { gridState.totalItemsCount }.first { it > target }
                 val offset = resolveHomeMemoryScrollOffsetPx(
@@ -524,11 +479,11 @@ internal fun HomeCategoryPageContent(
     val videoRangesByLazyKey = remember(videoGridKeys) {
         resolveHomeFeedVideoRangesByLazyKey(videoGridKeys)
     }
-    DisposableEffect(gridState, videoRangesByLazyKey, gridHeaderItemCount, alignedDividerIndex, gridColumns) {
+    DisposableEffect(gridState, videoRangesByLazyKey, gridHeaderItemCount, gridColumns) {
         val unbind = gridState.bindVideoIndex(gridColumns) { key ->
             videoRangesByLazyKey[key]?.let { range ->
-                resolveHomeOldContentGridItemIndex(
-                    range.first, videoRangesByLazyKey.size, alignedDividerIndex, gridHeaderItemCount,
+                resolveHomeVideoGridItemIndex(
+                    range.first, videoRangesByLazyKey.size, gridHeaderItemCount,
                 )
             }
         }
@@ -791,7 +746,6 @@ internal fun HomeCategoryPageContent(
                 verticalItemSpacing = cardLayout.verticalItemSpacingDp.dp,
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(refreshPillBackdropSource?.modifier ?: Modifier)
             ) {
                 // 首屏骨架直接铺在内容网格里：同一个 LazyLayout、同一个 gridState，
                 // 骨架 → 卡片是一次 item 原地替换，而不是整棵网格重建。
@@ -943,40 +897,25 @@ internal fun HomeCategoryPageContent(
             }
 
             if (visibleGridVideos.isNotEmpty()) {
-                val dividerIndex = alignedDividerIndex
-                fun addCards(startIndex: Int, endExclusive: Int) {
-                    items(
-                        count = endExclusive - startIndex,
-                        key = { videoGridKeys[startIndex + it] },
-                        contentType = { "home_video_card" },
-                    ) { offset ->
-                        val index = startIndex + offset
-                        renderVideoCard(
-                            index,
-                            visibleGridVideos[index],
-                            videoListItemModifier(
-                                enabled = cardAnimationEnabled,
-                                dissolveReflowEnabled = dissolveReflowEnabled && isActive &&
-                                    visualWorkActive && componentMotionEnabled && !reduceMotion,
-                                dissolveReflowActive = cardReflowActive,
-                            ).then(
-                                if (benchmarkFeedAnchorEnabled) Modifier.testTag("home_pager_feed_card_$index")
-                                else Modifier,
-                            ),
-                            videoGridKeys[index],
-                        )
-                    }
-                }
-                addCards(0, dividerIndex ?: visibleGridVideos.size)
-                if (dividerIndex != null) {
-                    item(
-                        key = "old_content_divider_$dividerIndex",
-                        contentType = "home_old_content_divider",
-                        fullLine = true,
-                    ) {
-                        OldContentDivider(onClick = onOldContentDividerClick)
-                    }
-                    addCards(dividerIndex, visibleGridVideos.size)
+                items(
+                    count = visibleGridVideos.size,
+                    key = { videoGridKeys[it] },
+                    contentType = { "home_video_card" },
+                ) { index ->
+                    renderVideoCard(
+                        index,
+                        visibleGridVideos[index],
+                        videoListItemModifier(
+                            enabled = cardAnimationEnabled,
+                            dissolveReflowEnabled = dissolveReflowEnabled && isActive &&
+                                visualWorkActive && componentMotionEnabled && !reduceMotion,
+                            dissolveReflowActive = cardReflowActive,
+                        ).then(
+                            if (benchmarkFeedAnchorEnabled) Modifier.testTag("home_pager_feed_card_$index")
+                            else Modifier,
+                        ),
+                        videoGridKeys[index],
+                    )
                 }
             }
         }
@@ -1013,30 +952,6 @@ internal fun HomeCategoryPageContent(
             Box(modifier = Modifier.fillMaxWidth().height(AppSpacingTokens.Large + AppSpacingTokens.ExtraSmall))
         }
         }
-        }
-        if (oldContentLocatorVisible && oldContentGridItemIndex != null) {
-            LastPositionPill(
-                refreshKey = oldContentLocatorRefreshKey,
-                backdrop = refreshPillBackdropSource?.takeIf { it.isReady }?.backdrop,
-                // 内容可见性与后台任务门控分开，任务暂停不销毁按钮或重放入场。
-                visible = pageOnScreen,
-                onDismiss = onOldContentLocatorDismiss,
-                onClick = {
-                    oldContentLocatorScope.launch {
-                        gridState.animateScrollToItem(oldContentGridItemIndex)
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        start = AppSpacingTokens.Large,
-                        top = contentPadding.calculateTopPadding() + AppSpacingTokens.Medium,
-                        end = AppSpacingTokens.Large,
-                        // 整体抬高 120dp，避免胶囊压在底部卡片上
-                        bottom = contentPadding.calculateBottomPadding() + AppSpacingTokens.Medium +
-                            120.dp,
-                    ),
-            )
         }
     }
 }
@@ -2330,16 +2245,4 @@ private fun WaterfallReveal(
     ) {
         content()
     }
-}
-
-@Composable
-private fun OldContentDivider(onClick: () -> Unit) {
-    FeedRefreshDivider(
-        title = stringResource(R.string.w8h_refresh_anchor_title),
-        summary = stringResource(R.string.w8h_refresh_anchor_sub),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacingTokens.Medium, vertical = AppSpacingTokens.ExtraSmall + AppSpacingTokens.Micro),
-        onClick = onClick,
-    )
 }

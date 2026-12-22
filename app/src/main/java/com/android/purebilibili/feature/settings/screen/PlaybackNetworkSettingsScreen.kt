@@ -218,19 +218,6 @@ internal fun PlaybackNetworkSettingsPage(
                             style = MaterialTheme.typography.labelSmall,
                             color = AppContentColors.secondaryText(),
                         )
-                        if (cdnControls == null) {
-                            AppButton(
-                                onClick = {
-                                    scope.launch {
-                                        PluginManager.setEnabled(BuiltinPluginIds.PLAYBACK_CDN, true)
-                                        pluginRefreshTick++
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                AppText(stringResource(R.string.w15_enable))
-                            }
-                        }
 
                         if (canConfigureParallel && accelerationMode != CdnAccelerationMode.OFF) {
                             Spacer(modifier = Modifier.height(4.dp))

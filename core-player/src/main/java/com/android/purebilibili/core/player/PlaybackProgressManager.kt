@@ -167,11 +167,6 @@ class PlaybackProgressManager internal constructor(
 
     fun getCacheSize(): Int = memoryCache.size
 
-    @Synchronized
-    internal fun seedLegacyEntryForTest(rawKey: String, positionMs: Long) {
-        if (positionMs > 0L) rememberPosition(rawKey, positionMs)
-    }
-
     private fun saveEntry(
         accountMid: Long,
         bvid: String,

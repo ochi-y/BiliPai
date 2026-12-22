@@ -37,7 +37,7 @@ internal val HAPTIC_TEXTURE_TITLE: String
     get() = localizedString(R.string.animation_title_haptic_texture, "触感质感")
 
 internal val additionalSettingsDirectory: List<PlaybackSettingItem>
-    get() = listOf(
+    get() = listOf<PlaybackSettingItem>(
     PlaybackSettingItem(
         settingId = SETTINGS_ASSISTANT_SETTING_ID,
         title = localizedString(R.string.settings_ai_assistant_title, "AI 设置助手"),
@@ -127,11 +127,7 @@ internal val additionalSettingsDirectory: List<PlaybackSettingItem>
     PlaybackSettingItem("appearance.home_publish_time_visible", localizedString(R.string.search_filter_publish_time, "发布时间"), SettingsRootCategory.HOME_RECOMMENDATION, "home_list", { context -> com.android.purebilibili.core.store.SettingsManager.getHomePublishTimeVisible(context).map { if (it) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.HOME_FEED),
     PlaybackSettingItem("appearance.home_up_avatars_visible", localizedString(R.string.w9v_up_avatar_cd, "UP主头像"), SettingsRootCategory.HOME_RECOMMENDATION, "home_list", { context -> com.android.purebilibili.core.store.SettingsManager.getHomeUpAvatarsVisible(context).map { if (it) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.HOME_FEED),
     PlaybackSettingItem("appearance.home_up_badges_visible", localizedString(R.string.vp_info_up_badge, "UP主标识"), SettingsRootCategory.HOME_RECOMMENDATION, "home_list", { context -> com.android.purebilibili.core.store.SettingsManager.getHomeUpBadgesVisible(context).map { if (it) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.HOME_FEED),
-    PlaybackSettingItem("appearance.home_refresh_tip_visible", localizedString(R.string.w16a_dir_refresh_tip, "上次刷新提示"), SettingsRootCategory.HOME_RECOMMENDATION, "home_list", { context -> com.android.purebilibili.core.store.SettingsManager.getHomeRefreshTipVisible(context).map { if (it) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.HOME_FEED),
     PlaybackSettingItem("appearance.home_refresh_count", "首页刷新条数", SettingsRootCategory.HOME_RECOMMENDATION, "home_list", { context -> com.android.purebilibili.core.store.SettingsManager.getHomeRefreshCount(context).map { localizedString(R.string.w16a_count_items_fmt, "$it 条", it) } }, aliases = listOf("首页刷新数量", "每次刷新条数", "推荐条数", "推荐数量"), target = SettingsSearchTarget.HOME_FEED),
-    PlaybackSettingItem("appearance.refresh_locator_button_visible", localizedString(R.string.appearance_refresh_locator_button_title, "定位上次刷新按钮"), SettingsRootCategory.HOME_RECOMMENDATION, "home_list", { context -> com.android.purebilibili.core.store.SettingsManager.getRefreshLocatorButtonVisible(context).map { if (it) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, aliases = listOf("定位上次刷新", "定位刷新按钮", "Refresh locator"), target = SettingsSearchTarget.HOME_FEED),
-    PlaybackSettingItem("appearance.refresh_locator_duration", "定位按钮停留时间", SettingsRootCategory.HOME_RECOMMENDATION, "home_list", { context -> com.android.purebilibili.core.store.SettingsManager.getHomeSettings(context).map { if (it.refreshLocatorDurationSeconds == 0) "不自动收起" else localizedString(R.string.w16a_sec_spaced_fmt, "${it.refreshLocatorDurationSeconds} 秒", it.refreshLocatorDurationSeconds) } }, aliases = listOf("存在时间", "拖动", "悬浮按钮"), target = SettingsSearchTarget.HOME_FEED),
-    PlaybackSettingItem("appearance.home_refresh_undo_visible", localizedString(R.string.w16a_dir_undo_refresh, "撤销刷新按钮"), SettingsRootCategory.HOME_RECOMMENDATION, "home_list", { context -> com.android.purebilibili.core.store.SettingsManager.getHomeRefreshUndoVisible(context).map { if (it) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.HOME_FEED),
     PlaybackSettingItem("appearance.show_online_count", localizedString(R.string.w16a_dir_card_watchers, "卡片观看人数"), SettingsRootCategory.HOME_RECOMMENDATION, "home_list", { context -> com.android.purebilibili.core.store.SettingsManager.getShowCardOnlineCount(context).map { if (it) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.HOME_FEED),
     PlaybackSettingItem("appearance.home_card_frosted_glass_enabled", localizedString(R.string.w16a_dir_card_blur, "卡片背景模糊"), SettingsRootCategory.ANIMATION_HAPTICS, "animation_glass", { context -> com.android.purebilibili.core.store.SettingsManager.getHomeCardFrostedGlassEnabled(context).map { if (it) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.ANIMATION),
     PlaybackSettingItem(
@@ -401,20 +397,6 @@ internal val additionalSettingsDirectory: List<PlaybackSettingItem>
         observeValue = null,
         aliases = listOf("折叠屏诊断", "铰链诊断", "折叠屏动效排查", "Duo诊断", "小米折叠屏", "传感器诊断", "折痕诊断"),
         target = SettingsSearchTarget.DIAGNOSTICS,
-        openCategory = true,
-    ),
-    PlaybackSettingItem("help.auto_check_update_enabled", localizedString(R.string.w16a_dir_auto_update, "自动检查更新"), SettingsRootCategory.SYSTEM_ABOUT, "help_options", { context -> com.android.purebilibili.core.store.SettingsManager.getAutoCheckAppUpdate(context).map { if (it) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.ABOUT_SUPPORT, openCategory = true),
-    PlaybackSettingItem(
-        settingId = "help.github_mirror_enabled",
-        title = localizedString(R.string.w16a_dir_use_mirror, "使用镜像源"),
-        page = SettingsRootCategory.SYSTEM_ABOUT,
-        sectionKey = "help_options",
-        observeValue = { context ->
-            com.android.purebilibili.core.store.SettingsManager.getAppUpdateMirrorPreference(context)
-                .map { if (it.enabled) localizedString(R.string.w16a_dir_on_source_fmt, "开启 · ${it.source.label}", it.source.label) else "关闭" }
-        },
-        aliases = listOf("镜像源", "下载镜像源", "镜像下载", "GitHub镜像", "GitHub加速", "GHFast", "GH-Proxy", "HiWiki", "自定义源", "mirror"),
-        target = SettingsSearchTarget.ABOUT_SUPPORT,
         openCategory = true,
     ),
     PlaybackSettingItem("help.easter_egg_enabled", localizedString(R.string.w16a_dir_easter_eggs, "趣味彩蛋"), SettingsRootCategory.SYSTEM_ABOUT, "help_options", { context -> com.android.purebilibili.core.store.SettingsManager.getEasterEggEnabled(context).map { if (it) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.ABOUT_SUPPORT, openCategory = true),

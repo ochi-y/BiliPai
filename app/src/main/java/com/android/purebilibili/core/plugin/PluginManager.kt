@@ -35,35 +35,18 @@ private const val TAG = "PluginManager"
  * 使用单例模式，在 Application 启动时初始化。
  */
 object PluginManager {
-    
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val registry = BuiltinPluginRegistry(
-        readEnabled = { PluginStore.isEnabled(appContext, it) },
-        writeEnabled = { id, enabled -> PluginStore.setEnabled(appContext, id, enabled) },
-        onFailure = { id, error -> Logger.e(TAG, "Plugin state failed: $id", error) },
-        onEnabledChanged = { plugin, enabled ->
-            PluginLifecycle.journal.publish(PluginFamily.BUILTIN, plugin.id, PluginChange.toggle(enabled))
-            if (enabled) {
-                PluginEffectHintBus.tryEmit(
-                    resolvePluginEnabledEffectHint(plugin.id, plugin.name),
-                    cooldownMs = PLUGIN_EFFECT_HINT_ENABLED_COOLDOWN_MS
-                )
-            }
-            if (plugin is DanmakuPluginApi) notifyDanmakuPluginsUpdated()
-        }
-    )
 
-    val pluginsFlow: StateFlow<List<PluginInfo>> = registry.pluginsFlow
+    val pluginsFlow: StateFlow<List<PluginInfo>> = MutableStateFlow(emptyList())
     /** Immutable execution-state snapshot; lifecycle effects complete before publication. */
     val plugins: List<PluginInfo> get() = pluginsFlow.value
 
     /** 弹幕插件更新信号（用于播放中热刷新当前弹幕） */
     private val _danmakuPluginUpdateToken = MutableStateFlow(0L)
     val danmakuPluginUpdateToken: StateFlow<Long> = _danmakuPluginUpdateToken.asStateFlow()
-    
+
     private var isInitialized = false
     private lateinit var appContext: Context
-    
+
     /**
      * 初始化插件管理器
      * 应在 Application.onCreate() 中调用
@@ -72,37 +55,15 @@ object PluginManager {
         if (isInitialized) return
         appContext = context.applicationContext
         isInitialized = true
-        PluginLifecycle.start(appContext)
-        scope.launch {
-            PluginStore.effectMatchHintsEnabledFlow(appContext).collect { enabled ->
-                PluginEffectHintBus.setEffectMatchHintsEnabled(enabled)
-            }
-        }
-        Logger.d(TAG, " PluginManager initialized")
-    }
-    
-    /** 获取Application Context供插件使用 */
-    fun getContext(): Context = appContext
-    
-    /**
-     * 注册插件
-     * 内置插件在 Application 中注册
-     */
-    fun register(plugin: BuiltinPlugin) {
-        scope.launch { registry.register(plugin) }
     }
 
-    /** Wait until a built-in plugin has finished restoring its persisted configuration. */
+    /** 获取Application Context供插件使用 */
+    fun getContext(): Context = appContext
+
     suspend fun awaitPluginReady(pluginId: String, awaitContentRules: Boolean = true) {
-        registry.awaitPluginReady(pluginId)
         if (awaitContentRules) com.android.purebilibili.core.store.ContentFilterRules.snapshot(appContext)
     }
-    
-    /**
-     * 启用/禁用插件
-     */
-    suspend fun setEnabled(pluginId: String, enabled: Boolean) =
-        registry.setEnabled(pluginId, enabled)
+
 
     fun isEnabled(pluginId: String): Boolean =
         plugins.firstOrNull { it.plugin.id == pluginId }?.enabled == true
@@ -121,13 +82,13 @@ object PluginManager {
     fun <T : Plugin> getEnabledPlugin(type: KClass<T>): T? =
         plugins.firstOrNull { it.enabled && type.isInstance(it.plugin) }
             ?.let { type.java.cast(it.plugin) }
-    
+
     /** Enabled definitions; mutable execution is owned by each player's session host. */
     fun getEnabledPlayerPlugins(): List<PlayerPluginApi> = getEnabledPlugins(PlayerPluginApi::class)
-    
+
     fun getEnabledDanmakuPlugins(): List<DanmakuPluginApi> =
         getEnabledPlugins(DanmakuPluginApi::class)
-    
+
     /** Video capabilities bind directly to the host's VideoItem without DTO projections. */
     @Suppress("UNCHECKED_CAST")
     fun getEnabledFeedPlugins(): List<FeedPlugin<VideoItem>> =
@@ -152,38 +113,9 @@ object PluginManager {
         feedKind: FeedKind = FeedKind.GENERIC,
         applyContentRules: Boolean = true,
     ): List<com.android.purebilibili.data.model.response.VideoItem> {
-        val feedPlugins = getEnabledFeedPlugins()
-        val transformPlugins = getEnabledFeedTransformPlugins()
-        val rules = com.android.purebilibili.core.store.ContentFilterRules.current.value.takeIf { applyContentRules }
-
-        val filtered = items.filter { item ->
-            rules?.keepsVideo(item, feedKind) != false &&
-                feedPlugins.all { plugin ->
-                try {
-                    plugin.shouldShowItem(item, feedKind).also { show ->
-                        if (!show && plugin.id != BuiltinPluginIds.FEED_FILTER && plugin.id != BuiltinPluginIds.AD_FILTER) {
-                            recordFilteredVideo(item, ContentFilterReason.PLUGIN, plugin.name)
-                        }
-                    }
-                } catch (e: Exception) {
-                    Logger.e(TAG, " Feed plugin failed: ${plugin.name}", e)
-                    true
-                }
-            }
-        }
-        val removedCount = items.size - filtered.size
-        if (removedCount > 0) {
-            PluginEffectHintBus.tryEmit(
-                resolveFeedFilterEffectHint(
-                    removedCount = removedCount,
-                    pluginNames = feedPlugins.map { it.name }
-                ),
-                cooldownMs = PLUGIN_EFFECT_HINT_FEED_COOLDOWN_MS
-            )
-        }
-        return applyFeedTransformPlugins(filtered, transformPlugins, feedKind) { plugin, error ->
-            Logger.e(TAG, " Feed transform plugin failed: ${plugin.name}", error)
-        }
+        if (!applyContentRules) return items
+        val rules = com.android.purebilibili.core.store.ContentFilterRules.current.value
+        return items.filter { rules?.keepsVideo(it, feedKind) != false }
     }
 
     /** 页面保留原始批次时，共享规则由其展示投影应用，解除屏蔽无需重新请求。 */
@@ -191,7 +123,7 @@ object PluginManager {
         items: List<com.android.purebilibili.data.model.response.VideoItem>,
         feedKind: FeedKind = FeedKind.GENERIC,
     ) = filterFeedItems(items, feedKind, applyContentRules = false)
-    
+
     /**
      * 获取已启用插件数量
      */
@@ -201,21 +133,6 @@ object PluginManager {
         _danmakuPluginUpdateToken.value = System.currentTimeMillis()
     }
 }
-
-internal fun applyFeedTransformPlugins(
-    items: List<com.android.purebilibili.data.model.response.VideoItem>,
-    plugins: List<FeedTransformPlugin<VideoItem>>,
-    feedKind: FeedKind,
-    onFailure: (FeedTransformPlugin<VideoItem>, Exception) -> Unit = { _, _ -> },
-): List<com.android.purebilibili.data.model.response.VideoItem> = plugins.fold(items) { current, plugin ->
-    try {
-        plugin.transformFeedItems(current, feedKind)
-    } catch (error: Exception) {
-        onFailure(plugin, error)
-        current
-    }
-}
-
 /**
  * 插件信息包装类
  */

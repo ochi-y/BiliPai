@@ -30,17 +30,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.android.purebilibili.core.util.PickMultipleGalleryVisualMedia
-import com.android.purebilibili.core.plugin.bpx.BpxComposerChoice
-import com.android.purebilibili.core.plugin.bpx.BpxComposerKey
-import com.android.purebilibili.core.plugin.bpx.BpxComposerPolicy
-import com.android.purebilibili.core.plugin.bpx.BpxComposerVideoContext
-import com.android.purebilibili.core.plugin.bpx.BpxInstaller
-import com.android.purebilibili.core.plugin.bpx.BpxSandboxRuntime
-import com.android.purebilibili.core.plugin.bpx.BpxStickerCache
-import com.android.purebilibili.core.plugin.bpx.ResolvedBpxComposerTab
-import com.android.purebilibili.feature.plugin.bpx.BpxComposerPanelContent
-import com.android.purebilibili.feature.plugin.bpx.BpxComposerPendingChoices
-import com.android.purebilibili.feature.plugin.bpx.BpxComposerPendingPreview
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
@@ -283,22 +272,14 @@ fun CommentInputDialog(
     allowImageAttachment: Boolean = true,
     showSyncToDynamic: Boolean = true,
     showProgressInsert: Boolean = true,
-    bpxVideoContextProvider: (() -> BpxComposerVideoContext?)? = null,
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
     val isTablet = LocalWindowSizeClass.current.isTablet
     val uiSkinState = LocalUiSkinState.current
     val activeUiSkin = uiSkinState.activeSkin
-    val installedBpxExtensions by BpxInstaller.extensionsFlow.collectAsState()
-    val bpxComposerTabs = remember(installedBpxExtensions) {
-        BpxComposerPolicy.resolveEnabledTabs(installedBpxExtensions)
-    }
     val scope = rememberCoroutineScope()
     val hostContext = LocalContext.current
-    LaunchedEffect(visible, hostContext) {
-        if (visible) BpxInstaller.ensureLoaded(hostContext)
-    }
     val currentDraftKey by rememberUpdatedState(draftKey)
     val currentVisible by rememberUpdatedState(visible)
     val skinEmojiImages = if (uiSkinState.enabled && activeUiSkin != null) {
@@ -337,14 +318,6 @@ fun CommentInputDialog(
     var showMentionPanel by remember { mutableStateOf(false) }
     var mentionSearchText by remember { mutableStateOf("") }
     var currentTab by remember { mutableLongStateOf(1L) }
-    var selectedBpxComposerKey by remember { mutableStateOf<String?>(null) }
-    var composerUndoStack by remember { mutableStateOf<List<TextFieldValue>>(emptyList()) }
-    var loadingStickerUrl by remember { mutableStateOf<String?>(null) }
-    var runningScriptLabel by remember { mutableStateOf<String?>(null) }
-    var composerStatusMessage by remember { mutableStateOf<String?>(null) }
-    var pendingScriptPreview by remember { mutableStateOf<BpxComposerPendingPreview?>(null) }
-    var pendingScriptChoices by remember { mutableStateOf<BpxComposerPendingChoices?>(null) }
-    var stickerError by remember { mutableStateOf<String?>(null) }
     var selectedImageUris by rememberSaveable(
         draftKey,
         stateSaver = listSaver<List<Uri>, String>(
@@ -427,173 +400,6 @@ fun CommentInputDialog(
         updateTextFieldValue(TextFieldValue(nextText, TextRange(nextCursor)))
     }
 
-    fun applyComposerKey(resolvedTab: ResolvedBpxComposerTab, key: BpxComposerKey) {
-        if (!canInputComment || isSending) return
-        stickerError = null
-        composerStatusMessage = null
-        pendingScriptPreview = null
-        pendingScriptChoices = null
-        if (key.action == "script") {
-            if (runningScriptLabel != null) return
-            val record = BpxInstaller.extensionsFlow.value.firstOrNull {
-                it.manifest.id == resolvedTab.extensionId && it.enabled && it.format == "js"
-            } ?: run {
-                stickerError = "扩展未启用或不是脚本扩展"
-                return
-            }
-            val mount = record.manifest.mounts.firstOrNull { it.slot == "comment.composer" } ?: return
-            val requestDraftKey = draftKey
-            val selStart = minOf(textFieldValue.selection.start, textFieldValue.selection.end)
-                .coerceIn(0, textFieldValue.text.length)
-            val selEnd = maxOf(textFieldValue.selection.start, textFieldValue.selection.end)
-                .coerceIn(0, textFieldValue.text.length)
-            val videoCtx = bpxVideoContextProvider?.invoke()
-            val inputJson = buildJsonObject {
-                put("keyLabel", JsonPrimitive(key.label))
-                put("draft", JsonPrimitive(textFieldValue.text))
-                put("selection", JsonPrimitive(textFieldValue.text.substring(selStart, selEnd)))
-                put("positionMs", JsonPrimitive(currentVideoPositionMsProvider().coerceAtLeast(0L)))
-                replyToName?.takeIf { it.isNotBlank() }?.let { put("replyTo", JsonPrimitive(it)) }
-                if (videoCtx != null) {
-                    if (videoCtx.bvid.isNotBlank()) put("bvid", JsonPrimitive(videoCtx.bvid))
-                    if (videoCtx.aid > 0L) put("aid", JsonPrimitive(videoCtx.aid))
-                    if (videoCtx.cid > 0L) put("cid", JsonPrimitive(videoCtx.cid))
-                    if (videoCtx.title.isNotBlank()) put("title", JsonPrimitive(videoCtx.title))
-                    if (videoCtx.desc.isNotBlank()) put("desc", JsonPrimitive(videoCtx.desc))
-                    if (videoCtx.ownerName.isNotBlank()) put("ownerName", JsonPrimitive(videoCtx.ownerName))
-                    if (videoCtx.ownerMid > 0L) put("ownerMid", JsonPrimitive(videoCtx.ownerMid))
-                    if (videoCtx.durationSec > 0L) put("durationSec", JsonPrimitive(videoCtx.durationSec))
-                    if (videoCtx.url.isNotBlank()) put("url", JsonPrimitive(videoCtx.url))
-                }
-            }
-            runningScriptLabel = key.label
-            scope.launch {
-                try {
-                    val result = BpxSandboxRuntime.runComposerTransform(
-                        context = hostContext,
-                        record = record,
-                        mount = mount,
-                        entryFunction = key.entry?.takeIf { it.isNotBlank() },
-                        composerContextJson = inputJson,
-                    )
-                    if (!currentVisible || currentDraftKey != requestDraftKey) return@launch
-                    result.onSuccess { out ->
-                        when {
-                            out.choices.isNotEmpty() -> {
-                                pendingScriptChoices = BpxComposerPendingChoices(
-                                    sourceTab = resolvedTab,
-                                    sourceLabel = key.label,
-                                    choices = out.choices,
-                                    toast = out.toast,
-                                )
-                            }
-                            out.replaceText != null -> {
-                                if (out.replaceText.length > BpxComposerPolicy.MAX_COMMENT_LENGTH) {
-                                    stickerError = "建议改写结果超过 ${BpxComposerPolicy.MAX_COMMENT_LENGTH} 字上限"
-                                } else if (out.replaceText == textFieldValue.text) {
-                                    composerStatusMessage = out.toast?.takeIf { it.isNotBlank() } ?: "草稿无需改动"
-                                } else {
-                                    pendingScriptPreview = BpxComposerPendingPreview(
-                                        sourceLabel = key.label,
-                                        replacementText = out.replaceText,
-                                        toast = out.toast,
-                                    )
-                                }
-                            }
-                            out.insertText != null -> {
-                                val insertEdit = BpxComposerPolicy.applyKeyAction(
-                                    currentText = textFieldValue.text,
-                                    selectionStart = textFieldValue.selection.start,
-                                    selectionEnd = textFieldValue.selection.end,
-                                    key = BpxComposerKey(label = key.label, insert = out.insertText),
-                                    positionMs = currentVideoPositionMsProvider(),
-                                    replyToName = replyToName,
-                                    videoContext = videoCtx,
-                                )
-                                if (insertEdit == null) {
-                                    stickerError = "插入内容超过 ${BpxComposerPolicy.MAX_COMMENT_LENGTH} 字上限"
-                                } else {
-                                    composerUndoStack = (composerUndoStack + textFieldValue)
-                                        .takeLast(BpxComposerPolicy.MAX_UNDO_STEPS)
-                                    updateTextFieldValue(
-                                        TextFieldValue(
-                                            insertEdit.text,
-                                            TextRange(insertEdit.selectionStart, insertEdit.selectionEnd),
-                                        ),
-                                    )
-                                    composerStatusMessage = out.toast?.takeIf { it.isNotBlank() }
-                                }
-                            }
-                            !out.toast.isNullOrBlank() -> composerStatusMessage = out.toast
-                        }
-                    }.onFailure { err ->
-                        stickerError = err.message ?: "扩展脚本执行失败"
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } finally {
-                    if (runningScriptLabel == key.label) runningScriptLabel = null
-                }
-            }
-            return
-        }
-        if (key.action == "undo") {
-            val previous = composerUndoStack.lastOrNull() ?: return
-            composerUndoStack = composerUndoStack.dropLast(1)
-            updateTextFieldValue(previous)
-            return
-        }
-        val edit = BpxComposerPolicy.applyKeyAction(
-            currentText = textFieldValue.text,
-            selectionStart = textFieldValue.selection.start,
-            selectionEnd = textFieldValue.selection.end,
-            key = key,
-            positionMs = currentVideoPositionMsProvider(),
-            replyToName = replyToName,
-            videoContext = bpxVideoContextProvider?.invoke(),
-        ) ?: return
-        composerUndoStack = (composerUndoStack + textFieldValue).takeLast(BpxComposerPolicy.MAX_UNDO_STEPS)
-        updateTextFieldValue(TextFieldValue(edit.text, TextRange(edit.selectionStart, edit.selectionEnd)))
-    }
-
-    fun attachComposerSticker(resolvedTab: ResolvedBpxComposerTab, key: BpxComposerKey) {
-        if (!canInputComment || isSending || !allowImageAttachment) return
-        val imageUrl = key.imageUrl?.trim().orEmpty()
-        if (imageUrl.isEmpty() || loadingStickerUrl != null) return
-        if (selectedImageUris.size >= 9) {
-            stickerError = "最多只能附加 9 张图片"
-            return
-        }
-        val requestDraftKey = draftKey
-        loadingStickerUrl = imageUrl
-        stickerError = null
-        scope.launch {
-            try {
-                val result = BpxStickerCache.fetchAsContentUri(
-                    context = hostContext,
-                    rawUrl = imageUrl,
-                    allowedDomains = resolvedTab.allowedDomains,
-                )
-                if (!currentVisible || currentDraftKey != requestDraftKey) return@launch
-                result.onSuccess { uri ->
-                    if (selectedImageUris.size >= 9) {
-                        stickerError = "最多只能附加 9 张图片"
-                    } else if (uri !in selectedImageUris) {
-                        selectedImageUris = (selectedImageUris + uri).take(9)
-                        onDraftChange(textFieldValue.text, selectedImageUris, isForwardToDynamic)
-                    }
-                }.onFailure { err ->
-                    stickerError = err.message ?: "表情图片加载失败"
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } finally {
-                if (loadingStickerUrl == imageUrl) {
-                    loadingStickerUrl = null
-                }
-            }
-        }
-    }
 
 
     // 重置状态
@@ -622,14 +428,6 @@ fun CommentInputDialog(
         imeHandoff.clearHandoff()
         showMentionPanel = false
         mentionSearchText = ""
-        composerUndoStack = emptyList()
-        selectedBpxComposerKey = null
-        loadingStickerUrl = null
-        runningScriptLabel = null
-        composerStatusMessage = null
-        pendingScriptPreview = null
-        pendingScriptChoices = null
-        stickerError = null
         selectedImageUris = if (allowImageAttachment) initialImageUris else emptyList()
     }
 
@@ -938,18 +736,11 @@ fun CommentInputDialog(
                                     AppIconButton(
                                         onClick = {
                                             if (!showEmojiPanel) {
-                                                selectedBpxComposerKey = null
                                                 imeHandoff.clearHandoff()
                                                 focusManager.clearFocus(force = true)
                                                 keyboardController?.hide()
                                                 showMentionPanel = false
                                                 showEmojiPanel = true
-                                            } else if (selectedBpxComposerKey != null) {
-                                                selectedBpxComposerKey = null
-                                                stickerError = null
-                                                composerStatusMessage = null
-                                                pendingScriptPreview = null
-                                                pendingScriptChoices = null
                                             } else {
                                                 closeEmojiPanelForKeyboard()
                                             }
@@ -960,7 +751,7 @@ fun CommentInputDialog(
                                         AppIcon(
                                             imageVector = Icons.Filled.Face,
                                             contentDescription = stringResource(R.string.w10v_emoji),
-                                            tint = if (showEmojiPanel && selectedBpxComposerKey == null) {
+                                tint = if (showEmojiPanel) {
                                                 AppContentColors.accent()
                                             } else {
                                                 AppContentColors.secondaryText()
@@ -1028,41 +819,6 @@ fun CommentInputDialog(
                                     }
                                 }
 
-                                if (bpxComposerTabs.isNotEmpty()) {
-                                    val composerOpen = showEmojiPanel && selectedBpxComposerKey != null
-                                    AppIconButton(
-                                        onClick = {
-                                            if (!composerOpen) {
-                                                selectedBpxComposerKey = selectedBpxComposerKey
-                                                    ?.takeIf { key -> bpxComposerTabs.any { it.stableKey == key } }
-                                                    ?: bpxComposerTabs.first().stableKey
-                                                stickerError = null
-                                                composerStatusMessage = null
-                                                pendingScriptPreview = null
-                                                pendingScriptChoices = null
-                                                imeHandoff.clearHandoff()
-                                                focusManager.clearFocus(force = true)
-                                                keyboardController?.hide()
-                                                showMentionPanel = false
-                                                showEmojiPanel = true
-                                            } else {
-                                                closeEmojiPanelForKeyboard()
-                                            }
-                                        },
-                                        enabled = canInputComment && !isSending,
-                                        modifier = Modifier.size(layoutPolicy.toolbarToolButtonSizeDp.dp),
-                                    ) {
-                                        AppIcon(
-                                            imageVector = com.android.purebilibili.feature.settings.rememberSettingsVector(
-                                                if (composerOpen) R.drawable.ph_puzzle_piece_fill_24 else R.drawable.ph_puzzle_piece_24,
-                                                if (composerOpen) R.drawable.ms_extension_fill_24 else R.drawable.ms_extension_24,
-                                            ),
-                                            contentDescription = "扩展键盘",
-                                            tint = if (composerOpen) AppContentColors.accent() else AppContentColors.secondaryText(),
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    }
-                                }
 
                                 Spacer(modifier = Modifier.width(8.dp))
 
@@ -1116,25 +872,19 @@ fun CommentInputDialog(
 
                             // 3. 表情面板區域
                             if (showEmojiPanel) {
-                                val activeBpxComposerTab = bpxComposerTabs.firstOrNull {
-                                    it.stableKey == selectedBpxComposerKey
-                                }
                                 val apiKaomojiPackage = remember(emotePackages) {
                                     emotePackages.firstOrNull { it.text == "颜文字" }
                                 }
-                                val selectedEmotePackage = if (activeBpxComposerTab != null) {
-                                    null
-                                } else when {
+                val selectedEmotePackage = when {
                                     currentTab == -1L -> apiKaomojiPackage
                                     currentTab == -2L && skinEmojiImages.isNotEmpty() -> null
                                     else -> emotePackages.firstOrNull { it.id == currentTab }
                                         ?: emotePackages.firstOrNull { it.id == 1L }
                                         ?: emotePackages.firstOrNull()
                                 }
-                                val selectedEmoteTabKey = activeBpxComposerTab?.stableKey
-                                    ?: selectedEmotePackage?.let { "pkg:${it.id}" }
+                val selectedEmoteTabKey = selectedEmotePackage?.let { "pkg:${it.id}" }
                                     ?: if (currentTab == -2L && skinEmojiImages.isNotEmpty()) "skin" else "kaomoji"
-                                val showingKaomojis = activeBpxComposerTab == null && (
+                val showingKaomojis = (
                                     selectedEmoteTabKey == "kaomoji" ||
                                         selectedEmotePackage?.text == "颜文字"
                                     )
@@ -1142,7 +892,6 @@ fun CommentInputDialog(
                                 val emoteTabOptions = remember(
                                     emotePackages,
                                     skinEmojiImages.isNotEmpty(),
-                                    bpxComposerTabs,
                                     lfmtEmoteCtx,
                                 ) {
                                     buildList {
@@ -1163,9 +912,6 @@ fun CommentInputDialog(
                                             }
                                         }.sortedBy { it.second }.map { it.first }
                                         addAll(native)
-                                        bpxComposerTabs.forEach { extTab ->
-                                            add(AppSegmentOption(extTab.stableKey, extTab.tab.title))
-                                        }
                                     }
                                 }
                                 Column(
@@ -1182,22 +928,14 @@ fun CommentInputDialog(
                                             options = emoteTabOptions,
                                             selectedValue = selectedEmoteTabKey,
                                             onSelectionChange = { key ->
-                                                stickerError = null
-                                                composerStatusMessage = null
-                                                pendingScriptPreview = null
-                                                pendingScriptChoices = null
                                                 when {
-                                                    key.startsWith("bpx:") -> selectedBpxComposerKey = key
                                                     key == "kaomoji" -> {
-                                                        selectedBpxComposerKey = null
                                                         currentTab = -1L
                                                     }
                                                     key == "skin" -> {
-                                                        selectedBpxComposerKey = null
                                                         currentTab = -2L
                                                     }
                                                     key.startsWith("pkg:") -> {
-                                                        selectedBpxComposerKey = null
                                                         currentTab = key.removePrefix("pkg:").toLongOrNull() ?: 1L
                                                     }
                                                 }
@@ -1217,60 +955,7 @@ fun CommentInputDialog(
                                             .testTag("comment_emote_content")
                                             .padding(horizontal = 8.dp, vertical = 8.dp)
                                     ) {
-                                        if (activeBpxComposerTab != null) {
-                                                BpxComposerPanelContent(
-                                                resolvedTab = activeBpxComposerTab,
-                                                enabled = canInputComment && !isSending,
-                                                allowImageAttachment = allowImageAttachment,
-                                                loadingStickerUrl = loadingStickerUrl,
-                                                runningScriptLabel = runningScriptLabel,
-                                                statusMessage = composerStatusMessage,
-                                                stickerError = stickerError,
-                                                pendingPreview = pendingScriptPreview,
-                                                pendingChoices = pendingScriptChoices,
-                                                canUndo = composerUndoStack.isNotEmpty(),
-                                                onKeyClick = ::applyComposerKey,
-                                                onStickerClick = ::attachComposerSticker,
-                                                onApplyPreview = {
-                                                    val pending = pendingScriptPreview ?: return@BpxComposerPanelContent
-                                                    pendingScriptPreview = null
-                                                    if (pending.replacementText.length <= BpxComposerPolicy.MAX_COMMENT_LENGTH) {
-                                                        composerUndoStack = (composerUndoStack + textFieldValue)
-                                                            .takeLast(BpxComposerPolicy.MAX_UNDO_STEPS)
-                                                        updateTextFieldValue(commentDraftTextFieldValue(pending.replacementText))
-                                                    }
-                                                },
-                                                onDismissPreview = { pendingScriptPreview = null },
-                                                onSelectChoice = { tab: ResolvedBpxComposerTab, choice: BpxComposerChoice ->
-                                                    pendingScriptChoices = null
-                                                    when {
-                                                        !choice.imageUrl.isNullOrBlank() -> {
-                                                            attachComposerSticker(
-                                                                tab,
-                                                                BpxComposerKey(label = choice.label, imageUrl = choice.imageUrl),
-                                                            )
-                                                        }
-                                                        choice.replaceText != null -> {
-                                                            if (choice.replaceText.length > BpxComposerPolicy.MAX_COMMENT_LENGTH) {
-                                                                stickerError = "建议改写结果超过 ${BpxComposerPolicy.MAX_COMMENT_LENGTH} 字上限"
-                                                            } else {
-                                                                pendingScriptPreview = BpxComposerPendingPreview(
-                                                                    sourceLabel = choice.label,
-                                                                    replacementText = choice.replaceText,
-                                                                )
-                                                            }
-                                                        }
-                                                        choice.insertText != null -> {
-                                                            applyComposerKey(
-                                                                tab,
-                                                                BpxComposerKey(label = choice.label, insert = choice.insertText),
-                                                            )
-                                                        }
-                                                    }
-                                                },
-                                                onDismissChoices = { pendingScriptChoices = null },
-                                            )
-                                        } else if (showingKaomojis) {
+                        if (showingKaomojis) {
                                             CommentKaomojiGrid(
                                                 emotes = selectedEmotePackage?.let { it.emote.orEmpty() },
                                                 enabled = canInputComment && !isSending,

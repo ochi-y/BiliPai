@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import com.android.purebilibili.R
 import com.android.purebilibili.core.plugin.BuiltinPluginIds
 import com.android.purebilibili.core.plugin.PluginManager
-import com.android.purebilibili.core.plugin.bpx.BpxInstaller
 import com.android.purebilibili.core.store.TokenManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -249,7 +248,6 @@ internal class SettingsAssistantViewModel(application: Application) : AndroidVie
         val pluginSummary = if (shouldAttachPluginSummary(question)) {
             buildPluginPermissionSummary(
                 builtinPlugins = PluginManager.pluginsFlow.value,
-                bpxRecords = BpxInstaller.extensionsFlow.value,
             )
         } else {
             ""

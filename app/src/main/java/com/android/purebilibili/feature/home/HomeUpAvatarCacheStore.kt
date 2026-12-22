@@ -197,10 +197,4 @@ internal object HomeUpAvatarCacheStore {
         }
     }
 
-    internal suspend fun clearMemoryForTest() {
-        mutex.withLock {
-            loadedFilePath = null
-            entries.clear()
-        }
-    }
 }

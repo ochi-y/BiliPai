@@ -382,7 +382,6 @@ fun VideoCommentSheetHost(
     threadListModifier: Modifier = Modifier,
     pullToRefreshFromTopOnly: Boolean = false,
     preferEndSideSheet: Boolean = false,
-    bpxVideoContextProvider: (() -> com.android.purebilibili.core.plugin.bpx.BpxComposerVideoContext?)? = null,
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -1053,7 +1052,6 @@ fun VideoCommentSheetHost(
             onDraftChange = { text, images, sync ->
                 commentViewModel.updateCommentDraft(composerSessionId, composerReplyRpid, text, images, sync)
             },
-            bpxVideoContextProvider = bpxVideoContextProvider,
         )
     }
 }

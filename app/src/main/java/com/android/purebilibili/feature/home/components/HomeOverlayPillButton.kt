@@ -24,8 +24,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 
 @Composable
 internal fun refreshOverlayGlassEnabled(): Boolean =
-    resolveHomeChromeLiquidGlassEnabled(LocalAppThemeConfig.current.liquidGlassEnabled, Build.VERSION.SDK_INT) &&
-        !isLowBlurBudgetForced()
+    false
 
 /** [backdrop] 只接收独立的内容录制层。任何包含本胶囊的录制层都会造成自采样。 */
 @Composable

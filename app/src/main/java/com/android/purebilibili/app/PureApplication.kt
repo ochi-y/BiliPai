@@ -87,7 +87,7 @@ internal fun shouldRefreshLauncherIconForNightModeChange(
 //  实现 SingletonImageLoader.Factory 以提供自定义 Coil 配置
 //  实现 ComponentCallbacks2 响应系统内存警告
 class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCallbacks2 {
-    
+
     companion object {
         lateinit var instance: PureApplication
             private set
@@ -111,7 +111,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
 
     private val backgroundImageTrimListener = object : BackgroundManager.BackgroundStateListener {
         override fun onEnterBackground() {
-            com.android.purebilibili.core.plugin.bpx.BpxDevServer.stop()
             if (!WebHostBridgeProvider.hasVisibleWebWindow) trimAfterAppBackgrounded()
         }
 
@@ -254,7 +253,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
     }
 
     private val startupOrchestrator by lazy { AppStartupOrchestrator() }
-    
+
     //  Coil 图片加载器 - 优化内存和磁盘缓存
     override fun newImageLoader(context: android.content.Context): ImageLoader {
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
@@ -316,7 +315,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
                 }
             }
     }
-    
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
@@ -435,7 +434,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         // applyThemePreference 不依赖它;应用动作移入 initializeNormalRuntime 的
         // 后台协程,并与首页视觉默认值迁移串行,保证内置 profile 先落地。
         applyThemePreference()
-        
+
         super.onCreate()
         com.android.purebilibili.core.store.DataSaverState.get(this)
         initializeNormalRuntime()
@@ -487,13 +486,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         AppScope.ioScope.launch {
             CacheUtils.clearCacheAutomaticallyIfDue(this@PureApplication)
         }
-        AppScope.ioScope.launch {
-            com.android.purebilibili.core.store.GithubMirrorStore.save(
-                this@PureApplication,
-                SettingsManager.getAppUpdateMirrorPreference(this@PureApplication).first(),
-            )
-        }
-
         // 启动即确保首页视觉默认值生效：底栏悬浮 + 液态玻璃 + 顶部模糊
         // 冷启动路径不阻塞主线程，迁移改为后台执行。
         // 首次运行的内置默认 profile 在同一协程内先于该迁移应用（串行），
@@ -645,27 +637,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
     }
 
     private fun initPluginStackNow() {
-        PluginManager.register(SponsorBlockPlugin())
-        PluginManager.register(AdFilterPlugin())
-        PluginManager.register(DanmakuEnhancePlugin())
-        PluginManager.register(EyeProtectionPlugin())
-        PluginManager.register(TodayWatchPlugin())
-        PluginManager.register(CdnRegionPlugin())
-        PluginManager.register(HomeFeedAnonymizerPlugin())
-        //  [BiliPai 移植] 推荐流过滤(默认关闭, 可在插件中心启用)
-        PluginManager.register(com.android.purebilibili.feature.plugin.BiliPaiFeedFilterPlugin())
-        PluginManager.register(com.android.purebilibili.feature.plugin.SubscriptionFeedPlugin())
-        com.android.purebilibili.core.input.gamepad.GamepadControlEngine.initialize(this)
-        PluginManager.register(com.android.purebilibili.feature.plugin.GamepadControlPlugin())
-        PluginManager.register(com.android.purebilibili.feature.settings.SettingsAssistantPlugin)
-        Logger.d(PureApplicationRuntimeConfig.TAG, "Plugin system initialized")
-
-        AppScope.ioScope.launch {
-            com.android.purebilibili.core.plugin.bpx.BpxInstaller.ensureLoaded(this@PureApplication)
-            com.android.purebilibili.core.plugin.json.JsonPluginManager.initialize(this@PureApplication)
-            Logger.d(PureApplicationRuntimeConfig.TAG, " JSON plugin system initialized")
-        }
-
         AppScope.ioScope.launch {
             com.android.purebilibili.feature.download.DownloadManager.init(this@PureApplication)
             com.android.purebilibili.feature.download.DownloadManager.observeDownloadPath(this@PureApplication)
@@ -705,16 +676,16 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
             CrashReporter.setAppForegroundState(true)
         }
     }
-    
+
     //  初始化 Firebase Crashlytics
     private fun initCrashlytics(preferences: SettingsManager.TelemetryPreferences) {
         try {
             val enabled = preferences.crashTrackingEnabled
-            
+
             CrashReporter.setEnabled(enabled)
             CrashReporter.init(this)
             CrashReporter.installGlobalExceptionHandler()
-            
+
             if (enabled) {
                 CrashReporter.syncUserContext(
                     mid = TokenManager.midCache,
@@ -722,21 +693,21 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
                     privacyModeEnabled = preferences.privacyModeEnabled,
                 )
             }
-            
+
             Logger.d(PureApplicationRuntimeConfig.TAG, " Firebase Crashlytics initialized (enabled=$enabled)")
         } catch (e: Exception) {
             android.util.Log.e(PureApplicationRuntimeConfig.TAG, "Failed to init Crashlytics", e)
         }
     }
-    
+
     // � 初始化 Firebase Analytics
     private fun initAnalytics(preferences: SettingsManager.TelemetryPreferences) {
         try {
             val enabled = preferences.analyticsEnabled
-            
+
             //  根据用户设置启用/禁用 Analytics
             AnalyticsHelper.init(this, enabled)
-            
+
             if (enabled) {
                 AnalyticsHelper.syncUserContext(
                     mid = TokenManager.midCache,
@@ -747,13 +718,13 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
                 AnalyticsHelper.logAppOpen()
                 AnalyticsHelper.logDailyActive(source = "app_start")
             }
-            
+
             Logger.d(PureApplicationRuntimeConfig.TAG, " Firebase Analytics initialized (enabled=$enabled)")
         } catch (e: Exception) {
             android.util.Log.e(PureApplicationRuntimeConfig.TAG, "Failed to init Analytics", e)
         }
     }
-    
+
     // [后台内存优化] 响应系统内存警告
     //
     // 关键取舍：UI_HIDDEN 只代表「用户切到桌面/多任务」，不是内存吃紧。此处不再清理任何缓存
@@ -850,7 +821,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
             }
         }
     }
-    
+
     @Suppress("RestrictedApi")
     private fun releaseRebuildableMemoryCaches() {
         com.android.purebilibili.data.repository.DanmakuContentRepository.clearCache()
@@ -877,10 +848,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         com.android.purebilibili.data.repository.SponsorBlockRepository.clearCache()
         com.android.purebilibili.feature.plugin.LocalSponsorDetector.clearCache()
         com.android.purebilibili.feature.home.components.cards.trimVideoCardOnlineCountStoreForBackground()
-        com.android.purebilibili.core.plugin.js.ExternalMediaLaunchStore.trimToSize(4)
         com.airbnb.lottie.model.LottieCompositionCache.getInstance().clear()
-        com.android.purebilibili.core.plugin.bpx.BpxSandboxRuntime.clearAllCaches()
-        com.android.purebilibili.core.plugin.web.WebSandboxClient.release()
         LogCollector.trimForBackground()
     }
 
@@ -939,7 +907,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
             }
         }
     }
-    
+
     /**
      *  应用主题偏好 - 在 Splash Screen 显示前调用
      * 
@@ -952,7 +920,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         val themeModeValue = prefs.getInt("theme_mode", 0)  // 0 = FOLLOW_SYSTEM
         val appLanguage = SettingsManager.getAppLanguageSync(this)
         val themeMode = resolveThemeModePreference(themeModeValue)
-        
+
         val schedule = SettingsManager.getCachedDarkThemeSchedule(this)
         val localTime = java.util.Calendar.getInstance()
         val minuteOfDay = localTime.get(java.util.Calendar.HOUR_OF_DAY) * 60 + localTime.get(java.util.Calendar.MINUTE)
@@ -965,7 +933,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
             AppThemeMode.LIGHT -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
             AppThemeMode.DARK -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
         }
-        
+
         applyAppLanguage(appLanguage)
         androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(nightMode)
         Logger.d(
@@ -973,7 +941,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
             " Applied launch preferences: themeMode=$themeModeValue -> resolvedMode=$themeMode, nightMode=$nightMode, appLanguage=${appLanguage.name}"
         )
     }
-    
+
     /**
      *  同步应用图标状态
      * 

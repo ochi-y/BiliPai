@@ -21,16 +21,12 @@ internal fun filterRelatedVideoCandidates(
 }
 
 internal suspend fun filterRelatedVideoRecommendations(items: List<RelatedVideo>): List<RelatedVideo> {
-    PluginManager.awaitPluginReady(BuiltinPluginIds.AD_FILTER)
-    PluginManager.awaitPluginReady(BuiltinPluginIds.FEED_FILTER)
     com.android.purebilibili.core.network.NetworkModule.appContext?.let { ctx ->
         com.android.purebilibili.core.store.ContentFilterRules.snapshot(ctx)
-        com.android.purebilibili.core.plugin.json.JsonPluginManager.initialize(ctx)
     }
     val filtered = withContext(Dispatchers.Default) {
         filterRelatedVideoCandidates(items) { candidates ->
-            val afterBuiltin = PluginManager.filterFeedItemsBeforeContentProjection(candidates, feedKind = FeedKind.GENERIC)
-            com.android.purebilibili.core.plugin.json.JsonPluginManager.filterVideos(afterBuiltin)
+            candidates
         }
     }
     return filterVideoTagMatchesCachedAndPrefetch(

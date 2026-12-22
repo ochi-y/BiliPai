@@ -3,7 +3,6 @@ package com.android.purebilibili
 
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import androidx.compose.ui.res.stringResource
-import com.android.purebilibili.core.util.toUserFriendlyMessage
 
 import com.android.purebilibili.feature.privacy.authenticatePrivacyAccess
 
@@ -47,7 +46,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.android.purebilibili.core.ui.components.appVerticalScroll as verticalScroll
 import androidx.compose.material3.*
@@ -61,7 +59,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import com.android.purebilibili.core.ui.common.ProvideAppTextSelectionHost
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -117,16 +114,8 @@ import com.android.purebilibili.feature.home.components.cards.LocalVideoStatText
 import com.android.purebilibili.feature.plugin.LocalSponsorFeedBadgeGate
 import com.android.purebilibili.feature.plugin.rememberSponsorFeedBadgeGate
 import com.android.purebilibili.feature.plugin.EyeProtectionOverlay
-import com.android.purebilibili.feature.plugin.PluginEffectHintHost
 import com.android.purebilibili.app.StartupRecovery
 import com.android.purebilibili.feature.settings.diagnostics.StartupRecoveryActivity
-import com.android.purebilibili.feature.settings.AppUpdateAutoCheckGate
-import com.android.purebilibili.feature.settings.AppUpdateCheckResult
-import com.android.purebilibili.feature.settings.AppUpdateChecker
-import com.android.purebilibili.feature.settings.AppUpdateDialogHost
-import com.android.purebilibili.feature.settings.AppUpdateDownloadState
-import com.android.purebilibili.feature.settings.AppUpdateDownloadStatus
-import com.android.purebilibili.feature.settings.AppUpdateInstallAction
 import com.android.purebilibili.feature.settings.AppLanguage
 import com.android.purebilibili.feature.settings.applyStoredAppLanguageOnStartup
 import com.android.purebilibili.core.theme.resolveEffectiveDynamicColorEnabled
@@ -143,7 +132,6 @@ import com.android.purebilibili.core.ui.components.AppCardShape
 import com.android.purebilibili.core.ui.components.LocalAppSingleChoicePresentation
 import com.android.purebilibili.core.ui.blur.BlurIntensity
 import com.android.purebilibili.core.ui.blur.ProvideUnifiedBlurIntensity
-import com.android.purebilibili.core.ui.foldable.FoldableUnfoldEffectHost
 import com.android.purebilibili.core.ui.performance.ProvideRuntimeVisualGuard
 import com.android.purebilibili.core.util.BilibiliUrlParser
 import com.android.purebilibili.core.util.LocalWindowSizeClass
@@ -157,16 +145,6 @@ import com.android.purebilibili.data.repository.VideoRepository
 import com.android.purebilibili.feature.agreement.UserAgreementStore
 import com.android.purebilibili.feature.home.HomeActivityFeedCheckpoint
 import com.android.purebilibili.feature.home.HomeActivityFeedSnapshot
-import com.android.purebilibili.feature.settings.completeAppUpdateDownload
-import com.android.purebilibili.feature.settings.downloadAppUpdateApk
-import com.android.purebilibili.feature.settings.failAppUpdateDownload
-import com.android.purebilibili.feature.settings.installDownloadedAppUpdate
-import com.android.purebilibili.feature.settings.resolveAppUpdateDialogTextColors
-import com.android.purebilibili.feature.settings.resolveBuildSourceSubtitle
-import com.android.purebilibili.feature.settings.resolveBuildSourceValue
-import com.android.purebilibili.feature.settings.resolveUpdateReleaseNotesText
-import com.android.purebilibili.feature.settings.selectPreferredAppUpdateAsset
-import com.android.purebilibili.feature.settings.shouldRunAppEntryAutoCheck
 import com.android.purebilibili.feature.settings.resolveThemePreferenceState
 import com.android.purebilibili.feature.settings.AppThemeMode
 import com.android.purebilibili.core.theme.resolveMd3DynamicColorEnabled
@@ -219,7 +197,6 @@ import com.android.purebilibili.core.util.AnalyticsHelper
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
 import java.net.URI
 import java.net.URLEncoder
 import java.net.URLDecoder
@@ -234,12 +211,6 @@ private const val STATE_MAIN_ACTIVITY_INTENT = "main_activity_intent"
 private const val STATE_HOME_FEED_CHECKPOINT = "home_feed_checkpoint"
 internal const val EXTRA_PENDING_NAVIGATION_ROUTE = "pending_navigation_route"
 internal const val EXTRA_OPEN_ACTIVE_PLAYBACK = "open_active_playback"
-private val PLUGIN_INSTALL_HTTPS_HOSTS = setOf(
-    "bilipai.app",
-    "www.bilipai.app",
-    "plugins.bilipai.app"
-)
-
 internal fun resolveDrawableAspectRatio(width: Int, height: Int): Float? {
     if (width <= 0 || height <= 0) return null
     return width.toFloat() / height.toFloat()
@@ -256,55 +227,10 @@ internal fun resolveShortcutRoute(host: String): String? {
         "login" -> ScreenRoutes.Login.route
         "settings" -> ScreenRoutes.Settings.route
         "playback" -> ScreenRoutes.PlaybackSettings.route
-        "plugins" -> ScreenRoutes.PluginsSettings.createRoute()
         else -> null
     }
 }
 
-internal data class PluginInstallDeepLinkRequest(
-    val pluginUrl: String
-)
-
-internal fun resolvePluginInstallDeepLink(rawDeepLink: String): PluginInstallDeepLinkRequest? {
-    val uri = runCatching { URI(rawDeepLink) }.getOrNull() ?: return null
-    val normalizedScheme = uri.scheme?.lowercase() ?: return null
-    val normalizedHost = uri.host?.lowercase() ?: return null
-    val normalizedPath = uri.path?.trim()?.trimEnd('/') ?: ""
-
-    if (normalizedScheme == "bilipai" && normalizedHost == "ext" && normalizedPath == "/preview") {
-        return PluginInstallDeepLinkRequest(pluginUrl = rawDeepLink.trim())
-    }
-
-    val installLinkMatched = when (normalizedScheme) {
-        "bilipai" -> (normalizedHost == "plugin" || normalizedHost == "ext") && normalizedPath == "/install"
-        "https", "http" -> normalizedHost in PLUGIN_INSTALL_HTTPS_HOSTS &&
-            normalizedPath in setOf("/plugin/install", "/plugins/install", "/ext/install")
-        else -> false
-    }
-    if (!installLinkMatched) return null
-
-    val queryMap = uri.rawQuery
-        ?.split("&")
-        ?.mapNotNull { part ->
-            if (part.isBlank()) return@mapNotNull null
-            val pair = part.split("=", limit = 2)
-            val key = URLDecoder.decode(pair[0], StandardCharsets.UTF_8.name())
-            val value = URLDecoder.decode(pair.getOrElse(1) { "" }, StandardCharsets.UTF_8.name())
-            key to value
-        }
-        ?.toMap()
-        ?: emptyMap()
-
-    val rawUrl = queryMap["url"]?.trim().orEmpty()
-    if (rawUrl.isBlank()) return null
-
-    val targetUri = runCatching { URI(rawUrl) }.getOrNull() ?: return null
-    val scheme = targetUri.scheme?.lowercase()
-    if (scheme !in listOf("http", "https") || targetUri.host.isNullOrBlank()) {
-        return null
-    }
-    return PluginInstallDeepLinkRequest(pluginUrl = rawUrl)
-}
 
 internal fun shouldNavigateToVideoFromNotification(
     currentRoute: String?,
@@ -802,19 +728,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var startupRecoveryRedirected = false
-    
+
     //  PiP 状态
     var isInPipMode by mutableStateOf(false)
         private set
-    
+
     //  是否在视频页面 (用于决定是否进入 PiP)
     var isInVideoDetail by mutableStateOf(false)
     var isInSurfaceViewPlaybackRoute by mutableStateOf(false)
-    
+
     //  小窗管理器
     private lateinit var miniPlayerManager: MiniPlayerManager
     private var hasCompletedInitialResume = false
-    private var pausedSinceLaunch = false
     private var preferredDisplayModeIdSnapshot: Int? = null
     private var splashFlyoutEnabledAtCreate = false
     private var splashExitCallbackTriggered = false
@@ -954,7 +879,7 @@ class MainActivity : AppCompatActivity() {
             TAG,
             "🚀 Splash setup. coldStart=$runColdStartSplash, iconVisible=$splashIconVisible, flyoutEnabled=$splashFlyoutEnabled, userAgreementAck=$userAgreementAcked, taskRoot=$isTaskRoot, savedState=${savedInstanceState != null}, intentFlags=0x${intent?.flags?.toString(16) ?: "0"}, launchIconResId=$splashFlyoutIconResId"
         )
-        
+
         val launchIntent = intent
         val explicitStartupNavigation = isExplicitNavigationEntry(
             action = launchIntent?.action,
@@ -977,7 +902,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        
+
         super.onCreate(savedInstanceState)
         savedInstanceState?.getString(STATE_HOME_FEED_CHECKPOINT)?.let { checkpointId ->
             restoredHomeFeed = HomeActivityFeedCheckpoint.take(checkpointId)
@@ -1000,14 +925,14 @@ class MainActivity : AppCompatActivity() {
                     .putExtra(Intent.EXTRA_TEXT, droppedLink)
             )
         }
-        
+
         // 初始化小窗管理器
         miniPlayerManager = MiniPlayerManager.getInstance(this)
         PlaybackHandoffRegistry.setAvailabilityListener {
             window.decorView.post { refreshAndroid17HandoffAvailability() }
         }
         refreshSystemThemeSnapshot(reason = "create")
-        
+
         refreshWindowMetrics()
         if (
             SettingsManager.getAppOrientationPolicySync(this) ==
@@ -1032,11 +957,11 @@ class MainActivity : AppCompatActivity() {
 
         //  [新增] 处理 deep link 或分享意图
         handleIntent(intent)
-        
+
         // --- 📺 DLNA Service Init ---
         // Android 12+ 需要运行时权限
         // requestDlnaPermissionsAndBind()
-        
+
         val composeContentView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         }
@@ -1053,43 +978,17 @@ class MainActivity : AppCompatActivity() {
 
         composeContentView.setContent {
             val context = LocalContext.current
-            val uriHandler = LocalUriHandler.current
             val scope = rememberCoroutineScope()
-            var startupUpdateCheckResult by remember { mutableStateOf<AppUpdateCheckResult?>(null) }
-            var startupUpdateCheckFinished by remember { mutableStateOf(false) }
-            // Legacy state remains only for the retired in-place dialog path below.
-            var startupUpdateDownloadState by remember { mutableStateOf(AppUpdateDownloadState()) }
             var pendingCrashSnapshotPath by remember { mutableStateOf<String?>(null) }
             LaunchedEffect(context) {
                 pendingCrashSnapshotPath = withContext(kotlinx.coroutines.Dispatchers.IO) {
                     com.android.purebilibili.core.performance.Android17Diagnostics
-                        .suppressAppUpdateCrashPrompt(context)
+                        .suppressPackageReplacementCrashPrompt(context)
                     Logger.getPendingCrashSnapshotPath(context)
                 }
             }
             var hasHandledCrashPrompt by remember { mutableStateOf(false) }
 
-            LaunchedEffect(Unit) {
-                try {
-                    val autoCheckUpdateEnabled = SettingsManager.getAutoCheckAppUpdate(context).first()
-                    val updateChannel = SettingsManager.getAppUpdateChannel(context).first()
-                    val gateAllowsCheck = AppUpdateAutoCheckGate.tryMarkChecked()
-                    if (shouldRunAppEntryAutoCheck(autoCheckUpdateEnabled, gateAllowsCheck)) {
-                        AppUpdateChecker.check(
-                            currentVersion = BuildConfig.VERSION_NAME,
-                            currentVersionCode = BuildConfig.VERSION_CODE,
-                            includePrerelease = updateChannel == SettingsManager.AppUpdateChannel.BETA
-                        ).onSuccess { info ->
-                            if (info.isUpdateAvailable) {
-                                startupUpdateCheckResult = info
-                            }
-                        }
-                    }
-                } finally {
-                    startupUpdateCheckFinished = true
-                }
-            }
-            
             // 同步队列操作在后台也会读取保存范围，订阅跟随应用外壳的组合生命周期。
             LaunchedEffect(context) {
                 com.android.purebilibili.core.store.ContentDisplayPreferences.rememberPlayerAdjustments(context).collect { }
@@ -1138,11 +1037,9 @@ class MainActivity : AppCompatActivity() {
             }.collectAsStateWithLifecycle(initialValue = SettingsManager.DEFAULT_INITIAL_APP_THEME_CONFIG)
             val replyPreviewReactions: com.android.purebilibili.feature.video.viewmodel.ReplyPreviewReactionViewModel =
                 androidx.lifecycle.viewmodel.compose.viewModel()
-            val replyTranslations: com.android.purebilibili.feature.video.viewmodel.ReplyTranslationViewModel =
-                androidx.lifecycle.viewmodel.compose.viewModel()
             val liquidGlassEnabled = appThemeConfig.liquidGlassEnabled
             val uiEntranceAnimationEnabled = appThemeConfig.uiEntranceAnimationEnabled
-            
+
             // 4. 获取系统当前的深色状态
             val systemInDark = systemInDarkThemeSnapshot
 
@@ -1313,7 +1210,6 @@ class MainActivity : AppCompatActivity() {
                         LocalSponsorFeedBadgeGate provides rememberSponsorFeedBadgeGate(),
                         LocalVideoStatTextMeasurer provides androidx.compose.ui.text.rememberTextMeasurer(),
                         com.android.purebilibili.feature.video.viewmodel.LocalReplyPreviewReactions provides replyPreviewReactions,
-                        com.android.purebilibili.feature.video.viewmodel.LocalReplyTranslation provides replyTranslations,
                         LocalWindowSizeClass provides windowSizeClass,
                         LocalAppWindowAdaptiveInfo provides appWindowAdaptiveInfo,
                         com.android.purebilibili.core.ui.adaptive.LocalExternalDragShareEnabled provides externalDragShareEnabled,
@@ -1429,12 +1325,6 @@ class MainActivity : AppCompatActivity() {
                             )
                         }
                     }
-                    FoldableUnfoldEffectHost(
-                        adaptiveInfo = appWindowAdaptiveInfo,
-                        isPipMode = isPipRenderingActive,
-                        isDarkTheme = useDarkTheme,
-                        liquidGlassEnabled = liquidGlassEnabled,
-                    ) { foldableRootEffectModifier ->
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1600,7 +1490,6 @@ class MainActivity : AppCompatActivity() {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .then(foldableRootEffectModifier)
                                         .dragAndDropTarget(
                                             shouldStartDragAndDrop = { event ->
                                                 event.mimeTypes().any { it.startsWith("text/") }
@@ -1622,8 +1511,7 @@ class MainActivity : AppCompatActivity() {
                                 miniPlayerManager = miniPlayerManager,
                                 bulletinController = appBulletinController,
                                 isInPipMode = isPipRenderingActive,
-                                entryDialogsBlocked = !startupUpdateCheckFinished || startupUpdateCheckResult != null ||
-                                    (pendingCrashSnapshotPath != null && !hasHandledCrashPrompt),
+                                    entryDialogsBlocked = pendingCrashSnapshotPath != null && !hasHandledCrashPrompt,
                                 explicitStartupNavigation = explicitStartupNavigation,
                                 resolvingExternalLink = resolvingIntentLink,
                                 pendingVideoId = pendingVideoId,
@@ -1677,7 +1565,7 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }
                             }
-                            
+
                             //  OnboardingBottomSheet 等其他 overlay 组件
 
                         }
@@ -1785,7 +1673,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         )
                     }
-                    
+
                     VideoMiniPlayerMotionLayer(
                         motion = miniPlayerMotion,
                         enabled = appThemeConfig.uiEntranceAnimationEnabled &&
@@ -1824,7 +1712,7 @@ class MainActivity : AppCompatActivity() {
                             !com.android.purebilibili.core.ui.motion.rememberSystemReduceMotion() &&
                             com.android.purebilibili.core.ui.rememberVisualWorkActive(),
                     )
-                    
+
                     //  护眼模式覆盖层（最顶层，应用于所有内容）
                     EyeProtectionOverlay(
                         playbackActive = isInVideoDetail ||
@@ -1832,22 +1720,7 @@ class MainActivity : AppCompatActivity() {
                             miniPlayerManager.isPlaying ||
                             isPipRenderingActive
                     )
-                    PluginEffectHintHost()
-                    com.android.purebilibili.feature.plugin.GamepadOverlayHost()
-                    LaunchedEffect(Unit) {
-                        com.android.purebilibili.core.input.gamepad.GamepadControlEngine.navigationActions.collect { action ->
-                            when (action) {
-                                com.android.purebilibili.core.input.gamepad.GamepadNavigationAction.OpenSearch -> {
-                                    pendingRoute = "search"
-                                }
-                                com.android.purebilibili.core.input.gamepad.GamepadNavigationAction.OpenSettings -> {
-                                    pendingRoute = "settings"
-                                }
-                                else -> Unit
-                            }
-                        }
-                    }
-                    
+
                     // [New] Custom Splash Wallpaper Overlay
                     val readCustomSplashPrefs = remember { shouldReadCustomSplashPreferences() }
                     val splashUri = remember(readCustomSplashPrefs) {
@@ -2146,189 +2019,6 @@ class MainActivity : AppCompatActivity() {
                         },
                     )
 
-                    startupUpdateCheckResult?.let { info ->
-                        AppUpdateDialogHost(
-                            update = info,
-                            onDismissRequest = { startupUpdateCheckResult = null },
-                        )
-                    }
-
-                    if (false) {
-                    startupUpdateCheckResult?.let { info ->
-                        val resolvedReleaseNotes = remember(info.releaseNotes) {
-                            resolveUpdateReleaseNotesText(info.releaseNotes)
-                        }
-                        val preferredAsset = remember(info.assets) {
-                            selectPreferredAppUpdateAsset(info.assets)
-                        }
-                        val releaseCommit = remember(info.buildMetadata?.gitCommitSha) {
-                            resolveBuildSourceValue(info.buildMetadata?.gitCommitSha, fallback = context.getString(R.string.w8s_unknown))
-                        }
-                        val releaseWorkflowSubtitle = remember(info.buildMetadata?.workflowRunId, info.buildMetadata?.releaseTag) {
-                            resolveBuildSourceSubtitle(
-                                workflowRunId = info.buildMetadata?.workflowRunId,
-                                releaseTag = info.buildMetadata?.releaseTag
-                            )
-                        }
-                        val releaseVerificationEvidence = remember(info.verificationMetadata?.attestationUrl) {
-                            if (info.verificationMetadata?.attestationUrl?.isNotBlank() == true) {
-                                "GitHub Attestation"
-                            } else {
-                                context.getString(R.string.w8s_not_provided)
-                            }
-                        }
-                        val isDialogDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-                        val dialogTextColors = remember(isDialogDarkTheme) {
-                            resolveAppUpdateDialogTextColors(
-                                isDarkTheme = isDialogDarkTheme
-                            )
-                        }
-                        val releaseNotesScrollState = rememberScrollState()
-                        AppAlertDialog(
-                            onDismissRequest = { startupUpdateCheckResult = null },
-                            title = {
-                                AppText(
-                                    text = stringResource(R.string.w8s_update_new_version_format, info.latestVersion),
-                                    color = dialogTextColors.titleColor
-                                )
-                            },
-                            text = {
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    AppText(
-                                        text = stringResource(R.string.w8s_update_current_version_format, info.currentVersion),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = dialogTextColors.currentVersionColor
-                                    )
-                                    preferredAsset?.let { asset ->
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        AppText(
-                                            text = stringResource(R.string.w8s_update_package_format, asset.name),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = dialogTextColors.currentVersionColor
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    AppText(
-                                        text = stringResource(R.string.w8s_update_release_lock_format, if (info.releaseIsImmutable) "Immutable" else stringResource(R.string.w8s_update_release_mutable)),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = dialogTextColors.currentVersionColor
-                                    )
-                                    AppText(
-                                        text = stringResource(R.string.w8s_update_commit_format, releaseCommit),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = dialogTextColors.currentVersionColor
-                                    )
-                                    AppText(
-                                        text = stringResource(R.string.w8s_update_build_source_format, releaseWorkflowSubtitle),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = dialogTextColors.currentVersionColor
-                                    )
-                                    AppText(
-                                        text = "Provenance：$releaseVerificationEvidence",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = dialogTextColors.currentVersionColor
-                                    )
-                                    if (startupUpdateDownloadState.status != AppUpdateDownloadStatus.IDLE) {
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        AppText(
-                                            text = when (startupUpdateDownloadState.status) {
-                                                AppUpdateDownloadStatus.QUEUED -> stringResource(R.string.w8s_update_queued)
-                                                AppUpdateDownloadStatus.DOWNLOADING ->
-                                                    stringResource(R.string.w8s_update_downloading_percent, (startupUpdateDownloadState.progress * 100).toInt())
-                                                AppUpdateDownloadStatus.COMPLETED -> stringResource(R.string.w8s_update_download_complete_install)
-                                                AppUpdateDownloadStatus.FAILED ->
-                                                    startupUpdateDownloadState.errorMessage ?: stringResource(R.string.w8s_update_download_failed)
-                                                AppUpdateDownloadStatus.IDLE -> ""
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = dialogTextColors.currentVersionColor
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    AppText(
-                                        text = resolvedReleaseNotes,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = dialogTextColors.releaseNotesColor,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(max = 280.dp)
-                                            .verticalScroll(releaseNotesScrollState)
-                                    )
-                                }
-                            },
-                            confirmButton = {
-                                AppDialogAction(onClick = {
-                                    val downloadedFile = startupUpdateDownloadState.filePath
-                                        ?.takeIf { startupUpdateDownloadState.status == AppUpdateDownloadStatus.COMPLETED }
-                                        ?.let { path -> File(path) }
-                                        ?.takeIf { it.exists() }
-
-                                    if (downloadedFile != null) {
-                                        installDownloadedAppUpdate(context, downloadedFile)
-                                        return@AppDialogAction
-                                    }
-
-                                    val asset = preferredAsset
-                                    if (asset == null) {
-                                        startupUpdateCheckResult = null
-                                        uriHandler.openUri(info.releaseUrl)
-                                        return@AppDialogAction
-                                    }
-
-                                    if (startupUpdateDownloadState.status == AppUpdateDownloadStatus.DOWNLOADING) {
-                                        return@AppDialogAction
-                                    }
-
-                                    scope.launch {
-                                        downloadAppUpdateApk(
-                                            context = context,
-                                            asset = asset,
-                                            onStateChange = { state -> startupUpdateDownloadState = state }
-                                        ).onSuccess { file ->
-                                            startupUpdateDownloadState = completeAppUpdateDownload(
-                                                current = startupUpdateDownloadState,
-                                                filePath = file.absolutePath
-                                            )
-                                            val installAction = installDownloadedAppUpdate(context, file)
-                                            if (installAction == AppUpdateInstallAction.OPEN_UNKNOWN_SOURCES_SETTINGS) {
-                                                appBulletinController.show(
-                                                    message = context.getString(R.string.w8s_update_install_unknown_sources),
-                                                    tone = com.android.purebilibili.core.ui.components.AppBulletinTone.Warning,
-                                                )
-                                            }
-                                        }.onFailure { error ->
-                                            startupUpdateDownloadState = failAppUpdateDownload(
-                                                current = startupUpdateDownloadState,
-                                                errorMessage = error.message ?: context.getString(R.string.w8s_update_download_failed_msg)
-                                            )
-                                            appBulletinController.show(
-                                                message = error.toUserFriendlyMessage(context.getString(R.string.w8s_update_download_failed_msg)),
-                                                tone = com.android.purebilibili.core.ui.components.AppBulletinTone.Warning,
-                                            )
-                                        }
-                                    }
-                                }) {
-                                    AppText(
-                                        when {
-                                            preferredAsset == null -> stringResource(R.string.w8s_update_go_download)
-                                            startupUpdateDownloadState.status == AppUpdateDownloadStatus.DOWNLOADING ->
-                                                stringResource(R.string.w8s_update_downloading_percent, (startupUpdateDownloadState.progress * 100).toInt())
-                                            startupUpdateDownloadState.status == AppUpdateDownloadStatus.COMPLETED -> stringResource(R.string.w8s_update_install)
-                                            else -> stringResource(R.string.w8s_update_now)
-                                        }
-                                    )
-                                }
-                            },
-                            dismissButton = {
-                                AppDialogAction(onClick = {
-                                    startupUpdateCheckResult = null
-                                    startupUpdateDownloadState = AppUpdateDownloadState()
-                                }) { AppText(stringResource(R.string.w8s_update_later)) }
-                            }
-                        )
-                    }
-                    }
-
                     if (
                         shouldShowPendingCrashLogPrompt(
                             hasPendingCrashSnapshot = pendingCrashSnapshotPath != null,
@@ -2374,7 +2064,7 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     }
-                    }
+
                     }
                 }
                 }
@@ -2387,9 +2077,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (com.android.purebilibili.core.input.gamepad.GamepadControlEngine.handleKeyEvent(event)) {
-            return true
-        }
         if (
             event.keyCode == android.view.KeyEvent.KEYCODE_ESCAPE &&
             !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed
@@ -2418,20 +2105,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchGenericMotionEvent(ev: android.view.MotionEvent): Boolean {
-        if (com.android.purebilibili.core.input.gamepad.GamepadControlEngine.handleGenericMotionEvent(ev)) {
-            return true
-        }
         return super.dispatchGenericMotionEvent(ev)
     }
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        com.android.purebilibili.core.input.gamepad.GamepadControlEngine.observeActivityTouchEvent(ev)
         return super.dispatchTouchEvent(ev)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        com.android.purebilibili.core.input.gamepad.GamepadControlEngine.onActivityWindowFocusChanged(this, hasFocus)
     }
 
     override fun onProvideKeyboardShortcuts(
@@ -2521,10 +2203,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (pausedSinceLaunch) {
-            pausedSinceLaunch = false
-            com.android.purebilibili.core.performance.Android17Diagnostics.discardAppUpdateInstallMarker(this)
-        }
         if (startupRecoveryRedirected) return
         HomeActivityFeedCheckpoint.discard(savedHomeFeedId)
         savedHomeFeedId = null
@@ -2556,13 +2234,10 @@ class MainActivity : AppCompatActivity() {
         if (!hasCompletedInitialResume) {
             hasCompletedInitialResume = true
         }
-        com.android.purebilibili.core.input.gamepad.GamepadControlEngine.attachActivity(this)
         StartupRecovery.onMainResumed(this)
     }
 
     override fun onPause() {
-        pausedSinceLaunch = true
-        com.android.purebilibili.core.input.gamepad.GamepadControlEngine.detachActivity(this)
         if (!startupRecoveryRedirected) {
             StartupRecovery.onMainPaused(this)
         }
@@ -2574,14 +2249,14 @@ class MainActivity : AppCompatActivity() {
         super.onUserLeaveHint()
         if (startupRecoveryRedirected) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) return
-        
+
         Logger.d(
             TAG,
             "👋 onUserLeaveHint 触发, isInVideoDetail=$isInVideoDetail, isMiniMode=${miniPlayerManager.isMiniMode}"
         )
         miniPlayerManager.markUserLeaveHint()
         miniPlayerManager.refreshMediaSessionBinding()
-        
+
         miniPlayerManager.updatePlaybackRoutePipRequest(false)
         //  [重构] 使用新的模式判断方法
         val shouldEnterPip = miniPlayerManager.shouldEnterPip()
@@ -2599,7 +2274,7 @@ class MainActivity : AppCompatActivity() {
             TAG,
             " miniPlayerMode=$currentMode, shouldEnterPip=$shouldEnterPip, isPlaying=$isActuallyPlaying, shouldTriggerPip=$shouldTriggerPip, API=${Build.VERSION.SDK_INT}"
         )
-        
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && shouldTriggerPip) {
             enterMiniPlayerPictureInPicture()
         } else {
@@ -2646,7 +2321,7 @@ class MainActivity : AppCompatActivity() {
             Logger.e(TAG, "小窗切换画中画失败", error)
         }
     }
-    
+
     //  PiP 模式变化回调
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
@@ -2655,7 +2330,7 @@ class MainActivity : AppCompatActivity() {
         miniPlayerManager.updateSystemPipActive(isInPictureInPictureMode)
         Logger.d(TAG, " PiP 模式变化: $isInPictureInPictureMode")
     }
-    
+
     override fun onSaveInstanceState(outState: Bundle) {
         val currentIntent = intent
         // 导航已经保存当前页面，旧的首页入口在重建时不能再重置返回栈。
@@ -2687,12 +2362,12 @@ class MainActivity : AppCompatActivity() {
         }
         handleIntent(intent)
     }
-    
+
     // 📺 [DLNA] 权限请求和服务绑定 - 移除自动请求，改为按需请求
     // private val dlnaPermissionLauncher = ...
-    
+
     // private fun requestDlnaPermissionsAndBind() { ... }
-    
+
     //  待导航的视频 ID（用于在 Compose 中触发导航）
     var pendingVideoId by mutableStateOf<String?>(null)
     var pendingRoute by mutableStateOf<String?>(null)  // 🚀 App Shortcuts: pending route
@@ -2715,7 +2390,7 @@ class MainActivity : AppCompatActivity() {
         resolvingIntentLink = false
     }
 
-    
+
     /**
      *  [新增] 处理 Deep Link 和分享意图
      */
@@ -2782,9 +2457,9 @@ class MainActivity : AppCompatActivity() {
                 pendingNavigationRoute = route
                 return
             }
-        
+
         Logger.d(TAG, "🔗 handleIntent: action=${intent.action}, data=${intent.data}")
-        
+
         when (intent.action) {
             Intent.ACTION_VIEW -> {
                 // 点击链接打开
@@ -2793,14 +2468,7 @@ class MainActivity : AppCompatActivity() {
                     val scheme = uri.scheme ?: ""
                     val host = uri.host ?: ""
 
-                    val pluginInstallRequest = resolvePluginInstallDeepLink(uri.toString())
-                    if (pluginInstallRequest != null) {
-                        pendingNavigationRoute = ScreenRoutes.PluginsSettings
-                            .createRoute(importUrl = pluginInstallRequest.pluginUrl)
-                        Logger.d(TAG, "🚀 Plugin install deep link detected: ${pluginInstallRequest.pluginUrl}")
-                        return
-                    }
-                    
+
                     // 🚀 App Shortcuts: bilipai:// scheme
                     if (scheme == "bilipai") {
                         if (host == "search") {
@@ -2819,19 +2487,7 @@ class MainActivity : AppCompatActivity() {
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT)
                 if (text != null) {
                     Logger.d(TAG, "📤 收到分享文本: $text")
-                    
-                    val urls = BilibiliUrlParser.extractUrls(text)
-                    val pluginInstallLink = urls.firstOrNull { resolvePluginInstallDeepLink(it) != null }
 
-                    if (pluginInstallLink != null) {
-                        val pluginInstallRequest = resolvePluginInstallDeepLink(pluginInstallLink)
-                        if (pluginInstallRequest != null) {
-                            pendingNavigationRoute = ScreenRoutes.PluginsSettings
-                                .createRoute(importUrl = pluginInstallRequest.pluginUrl)
-                            Logger.d(TAG, "🚀 Plugin install shared link detected: ${pluginInstallRequest.pluginUrl}")
-                            return
-                        }
-                    }
 
                     resolveIntentLinkAndNavigate(text)
                 }
@@ -2844,7 +2500,7 @@ class MainActivity : AppCompatActivity() {
         pendingSearchKeyword = keyword?.trim()?.takeIf { it.isNotEmpty() }
         pendingNavigationRoute = ScreenRoutes.Search.route
     }
-    
+
     private fun resolveIntentLinkAndNavigate(rawInput: String) {
         cancelIntentLinkResolution()
         val requestId = intentLinkRequestId
@@ -2907,7 +2563,7 @@ class MainActivity : AppCompatActivity() {
             pendingNavigationRoute = route
         }
     }
-    
+
     override fun onDestroy() {
         if (startupRecoveryRedirected) {
             super.onDestroy()

@@ -228,10 +228,6 @@ class SettingsShareViewModel(
         }
     }
 
-    internal fun setPendingImportSessionForTest(session: SettingsShareImportSession?) {
-        _uiState.update { it.copy(pendingImportSession = session) }
-    }
-
     private fun runAction(
         loadingMessage: String,
         fallbackError: String,
