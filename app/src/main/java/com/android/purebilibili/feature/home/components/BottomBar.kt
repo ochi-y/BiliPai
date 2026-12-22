@@ -71,7 +71,6 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LiveTv
-import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircle
@@ -83,7 +82,6 @@ import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LiveTv
-import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PlayCircleOutline
@@ -284,13 +282,6 @@ enum class BottomNavItem(
         R.string.bottom_nav_history_desc,
         listOf("历史记录"),
         ScreenRoutes.History.route
-    ),
-    LISTEN_VIDEO(
-        "听视频",
-        R.string.bottom_nav_listen_video,
-        R.string.bottom_nav_listen_video_desc,
-        listOf("音乐"),
-        ScreenRoutes.ListenVideo.route
     ),
     PROFILE(
         "我的",
@@ -2325,7 +2316,6 @@ fun FrostedBottomBar(
     currentItem: BottomNavItem = BottomNavItem.HOME,
     onItemClick: (BottomNavItem) -> Unit,
     modifier: Modifier = Modifier,
-    nowPlayingContent: LinkedDockNowPlayingSlot? = null,
     hazeState: HazeState? = null,
     isFloating: Boolean = true,
     labelMode: Int = 1,
@@ -2341,7 +2331,6 @@ fun FrostedBottomBar(
         BottomNavItem.HOME,
         BottomNavItem.DYNAMIC,
         BottomNavItem.HISTORY,
-        BottomNavItem.LISTEN_VIDEO,
         BottomNavItem.PROFILE
     ),
     itemColorIndices: Map<String, Int> = emptyMap(),
@@ -2364,11 +2353,9 @@ fun FrostedBottomBar(
     onLinkedDockPhaseChange: ((LinkedDockPhase) -> Unit)? = null,
     isTopLevelDestination: Boolean = true,
     isSearchSelected: Boolean = false,
-    animateNowPlayingPresence: Boolean = true,
     phoneDockPlacement: com.android.purebilibili.core.store.navigation.PhoneDockPlacement =
         com.android.purebilibili.core.store.navigation.PhoneDockPlacement.Horizontal,
     dockInteractive: Boolean = true,
-    hasIndependentSideDockPlayback: Boolean = false,
 ) {
     val foldPosture = com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo.current.posture
     val forceBottomNavigation = foldPosture == com.android.purebilibili.core.util.AppFoldPosture.Tabletop
@@ -2431,9 +2418,6 @@ fun FrostedBottomBar(
                     isSearchSelected = isSearchSelected,
                     interactive = dockInteractive,
                     isTopLevelDestination = isTopLevelDestination,
-                    nowPlayingContent = nowPlayingContent,
-                    hasIndependentPlayback = hasIndependentSideDockPlayback,
-                    animateNowPlayingPresence = animateNowPlayingPresence,
                     collapseLinkedDock = collapseLinkedDock,
                     linkedDockPhase = linkedDockPhase,
                     onLinkedDockPhaseChange = onLinkedDockPhaseChange,
@@ -2461,7 +2445,6 @@ fun FrostedBottomBar(
                 }
                 MaterialBottomBar(
                     currentItem = currentItem,
-                    nowPlayingContent = nowPlayingContent,
                     onItemClick = resolvedItemClick,
                     modifier = modifier,
                     visibleItems = visibleItems,
@@ -2494,7 +2477,6 @@ fun FrostedBottomBar(
                     onLinkedDockPhaseChange = onLinkedDockPhaseChange,
                     isTopLevelDestination = isTopLevelDestination,
                     isSearchSelected = isSearchSelected,
-                    animateNowPlayingPresence = animateNowPlayingPresence,
                 )
             },
             platformContent = { policy ->
@@ -2507,7 +2489,6 @@ fun FrostedBottomBar(
                 }
                 MiuixBottomBar(
                     currentItem = currentItem,
-                    nowPlayingContent = nowPlayingContent,
                     onItemClick = resolvedItemClick,
                     modifier = modifier,
                     visibleItems = visibleItems,
@@ -2542,7 +2523,6 @@ fun FrostedBottomBar(
                     onLinkedDockPhaseChange = onLinkedDockPhaseChange,
                     isTopLevelDestination = isTopLevelDestination,
                     isSearchSelected = isSearchSelected,
-                    animateNowPlayingPresence = animateNowPlayingPresence,
                 )
             },
         )
@@ -2554,7 +2534,6 @@ private fun MaterialBottomBar(
     currentItem: BottomNavItem,
     onItemClick: (BottomNavItem) -> Unit,
     modifier: Modifier = Modifier,
-    nowPlayingContent: LinkedDockNowPlayingSlot? = null,
     visibleItems: List<BottomNavItem>,
     itemLabels: Map<String, String>,
     onToggleSidebar: (() -> Unit)?,
@@ -2587,7 +2566,6 @@ private fun MaterialBottomBar(
     onLinkedDockPhaseChange: ((LinkedDockPhase) -> Unit)? = null,
     isTopLevelDestination: Boolean = true,
     isSearchSelected: Boolean = false,
-    animateNowPlayingPresence: Boolean = true,
 ) {
     val haptic = rememberHapticFeedback(com.android.purebilibili.core.ui.AppHapticScene.NAVIGATION)
     val normalizedLabelMode = normalizeBottomBarLabelMode(labelMode)
@@ -2687,12 +2665,7 @@ private fun MaterialBottomBar(
         )
         val searchInsideDock = searchEnabled && homeSettings.bottomBarSearchInsideDock
         val mergeOnScrollDownEnabled = homeSettings.linkedDockMergeOnScrollEnabled
-        // 播放条关闭后继续保留同一个 Dock，避免切换组件使展开动画丢失。
-        var hasHostedNowPlaying by remember { mutableStateOf(nowPlayingContent != null) }
-        SideEffect {
-            if (nowPlayingContent != null) hasHostedNowPlaying = true
-        }
-        if (searchEnabled || nowPlayingContent != null || hasHostedNowPlaying || homeSettings.bottomBarScrollCompactEnabled) {
+        if (searchEnabled || homeSettings.bottomBarScrollCompactEnabled) {
             LinkedBottomDock(
                 currentItem = currentItem,
                 searchEnabled = searchEnabled,
@@ -2713,15 +2686,12 @@ private fun MaterialBottomBar(
                     (if (searchInsideDock) 1 else 0),
                 navigationLabelMode = normalizedLabelMode,
                 navigationMinEdgePadding = androidNativeTuning.outerHorizontalPaddingDp.dp,
-                nowPlayingContent = nowPlayingContent,
                 dockPhase = linkedDockPhase,
                 onDockPhaseChange = onLinkedDockPhaseChange,
                 isTopLevelDestination = isTopLevelDestination,
-                isSearchSelected = isSearchSelected,
                 mergeOnScrollDownEnabled = mergeOnScrollDownEnabled,
                 compactOnScrollEnabled = homeSettings.bottomBarScrollCompactEnabled,
                 currentLabel = resolveBottomNavItemLabel(currentItem, itemLabels),
-                animateNowPlayingPresence = animateNowPlayingPresence,
                 modifier = modifier,
                 navigationContent = { _, onInlineSearchClick ->
                     OfficialMd3FloatingToolbarContent(
@@ -2785,7 +2755,6 @@ private fun MaterialBottomBar(
     if (isFloating) {
         BiliPaiFloatingBottomBar(
             currentItem = currentItem,
-            nowPlayingContent = nowPlayingContent,
             onItemClick = onItemClick,
             modifier = modifier,
             visibleItems = bottomBarVisibleItems,
@@ -2828,7 +2797,6 @@ private fun MaterialBottomBar(
             onLinkedDockPhaseChange = onLinkedDockPhaseChange,
             isTopLevelDestination = isTopLevelDestination,
             isSearchSelected = isSearchSelected,
-            animateNowPlayingPresence = animateNowPlayingPresence,
         )
         return
     }
@@ -3382,7 +3350,6 @@ private fun MiuixBottomBar(
     currentItem: BottomNavItem,
     onItemClick: (BottomNavItem) -> Unit,
     modifier: Modifier = Modifier,
-    nowPlayingContent: LinkedDockNowPlayingSlot? = null,
     visibleItems: List<BottomNavItem>,
     itemLabels: Map<String, String>,
     onToggleSidebar: (() -> Unit)?,
@@ -3415,7 +3382,6 @@ private fun MiuixBottomBar(
     onLinkedDockPhaseChange: ((LinkedDockPhase) -> Unit)? = null,
     isTopLevelDestination: Boolean = true,
     isSearchSelected: Boolean = false,
-    animateNowPlayingPresence: Boolean = true,
 ) {
     val haptic = rememberHapticFeedback(com.android.purebilibili.core.ui.AppHapticScene.NAVIGATION)
     val normalizedLabelMode = normalizeBottomBarLabelMode(labelMode)
@@ -3482,7 +3448,6 @@ private fun MiuixBottomBar(
     if (isFloating) {
         BiliPaiFloatingBottomBar(
             currentItem = currentItem,
-            nowPlayingContent = nowPlayingContent,
             onItemClick = onItemClick,
             modifier = modifier,
             visibleItems = bottomBarVisibleItems,
@@ -3529,7 +3494,6 @@ private fun MiuixBottomBar(
             onLinkedDockPhaseChange = onLinkedDockPhaseChange,
             isTopLevelDestination = isTopLevelDestination,
             isSearchSelected = isSearchSelected,
-            animateNowPlayingPresence = animateNowPlayingPresence,
         )
         return
     }
@@ -4085,7 +4049,6 @@ private fun BiliPaiFloatingBottomBar(
     currentItem: BottomNavItem,
     onItemClick: (BottomNavItem) -> Unit,
     modifier: Modifier = Modifier,
-    nowPlayingContent: LinkedDockNowPlayingSlot? = null,
     visibleItems: List<BottomNavItem>,
     itemLabels: Map<String, String> = emptyMap(),
     itemColorIndices: Map<String, Int> = emptyMap(),
@@ -4134,24 +4097,17 @@ private fun BiliPaiFloatingBottomBar(
     isSearchSelected: Boolean = false,
     mergeOnScrollDownEnabled: Boolean = true,
     compactOnScrollEnabled: Boolean = false,
-    animateNowPlayingPresence: Boolean = true,
 ) {
-    var hasHostedNowPlaying by remember { mutableStateOf(nowPlayingContent != null) }
-    SideEffect {
-        if (nowPlayingContent != null) hasHostedNowPlaying = true
-    }
-    if (bottomBarSearchEnabled || nowPlayingContent != null || hasHostedNowPlaying || compactOnScrollEnabled) {
+    if (bottomBarSearchEnabled || compactOnScrollEnabled) {
         val searchInsideDock = bottomBarSearchEnabled && bottomBarSearchInsideDock
         LinkedBottomDock(
             currentItem = currentItem,
             dockPhase = linkedDockPhase,
             onDockPhaseChange = onLinkedDockPhaseChange,
             isTopLevelDestination = isTopLevelDestination,
-            isSearchSelected = isSearchSelected,
             mergeOnScrollDownEnabled = mergeOnScrollDownEnabled,
             compactOnScrollEnabled = compactOnScrollEnabled,
             currentLabel = resolveBottomNavItemLabel(currentItem, itemLabels),
-            animateNowPlayingPresence = animateNowPlayingPresence,
             searchEnabled = bottomBarSearchEnabled,
             bottomBarSearchSuggestionEnabled = bottomBarSearchSuggestionEnabled,
             searchInsideDock = searchInsideDock,
@@ -4173,7 +4129,6 @@ private fun BiliPaiFloatingBottomBar(
             hasUiSkinDecoration = uiSkinDecoration != null,
             uiSkinDecoration = uiSkinDecoration,
             visibleItems = visibleItems,
-            nowPlayingContent = nowPlayingContent,
             modifier = modifier,
             navigationContent = { allocatedWidth, onInlineSearchClick ->
                 BiliPaiFloatingBottomBarChrome(
@@ -6276,7 +6231,6 @@ internal fun resolveMaterialBottomBarIcon(
     BottomNavItem.DYNAMIC -> if (selected) Icons.Filled.Notifications else Icons.Outlined.NotificationsNone
     BottomNavItem.STORY -> if (selected) Icons.Filled.PlayCircle else Icons.Outlined.PlayCircleOutline
     BottomNavItem.HISTORY -> if (selected) Icons.Filled.History else Icons.Outlined.History
-    BottomNavItem.LISTEN_VIDEO -> if (selected) Icons.Filled.LibraryMusic else Icons.Outlined.LibraryMusic
     BottomNavItem.PROFILE -> if (selected) Icons.Filled.Person else Icons.Outlined.Person
     BottomNavItem.FAVORITE -> if (selected) Icons.Filled.CollectionsBookmark else Icons.Outlined.CollectionsBookmark
     BottomNavItem.FAVORITE_SUBSCRIBED -> if (selected) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder

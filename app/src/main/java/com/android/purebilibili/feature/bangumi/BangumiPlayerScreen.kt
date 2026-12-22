@@ -669,29 +669,13 @@ fun BangumiPlayerScreen(
     DisposableEffect(successState?.currentEpisode?.id) {
         onDispose { danmakuSendJob?.cancel() }
     }
-    var isAudioOnly by rememberSaveable(seasonId) { mutableStateOf(false) }
     var isFlippedHorizontal by rememberSaveable(seasonId) { mutableStateOf(false) }
     var isFlippedVertical by rememberSaveable(seasonId) { mutableStateOf(false) }
-    LaunchedEffect(exoPlayer, isAudioOnly) {
-        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, isAudioOnly).build()
-    }
-    var sleepTimerMinutes by rememberSaveable(seasonId) { mutableStateOf<Int?>(null) }
-    var sleepDeadlineMs by rememberSaveable(seasonId) { mutableStateOf<Long?>(null) }
     com.android.purebilibili.feature.video.player.PlayerBackgroundPlaybackLifecycleEffect(
         player = exoPlayer,
         key = "video:${successState?.currentEpisode?.bvid.orEmpty()}",
         isInPipMode = isInPipMode,
-        sleepDeadlineMs = { sleepDeadlineMs },
     )
-    LaunchedEffect(sleepDeadlineMs, exoPlayer) {
-        val deadline = sleepDeadlineMs ?: return@LaunchedEffect
-        kotlinx.coroutines.delay((deadline - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L))
-        PlayerBackgroundPlaybackSessions.pauseForSleepTimer(exoPlayer)
-        sleepDeadlineMs = null
-        sleepTimerMinutes = null
-        AppStatusPillBus.showOrToast(context, context.getString(R.string.w12_pgm_sleep_timer_stopped))
-    }
     val subtitleState = rememberBangumiSubtitles(
         successState?.currentEpisode?.bvid.orEmpty(), successState?.currentEpisode?.cid ?: 0L, exoPlayer
     )
@@ -746,19 +730,12 @@ fun BangumiPlayerScreen(
                 }
             } else AppStatusPillBus.showOrToast(context, context.getString(R.string.w12_pgm_pip_unsupported_device))
         },
-        isAudioOnly = isAudioOnly,
-        onAudioOnlyToggle = { isAudioOnly = !isAudioOnly },
         isFlippedHorizontal = isFlippedHorizontal,
         isFlippedVertical = isFlippedVertical,
         onFlipHorizontal = { isFlippedHorizontal = !isFlippedHorizontal },
         onFlipVertical = { isFlippedVertical = !isFlippedVertical },
         onSaveCover = { viewModel.saveCover(context) },
         onDownloadAudio = viewModel::downloadAudio,
-        sleepTimerMinutes = sleepTimerMinutes,
-        onSleepTimerChange = { minutes ->
-            sleepTimerMinutes = minutes?.takeIf { it > 0 }
-            sleepDeadlineMs = sleepTimerMinutes?.let { android.os.SystemClock.elapsedRealtime() + it * 60_000L }
-        },
         abLoopState = abLoopController.state,
         onSetAbLoopPointA = abLoopController.setPointA,
         onSetAbLoopPointB = abLoopController.setPointB,
@@ -884,83 +861,14 @@ fun BangumiPlayerScreen(
         onDispose { danmakuManager.detachPlayer(exoPlayer) }
     }
 
-    val nearbyBangumiTitle = successState?.let { state ->
-        listOf(
-            state.seasonDetail.title,
-            state.currentEpisode.longTitle.ifBlank { state.currentEpisode.title },
-        ).filter { it.isNotBlank() }.joinToString(" · ")
-    }.orEmpty()
-    val nearbyBangumiCover = successState?.let { state ->
-        state.currentEpisode.cover.ifBlank { state.seasonDetail.cover }
-    }.orEmpty()
-    val nearbyBangumiBvid = successState?.currentEpisode?.bvid.orEmpty()
-    val nearbyBangumiQualityId = successState?.quality ?: 0
-    val nearbyBangumiQualityLabel = remember(
-        successState?.quality,
-        successState?.acceptQuality,
-        successState?.acceptDescription,
-    ) {
-        val state = successState ?: return@remember ""
-        val idx = state.acceptQuality.indexOf(state.quality)
-        state.acceptDescription.getOrNull(idx).orEmpty()
-    }
-    val nearbyBangumiAvailableQualities = successState?.acceptQuality.orEmpty()
-    val nearbyBangumiAudioQualityId = successState?.selectedAudioQuality?.takeIf { it > 0 } ?: 0
-    val nearbyBangumiAudioQualityLabel = remember(
-        successState?.selectedAudioQuality,
-        successState?.availableAudioQualities,
-    ) {
-        val state = successState ?: return@remember ""
-        state.availableAudioQualities.firstOrNull { it.preferenceId == state.selectedAudioQuality }?.label.orEmpty()
-    }
-    val nearbyBangumiAvailableAudioQualities = remember(successState?.availableAudioQualities) {
-        successState?.availableAudioQualities
-            ?.map { it.preferenceId }
-            ?.filter { it > 0 }
-            .orEmpty()
-    }
-    DisposableEffect(
-        exoPlayer,
-        seasonId,
-        currentEpisodeIdForDebug,
-        currentCid,
-        nearbyBangumiTitle,
-        nearbyBangumiCover,
-        nearbyBangumiBvid,
-        nearbyBangumiQualityId,
-        nearbyBangumiQualityLabel,
-        danmakuEnabled,
-        nearbyBangumiAudioQualityId,
-        nearbyBangumiAudioQualityLabel,
-        nearbyBangumiAvailableQualities,
-        nearbyBangumiAvailableAudioQualities,
-    ) {
+    DisposableEffect(exoPlayer, seasonId, currentEpisodeIdForDebug, currentCid) {
         PlaybackHandoffRegistry.publishBangumi(
             seasonId = seasonId,
             epId = currentEpisodeIdForDebug,
             positionProvider = { exoPlayer.currentPosition }
         )
-        com.android.purebilibili.feature.nearby.NearbyPlaybackBridge.bindBangumi(
-            seasonId = seasonId,
-            epId = currentEpisodeIdForDebug,
-            bvid = nearbyBangumiBvid,
-            cid = currentCid,
-            title = nearbyBangumiTitle,
-            cover = nearbyBangumiCover,
-            player = exoPlayer,
-            qualityId = nearbyBangumiQualityId,
-            qualityLabel = nearbyBangumiQualityLabel,
-            danmakuEnabled = danmakuEnabled,
-            audioQualityId = nearbyBangumiAudioQualityId,
-            audioQualityLabel = nearbyBangumiAudioQualityLabel,
-            availableQualityIds = nearbyBangumiAvailableQualities,
-            availableAudioQualityIds = nearbyBangumiAvailableAudioQualities,
-            onChangeQuality = { viewModel.changeQuality(it) },
-            onChangeAudioQuality = viewModel::changeAudioQuality,
-        )
         onDispose {
             PlaybackHandoffRegistry.clearBangumi(seasonId, currentEpisodeIdForDebug)
-            com.android.purebilibili.feature.nearby.NearbyPlaybackBridge.unbindBangumi(exoPlayer)
         }
     }
 
@@ -1041,7 +949,6 @@ fun BangumiPlayerScreen(
         currentEpisodeId = currentEpisodeIdForDebug,
         isFullscreen = isFullscreen,
         isInPipMode = isInPipMode,
-        isAudioOnly = isAudioOnly,
         hasAutoEnteredFullscreenState = hasAutoEnteredFullscreenState,
         playbackEnds = viewModel.playbackEnds,
         onToggleFullscreen = ::toggleOrientation,
@@ -2333,7 +2240,6 @@ private fun BangumiAutoFullscreenEffect(
     currentEpisodeId: Long,
     isFullscreen: Boolean,
     isInPipMode: Boolean,
-    isAudioOnly: Boolean,
     hasAutoEnteredFullscreenState: MutableState<Boolean>,
     playbackEnds: SharedFlow<PlaybackEndResult<Long>>,
     onToggleFullscreen: () -> Unit,
@@ -2349,7 +2255,7 @@ private fun BangumiAutoFullscreenEffect(
         player = player,
         identity = currentEpisodeId,
         playbackEnds = playbackEnds,
-        enabled = !isInPipMode && !isAudioOnly,
+        enabled = !isInPipMode,
         isFullscreen = isFullscreen,
         autoEnter = autoEnterFullscreenEnabled,
         exitMode = autoExitFullscreenMode,

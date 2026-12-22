@@ -30,7 +30,7 @@ internal fun settingsDestinationCopy(target: SettingsSearchTarget): SettingsDest
     )
     SettingsSearchTarget.DATA_BACKUP -> SettingsDestinationCopy(
         title = localizedString(R.string.settings_category_storage_title, "下载与备份"),
-        summary = localizedString(R.string.settings_category_storage_summary, "保存位置、缓存、设置分享和 WebDAV 备份"),
+        summary = localizedString(R.string.settings_category_storage_summary, "保存位置、缓存和设置分享"),
     )
     SettingsSearchTarget.PRIVACY_PERMISSION -> SettingsDestinationCopy(
         title = localizedString(R.string.settings_category_privacy_title, "隐私与权限"),
@@ -90,10 +90,6 @@ internal fun settingsDestinationCopy(target: SettingsSearchTarget): SettingsDest
         title = localizedString(R.string.w15_ch_msg_name, "消息通知"),
         summary = localizedString(R.string.w16a_dest_msg_sub, "后台消息、关注更新与开播提醒"),
     )
-    SettingsSearchTarget.CUSTOM_PUSH -> SettingsDestinationCopy(
-        title = localizedString(R.string.w16a_dest_push, "自建推送"),
-        summary = localizedString(R.string.w16a_dest_push_sub, "通过 UnifiedPush 或 FCM 接收自建服务器的端到端加密通知"),
-    )
     SettingsSearchTarget.BLOCKED_LIST -> SettingsDestinationCopy(
         title = localizedString(R.string.w8s_bl_title, "黑名单管理"),
         summary = localizedString(R.string.w16a_dest_blocked_sub, "管理已屏蔽的 UP 主"),
@@ -101,10 +97,6 @@ internal fun settingsDestinationCopy(target: SettingsSearchTarget): SettingsDest
     SettingsSearchTarget.SETTINGS_SHARE -> SettingsDestinationCopy(
         title = localizedString(R.string.settings_share_title, "设置分享"),
         summary = localizedString(R.string.w16a_dest_share_sub, "分享设置，或从文件导入"),
-    )
-    SettingsSearchTarget.WEBDAV_BACKUP -> SettingsDestinationCopy(
-        title = localizedString(R.string.webdav_backup_title, "WebDAV 云备份"),
-        summary = localizedString(R.string.w16a_dest_webdav_sub, "本地 ZIP、面对面扫码传输与 WebDAV 云端备份"),
     )
     SettingsSearchTarget.DOWNLOAD_PATH -> SettingsDestinationCopy(
         title = localizedString(R.string.settings_download_location_title, "下载位置"),
@@ -177,9 +169,5 @@ internal fun settingsDestinationCopy(target: SettingsSearchTarget): SettingsDest
     SettingsSearchTarget.DISCLAIMER -> SettingsDestinationCopy(
         title = localizedString(R.string.w16a_dest_disclaimer, "发布渠道声明"),
         summary = localizedString(R.string.w16a_dest_disclaimer_sub, "GitHub · Telegram 频道与群组"),
-    )
-    SettingsSearchTarget.NEARBY_HANDOFF -> SettingsDestinationCopy(
-        title = com.android.purebilibili.feature.nearby.NEARBY_TITLE,
-        summary = localizedString(R.string.w16a_dest_nearby_sub, "手机与平板局域网加密配对、双向接力续播"),
     )
 }

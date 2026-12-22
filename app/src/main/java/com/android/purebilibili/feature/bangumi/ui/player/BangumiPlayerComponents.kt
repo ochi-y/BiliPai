@@ -2,7 +2,6 @@
 package com.android.purebilibili.feature.bangumi.ui.player
 
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
-import com.android.purebilibili.core.plugin.BuiltinPluginIds
 
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 
@@ -31,7 +30,6 @@ import com.android.purebilibili.core.util.HapticType
 import com.android.purebilibili.core.util.rememberHapticFeedback
 import android.content.Context
 import android.media.AudioManager
-import android.view.Surface
 import android.view.TextureView
 import android.view.View
 import androidx.compose.animation.core.animateFloatAsState
@@ -86,16 +84,10 @@ import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.ui.PlayerView
-import com.android.purebilibili.core.plugin.PluginManager
 import com.android.purebilibili.data.model.response.Page
 import com.android.purebilibili.data.model.response.VideoshotData
 import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.core.util.Logger
-import com.android.purebilibili.plugin.sdk.Anime4KConfig
-import com.android.purebilibili.feature.anime4k.gl.Anime4KGLSurfaceView
-import com.android.purebilibili.feature.anime4k.isAnime4KGles3Available
-import com.android.purebilibili.feature.anime4k.resolveInitialVideoEnhancementEnabled
-import com.android.purebilibili.feature.anime4k.resolveAnime4KOutputDecision
 import com.android.purebilibili.feature.video.danmaku.DanmakuManager
 import com.android.purebilibili.feature.video.danmaku.rememberPlayerDanmakuTargetFrameRateHz
 import com.android.purebilibili.feature.video.danmaku.shouldUseIndependentDanmakuSurface
@@ -109,7 +101,6 @@ import com.android.purebilibili.feature.video.ui.components.SponsorSkipButton
 import com.android.purebilibili.feature.video.ui.components.TwoFingerSpeedFeedbackOverlay
 import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
 import com.android.purebilibili.feature.video.ui.components.resolveVideoViewportLayout
-import com.android.purebilibili.feature.video.ui.components.toAnime4KDisplayScaleMode
 import com.android.purebilibili.feature.video.ui.gesture.GestureLevelOverlayContent
 import com.android.purebilibili.feature.video.ui.gesture.GestureLevelOverlayHost
 import com.android.purebilibili.core.util.AppFoldPosture
@@ -145,7 +136,6 @@ import com.android.purebilibili.feature.video.ui.section.videoPlayerMultiTouchGe
 import com.android.purebilibili.feature.video.ui.section.ManualStartCoverPlayButton
 import com.android.purebilibili.feature.video.ui.section.resolveVideoPlayerCoverLayerZIndex
 import com.android.purebilibili.feature.video.ui.section.resolveVideoPlayerRevealMotionSpec
-import com.android.purebilibili.feature.video.ui.section.VideoOutputRouter
 import com.android.purebilibili.feature.video.ui.section.VideoGestureMode
 import com.android.purebilibili.feature.video.ui.section.resolveVerticalGestureMode
 import com.android.purebilibili.feature.video.ui.section.resolveVideoPlayerGestureVerticalExclusions
@@ -155,7 +145,6 @@ import com.android.purebilibili.feature.video.ui.section.shouldTriggerFullscreen
 import com.android.purebilibili.feature.video.ui.section.resolveSystemStreamVolumeFromGesture
 import com.android.purebilibili.feature.video.util.captureAndSaveVideoScreenshot
 import com.android.purebilibili.data.model.response.SponsorSegment
-import com.android.purebilibili.plugin.sdk.VideoEnhancementPluginApi
 import com.android.purebilibili.feature.bangumi.resolveBangumiDanmakuTopInsetDp
 import com.android.purebilibili.feature.bangumi.resolveBangumiPlayerTopControlsPaddingTopDp
 import com.android.purebilibili.core.store.DEFAULT_LONG_PRESS_SPEED
@@ -284,67 +273,19 @@ internal fun BangumiPlayerView(
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
     val hostLifecycleStarted = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
-    val registeredPlugins by PluginManager.pluginsFlow.collectAsStateWithLifecycle()
-    val anime4kPluginInfo = registeredPlugins.firstOrNull { it.plugin.id == BuiltinPluginIds.VIDEO_ENHANCEMENT }
-    val anime4kPlugin = PluginManager.getPlugin(VideoEnhancementPluginApi::class)
-    val anime4kConfig = if (anime4kPlugin == null) {
-        Anime4KConfig()
-    } else {
-        anime4kPlugin.configState.collectAsStateWithLifecycle().value
-    }
-    val anime4kGlesAvailable = remember(context) { isAnime4KGles3Available(context) }
-    var anime4kPipelineFailed by remember(exoPlayer) { mutableStateOf(false) }
-    var anime4kInputSurface by remember(exoPlayer) { mutableStateOf<Surface?>(null) }
-    var anime4kDisplayedFirstFrame by remember(currentVideoUrl, exoPlayer) { mutableStateOf(false) }
-    var anime4kSurfaceViewRef by remember(exoPlayer) { mutableStateOf<Anime4KGLSurfaceView?>(null) }
-    var videoEnhancementSessionOverride by remember(currentVideoUrl, exoPlayer) {
-        mutableStateOf<Boolean?>(null)
-    }
-    val videoEnhancementSessionRequested = videoEnhancementSessionOverride
-        ?: resolveInitialVideoEnhancementEnabled(
-            pluginEnabled = anime4kPluginInfo?.enabled == true,
-            config = anime4kConfig
-        )
-    val videoEnhancementEnabled = anime4kPluginInfo?.enabled == true &&
-        videoEnhancementSessionRequested
-    LaunchedEffect(anime4kConfig.algorithm) {
-        anime4kPipelineFailed = false
-    }
     var videoInputFormat by remember(exoPlayer) { mutableStateOf<Format?>(null) }
     var videoSizeState by remember(exoPlayer) {
         mutableStateOf(exoPlayer.videoSize.let { it.width to it.height })
     }
-    val anime4kOutputDecision = remember(
-        videoEnhancementEnabled,
-        anime4kGlesAvailable,
-        anime4kPipelineFailed,
-        videoInputFormat,
-        lifecycleState,
-        features.isInPipMode,
-        features.isAudioOnly,
-    ) {
-        resolveAnime4KOutputDecision(
-            pluginEnabled = videoEnhancementEnabled,
-            glAvailable = anime4kGlesAvailable && !anime4kPipelineFailed,
-            colorTransfer = videoInputFormat?.colorInfo?.colorTransfer ?: 0,
-            sampleMimeType = videoInputFormat?.sampleMimeType,
-            isInPipMode = features.isInPipMode,
-            isAudioOnly = features.isAudioOnly,
-            hostLifecycleStarted = hostLifecycleStarted
-        )
-    }
     val requiresHdrSurface = com.android.purebilibili.feature.video.ui.section.requiresHdrSurfaceOutput(
         currentQualityId = currentQuality, colorTransfer = videoInputFormat?.colorInfo?.colorTransfer ?: 0,
     )
-    val shouldUseAnime4kPipeline = anime4kOutputDecision.shouldUsePipeline
     val pageGlassSupported = com.android.purebilibili.feature.video.ui.section.supportsPlayerPageGlass(
         liquidGlassEnabled = LocalAppThemeConfig.current.playerGlassEnabled,
         fullscreen = isFullscreen,
         portraitFullscreen = false,
         detailInline = !isFullscreen,
         hdr = requiresHdrSurface,
-        anime4k = shouldUseAnime4kPipeline,
-        audioOnly = features.isAudioOnly,
         pip = features.isInPipMode,
     )
     val bangumiFreeDragDestination = com.android.purebilibili.navigation3.LocalVideoFreeDragRegionState.current != null
@@ -355,34 +296,24 @@ internal fun BangumiPlayerView(
             isFlippedHorizontal = features.isFlippedHorizontal,
             isFlippedVertical = features.isFlippedVertical,
             requiresHdrSurfaceOutput = requiresHdrSurface,
-        ) || (bangumiFreeDragDestination && !isFullscreen && !features.isInPipMode && !features.isAudioOnly),
+        ) || (bangumiFreeDragDestination && !isFullscreen && !features.isInPipMode),
     )
-    val shouldRenderAnime4kPipeline = shouldUseAnime4kPipeline &&
-        videoSizeState.first > 0 &&
-        videoSizeState.second > 0
-    val anime4kBypassReason = anime4kOutputDecision.bypassReason
-    val anime4kSurfaceReady = shouldRenderAnime4kPipeline && anime4kInputSurface != null
-    val anime4kFrameVisible = anime4kSurfaceReady && anime4kDisplayedFirstFrame
-    val videoOutputRouter = remember(exoPlayer) { VideoOutputRouter(exoPlayer) }
 
     var firstFrameReady by remember(exoPlayer, epId, cid, useTextureSurface) { mutableStateOf(false) }
-    val outputFrameReady = if (shouldRenderAnime4kPipeline) anime4kFrameVisible else firstFrameReady
+    val outputFrameReady = firstFrameReady
     val effectiveSharedSurfaceVisible =
         com.android.purebilibili.navigation3.resolveEffectiveSharedSurfaceVisible(
             sharedSurfaceVisible = sharedSurfaceVisible,
             sharedTextureSurfaceVisible = sharedTextureSurfaceVisible,
             useTextureSurface = useTextureSurface,
-            anime4kActive = shouldRenderAnime4kPipeline,
             firstFrameReady = firstFrameReady,
         )
     val sharedLiveTextureState =
         com.android.purebilibili.navigation3.LocalNavigationSharedLiveTextureState.current
     val liveTextureMorphReady = !isFullscreen &&
         !features.isInPipMode &&
-        !features.isAudioOnly &&
         !waitingForManualStart &&
         useTextureSurface &&
-        !shouldRenderAnime4kPipeline &&
         effectiveSharedSurfaceVisible &&
         firstFrameReady
     SideEffect {
@@ -403,14 +334,13 @@ internal fun BangumiPlayerView(
         width = videoSizeState.first,
         height = videoSizeState.second,
         foreground = hostLifecycleStarted,
-        excluded = features.isInPipMode || features.isAudioOnly,
+        excluded = features.isInPipMode,
         allowGlow = !isFullscreen,
         glassFrame = pageBackdropCapture.surfaceFrame,
         hdr = com.android.purebilibili.feature.video.ui.section.requiresHdrSurfaceOutput(
             currentQualityId = currentQuality,
             colorTransfer = videoInputFormat?.colorInfo?.colorTransfer ?: 0,
         ),
-        anime4k = shouldUseAnime4kPipeline,
         transitioning = !effectiveSharedSurfaceVisible,
         firstFrameReady = videoFrameVisible,
         statusBar = !isFullscreen && statusBarBackdrop?.enabled == true && statusBarBackdrop.targetCid == cid &&
@@ -426,33 +356,6 @@ internal fun BangumiPlayerView(
         onFirstFrame = { firstFrameReady = true },
         onSize = { videoSizeState = it },
     )
-
-    DisposableEffect(videoOutputRouter) {
-        onDispose { videoOutputRouter.release() }
-    }
-
-    LaunchedEffect(hostLifecycleStarted, shouldRenderAnime4kPipeline, anime4kSurfaceViewRef) {
-        val surfaceView = anime4kSurfaceViewRef ?: return@LaunchedEffect
-        if (shouldRenderAnime4kPipeline && hostLifecycleStarted) {
-            surfaceView.onResume()
-        } else {
-            surfaceView.onPause()
-        }
-    }
-
-    LaunchedEffect(
-        playerViewRef,
-        anime4kInputSurface,
-        shouldRenderAnime4kPipeline,
-        hostLifecycleStarted
-    ) {
-        videoOutputRouter.update(
-            playerView = playerViewRef,
-            inputSurface = anime4kInputSurface,
-            shouldBindDirectPlayerView = hostLifecycleStarted,
-            shouldUseAnime4K = shouldRenderAnime4kPipeline
-        )
-    }
 
     val seekHaptic = rememberHapticFeedback(com.android.purebilibili.core.ui.AppHapticScene.PLAYER_SEEK)
     val latestSeekHaptic by rememberUpdatedState(seekHaptic)
@@ -880,7 +783,7 @@ internal fun BangumiPlayerView(
                 }
             }
             com.android.purebilibili.core.ui.foldable.ReportActiveFoldableSurfaceView(
-                active = !useTextureSurface || shouldRenderAnime4kPipeline,
+                active = !useTextureSurface,
             )
             // 镜像直出使用 TextureView；HDR 保留 SurfaceView 输出。
             key(useTextureSurface) {
@@ -895,8 +798,7 @@ internal fun BangumiPlayerView(
                         baseView.apply {
                             if (!useTextureSurface) setEnableComposeSurfaceSyncWorkaround(true)
                             playerViewRef = this
-                            // 普通直出必须显式绑定 player，否则未启用 Anime4K 时无视频输出
-                            //（只有音频）。Anime4K 启用后由 VideoOutputRouter 主动解除本绑定并接管 surface。
+                            // 直出必须显式绑定 player，否则无视频输出。
                             player = exoPlayer
                             useController = false
                             keepScreenOn = keepPlaybackAwake
@@ -910,12 +812,11 @@ internal fun BangumiPlayerView(
                         view.keepScreenOn = keepPlaybackAwake
                         view.resizeMode = currentAspectRatio.playerResizeMode
                         val surfaceVisible = effectiveSharedSurfaceVisible && (!waitingForManualStart || useTextureSurface)
-                        view.visibility = if (anime4kFrameVisible || !surfaceVisible) View.INVISIBLE else View.VISIBLE
+                        view.visibility = if (!surfaceVisible) View.INVISIBLE else View.VISIBLE
                         view.alpha = if (surfaceVisible) 1f else 0f
                         view.videoSurfaceView?.alpha = if (surfaceVisible) 1f else 0f
-                        // MediaSource/Player 变化后确保直出绑定仍与播放器同步；
-                        // Anime4K 接管期间不抢回绑定，避免与路由争抢 Surface。
-                        if (view.player !== exoPlayer && !shouldRenderAnime4kPipeline) {
+                        // MediaSource/Player 变化后确保直出绑定仍与播放器同步。
+                        if (view.player !== exoPlayer) {
                             view.player = exoPlayer
                         }
                     },
@@ -934,66 +835,6 @@ internal fun BangumiPlayerView(
                 )
             }
 
-            if (shouldRenderAnime4kPipeline) {
-                AndroidView(
-                    factory = { ctx ->
-                        Anime4KGLSurfaceView(ctx, initialConfig = anime4kConfig).apply {
-                            anime4kSurfaceViewRef = this
-                            onInputSurfaceChanged = { surface ->
-                                anime4kInputSurface = surface
-                                if (surface == null) anime4kDisplayedFirstFrame = false
-                            }
-                            onFirstFrameRendered = {
-                                anime4kDisplayedFirstFrame = true
-                            }
-                            onPipelineError = { error ->
-                                Logger.e("BangumiPlayer", "Anime4K 管线不可用，已回退原始视频输出", error)
-                                anime4kPipelineFailed = true
-                                anime4kInputSurface = null
-                            }
-                            updateConfig(anime4kConfig)
-                            updateInputSize(videoSizeState.first, videoSizeState.second)
-                            updateFlip(features.isFlippedHorizontal, features.isFlippedVertical)
-                            updateDisplayScaleMode(currentAspectRatio.toAnime4KDisplayScaleMode())
-                            visibility = View.VISIBLE
-                        }
-                    },
-                    update = { surfaceView ->
-                        anime4kSurfaceViewRef = surfaceView
-                        surfaceView.onInputSurfaceChanged = { surface ->
-                            anime4kInputSurface = surface
-                            if (surface == null) anime4kDisplayedFirstFrame = false
-                        }
-                        surfaceView.onFirstFrameRendered = {
-                            anime4kDisplayedFirstFrame = true
-                        }
-                        surfaceView.onPipelineError = { error ->
-                            Logger.e("BangumiPlayer", "Anime4K 管线不可用，已回退原始视频输出", error)
-                            anime4kPipelineFailed = true
-                            anime4kInputSurface = null
-                        }
-                        surfaceView.updateConfig(anime4kConfig)
-                        surfaceView.updateInputSize(videoSizeState.first, videoSizeState.second)
-                        surfaceView.updateFlip(features.isFlippedHorizontal, features.isFlippedVertical)
-                        surfaceView.updateDisplayScaleMode(currentAspectRatio.toAnime4KDisplayScaleMode())
-                        val anime4kSurfaceVisible = effectiveSharedSurfaceVisible && !waitingForManualStart
-                        surfaceView.visibility = if (anime4kSurfaceVisible) View.VISIBLE else View.INVISIBLE
-                        surfaceView.alpha = if (anime4kSurfaceVisible) 1f else 0f
-                    },
-                    modifier = with(density) {
-                        Modifier.requiredSize(
-                            width = playerFrameViewport.width.toDp(),
-                            height = playerFrameViewport.height.toDp()
-                        ).graphicsLayer {
-                            val zoomScale = zoomController.scaleState.floatValue
-                            scaleX = zoomScale
-                            scaleY = zoomScale
-                            translationX = zoomController.panXState.floatValue
-                            translationY = zoomController.panYState.floatValue
-                        }
-                    }
-                )
-            }
         }
 
         val coverLayerZIndex = resolveVideoPlayerCoverLayerZIndex(
@@ -1002,8 +843,8 @@ internal fun BangumiPlayerView(
         )
         BangumiPlaybackCover(
             coverUrl = coverUrl,
-            visible = !features.isInPipMode && (features.isAudioOnly || !videoFrameVisible),
-            fadeOnReveal = useTextureSurface && videoFrameVisible && !features.isAudioOnly,
+            visible = !features.isInPipMode && !videoFrameVisible,
+            fadeOnReveal = useTextureSurface && videoFrameVisible,
             isFullscreen = isFullscreen,
             showPlayButton = waitingForManualStart && !manualStartPending &&
                 effectiveSharedSurfaceVisible && !features.isInPipMode,
@@ -1017,7 +858,7 @@ internal fun BangumiPlayerView(
                 .then(pageBackdropCapture.coverModifier)
                 .zIndex(coverLayerZIndex),
         )
-        if (danmakuEnabled && !features.isAudioOnly && !features.isInPipMode) {
+        if (danmakuEnabled && !features.isInPipMode) {
             BangumiDanmakuLayer(
                 manager = danmakuManager,
                 player = exoPlayer,
@@ -1026,7 +867,6 @@ internal fun BangumiPlayerView(
                 surfaceVisible = videoFrameVisible,
                 videoSurfaceView = playerViewRef?.videoSurfaceView,
                 useTextureVideoSurface = useTextureSurface,
-                anime4kActive = shouldRenderAnime4kPipeline,
                 pageGlassSupported = pageGlassSupported,
                 modifier = bangumiTabletopUpperModifier
                     .fillMaxSize()
@@ -1181,7 +1021,7 @@ internal fun BangumiPlayerView(
             fallbackFromCountdown = true,
         )
 
-        if (!features.isInPipMode && !features.isAudioOnly && videoFrameVisible) {
+        if (!features.isInPipMode && videoFrameVisible) {
             Box(Modifier.fillMaxSize().then(pageBackdropCapture.subtitlesModifier)) {
                 BangumiSubtitleOverlay(exoPlayer, features.subtitle, showControls, isFullscreen, playerViewRef?.height ?: 0)
             }
@@ -1342,31 +1182,6 @@ internal fun BangumiPlayerView(
                     subtitle.ifBlank { title.ifBlank { "bangumi" } })
             },
             onReloadVideo = onReloadVideo,
-            anime4kEnabled = videoEnhancementEnabled,
-            anime4kAvailable = anime4kGlesAvailable,
-            anime4kBypassReason = anime4kBypassReason,
-            videoEnhancementAlgorithm = anime4kConfig.algorithm,
-            anime4kPreset = anime4kConfig.preset,
-            fsrSharpness = anime4kConfig.fsrSharpness,
-            onAnime4kToggle = { enabled ->
-                anime4kPipelineFailed = false
-                videoEnhancementSessionOverride = enabled
-                scope.launch {
-                    if (enabled && anime4kPluginInfo?.enabled != true) {
-                        PluginManager.setEnabled(BuiltinPluginIds.VIDEO_ENHANCEMENT, true)
-                    }
-                    anime4kPlugin?.rememberCurrentVideoEnabled(enabled)
-                }
-            },
-            onVideoEnhancementAlgorithmChange = { algorithm ->
-                anime4kPlugin?.setAlgorithm(algorithm)
-            },
-            onAnime4kPresetChange = { preset ->
-                anime4kPlugin?.setPreset(preset)
-            },
-            onFsrSharpnessChange = { sharpness ->
-                anime4kPlugin?.setFsrSharpness(sharpness)
-            },
             onShowMessage = onShowMessage
         )
 
@@ -1529,7 +1344,6 @@ private fun BangumiDanmakuLayer(
     surfaceVisible: Boolean,
     videoSurfaceView: View?,
     useTextureVideoSurface: Boolean,
-    anime4kActive: Boolean,
     pageGlassSupported: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -1541,7 +1355,6 @@ private fun BangumiDanmakuLayer(
     val renderingPaused = !surfaceVisible || !renderWorkActive
     val useIndependentSurface = shouldUseIndependentDanmakuSurface(
         useTextureVideoSurface = useTextureVideoSurface,
-        anime4kActive = anime4kActive,
         isInPipMode = false,
     )
     val targetFrameRateHz = rememberPlayerDanmakuTargetFrameRateHz(

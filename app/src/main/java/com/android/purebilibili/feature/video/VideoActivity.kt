@@ -99,9 +99,7 @@ open class VideoActivity : FragmentActivity() {
     private var playbackWindowActive by mutableStateOf(true)
     private var finishingBvid: String? = null
     private var finishingPlayer: androidx.media3.common.Player? = null
-    private var finishingAudioNowPlayingPrepared = false
     private var windowReturnCapture: VideoMiniPlayerMotion? = null
-    private var capturingNowPlayingReturn = false
     private var officialReturnMotionEnabled = true
     private var officialReturnBlurEnabled = true
     private var officialCardReturnAtRoot = false
@@ -175,7 +173,6 @@ open class VideoActivity : FragmentActivity() {
     internal fun finishStaleAdjacentWindow() {
         finishingBvid = null
         finishingPlayer = null
-        finishingAudioNowPlayingPrepared = false
         if (com.android.purebilibili.core.ui.adaptive.shouldFinishAndRemoveAdjacentTask(isAdjacentWindow, isTaskRoot)) {
             finishAndRemoveTask()
         } else {
@@ -204,7 +201,6 @@ open class VideoActivity : FragmentActivity() {
             bvid = bvid,
             cid = cid,
             resumePositionMs = positionMs,
-            startAudio = false,
         )
     }
 
@@ -543,28 +539,6 @@ open class VideoActivity : FragmentActivity() {
                         ),
                     tuning = com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderConfig.current.tuning,
                 ) {
-                com.android.purebilibili.feature.nearby.NearbyHandoffHost(
-                    miniPlayer = MiniPlayerManager.getInstance(this@VideoActivity),
-                    onOpenVideo = { nearby ->
-                        if (nearby.isVideo && !nearby.audioOnly) {
-                            lifecycleScope.launch {
-                                VideoActivityLauncher.open(
-                                    this@VideoActivity,
-                                    VideoOpenRequest(nearby.bvid, nearby.cid, nearby.cover, resumePositionMs = nearby.positionMs),
-                                )
-                            }
-                        } else {
-                            startActivity(Intent(this@VideoActivity, com.android.purebilibili.MainActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                                putExtra(
-                                    com.android.purebilibili.EXTRA_PENDING_NAVIGATION_ROUTE,
-                                    com.android.purebilibili.feature.nearby.NearbyPlaybackBridge.toNavigationRoute(nearby),
-                                )
-                            })
-                            finish()
-                        }
-                    },
-                ) {
                 val miniForHandoff = MiniPlayerManager.getInstance(this@VideoActivity)
                 LaunchedEffect(
                     playbackWindowActive,
@@ -602,7 +576,6 @@ open class VideoActivity : FragmentActivity() {
                     isInPipMode = isVideoActivityPip,
                 )
                 com.android.purebilibili.feature.plugin.GamepadOverlayHost()
-                }
                 }
                 }
                 }
@@ -710,8 +683,6 @@ open class VideoActivity : FragmentActivity() {
     }
 
     override fun finish() {
-        if (capturingNowPlayingReturn) return
-        if (!isFinishing && startNowPlayingWindowReturn()) return
         finishPlaybackWindow()
     }
 
@@ -747,39 +718,6 @@ open class VideoActivity : FragmentActivity() {
         finish()
     }
 
-    private fun startNowPlayingWindowReturn(): Boolean {
-        if (!usesOfficialCardReturnAtRoot || !officialReturnToSource || !playbackWindowActive ||
-            !managesPlayback || isInPipMode || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
-            intent.getBooleanExtra("video_parent_is_video", false)
-        ) return false
-        val capture = windowReturnCapture ?: return false
-        val manager = MiniPlayerManager.getInstance(this)
-        val bvid = manager.currentBvid ?: return false
-        if (!manager.canPrepareAudioNowPlayingForNavigationExit(bvid)) return false
-        val player = manager.player ?: return false
-        if (!capture.hasReturnSource(player)) return false
-        val landing = SystemVideoCardTransition.createNowPlayingLanding(this, bvid, manager.currentCid)
-            ?: return false
-
-        capturingNowPlayingReturn = true
-        lifecycleScope.launch {
-            try {
-                val frame = capture.captureWindowReturn(player, landing)
-                val handedOff = frame != null && !isFinishing && playbackWindowActive &&
-                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-                    manager.player === player && manager.currentBvid == landing.bvid &&
-                    manager.currentCid == landing.cid &&
-                    SystemVideoCardTransition.handOffToNowPlayingBar(this@VideoActivity, frame) {
-                        manager.prepareAudioNowPlayingForNavigationExit(bvid)
-                    }
-                if (!isFinishing && !isDestroyed) finishPlaybackWindow(handedOff)
-            } finally {
-                capturingNowPlayingReturn = false
-            }
-        }
-        return true
-    }
-
     private fun finishPlaybackWindow(appOwnsReturn: Boolean = false) {
         val preparingToFinish = !isFinishing
         if (preparingToFinish) {
@@ -799,7 +737,6 @@ open class VideoActivity : FragmentActivity() {
                 ) {
                     finishingBvid = manager.currentBvid
                     finishingPlayer = manager.player
-                    finishingAudioNowPlayingPrepared = appOwnsReturn
                 }
             }
         }
@@ -832,8 +769,6 @@ open class VideoActivity : FragmentActivity() {
             com.android.purebilibili.core.ui.transition.VideoCardTransitionDiagnostics.measureWork("playback_exit_cleanup") {
                 if (intent.getBooleanExtra("video_parent_is_video", false)) {
                     manager.markLeavingByNavigation(expectedBvid = bvid, forceStop = true)
-                } else if (finishingAudioNowPlayingPrepared || manager.prepareAudioNowPlayingForNavigationExit(bvid)) {
-                    manager.markLeavingByNavigation(expectedBvid = bvid, audioNowPlayingPrepared = true)
                 } else if (manager.shouldShowInAppMiniPlayer()) {
                     manager.enterMiniMode()
                 } else {
@@ -844,7 +779,6 @@ open class VideoActivity : FragmentActivity() {
         }
         finishingBvid = null
         finishingPlayer = null
-        finishingAudioNowPlayingPrepared = false
         AppRuntimeVisualGuardTracker.discardActiveWindow(runtimeVisualGuardSession)
         runtimeJankStats?.isTrackingEnabled = false
         super.onStop()

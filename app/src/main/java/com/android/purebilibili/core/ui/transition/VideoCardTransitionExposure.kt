@@ -42,15 +42,11 @@ internal fun shouldDeferVideoCardSourceHeavyWork(
     exposure: VideoCardTransitionExposure,
 ): Boolean = exposure != VideoCardTransitionExposure.Idle
 
-/** 正在播放的场景开关只在播放条出现或退场时占用底栏背景。 */
+/** 玻璃底栏或模糊底栏需要消费背景时才录制。 */
 internal fun bottomDockNeedsBackdrop(
     dockGlass: Boolean,
     dockBlur: Boolean,
-    audioGlass: Boolean,
-    hostsAudio: Boolean,
-    audioVisible: Boolean,
-    retainingAudio: Boolean,
-): Boolean = dockGlass || dockBlur || (audioGlass && hostsAudio && (audioVisible || retainingAudio))
+): Boolean = dockGlass || dockBlur
 
 /** 各材质都只为实际消费者录制；玻璃卡片落位后再排除被详情覆盖的底栏。 */
 internal fun shouldRecordVideoCardFloatingBackdrop(
@@ -58,9 +54,8 @@ internal fun shouldRecordVideoCardFloatingBackdrop(
     isVideoDetailDestination: Boolean,
     exposure: VideoCardTransitionExposure,
     hasBottomBarConsumer: Boolean,
-    hasAudioBarConsumer: Boolean,
     hasFloatingConsumer: Boolean,
-): Boolean = hasAudioBarConsumer || hasFloatingConsumer ||
+): Boolean = hasFloatingConsumer ||
     (hasBottomBarConsumer && (!liquidGlassEnabled || !isVideoDetailDestination ||
         exposure != VideoCardTransitionExposure.SettledHidden))
 

@@ -14,7 +14,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
-import top.yukonga.miuix.kmp.icon.symbol.Music1
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Recording
@@ -31,7 +30,6 @@ private enum class HomeNavigationIconRole {
     DYNAMIC,
     STORY,
     HISTORY,
-    LISTEN_VIDEO,
     PROFILE,
     FAVORITE,
     FAVORITE_SUBSCRIBED,
@@ -58,7 +56,6 @@ private fun resolveHomeNavigationIconRole(tabId: String): HomeNavigationIconRole
     "DYNAMIC" -> HomeNavigationIconRole.DYNAMIC
     "STORY" -> HomeNavigationIconRole.STORY
     "HISTORY" -> HomeNavigationIconRole.HISTORY
-    "LISTEN_VIDEO" -> HomeNavigationIconRole.LISTEN_VIDEO
     "PROFILE" -> HomeNavigationIconRole.PROFILE
     "FAVORITE" -> HomeNavigationIconRole.FAVORITE
     "FAVORITE_SUBSCRIBED" -> HomeNavigationIconRole.FAVORITE_SUBSCRIBED
@@ -108,7 +105,6 @@ internal fun resolvePhosphorBottomNavigationResource(
         BottomNavItem.DYNAMIC -> HomeNavigationIconRole.DYNAMIC
         BottomNavItem.STORY -> HomeNavigationIconRole.STORY
         BottomNavItem.HISTORY -> HomeNavigationIconRole.HISTORY
-        BottomNavItem.LISTEN_VIDEO -> HomeNavigationIconRole.LISTEN_VIDEO
         BottomNavItem.PROFILE -> HomeNavigationIconRole.PROFILE
         BottomNavItem.FAVORITE -> HomeNavigationIconRole.FAVORITE
         BottomNavItem.FAVORITE_SUBSCRIBED -> HomeNavigationIconRole.FAVORITE_SUBSCRIBED
@@ -131,8 +127,6 @@ private fun resolvePhosphorHomeNavigationResource(
         if (selected) R.drawable.ph_play_circle_fill_24 else R.drawable.ph_play_circle_24
     HomeNavigationIconRole.HISTORY ->
         if (selected) R.drawable.ph_clock_counter_clockwise_fill_24 else R.drawable.ph_clock_counter_clockwise_24
-    HomeNavigationIconRole.LISTEN_VIDEO ->
-        if (selected) R.drawable.ph_music_notes_fill_24 else R.drawable.ph_music_notes_24
     HomeNavigationIconRole.PROFILE ->
         if (selected) R.drawable.ph_user_circle_fill_24 else R.drawable.ph_user_circle_24
     HomeNavigationIconRole.FAVORITE -> if (selected) R.drawable.ph_star_fill_24 else R.drawable.ph_star_24
@@ -159,7 +153,6 @@ private fun resolveMiuixNavigationFilledResource(role: HomeNavigationIconRole): 
     HomeNavigationIconRole.DYNAMIC -> R.drawable.bp_nav_community_filled_24
     HomeNavigationIconRole.STORY, HomeNavigationIconRole.ANIME -> R.drawable.ic_home_nav_story_filled
     HomeNavigationIconRole.HISTORY -> R.drawable.ms_history_fill_24
-    HomeNavigationIconRole.LISTEN_VIDEO -> R.drawable.bp_nav_music_filled_24
     HomeNavigationIconRole.PROFILE -> R.drawable.ic_home_nav_profile_filled
     HomeNavigationIconRole.FAVORITE -> R.drawable.bp_nav_favorite_filled_24
     HomeNavigationIconRole.FAVORITE_SUBSCRIBED -> R.drawable.ph_bookmarks_24
@@ -194,7 +187,6 @@ internal fun resolveMiuixBottomNavigationIcon(
     BottomNavItem.DYNAMIC -> MiuixIcons.Symbol.Community.toCachedImageVector(SymbolWeights.Regular)
     BottomNavItem.STORY -> MiuixIcons.Symbol.Play.toCachedImageVector(SymbolWeights.Regular)
     BottomNavItem.HISTORY -> ImageVector.vectorResource(R.drawable.bp_nav_history_outline_24)
-    BottomNavItem.LISTEN_VIDEO -> MiuixIcons.Symbol.Music1.toCachedImageVector(SymbolWeights.Regular)
     BottomNavItem.PROFILE -> MiuixIcons.Symbol.ContactsCircle.toCachedImageVector(SymbolWeights.Regular)
     BottomNavItem.FAVORITE -> MiuixIcons.Symbol.Favorites.toCachedImageVector(SymbolWeights.Regular)
     BottomNavItem.FAVORITE_SUBSCRIBED -> MiuixIcons.Symbol.Tasks.toCachedImageVector(SymbolWeights.Regular)
@@ -220,7 +212,6 @@ private fun resolveMiuixHomeNavigationIcon(
         HomeNavigationIconRole.DYNAMIC -> MiuixIcons.Symbol.Community.toCachedImageVector(SymbolWeights.Light)
         HomeNavigationIconRole.STORY -> MiuixIcons.Symbol.Play.toCachedImageVector(SymbolWeights.Light)
         HomeNavigationIconRole.HISTORY -> ImageVector.vectorResource(R.drawable.bp_nav_history_outline_24)
-        HomeNavigationIconRole.LISTEN_VIDEO -> MiuixIcons.Symbol.Music1.toCachedImageVector(SymbolWeights.Light)
         HomeNavigationIconRole.PROFILE -> MiuixIcons.Symbol.ContactsCircle.toCachedImageVector(SymbolWeights.Light)
         HomeNavigationIconRole.FAVORITE -> MiuixIcons.Symbol.Favorites.toCachedImageVector(SymbolWeights.Light)
         HomeNavigationIconRole.FAVORITE_SUBSCRIBED -> MiuixIcons.Symbol.Tasks.toCachedImageVector(SymbolWeights.Light)

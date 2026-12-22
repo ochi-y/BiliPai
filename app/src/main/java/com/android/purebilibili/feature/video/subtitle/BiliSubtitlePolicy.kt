@@ -123,9 +123,8 @@ fun resolveSubtitlePositionPollingIdentity(
 fun shouldKeepSubtitleOverlayMounted(
     overlayEnabled: Boolean,
     isInPipMode: Boolean,
-    isAudioOnly: Boolean,
     suppressOverlay: Boolean,
-): Boolean = com.android.purebilibili.core.subtitle.shouldKeepSubtitleOverlayMounted(overlayEnabled = overlayEnabled, isInPipMode = isInPipMode, isAudioOnly = isAudioOnly, suppressOverlay = suppressOverlay)
+): Boolean = com.android.purebilibili.core.subtitle.shouldKeepSubtitleOverlayMounted(overlayEnabled = overlayEnabled, isInPipMode = isInPipMode, suppressOverlay = suppressOverlay)
 
 fun resolveSubtitleDisplayTextAt(cues: List<SubtitleCue>, positionMs: Long): String? =
     com.android.purebilibili.core.subtitle.resolveSubtitleDisplayTextAt(cues, positionMs)

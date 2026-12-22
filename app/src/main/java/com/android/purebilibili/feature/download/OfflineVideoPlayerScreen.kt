@@ -619,9 +619,7 @@ fun OfflineVideoPlayerScreen(
     val isOfflineInPipMode by rememberOfflinePipMode(activity)
     com.android.purebilibili.feature.video.player.PlayerBackgroundPlaybackLifecycleEffect(
         player, "offline:$currentTaskId", isOfflineInPipMode,
-    ) {
-        (miniPlayerManager.sleepTimerFor(player) as? com.android.purebilibili.feature.audio.player.PlaybackSleepTimer.Countdown)?.deadlineMs
-    }
+    )
     val showDanmakuLayer = shouldShowOfflineDanmakuLayer(
         localSegmentCount = localDanmakuSource.totalFileCount,
         isAudioOnly = task.isAudioOnly,
@@ -1827,7 +1825,6 @@ fun OfflineVideoPlayerScreen(
                 val sharedDanmakuVisible = com.android.purebilibili.navigation3.LocalNavigationSharedSurfaceVisible.current
                 val useIndependentDanmakuSurface = shouldUseIndependentDanmakuSurface(
                     useTextureVideoSurface = useTextureSurface,
-                    anime4kActive = false,
                     isInPipMode = isOfflineInPipMode,
                 )
                 val danmakuOverlayVisible = showDanmakuLayer && sharedDanmakuVisible

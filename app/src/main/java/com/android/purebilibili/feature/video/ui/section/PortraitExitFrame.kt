@@ -102,9 +102,9 @@ internal fun portraitExitPreview(params: VideoPlayerOutputStageParams): ImageBit
     val handoff = LocalPortraitExitFrame.current ?: return null
     val preview = handoff.preview ?: return null
     val info = (params.uiState as? VideoPlaybackUiState.Success)?.info
-    val visible = params.shouldBindDirectPlayerView && !params.isInPipMode && !params.isAudioOnly &&
+    val visible = params.shouldBindDirectPlayerView && !params.isInPipMode &&
         !params.isPortraitFullscreen && params.hostLifecycleStarted &&
-        !params.requiresHdrSurface && !params.shouldUseAnime4kPipeline &&
+        !params.requiresHdrSurface &&
         preview.player === params.playerState.player && preview.bvid == info?.bvid && preview.cid == info?.cid
     LaunchedEffect(preview, visible, params.playing) {
         if (visible && !params.playing) return@LaunchedEffect

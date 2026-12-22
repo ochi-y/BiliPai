@@ -575,7 +575,6 @@ dependencies {
     implementation("androidx.media3:media3-datasource:$media3Version")
     implementation("androidx.media3:media3-datasource-okhttp:$media3Version")
     implementation("androidx.media3:media3-session:$media3Version")
-    implementation("androidx.media3:media3-cast:$media3Version")
     implementation("androidx.media3:media3-transformer:$media3Version")
     implementation("androidx.media3:media3-effect:$media3Version")
     implementation(project(":dolby-ffmpeg-decoder"))
@@ -622,16 +621,6 @@ dependencies {
 
     // --- 8.1 WorkManager (后台下载任务) ---
     implementation("androidx.work:work-runtime-ktx:2.11.2")
-    // --- 8.2 Google Cast (CAF) ---
-    implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
-    implementation("androidx.mediarouter:mediarouter:1.8.1")
-    // --- 8.2.1 Wear OS 腕上伴生遥控通信 ---
-    implementation("com.google.android.gms:play-services-wearable:20.0.1")
-
-    // --- 8.3 DLNA Local Proxy (投屏) ---
-    // NanoHTTPD (Lightweight local proxy server)
-    implementation("org.nanohttpd:nanohttpd:2.3.1")
-
     
     // --- 9. SplashScreen (启动屏支持) ---
     implementation("androidx.core:core-splashscreen:1.2.0")
@@ -639,15 +628,13 @@ dependencies {
     // --- 10. ProfileInstaller (启动优化) ---
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     
-    // --- 11. Firebase (崩溃追踪、分析与可选 FCM 自建推送通道) ---
+    // --- 11. Firebase (崩溃追踪、分析) ---
     implementation(platform("com.google.firebase:firebase-bom:34.12.0"))
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("com.google.firebase:firebase-analytics") {
         // 避免启动时连接 Play 服务并在服务停用的设备上触发启用通知。
         version { strictly("23.0.0") }
     }
-    implementation("com.google.firebase:firebase-messaging")
-
     // --- 11. Debug (调试工具) ---
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     if (debugUiToolingRuntimeEnabled) {

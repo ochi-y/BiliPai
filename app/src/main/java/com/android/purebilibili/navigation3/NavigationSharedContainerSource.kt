@@ -55,13 +55,11 @@ internal fun resolveEffectiveSharedSurfaceVisible(
     sharedSurfaceVisible: Boolean,
     sharedTextureSurfaceVisible: Boolean,
     useTextureSurface: Boolean,
-    anime4kActive: Boolean,
     firstFrameReady: Boolean,
 ): Boolean {
     return sharedSurfaceVisible || (
         sharedTextureSurfaceVisible &&
             useTextureSurface &&
-            !anime4kActive &&
             firstFrameReady
         )
 }
@@ -77,9 +75,6 @@ internal fun supportsNavigationSharedContainer(
     is BiliPaiNavKey.Story -> false
     else -> resolveSystemWindowCardIdentity(target) != null
 }
-
-/** 听视频横条与列表里同一视频的卡片是两个不同的返回位置。 */
-internal data class NowPlayingSharedIdentity(val bvid: String, val cid: Long)
 
 internal class NavigationSharedContainerSource(
     val sources: SettingsSharedContainerSources,

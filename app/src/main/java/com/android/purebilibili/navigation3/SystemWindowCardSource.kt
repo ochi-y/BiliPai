@@ -106,10 +106,6 @@ internal fun resolveSystemWindowCardIdentity(target: BiliPaiNavKey?): String? = 
     is BiliPaiNavKey.TopicDetail -> target.topicId.takeIf { it > 0L }?.let { "topic_$it" }
     is BiliPaiNavKey.MatchInfo -> target.cid.takeIf { it > 0L }?.let { "match_$it" }
     is BiliPaiNavKey.SeasonSeriesDetail -> "series_${target.type}_${target.id}_${target.mid}"
-    is BiliPaiNavKey.AudioMode -> target.sourceBvid.takeIf(String::isNotBlank)
-    is BiliPaiNavKey.BgmDetail -> target.musicId.takeIf(String::isNotBlank)?.let { "bgm_$it" }
-    is BiliPaiNavKey.MusicDetail -> target.sid.takeIf { it > 0L }?.let { "music_$it" }
-    is BiliPaiNavKey.NativeMusic -> target.bvid.takeIf(String::isNotBlank)?.let { "native_music_${it}_${target.cid}" }
     is BiliPaiNavKey.VideoDetail -> target.bvid.takeIf(String::isNotBlank)
     is BiliPaiNavKey.Live -> "live_${target.roomId}"
     is BiliPaiNavKey.BangumiPlayer -> "bangumi_${target.seasonId}"
@@ -133,7 +129,7 @@ internal fun resolveSystemWindowCardIdentity(target: BiliPaiNavKey?): String? = 
 
 internal fun BiliPaiNavKey?.isPlaybackWindowKey(): Boolean =
     this is BiliPaiNavKey.VideoDetail || this is BiliPaiNavKey.Live ||
-        this is BiliPaiNavKey.BangumiPlayer || this is BiliPaiNavKey.AudioMode ||
+        this is BiliPaiNavKey.BangumiPlayer ||
         this is BiliPaiNavKey.Story || this is BiliPaiNavKey.OfflineVideoPlayer
 
 internal data class SystemWindowNavigationControl(val modifier: Modifier, val onClick: () -> Unit)

@@ -410,7 +410,7 @@ internal fun DanmakuCustomColorPickerDialog(
     val initialOpaque = initialColor or 0xFF000000.toInt()
     var pendingColor by remember(initialOpaque) { mutableStateOf(Color(initialOpaque)) }
     var hexInput by remember(initialOpaque) { mutableStateOf("#%06X".format(initialOpaque and 0xFFFFFF)) }
-    val parsedColorArgb = com.android.purebilibili.core.store.AudioLyricsSettingsStore.parseHexColorArgb(hexInput)
+    val parsedColorArgb = parseDanmakuHexColorArgb(hexInput)
     val pickerRgb = pendingColor.toArgb() and 0xFFFFFF
 
     AppAlertDialog(
@@ -435,8 +435,7 @@ internal fun DanmakuCustomColorPickerDialog(
                     value = hexInput,
                     onValueChange = { raw ->
                         hexInput = raw
-                        com.android.purebilibili.core.store.AudioLyricsSettingsStore
-                            .parseHexColorArgb(raw)
+                        parseDanmakuHexColorArgb(raw)
                             ?.let { pendingColor = Color(it.toInt()) }
                     },
                     label = stringResource(R.string.w9v_hex_color_label),
@@ -467,4 +466,10 @@ internal fun DanmakuCustomColorPickerDialog(
             }
         }
     )
+}
+
+private fun parseDanmakuHexColorArgb(raw: String?): Long? {
+    val cleaned = raw?.trim()?.removePrefix("#")?.uppercase() ?: return null
+    if (cleaned.length != 6 || !cleaned.all { it in '0'..'9' || it in 'A'..'F' }) return null
+    return 0xFF000000L or cleaned.toLong(16)
 }

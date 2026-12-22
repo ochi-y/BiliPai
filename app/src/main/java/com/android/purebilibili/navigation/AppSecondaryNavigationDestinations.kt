@@ -372,29 +372,6 @@ internal fun RenderAppSecondaryNavigationDestination(
                 },
             )
         }
-        BiliPaiNavEntryContentRole.BGM_DETAIL -> {
-            val bgmKey = key as BiliPaiNavKey.BgmDetail
-            com.android.purebilibili.feature.audio.bgm.BgmDetailScreen(
-                musicId = bgmKey.musicId, aid = bgmKey.aid, cid = bgmKey.cid,
-                showVideos = bgmKey.showVideos,
-                onBack = actions.onBack,
-                onVideosClick = { actions.onPushKey(bgmKey.copy(showVideos = true)) },
-                onVideoClick = { bvid, cid, cover -> actions.onNavigateToVideo(bvid, cid, cover, false, null) },
-                onUserClick = { actions.onPushKey(BiliPaiNavKey.Space(it)) },
-                onCommentClick = { oid, root, target, type ->
-                    actions.onPushKey(BiliPaiNavKey.CommentDetail(oid, root, target, type))
-                },
-                onLinkClick = actions.onOpenBilibiliLink,
-                onLogin = { actions.onPushKey(BiliPaiNavKey.Login) },
-            )
-        }
-        BiliPaiNavEntryContentRole.MUSIC_DETAIL -> {
-            val musicKey = key as BiliPaiNavKey.MusicDetail
-            com.android.purebilibili.feature.audio.screen.MusicDetailScreen(
-                sid = musicKey.sid,
-                onBack = actions.onBack,
-            )
-        }
         BiliPaiNavEntryContentRole.SPACE_WEB_VIDEOS -> {
             val videosKey = key as BiliPaiNavKey.SpaceWebVideos
             com.android.purebilibili.feature.space.SpaceWebVideosScreen(

@@ -334,8 +334,7 @@ internal fun SettingsSearchResultRow(
     ) {
         AppPreferenceGroup(modifier = modifier) {
             val target = remember(result) {
-                if (result.target == SettingsSearchTarget.NEARBY_HANDOFF) null
-                else resolveSettingsSearchNavigation(result)
+                resolveSettingsSearchNavigation(result)
             }
             SettingsNavigationContainerOrigin(target = target, onClick = onClick) { source, navigate ->
                 AppPreference(

@@ -426,13 +426,6 @@ internal fun SettingsPageScaffold(
                         SettingsPageScrollHost.External -> {
                             val chromeTop = padding.calculateTopPadding()
                             val contentTop = pinnedTop ?: if (header != null) 0.dp else chromeTop
-                            val externalNowPlayingAvoidance = if (
-                                com.android.purebilibili.core.ui.rememberNowPlayingBarOverlayVisible()
-                            ) {
-                                com.android.purebilibili.core.ui.NowPlayingBarOverlayAvoidancePadding
-                            } else {
-                                0.dp
-                            }
                             CompositionLocalProvider(
                                 LocalSettingsTopContentPadding provides contentTop,
                                 LocalSettingsBottomContentPadding provides resolvedBottomContentPadding,
@@ -454,8 +447,7 @@ internal fun SettingsPageScaffold(
                                         Box(
                                             modifier = Modifier
                                                 .weight(1f, fill = true)
-                                                .fillMaxSize()
-                                                .padding(bottom = externalNowPlayingAvoidance),
+                                                .fillMaxSize(),
                                         ) {
                                             content()
                                         }

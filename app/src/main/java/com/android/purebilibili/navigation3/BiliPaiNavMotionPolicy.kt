@@ -129,10 +129,6 @@ internal fun shouldActivateVideoDetailPlaybackSession(
 ): Boolean {
     return currentKey == detailKey ||
         (
-            currentKey is BiliPaiNavKey.AudioMode &&
-                currentKey.sourceBvid == detailKey.bvid
-        ) ||
-        (
             isImmediateBackPreview &&
                 currentKey is BiliPaiNavKey.VideoDetail &&
                 activateBackPreviewPlayback
@@ -226,7 +222,7 @@ internal fun canOpenRelatedVideoWithPreview(
     sourceKey: String?,
 ): Boolean = parent is BiliPaiNavKey.VideoDetail && target.bvid != parent.bvid &&
     isRelatedVideoDetailReturn(target, parent) && sourceKey == "video/${parent.bvid}:${target.bvid}" &&
-    target.coverUrl.isNotBlank() && !target.startAudio && !target.fullscreen &&
+    target.coverUrl.isNotBlank() && !target.fullscreen &&
     !target.directPortraitEntry && !target.autoPortrait
 
 /** 保留直接父页已合成的纹理，播放权和独立 Surface 的可见性仍由原策略管理。 */

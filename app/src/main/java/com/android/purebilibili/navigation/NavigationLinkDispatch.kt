@@ -77,9 +77,7 @@ internal fun dispatchNativeLinkNavigation(
         is BilibiliNavigationTarget.BangumiEpisode -> {
             onKey(BiliPaiNavKey.BangumiDetail(seasonId = 0L, epId = target.epId))
         }
-        is BilibiliNavigationTarget.Music -> {
-            onRoute(ScreenRoutes.createMusicRoute(target.musicId) ?: return false)
-        }
+        is BilibiliNavigationTarget.Music -> return false
         is BilibiliNavigationTarget.ArticleCollection -> {
             onKey(BiliPaiNavKey.ArticleCollection(target.collectionId))
         }
@@ -131,7 +129,6 @@ internal fun dispatchMessageLinkNavigation(
                     bvid = action.videoId,
                     cid = action.cid,
                     encodedCover = "",
-                    startAudio = false,
                     autoPortrait = false,
                     linkStartPositionMs = action.startPositionMs,
                     commentRootRpid = action.rootReplyId,
@@ -170,10 +167,7 @@ internal fun dispatchMessageLinkNavigation(
         is MessageLinkNavigationAction.BangumiEpisode -> {
             onKey(BiliPaiNavKey.BangumiDetail(seasonId = 0L, epId = action.epId))
         }
-        is MessageLinkNavigationAction.Music -> {
-            ScreenRoutes.createMusicRoute(action.musicId)?.let { onRoute(it) }
-                ?: onKey(BiliPaiNavKey.Web(rawLink))
-        }
+        is MessageLinkNavigationAction.Music -> onKey(BiliPaiNavKey.Web(rawLink))
         is MessageLinkNavigationAction.ArticleCollection -> {
             onKey(BiliPaiNavKey.ArticleCollection(action.collectionId))
         }

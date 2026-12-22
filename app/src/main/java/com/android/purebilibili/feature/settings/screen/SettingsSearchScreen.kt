@@ -66,7 +66,6 @@ fun SettingsSearchScreen(
     mainHazeState: HazeState? = null,
 ) {
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    val nearbyHandoff = com.android.purebilibili.feature.nearby.LocalNearbyHandoff.current
     val searchInput = rememberTextFieldState()
     val settingsState by viewModel.state.collectAsStateWithLifecycle()
     val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -208,9 +207,7 @@ fun SettingsSearchScreen(
                                     query = searchQuery,
                                 )
                             }
-                            if (result.target == com.android.purebilibili.feature.settings.SettingsSearchTarget.NEARBY_HANDOFF) {
-                                nearbyHandoff?.openDeviceManager?.invoke()
-                            } else onSearchResultClick(result)
+                            onSearchResultClick(result)
                         },
                     )
                 }

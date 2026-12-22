@@ -333,10 +333,7 @@ class BangumiPlayerViewModel : BasePlayerViewModel() {
                 _playbackEnds.tryEmit(PlaybackEndResult(endedEpisodeId, false))
                 return
             }
-            if (MiniPlayerManager.getInstanceOrNull()?.finishSleepAfterCurrent(
-                    player, currentState.currentEpisode.bvid, currentState.currentEpisode.cid
-                ) == true || !player.playWhenReady
-            ) {
+            if (!player.playWhenReady) {
                 _playbackEnds.tryEmit(PlaybackEndResult(endedEpisodeId, false))
                 return
             }

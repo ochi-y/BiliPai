@@ -90,7 +90,6 @@ internal fun shouldScrollToTopOnBottomBarReselect(item: BottomNavItem): Boolean 
         BottomNavItem.SUBSCRIPTIONS,
         BottomNavItem.LIVE,
         BottomNavItem.WATCHLATER -> true
-        BottomNavItem.LISTEN_VIDEO,
         BottomNavItem.SETTINGS,
         BottomNavItem.PLUGINS,
         BottomNavItem.STORY -> false

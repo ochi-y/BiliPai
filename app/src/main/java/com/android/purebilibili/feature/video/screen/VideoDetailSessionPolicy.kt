@@ -20,24 +20,21 @@ internal fun hasMeaningfulVideoPlayerBoundsChange(
 }
 
 internal fun shouldHandleVideoDetailDisposeAsNavigationExit(
-    isNavigatingToAudioMode: Boolean,
     isNavigatingToMiniMode: Boolean,
     isMiniModeActive: Boolean,
     isChangingConfigurations: Boolean,
     isNavigatingToVideo: Boolean
 ): Boolean {
-    return !isNavigatingToAudioMode &&
-        !isNavigatingToMiniMode &&
+    return !isNavigatingToMiniMode &&
         !isMiniModeActive &&
         !isChangingConfigurations &&
         !isNavigatingToVideo
 }
 
 internal fun shouldRestoreVideoDetailOrientationOnDispose(
-    isNavigatingToAudioMode: Boolean,
     isChangingConfigurations: Boolean,
     isNavigatingToVideo: Boolean,
-): Boolean = !isNavigatingToAudioMode && !isChangingConfigurations && !isNavigatingToVideo
+): Boolean = !isChangingConfigurations && !isNavigatingToVideo
 
 internal fun resolveIsNavigatingToVideoDuringDispose(
     localNavigatingToVideo: Boolean,
@@ -204,14 +201,6 @@ internal fun shouldDismissCommentThreadDetailForPip(
     return !wasInPipMode && isInPipMode && subReplyVisible
 }
 
-internal fun shouldAutoEnterAudioModeFromRoute(
-    startAudioFromRoute: Boolean,
-    hasAutoEnteredAudioMode: Boolean,
-    isVideoLoadSuccess: Boolean
-): Boolean {
-    return startAudioFromRoute && !hasAutoEnteredAudioMode && isVideoLoadSuccess
-}
-
 /**
  * Whether the detail route should auto-jump into standalone portrait immersive pager.
  *
@@ -225,7 +214,6 @@ internal fun shouldAutoEnterAudioModeFromRoute(
  */
 internal fun shouldAutoEnterPortraitFullscreenFromRoute(
     autoEnterPortraitFromRoute: Boolean,
-    startAudioFromRoute: Boolean,
     portraitExperienceEnabled: Boolean,
     useOfficialInlinePortraitDetailExperience: Boolean,
     allowStandalonePortraitAutoEnter: Boolean = true,
@@ -238,7 +226,6 @@ internal fun shouldAutoEnterPortraitFullscreenFromRoute(
     directPortraitEntryEnabled: Boolean = false,
 ): Boolean {
     if (
-        startAudioFromRoute ||
         !portraitExperienceEnabled ||
         !allowStandalonePortraitAutoEnter ||
         !isCurrentRouteVideoLoaded ||
@@ -269,11 +256,9 @@ internal fun shouldAutoEnterPortraitFullscreenFromRoute(
 @Suppress("UNUSED_PARAMETER")
 internal fun shouldStartInPortraitFullscreenFromRouteHint(
     autoEnterPortraitFromRoute: Boolean,
-    startAudioFromRoute: Boolean,
     initialVerticalFromRoute: Boolean,
     directPortraitEntryFromRoute: Boolean = false,
 ): Boolean {
-    if (startAudioFromRoute) return false
     return directPortraitEntryFromRoute
 }
 

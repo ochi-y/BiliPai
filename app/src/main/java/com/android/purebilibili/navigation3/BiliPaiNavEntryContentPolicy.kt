@@ -3,7 +3,6 @@ package com.android.purebilibili.navigation3
 internal enum class BiliPaiNavEntryContentRole {
     MAIN_HOST,
     HOME,
-    LISTEN_VIDEO,
     DYNAMIC,
     SEARCH,
     SEARCH_TRENDING,
@@ -32,7 +31,6 @@ internal enum class BiliPaiNavEntryContentRole {
     EXTERNAL_MEDIA,
     BOTTOM_BAR_SETTINGS,
     SETTINGS_SHARE,
-    WEB_DAV_BACKUP,
     TIPS_SETTINGS,
     KEYBOARD_SHORTCUTS_SETTINGS,
     GAMEPAD_CONTROL_SETTINGS,
@@ -68,7 +66,6 @@ internal enum class BiliPaiNavEntryContentRole {
     LIKE_ME,
     SYSTEM_NOTICE,
     CHAT,
-    AUDIO_MODE,
     LOGIN,
     STORY,
     PARTITION,
@@ -77,9 +74,6 @@ internal enum class BiliPaiNavEntryContentRole {
     BANGUMI,
     BANGUMI_PLAYER,
     WEEKLY_SERIES,
-    BGM_DETAIL,
-    MUSIC_DETAIL,
-    NATIVE_MUSIC,
     SPACE,
     SPACE_WEB_VIDEOS,
     WEB,
@@ -105,7 +99,6 @@ internal fun resolveBiliPaiNavEntryContentRole(key: BiliPaiNavKey): BiliPaiNavEn
 private fun resolveCoreNavEntryContentRole(key: BiliPaiNavKey): BiliPaiNavEntryContentRole? = when (key) {
     BiliPaiNavKey.MainHost -> BiliPaiNavEntryContentRole.MAIN_HOST
     BiliPaiNavKey.Home -> BiliPaiNavEntryContentRole.HOME
-    BiliPaiNavKey.ListenVideo -> BiliPaiNavEntryContentRole.LISTEN_VIDEO
     BiliPaiNavKey.Dynamic -> BiliPaiNavEntryContentRole.DYNAMIC
     is BiliPaiNavKey.Search -> BiliPaiNavEntryContentRole.SEARCH
     BiliPaiNavKey.SearchTrending -> BiliPaiNavEntryContentRole.SEARCH_TRENDING
@@ -149,7 +142,6 @@ private fun resolveSettingsNavEntryContentRole(key: BiliPaiNavKey): BiliPaiNavEn
     is BiliPaiNavKey.ExternalMedia -> BiliPaiNavEntryContentRole.EXTERNAL_MEDIA
     BiliPaiNavKey.BottomBarSettings -> BiliPaiNavEntryContentRole.BOTTOM_BAR_SETTINGS
     BiliPaiNavKey.SettingsShare -> BiliPaiNavEntryContentRole.SETTINGS_SHARE
-    BiliPaiNavKey.WebDavBackup -> BiliPaiNavEntryContentRole.WEB_DAV_BACKUP
     BiliPaiNavKey.TipsSettings -> BiliPaiNavEntryContentRole.TIPS_SETTINGS
     BiliPaiNavKey.KeyboardShortcutsSettings -> BiliPaiNavEntryContentRole.KEYBOARD_SHORTCUTS_SETTINGS
     BiliPaiNavKey.GamepadControlSettings -> BiliPaiNavEntryContentRole.GAMEPAD_CONTROL_SETTINGS
@@ -198,16 +190,12 @@ private fun resolveMediaNavEntryContentRole(key: BiliPaiNavKey): BiliPaiNavEntry
     BiliPaiNavKey.LiveMatch -> BiliPaiNavEntryContentRole.LIVE_MATCH
     is BiliPaiNavKey.MatchInfo -> BiliPaiNavEntryContentRole.MATCH_INFO
     BiliPaiNavKey.LiveFollowing -> BiliPaiNavEntryContentRole.LIVE_FOLLOWING
-    is BiliPaiNavKey.AudioMode -> BiliPaiNavEntryContentRole.AUDIO_MODE
     is BiliPaiNavKey.Story -> BiliPaiNavEntryContentRole.STORY
     is BiliPaiNavKey.Category -> BiliPaiNavEntryContentRole.CATEGORY
     is BiliPaiNavKey.SeasonSeriesDetail -> BiliPaiNavEntryContentRole.SEASON_SERIES_DETAIL
     is BiliPaiNavKey.Bangumi -> BiliPaiNavEntryContentRole.BANGUMI
     is BiliPaiNavKey.BangumiPlayer -> BiliPaiNavEntryContentRole.BANGUMI_PLAYER
     is BiliPaiNavKey.WeeklySeries -> BiliPaiNavEntryContentRole.WEEKLY_SERIES
-    is BiliPaiNavKey.BgmDetail -> BiliPaiNavEntryContentRole.BGM_DETAIL
-    is BiliPaiNavKey.MusicDetail -> BiliPaiNavEntryContentRole.MUSIC_DETAIL
-    is BiliPaiNavKey.NativeMusic -> BiliPaiNavEntryContentRole.NATIVE_MUSIC
     is BiliPaiNavKey.Web -> BiliPaiNavEntryContentRole.WEB
     is BiliPaiNavKey.DynamicDetail -> BiliPaiNavEntryContentRole.DYNAMIC_DETAIL
     is BiliPaiNavKey.CommentDetail -> BiliPaiNavEntryContentRole.COMMENT_DETAIL

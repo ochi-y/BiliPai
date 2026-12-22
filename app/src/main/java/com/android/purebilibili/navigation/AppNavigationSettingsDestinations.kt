@@ -15,8 +15,6 @@ import com.android.purebilibili.feature.settings.screen.SettingsSearchScreen
 import com.android.purebilibili.feature.settings.screen.SettingsTabletNavEntryShell
 import com.android.purebilibili.feature.settings.share.SettingsShareViewModel
 import com.android.purebilibili.feature.settings.share.SettingsShareViewModelFactory
-import com.android.purebilibili.feature.settings.webdav.WebDavBackupViewModel
-import com.android.purebilibili.feature.settings.webdav.WebDavBackupViewModelFactory
 import com.android.purebilibili.navigation3.BiliPaiNavEntryContentRole
 import com.android.purebilibili.navigation3.BiliPaiNavKey
 import dev.chrisbanes.haze.HazeState
@@ -64,7 +62,6 @@ internal fun RenderAppSettingsNavigationDestination(
                     onMessageNotificationClick = { onPushKey(BiliPaiNavKey.MessageNotificationSettings) },
                     onPluginsClick = { onPushKey(BiliPaiNavKey.PluginsSettings()) },
                     onSettingsShareClick = { onPushKey(BiliPaiNavKey.SettingsShare) },
-                    onWebDavBackupClick = { onPushKey(BiliPaiNavKey.WebDavBackup) },
                     onNavigateToBottomBarSettings = { onPushKey(BiliPaiNavKey.BottomBarSettings) },
                     onTipsClick = { onPushKey(BiliPaiNavKey.TipsSettings) },
                     onKeyboardShortcutsClick = { onPushKey(BiliPaiNavKey.KeyboardShortcutsSettings) },
@@ -113,7 +110,6 @@ internal fun RenderAppSettingsNavigationDestination(
                     onMessageNotificationClick = { onPushKey(BiliPaiNavKey.MessageNotificationSettings) },
                     onPluginsClick = { onPushKey(BiliPaiNavKey.PluginsSettings()) },
                     onSettingsShareClick = { onPushKey(BiliPaiNavKey.SettingsShare) },
-                    onWebDavBackupClick = { onPushKey(BiliPaiNavKey.WebDavBackup) },
                     onNavigateToBottomBarSettings = { onPushKey(BiliPaiNavKey.BottomBarSettings) },
                     onTipsClick = { onPushKey(BiliPaiNavKey.TipsSettings) },
                     onKeyboardShortcutsClick = { onPushKey(BiliPaiNavKey.KeyboardShortcutsSettings) },
@@ -293,18 +289,6 @@ internal fun RenderAppSettingsNavigationDestination(
             ) {
                 com.android.purebilibili.feature.settings.MessageNotificationSettingsScreen(
                     onBack = onSystemBack,
-                    onCustomPushClick = { onPushKey(BiliPaiNavKey.CustomPushSettings) },
-                )
-            }
-        }
-        BiliPaiNavEntryContentRole.CUSTOM_PUSH_SETTINGS -> {
-            SettingsTabletNavEntryShell(
-                key = key,
-                onSystemBack = onSystemBack,
-                onPushKey = onPushKey,
-            ) {
-                com.android.purebilibili.feature.settings.CustomPushSettingsScreen(
-                    onBack = onSystemBack,
                 )
             }
         }
@@ -401,21 +385,6 @@ internal fun RenderAppSettingsNavigationDestination(
                 com.android.purebilibili.feature.settings.share.SettingsShareScreen(
                     onBack = onSystemBack,
                     viewModel = settingsShareViewModel,
-                )
-            }
-        }
-        BiliPaiNavEntryContentRole.WEB_DAV_BACKUP -> {
-            val webDavBackupViewModel: WebDavBackupViewModel = viewModel(
-                factory = remember(application) { WebDavBackupViewModelFactory(application) },
-            )
-            SettingsTabletNavEntryShell(
-                key = key,
-                onSystemBack = onSystemBack,
-                onPushKey = onPushKey,
-            ) {
-                com.android.purebilibili.feature.settings.webdav.WebDavBackupScreen(
-                    onBack = onSystemBack,
-                    viewModel = webDavBackupViewModel,
                 )
             }
         }

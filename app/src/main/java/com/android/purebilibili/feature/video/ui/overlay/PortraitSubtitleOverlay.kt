@@ -255,7 +255,6 @@ fun PortraitSubtitleHost(
     val keepMounted = shouldKeepSubtitleOverlayMounted(
         overlayEnabled = overlayEnabled,
         isInPipMode = false,
-        isAudioOnly = false,
         suppressOverlay = false
     )
     val context = LocalContext.current

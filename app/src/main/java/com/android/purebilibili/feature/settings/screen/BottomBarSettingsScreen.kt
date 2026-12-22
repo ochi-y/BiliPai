@@ -121,7 +121,6 @@ internal fun resolveAllBottomBarTabs(
     BottomBarTabConfig("DYNAMIC", stringResource(R.string.bottom_nav_dynamic), resolveBottomBarTabIcon("DYNAMIC", iconFamily), isDefault = true),
     BottomBarTabConfig("STORY", stringResource(R.string.bottom_nav_story), resolveBottomBarTabIcon("STORY", iconFamily), isDefault = false),
     BottomBarTabConfig("HISTORY", stringResource(R.string.bottom_nav_history), resolveBottomBarTabIcon("HISTORY", iconFamily), isDefault = true),
-    BottomBarTabConfig("LISTEN_VIDEO", stringResource(R.string.bottom_nav_listen_video), resolveBottomBarTabIcon("LISTEN_VIDEO", iconFamily), isDefault = true),
     BottomBarTabConfig("PROFILE", stringResource(R.string.bottom_nav_profile), resolveBottomBarTabIcon("PROFILE", iconFamily), isDefault = true),
     BottomBarTabConfig("FAVORITE", stringResource(R.string.bottom_nav_favorite), resolveBottomBarTabIcon("FAVORITE", iconFamily), isDefault = false),
     BottomBarTabConfig("FAVORITE_SUBSCRIBED", stringResource(R.string.bottom_nav_favorite_subscribed), resolveBottomBarTabIcon("FAVORITE_SUBSCRIBED", iconFamily), isDefault = false),
@@ -375,8 +374,8 @@ private fun BottomBarSettingsContent(
                             Spacer(modifier = Modifier.height(16.dp))
                             AppOutlinedButton(
                                 onClick = {
-                                    localOrder = listOf("HOME", "DYNAMIC", "HISTORY", "LISTEN_VIDEO", "PROFILE")
-                                    localVisibleTabs = setOf("HOME", "DYNAMIC", "HISTORY", "LISTEN_VIDEO", "PROFILE")
+                                    localOrder = listOf("HOME", "DYNAMIC", "HISTORY", "PROFILE")
+                                    localVisibleTabs = setOf("HOME", "DYNAMIC", "HISTORY", "PROFILE")
                                     localTopTabOrder = defaultTopTabIds
                                     localTopTabVisible = defaultTopTabIds.toSet()
                                     localSearchFilterTabOrder = defaultSearchFilterTabOrder

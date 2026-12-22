@@ -8,7 +8,6 @@ import android.service.quicksettings.TileService
 import com.android.purebilibili.R
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.util.Logger
-import com.android.purebilibili.feature.audio.player.SystemMediaPreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +52,6 @@ class IncognitoModeTileService : TileService() {
             val nextEnabled = !SettingsManager.isPrivacyModeEnabledSync(appContext)
             try {
                 SettingsManager.setPrivacyModeEnabled(appContext, nextEnabled)
-                SystemMediaPreferences.updatePrivateHistory(appContext, nextEnabled)
                 applyTile(nextEnabled)
             } catch (cancelled: CancellationException) {
                 throw cancelled

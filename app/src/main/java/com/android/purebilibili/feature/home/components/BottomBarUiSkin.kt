@@ -83,7 +83,6 @@ data class BottomBarUiSkinDecoration(
         val canonical = setOf(
             BottomNavItem.HOME,
             BottomNavItem.DYNAMIC,
-            BottomNavItem.LISTEN_VIDEO,
             BottomNavItem.HISTORY,
             BottomNavItem.PROFILE,
         )
@@ -654,7 +653,7 @@ private fun resolveBottomBarSkinIconPaths(
             "home" to ("home_selected" to BottomNavItem.HOME),
             "following" to ("following_selected" to BottomNavItem.DYNAMIC),
             "member" to ("member_selected" to BottomNavItem.HISTORY),
-            "channel" to ("channel_selected" to BottomNavItem.LISTEN_VIDEO),
+            "channel" to ("channel_selected" to BottomNavItem.LIVE),
             "profile" to ("profile_selected" to BottomNavItem.PROFILE)
         ).forEach { (unselectedKey, selectedKeyAndItem) ->
             val (selectedKey, item) = selectedKeyAndItem
@@ -668,10 +667,10 @@ private fun resolveBottomBarSkinIconPaths(
                 )
             }
         }
-        if (BottomNavItem.LISTEN_VIDEO !in this) {
+        if (BottomNavItem.LIVE !in this) {
             activeSkin.assetFilePath(activeSkin.manifest.assets.homeChannelIcon)?.let { unselectedPath ->
                 put(
-                    BottomNavItem.LISTEN_VIDEO,
+                    BottomNavItem.LIVE,
                     BottomBarSkinIconPaths(
                         unselected = unselectedPath,
                         selected = activeSkin.assetFilePath(
@@ -692,12 +691,11 @@ private fun resolveBottomBarSkinIconPaths(
         BottomNavItem.DYNAMIC to BottomNavItem.DYNAMIC,
         BottomNavItem.STORY to BottomNavItem.HISTORY,
         BottomNavItem.HISTORY to BottomNavItem.HISTORY,
-        BottomNavItem.LISTEN_VIDEO to BottomNavItem.LISTEN_VIDEO,
         BottomNavItem.PROFILE to BottomNavItem.PROFILE,
         BottomNavItem.FAVORITE to BottomNavItem.HISTORY,
         BottomNavItem.FAVORITE_SUBSCRIBED to BottomNavItem.HISTORY,
         BottomNavItem.SUBSCRIPTIONS to BottomNavItem.HOME,
-        BottomNavItem.LIVE to BottomNavItem.LISTEN_VIDEO,
+        BottomNavItem.LIVE to BottomNavItem.LIVE,
         BottomNavItem.WATCHLATER to BottomNavItem.HISTORY,
         BottomNavItem.SETTINGS to BottomNavItem.PROFILE,
         BottomNavItem.PLUGINS to BottomNavItem.PROFILE,

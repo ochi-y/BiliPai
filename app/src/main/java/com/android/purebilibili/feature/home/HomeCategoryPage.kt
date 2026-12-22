@@ -1014,9 +1014,6 @@ internal fun HomeCategoryPageContent(
         }
         }
         }
-        val nowPlayingBarOverlayVisible by com.android.purebilibili.feature.audio.player
-            .AudioNowPlayingSession.barOverlayVisible
-            .collectAsStateWithLifecycle()
         if (oldContentLocatorVisible && oldContentGridItemIndex != null) {
             LastPositionPill(
                 refreshKey = oldContentLocatorRefreshKey,
@@ -1035,11 +1032,9 @@ internal fun HomeCategoryPageContent(
                         start = AppSpacingTokens.Large,
                         top = contentPadding.calculateTopPadding() + AppSpacingTokens.Medium,
                         end = AppSpacingTokens.Large,
-                        // 听视频小横条悬浮时上浮避让（与动态页 76dp 预留一致）；
                         // 整体抬高 120dp，避免胶囊压在底部卡片上
                         bottom = contentPadding.calculateBottomPadding() + AppSpacingTokens.Medium +
-                            120.dp +
-                            if (nowPlayingBarOverlayVisible) 76.dp else 0.dp,
+                            120.dp,
                     ),
             )
         }

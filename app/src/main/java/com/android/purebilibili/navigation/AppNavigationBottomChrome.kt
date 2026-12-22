@@ -55,14 +55,8 @@ import com.android.purebilibili.core.ui.LocalVisualWorkAllowed
 import com.android.purebilibili.core.ui.adaptive.MotionTier
 import com.android.purebilibili.core.ui.blur.FloatingChromeBackdropDemand
 import com.android.purebilibili.core.ui.motion.AppMotionTokens
-import com.android.purebilibili.core.ui.transition.NowPlayingBarHandoffState
 import com.android.purebilibili.core.ui.transition.resolveVideoCardTransitionChromeReveal
 import com.android.purebilibili.core.ui.transition.videoCardTransitionChromeReveal
-import com.android.purebilibili.feature.audio.player.AudioNowPlayingSession
-import com.android.purebilibili.feature.audio.screen.AudioNowPlayingBar
-import com.android.purebilibili.feature.audio.screen.AudioNowPlayingBarPresenceHost
-import com.android.purebilibili.feature.audio.screen.AudioNowPlayingCover
-import com.android.purebilibili.feature.audio.screen.AudioNowPlayingBarState
 import com.android.purebilibili.feature.dynamic.DynamicScrollRequest
 import com.android.purebilibili.feature.home.HomeScrollRequest
 import com.android.purebilibili.feature.home.HomeViewModel
@@ -72,17 +66,13 @@ import com.android.purebilibili.feature.home.components.BottomBarMatchedDockVisi
 import com.android.purebilibili.feature.home.components.BottomBarUiSkinDecoration
 import com.android.purebilibili.feature.home.components.BottomNavItem
 import com.android.purebilibili.feature.home.components.FrostedBottomBar
-import com.android.purebilibili.feature.home.components.LinkedDockNowPlayingSlot
 import com.android.purebilibili.feature.home.components.LinkedDockPhase
 import com.android.purebilibili.feature.home.components.LiquidGlassRenderConfig
 import com.android.purebilibili.feature.home.components.LocalSideDockSearchAnchor
-import com.android.purebilibili.feature.home.components.SideDockPlaybackBottomSpacing
 import com.android.purebilibili.feature.home.components.VerticalPhoneDockCompactSize
 import com.android.purebilibili.feature.home.components.VerticalPhoneDockEdgePadding
 import com.android.purebilibili.feature.home.components.verticalPhoneDockProtectedEdges
 import com.android.purebilibili.feature.profile.AccountSwitchDialog
-import com.android.purebilibili.feature.video.player.MiniPlayerManager
-import com.android.purebilibili.feature.video.player.PlaylistItem
 import com.android.purebilibili.navigation3.BiliPaiNavKey
 import com.android.purebilibili.navigation3.legacyRouteToBiliPaiNavKey
 import dev.chrisbanes.haze.HazeState
@@ -193,23 +183,11 @@ internal fun AppNavigationBottomBarDock(
     companionContentWidth: Dp,
     companionPaneState: CompanionPaneState,
     driveBottomBarByProgress: Boolean,
-    sharedNowPlayingTransitionVisible: Boolean,
     depthProgressProvider: () -> Float,
     bottomBarVisibilityState: MutableTransitionState<Boolean>,
     isReturningFromDetail: Boolean,
     navMotionSpec: AppNavigationMotionSpec,
     finalBottomBarVisible: Boolean,
-    showAudioNowPlayingInDock: Boolean,
-    hasIndependentSideDockPlayback: Boolean,
-    audioNowPlayingItem: PlaylistItem?,
-    audioNowPlayingCover: AudioNowPlayingCover?,
-    miniPlayerManager: MiniPlayerManager?,
-    pauseNowPlayingArtworkRotation: Boolean,
-    showDeleteButton: Boolean,
-    nowPlayingSourceRoute: String,
-    audioNowPlayingHandoff: NowPlayingBarHandoffState,
-    audioNowPlayingBarOpensAudioMode: Boolean,
-    nowPlayingGlassEnabled: Boolean,
     isBottomBarBlurEnabled: Boolean,
     mainHazeState: HazeState?,
     bottomBarBackdrop: Backdrop?,
@@ -242,14 +220,9 @@ internal fun AppNavigationBottomBarDock(
     isTopLevelDestination: Boolean,
     isBottomBarSearchSelected: Boolean,
     canToggleSidebar: Boolean,
-    onNavigateToSystemCardWindowOrPush: (BiliPaiNavKey, Boolean) -> Unit,
-    onNavigateToVideoRoute: (String, String, Boolean) -> Unit,
-    onPushTarget: (BiliPaiNavKey) -> Unit,
 ) {
     val usesFloatingDock = isBottomBarFloating || phoneDockPlacement != PhoneDockPlacement.Horizontal
     val alignHorizontalDockForBook = isBookPosture && phoneDockPlacement == PhoneDockPlacement.Horizontal
-    val nowPlayingLanding = audioNowPlayingHandoff is NowPlayingBarHandoffState.Landing
-    val animateNowPlayingPresence = !driveBottomBarByProgress && !nowPlayingLanding
     val bottomBarModifier = Modifier
         .then(bottomBarAlignment)
         .zIndex(1f)
@@ -277,7 +250,7 @@ internal fun AppNavigationBottomBarDock(
             },
         )
         .then(
-            if (driveBottomBarByProgress && !sharedNowPlayingTransitionVisible) {
+            if (driveBottomBarByProgress) {
                 Modifier.videoCardTransitionChromeReveal(
                     revealProvider = {
                         resolveVideoCardTransitionChromeReveal(depthProgressProvider())
@@ -296,7 +269,7 @@ internal fun AppNavigationBottomBarDock(
             edge = BottomBarMatchedDockEdge.BOTTOM,
             // 普通视频返回只保留滑入和淡入；玻璃与原生共用，其他显隐沿用默认缩放。
             animateScale = !isReturningFromDetail,
-            animateEnter = !nowPlayingLanding || !showAudioNowPlayingInDock,
+            animateEnter = true,
             enterFadeDurationMillis = navMotionSpec.slowFadeDurationMillis,
             exitFadeDurationMillis = navMotionSpec.fastFadeDurationMillis,
         ) {
@@ -309,105 +282,6 @@ internal fun AppNavigationBottomBarDock(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val dockAudioContent: LinkedDockNowPlayingSlot? =
-                        if (showAudioNowPlayingInDock && audioNowPlayingItem != null && audioNowPlayingCover != null) {
-                            { audioModifier, dockMergeProgress, iconOnlyProgress,
-                                compactClick, layoutStable, hostInteractive ->
-                                // 联动播放条退场时仍会保留上一帧的内容，直到槽位真正移除。
-                                if (nowPlayingGlassEnabled && !bottomBarHomeSettings.bottomDockGlassEnabled &&
-                                    !isBottomBarBlurEnabled && bottomBarBackdrop != null
-                                ) {
-                                    val demand = com.android.purebilibili.core.ui.blur.LocalFloatingChromeBackdropDemand.current
-                                    if (demand != null) {
-                                        DisposableEffect(demand) {
-                                            val release = demand.retainDockedAudio()
-                                            onDispose { release() }
-                                        }
-                                    }
-                                }
-                                val playbackManager = miniPlayerManager ?: MiniPlayerManager.getInstance(context)
-                                AudioNowPlayingBar(
-                                    state = AudioNowPlayingBarState(
-                                        bvid = audioNowPlayingItem.bvid,
-                                        cid = audioNowPlayingItem.cid,
-                                        title = audioNowPlayingItem.title,
-                                        artist = audioNowPlayingItem.owner,
-                                        artistAvatarUrl = audioNowPlayingItem.ownerFace,
-                                        cover = audioNowPlayingCover,
-                                        isPlaying = playbackManager.isPlaying,
-                                        playbackSpeed = playbackManager.player?.playbackParameters?.speed ?: 1f,
-                                    ),
-                                    onCompactClick = compactClick,
-                                    isLayoutStable = layoutStable && bottomBarVisibilityState.isIdle &&
-                                        !driveBottomBarByProgress,
-                                    hostInteractive = hostInteractive,
-                                    pauseArtworkRotation = pauseNowPlayingArtworkRotation,
-                                    showDeleteButton = showDeleteButton &&
-                                        phoneDockPlacement == PhoneDockPlacement.Horizontal,
-                                    sourceRoute = nowPlayingSourceRoute,
-                                    handoff = audioNowPlayingHandoff,
-                                    onExpand = { hasRecordedSource ->
-                                        val expandRoute = resolveAudioNowPlayingBarExpandRoute(
-                                            opensAudioMode = audioNowPlayingBarOpensAudioMode,
-                                            bvid = audioNowPlayingItem.bvid,
-                                            cid = audioNowPlayingItem.cid,
-                                            coverUrl = audioNowPlayingItem.cover,
-                                            title = audioNowPlayingItem.title,
-                                        )
-                                        if (audioNowPlayingBarOpensAudioMode) {
-                                            onNavigateToSystemCardWindowOrPush(
-                                                legacyRouteToBiliPaiNavKey(expandRoute),
-                                                hasRecordedSource,
-                                            )
-                                        } else {
-                                            onNavigateToVideoRoute(
-                                                expandRoute,
-                                                nowPlayingSourceRoute,
-                                                hasRecordedSource,
-                                            )
-                                        }
-                                    },
-                                    onPlayPause = {
-                                        if (!playbackManager.isActive || !playbackManager.togglePlayPause()) {
-                                            onPushTarget(
-                                                BiliPaiNavKey.AudioMode(
-                                                    sourceBvid = audioNowPlayingItem.bvid,
-                                                    sourceCid = audioNowPlayingItem.cid,
-                                                )
-                                            )
-                                        }
-                                    },
-                                    onSkipNext = { playbackManager.playNext() },
-                                    onSkipPrevious = { playbackManager.playPrevious() },
-                                    onCancelPlayback = { playbackManager.pausePlayback() },
-                                    onDismiss = {
-                                        playbackManager.pausePlayback()
-                                        AudioNowPlayingSession.dismiss()
-                                    },
-                                    expandDestinationLabel = if (audioNowPlayingBarOpensAudioMode) {
-                                        stringResource(R.string.w15_listen_video)
-                                    } else {
-                                        stringResource(R.string.w15_video_detail_page)
-                                    },
-                                    glassEnabled = nowPlayingGlassEnabled,
-                                    blurEnabled = isBottomBarBlurEnabled,
-                                    hazeState = if (isBottomBarBlurEnabled) mainHazeState else null,
-                                    miuixBackdrop = bottomBarBackdrop,
-                                    liquidGlassTuning = liquidGlassRenderConfig.tuning,
-                                    liftAboveBottomBar = false,
-                                    consumeNavigationBarsPadding = false,
-                                    dockHosted = usesFloatingDock,
-                                    dockMergeProgress = dockMergeProgress,
-                                    iconOnlyProgress = iconOnlyProgress,
-                                    modifier = audioModifier,
-                                )
-                            }
-                        } else {
-                            null
-                        }
-                    if (!usesFloatingDock) {
-                        dockAudioContent?.invoke(Modifier, { 0f }, { 0f }, null, true, true)
-                    }
                     val toggleSidebarAction: (() -> Unit)? = if (canToggleSidebar) {
                         {
                             coroutineScope.launch {
@@ -431,7 +305,6 @@ internal fun AppNavigationBottomBarDock(
                             contentAlignment = if (alignHorizontalDockForBook) Alignment.CenterStart else Alignment.Center,
                         ) {
                             FrostedBottomBar(
-                                nowPlayingContent = dockAudioContent,
                                 currentItem = currentBottomNavItem,
                                 onItemClick = onNavItemClick,
                                 onHomeDoubleTap = {
@@ -447,7 +320,6 @@ internal fun AppNavigationBottomBarDock(
                                 hazeState = if (isBottomBarBlurEnabled) mainHazeState else null,
                                 isFloating = true,
                                 phoneDockPlacement = phoneDockPlacement,
-                                hasIndependentSideDockPlayback = hasIndependentSideDockPlayback,
                                 dockInteractive = finalBottomBarVisible && !driveBottomBarByProgress,
                                 labelMode = bottomBarLabelMode,
                                 visibleItems = visibleBottomBarItems,
@@ -473,9 +345,6 @@ internal fun AppNavigationBottomBarDock(
                                 onLinkedDockPhaseChange = onLinkedDockPhaseChange,
                                 isTopLevelDestination = isTopLevelDestination,
                                 isSearchSelected = isBottomBarSearchSelected,
-                                // 共享过渡驱动的开关（点条进详情/返回落位）瞬时切换小横条
-                                // presence，morph 是唯一几何时间轴；仅会话起止播放动画。
-                                animateNowPlayingPresence = animateNowPlayingPresence,
                                 onToggleSidebar = toggleSidebarAction,
                             )
                         }
@@ -518,269 +387,11 @@ internal fun AppNavigationBottomBarDock(
                             onLinkedDockPhaseChange = onLinkedDockPhaseChange,
                             isTopLevelDestination = isTopLevelDestination,
                             isSearchSelected = isBottomBarSearchSelected,
-                            animateNowPlayingPresence = animateNowPlayingPresence,
                             onToggleSidebar = toggleSidebarAction,
                         )
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-internal fun AppNavigationIndependentAudioNowPlayingHost(
-    context: Context,
-    bottomBarAlignment: Modifier,
-    audioNowPlayingItem: PlaylistItem,
-    audioNowPlayingCover: AudioNowPlayingCover,
-    miniPlayerManager: MiniPlayerManager?,
-    currentNavigation3Key: BiliPaiNavKey?,
-    inboxConversationVisible: Boolean,
-    showAudioNowPlayingIndependent: Boolean,
-    driveBottomBarByProgress: Boolean,
-    isReturningSameAudioVideo: Boolean,
-    navigationContentWidthPx: Int,
-    isSidebarAtEnd: Boolean,
-    isTabletLayout: Boolean,
-    sideDockPlacement: PhoneDockPlacement?,
-    compactSideDockPlayback: Boolean,
-    onExpandSideDockPlayback: () -> Unit,
-    nowPlayingGlassEnabled: Boolean,
-    bottomBarBackdrop: Backdrop?,
-    floatingBackdropDemand: FloatingChromeBackdropDemand,
-    pauseNowPlayingArtworkRotation: Boolean,
-    showDeleteButton: Boolean,
-    nowPlayingSourceRoute: String,
-    audioNowPlayingHandoff: NowPlayingBarHandoffState,
-    audioNowPlayingBarOpensAudioMode: Boolean,
-    isBottomBarBlurEnabled: Boolean,
-    mainHazeState: HazeState?,
-    liquidGlassRenderConfig: LiquidGlassRenderConfig,
-    onNavigateToSystemCardWindowOrPush: (BiliPaiNavKey, Boolean) -> Unit,
-    onNavigateToVideoRoute: (String, String, Boolean) -> Unit,
-    onPushTarget: (BiliPaiNavKey) -> Unit,
-) {
-    val playbackManager = miniPlayerManager ?: MiniPlayerManager.getInstance(context)
-    // 听视频标题横条自动沉浸：听视频页 + 播放中静置 5 秒隐藏，点把柄恢复。
-    val immersiveBarEnabled by remember(context) {
-        SettingsManager.getAudioNowPlayingBarImmersiveEnabled(context)
-    }.collectAsStateWithLifecycle(initialValue = true)
-    var immersiveBarHidden by remember { mutableStateOf(false) }
-    val isOnListenVideoScreen = currentNavigation3Key is BiliPaiNavKey.AudioMode
-    LaunchedEffect(
-        immersiveBarEnabled,
-        isOnListenVideoScreen,
-        playbackManager.isPlaying,
-        audioNowPlayingItem.bvid,
-    ) {
-        if (immersiveBarEnabled && isOnListenVideoScreen && playbackManager.isPlaying) {
-            immersiveBarHidden = false
-            delay(5000)
-            immersiveBarHidden = true
-        } else {
-            immersiveBarHidden = false
-        }
-    }
-    val inboxChatBottomBarVisible = currentNavigation3Key == BiliPaiNavKey.Inbox && inboxConversationVisible
-    val centerBelowSideDock = sideDockPlacement != null
-    val compactTarget = if (compactSideDockPlayback) 1f else 0f
-    val animateCompact = centerBelowSideDock && showAudioNowPlayingIndependent &&
-        LocalVisualWorkAllowed.current && LocalComponentMotionEnabled.current &&
-        !LocalSystemReduceMotion.current && !driveBottomBarByProgress && !isReturningSameAudioVideo
-    val compactProgress = animateFloatAsState(
-        targetValue = compactTarget,
-        animationSpec = if (animateCompact) AppMotionTokens.standardSpec() else snap(),
-        label = "side-dock-now-playing-compact",
-    )
-    val compactProgressProvider: () -> Float = remember(compactProgress) {
-        { compactProgress.value.coerceIn(0f, 1f) }
-    }
-    val expandedPlaybackStable by remember(compactProgress, compactSideDockPlayback) {
-        derivedStateOf { !compactSideDockPlayback && compactProgress.value == 0f }
-    }
-    val searchAnchor = LocalSideDockSearchAnchor.current
-    var playbackHostRootX by remember { mutableFloatStateOf(0f) }
-    val fallbackDiameterPx = with(LocalDensity.current) { VerticalPhoneDockCompactSize.roundToPx() }
-    val compactDiameterPx: () -> Int = remember(searchAnchor, fallbackDiameterPx) {
-        { searchAnchor?.value?.diameterPx ?: fallbackDiameterPx }
-    }
-    AudioNowPlayingBarPresenceHost(
-        visible = showAudioNowPlayingIndependent &&
-            !inboxChatBottomBarVisible &&
-            !(immersiveBarEnabled && immersiveBarHidden),
-        animatePresence = !driveBottomBarByProgress && !isReturningSameAudioVideo &&
-            audioNowPlayingHandoff !is NowPlayingBarHandoffState.Landing,
-        modifier = Modifier
-            .then(bottomBarAlignment)
-            .zIndex(2f)
-            .then(
-                if (centerBelowSideDock) {
-                    Modifier
-                        .windowInsetsPadding(
-                            verticalPhoneDockProtectedEdges().only(WindowInsetsSides.Horizontal)
-                                .union(WindowInsets.navigationBarsIgnoringVisibility.only(WindowInsetsSides.Bottom)),
-                        )
-                        .fillMaxWidth()
-                        .onPlaced { playbackHostRootX = it.positionInRoot().x }
-                } else {
-                    Modifier.layout { measurable, constraints ->
-                        val windowWidth = constraints.maxWidth
-                        val contentWidth = navigationContentWidthPx
-                            .takeIf { it > 0 }
-                            ?.coerceAtMost(windowWidth) ?: windowWidth
-                        // 大屏独立横条沿用悬浮底栏 600dp 上限，手机保留原有宽度。
-                        val barWidth = if (isTabletLayout) {
-                            contentWidth.coerceAtMost(600.dp.roundToPx())
-                        } else {
-                            contentWidth
-                        }
-                        val placeable = measurable.measure(
-                            constraints.copy(minWidth = barWidth, maxWidth = barWidth)
-                        )
-                        val contentStart = if (isSidebarAtEnd) 0 else windowWidth - contentWidth
-                        layout(windowWidth, placeable.height) {
-                            placeable.placeRelative(
-                                contentStart + (contentWidth - barWidth) / 2,
-                                0,
-                            )
-                        }
-                    }
-                },
-            ),
-    ) {
-        if (immersiveBarEnabled && immersiveBarHidden) {
-            // 沉浸态把柄：低调的居中小胶囊，点击唤回标题横条。
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(28.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { immersiveBarHidden = false },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(36.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)),
-                )
-            }
-        } else {
-            // 独立横条退场仍需要玻璃；到本体退出组合才释放背景采样。
-            if (nowPlayingGlassEnabled && bottomBarBackdrop != null) {
-                DisposableEffect(floatingBackdropDemand) {
-                    val token = Any()
-                    floatingBackdropDemand.acquire(token)
-                    onDispose { floatingBackdropDemand.release(token) }
-                }
-            }
-            AudioNowPlayingBar(
-                state = AudioNowPlayingBarState(
-                    bvid = audioNowPlayingItem.bvid,
-                    cid = audioNowPlayingItem.cid,
-                    title = audioNowPlayingItem.title,
-                    artist = audioNowPlayingItem.owner,
-                    artistAvatarUrl = audioNowPlayingItem.ownerFace,
-                    cover = audioNowPlayingCover,
-                    isPlaying = playbackManager.isPlaying,
-                    playbackSpeed = playbackManager.player?.playbackParameters?.speed ?: 1f,
-                ),
-                isLayoutStable = expandedPlaybackStable && !transition.isRunning &&
-                    transition.currentState == transition.targetState && !driveBottomBarByProgress,
-                pauseArtworkRotation = pauseNowPlayingArtworkRotation,
-                showDeleteButton = showDeleteButton,
-                sourceRoute = nowPlayingSourceRoute,
-                handoff = audioNowPlayingHandoff,
-                onExpand = { hasRecordedSource ->
-                    val expandRoute = resolveAudioNowPlayingBarExpandRoute(
-                        opensAudioMode = audioNowPlayingBarOpensAudioMode,
-                        bvid = audioNowPlayingItem.bvid,
-                        cid = audioNowPlayingItem.cid,
-                        coverUrl = audioNowPlayingItem.cover,
-                        title = audioNowPlayingItem.title,
-                    )
-                    if (audioNowPlayingBarOpensAudioMode) {
-                        onNavigateToSystemCardWindowOrPush(
-                            legacyRouteToBiliPaiNavKey(expandRoute),
-                            hasRecordedSource,
-                        )
-                    } else {
-                        onNavigateToVideoRoute(
-                            expandRoute,
-                            nowPlayingSourceRoute,
-                            hasRecordedSource,
-                        )
-                    }
-                },
-                onPlayPause = {
-                    if (!playbackManager.isActive || !playbackManager.togglePlayPause()) {
-                        onPushTarget(
-                            BiliPaiNavKey.AudioMode(
-                                sourceBvid = audioNowPlayingItem.bvid,
-                                sourceCid = audioNowPlayingItem.cid,
-                            )
-                        )
-                    }
-                },
-                onSkipNext = { playbackManager.playNext() },
-                onSkipPrevious = { playbackManager.playPrevious() },
-                onCancelPlayback = { playbackManager.pausePlayback() },
-                onDismiss = {
-                    playbackManager.pausePlayback()
-                    AudioNowPlayingSession.dismiss()
-                },
-                expandDestinationLabel = if (audioNowPlayingBarOpensAudioMode) {
-                    stringResource(R.string.w15_listen_video)
-                } else {
-                    stringResource(R.string.w15_video_detail_page)
-                },
-                glassEnabled = nowPlayingGlassEnabled,
-                blurEnabled = isBottomBarBlurEnabled,
-                hazeState = if (isBottomBarBlurEnabled) mainHazeState else null,
-                miuixBackdrop = bottomBarBackdrop,
-                liquidGlassTuning = liquidGlassRenderConfig.tuning,
-                liftAboveBottomBar = false,
-                consumeNavigationBarsPadding = !centerBelowSideDock,
-                bottomSpacing = if (centerBelowSideDock) SideDockPlaybackBottomSpacing else 16.dp,
-                compactDiameterPx = compactDiameterPx.takeIf { centerBelowSideDock },
-                onCompactClick = onExpandSideDockPlayback.takeIf { compactSideDockPlayback },
-                compactClickActionLabel = stringResource(R.string.w15_nav_expand_bar),
-                dockMergeProgress = compactProgressProvider,
-                iconOnlyProgress = compactProgressProvider,
-                modifier = if (centerBelowSideDock) {
-                    Modifier.layout { measurable, constraints ->
-                        val compactSize = compactDiameterPx().toDp()
-                        val fullWidth = constraints.maxWidth.toDp()
-                        val progress = compactProgressProvider()
-                        val expandedWidthLimit = if (isTabletLayout) 600.dp else 420.dp
-                        val barWidth = lerp(
-                            fullWidth.coerceAtMost(expandedWidthLimit),
-                            compactSize.coerceAtMost(fullWidth),
-                            progress,
-                        ).roundToPx()
-                        val bar = measurable.measure(constraints.copy(minWidth = barWidth, maxWidth = barWidth))
-                        val compactCenterFromEdge = VerticalPhoneDockEdgePadding + VerticalPhoneDockCompactSize / 2
-                        val compactCenter = if (sideDockPlacement == PhoneDockPlacement.Left) {
-                            compactCenterFromEdge
-                        } else {
-                            fullWidth - compactCenterFromEdge
-                        }
-                        val searchCenter = searchAnchor?.value?.let {
-                            (it.centerXInRootPx - playbackHostRootX).toDp()
-                        } ?: compactCenter
-                        val center = lerp(fullWidth / 2, searchCenter, progress)
-                        val left = (center.roundToPx() - barWidth / 2)
-                            .coerceIn(0, constraints.maxWidth - barWidth)
-                        layout(constraints.maxWidth, bar.height) {
-                            bar.place(left, 0)
-                        }
-                    }
-                } else Modifier,
-            )
         }
     }
 }

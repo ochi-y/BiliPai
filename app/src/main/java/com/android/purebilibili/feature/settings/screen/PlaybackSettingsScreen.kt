@@ -243,17 +243,7 @@ private fun PlaybackSettingsContent(
     var pipPermissionGranted by remember(context) { mutableStateOf<Boolean?>(null) }
     val audioFocusEnabled = playbackPreferences.audioFocusEnabled
     val superIslandMediaShareEnabled = playbackPreferences.superIslandMediaShareEnabled
-    val audioModeAutoPipEnabled = playbackPreferences.audioModeAutoPipEnabled
-    val audioNowPlayingBarEnabled = playbackPreferences.audioNowPlayingBarEnabled
-    val audioNowPlayingBarDeleteButton by remember(context) {
-        SettingsManager.getAudioNowPlayingBarDeleteButton(context)
-    }.collectAsStateWithLifecycle(initialValue = true)
-    val audioNowPlayingBarImmersiveEnabled = playbackPreferences.audioNowPlayingBarImmersiveEnabled
-    val audioNowPlayingBarOpensAudioMode = playbackPreferences.audioNowPlayingBarOpensAudioMode
-    val musicPlayerUiStyle = playbackPreferences.musicPlayerUiStyle
-    val musicLyricsUiStyle = playbackPreferences.musicLyricsUiStyle
     val loudnessNormalizationEnabled = playbackPreferences.loudnessNormalizationEnabled
-    val audioSpectrumEnabled = playbackPreferences.audioSpectrumEnabled
     val startupAutoPlayEnabled = playbackPreferences.startupAutoPlayEnabled
     val playbackSpeedOptions by remember(context) { SettingsManager.getPlaybackSpeedOptions(context) }
         .collectAsStateWithLifecycle(initialValue = DEFAULT_PLAYBACK_SPEED_OPTIONS)
@@ -1001,9 +991,7 @@ SettingsItemAnchor("playback.data_saver_mode") {
                         }
                     )
                 }
-            }
-
-            miniPlayerPreferenceGroup(PlaybackMiniPlayerGroup.NOW_PLAYING_BAR) {
+                AppPreferenceDivider()
                 val returnHomeFromVideoChain by remember(context) {
                     NavigationSettingsStore.getReturnHomeFromVideoChain(context)
                 }.collectAsStateWithLifecycle(initialValue = false)
@@ -1021,92 +1009,9 @@ SettingsItemAnchor("playback.data_saver_mode") {
                         iconTint = AppContentColors.secondaryText(),
                     )
                 }
-                AppPreferenceDivider()
-                SettingsItemAnchor("playback.audio_now_playing_bar_enabled") {
-                    AppSwitchPreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.NOW_PLAYING_BAR),
-                        title = playbackSettingTitle("playback.audio_now_playing_bar_enabled", context),
-                        subtitle = if (audioNowPlayingBarEnabled) {
-                            stringResource(R.string.pb_now_playing_bar_on)
-                        } else {
-                            stringResource(R.string.pb_now_playing_bar_off)
-                        },
-                        checked = audioNowPlayingBarEnabled,
-                        onCheckedChange = {
-                            settingsScope.launch {
-                                com.android.purebilibili.core.store.SettingsManager
-                                    .setAudioNowPlayingBarEnabled(context, it)
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText()
-                    )
-                }
-                AppPreferenceDivider()
-                SettingsItemAnchor("playback.audio_now_playing_bar_opens_audio_mode") {
-                    AppSwitchPreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.AUDIO_MODE_ENTRY),
-                        title = playbackSettingTitle("playback.audio_now_playing_bar_opens_audio_mode", context),
-                        subtitle = if (!audioNowPlayingBarEnabled) {
-                            stringResource(R.string.w9u_require_now_playing_bar)
-                        } else if (audioNowPlayingBarOpensAudioMode) {
-                            stringResource(R.string.pb_now_playing_audio_on)
-                        } else {
-                            stringResource(R.string.pb_now_playing_audio_off)
-                        },
-                        checked = audioNowPlayingBarOpensAudioMode,
-                        enabled = audioNowPlayingBarEnabled,
-                        onCheckedChange = {
-                            settingsScope.launch {
-                                SettingsManager.setAudioNowPlayingBarOpensAudioMode(context, it)
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText()
-                    )
-                }
-                AppPreferenceDivider()
-                SettingsItemAnchor("playback.audio_now_playing_bar_delete_button") {
-                    AppSwitchPreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.AUDIO_BAR_DELETE_BUTTON),
-                        title = playbackSettingTitle("playback.audio_now_playing_bar_delete_button", context),
-                        subtitle = if (audioNowPlayingBarEnabled) {
-                            stringResource(R.string.pb_now_playing_delete_subtitle)
-                        } else {
-                            stringResource(R.string.w9u_require_now_playing_bar)
-                        },
-                        checked = audioNowPlayingBarDeleteButton,
-                        enabled = audioNowPlayingBarEnabled,
-                        onCheckedChange = { enabled ->
-                            settingsScope.launch { SettingsManager.setAudioNowPlayingBarDeleteButton(context, enabled) }
-                        },
-                        iconTint = AppContentColors.secondaryText(),
-                    )
-                }
-                AppPreferenceDivider()
-                SettingsItemAnchor("playback.audio_now_playing_bar_immersive_enabled") {
-                    AppSwitchPreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.AUDIO_TITLE_AUTO_HIDE),
-                        title = playbackSettingTitle("playback.audio_now_playing_bar_immersive_enabled", context),
-                        subtitle = if (!audioNowPlayingBarEnabled) {
-                            stringResource(R.string.w9u_require_now_playing_bar)
-                        } else if (audioNowPlayingBarImmersiveEnabled) {
-                            stringResource(R.string.pb_now_playing_immersive_on)
-                        } else {
-                            stringResource(R.string.pb_now_playing_immersive_off)
-                        },
-                        checked = audioNowPlayingBarImmersiveEnabled,
-                        enabled = audioNowPlayingBarEnabled,
-                        onCheckedChange = {
-                            settingsScope.launch {
-                                com.android.purebilibili.core.store.SettingsManager
-                                    .setAudioNowPlayingBarImmersiveEnabled(context, it)
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText()
-                    )
-                }
             }
 
-            miniPlayerPreferenceGroup(PlaybackMiniPlayerGroup.AUDIO) {
+            miniPlayerPreferenceGroup(PlaybackMiniPlayerGroup.AUDIO_EFFECTS) {
                 SettingsItemAnchor("playback.loudness_normalization_enabled") {
                     AppSwitchPreference(
                         icon = rememberSettingsSemanticIcon(SettingsIconRole.LOUDNESS_NORMALIZATION),
@@ -1170,22 +1075,6 @@ SettingsItemAnchor("playback.data_saver_mode") {
                     }
                 }
                 AppPreferenceDivider()
-                SettingsItemAnchor("playback.audio_spectrum_enabled") {
-                    AppSwitchPreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.AUDIO_SPECTRUM),
-                        title = playbackSettingTitle("playback.audio_spectrum_enabled", context),
-                        subtitle = stringResource(R.string.pb_spectrum_subtitle),
-                        checked = audioSpectrumEnabled,
-                        onCheckedChange = {
-                            settingsScope.launch {
-                                com.android.purebilibili.core.store.SettingsManager
-                                    .setAudioSpectrumEnabled(context, it)
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText()
-                    )
-                }
-                AppPreferenceDivider()
                 SettingsItemAnchor("playback.startup_auto_play_enabled") {
                     AppSwitchPreference(
                         icon = rememberSettingsSemanticIcon(SettingsIconRole.STARTUP_RESUME),
@@ -1200,244 +1089,6 @@ SettingsItemAnchor("playback.data_saver_mode") {
                             settingsScope.launch {
                                 com.android.purebilibili.core.store.SettingsManager
                                     .setStartupAutoPlayEnabled(context, it)
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText()
-                    )
-                }
-                AppPreferenceDivider()
-                SettingsItemAnchor("playback.listen_video_auto_resume") {
-                    AppSwitchPreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.AUTO_PLAY_ON_OPEN),
-                        title = playbackSettingTitle("playback.listen_video_auto_resume", context),
-                        subtitle = stringResource(R.string.pb_listen_video_auto_resume_desc),
-                        checked = playbackPreferences.listenVideoAutoResume,
-                        onCheckedChange = { enabled ->
-                            settingsScope.launch {
-                                SettingsManager.setListenVideoAutoResume(context, enabled)
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText()
-                    )
-                }
-                AppPreferenceDivider()
-                SettingsItemAnchor("playback.music_player_ui_style") {
-                    SettingsSingleChoicePreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.DISPLAY_STYLE),
-                        title = settingItemTitle("playback.music_player_ui_style", context),
-                        subtitle = when (musicPlayerUiStyle) {
-                            SettingsManager.MusicPlayerUiStyle.ALBUM ->
-                                stringResource(R.string.pb_music_ui_album_desc)
-                            SettingsManager.MusicPlayerUiStyle.PODCAST ->
-                                stringResource(R.string.pb_music_ui_podcast_desc)
-                        },
-                        options = listOf(
-                            AppSegmentOption(
-                                SettingsManager.MusicPlayerUiStyle.ALBUM,
-                                stringResource(R.string.pb_enum_music_ui_album)
-                            ),
-                            AppSegmentOption(
-                                SettingsManager.MusicPlayerUiStyle.PODCAST,
-                                stringResource(R.string.pb_enum_music_ui_podcast)
-                            ),
-                        ),
-                        selectedValue = musicPlayerUiStyle,
-                        onSelectionChange = { style ->
-                            settingsScope.launch {
-                                SettingsManager.setMusicPlayerUiStyle(context, style)
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText()
-                    )
-                }
-                AppPreferenceDivider()
-                SettingsItemAnchor("playback.podcast_video_preview_enabled") {
-                    val podcastVideoPreviewEnabled by remember(context) {
-                        com.android.purebilibili.core.store.AudioLyricsSettingsStore
-                            .observePodcastVideoPreviewEnabled(context)
-                    }.collectAsStateWithLifecycle(initialValue = false)
-                    val isPodcastStyle = musicPlayerUiStyle == SettingsManager.MusicPlayerUiStyle.PODCAST
-                    AppSwitchPreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.PODCAST_VIDEO_PREVIEW),
-                        title = settingItemTitle("playback.podcast_video_preview_enabled", context),
-                        subtitle = if (isPodcastStyle) {
-                            if (podcastVideoPreviewEnabled) {
-                                stringResource(R.string.w9u_podcast_preview_on_full)
-                            } else {
-                                stringResource(R.string.w9u_podcast_preview_off_full)
-                            }
-                        } else {
-                            stringResource(R.string.w9u_podcast_preview_requires_style)
-                        },
-                        checked = podcastVideoPreviewEnabled,
-                        enabled = isPodcastStyle,
-                        onCheckedChange = { enabled ->
-                            settingsScope.launch {
-                                com.android.purebilibili.core.store.AudioLyricsSettingsStore
-                                    .setPodcastVideoPreviewEnabled(context, enabled)
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText(),
-                    )
-                }
-                AppPreferenceDivider()
-                SettingsItemAnchor("playback.music_lyrics_ui_style") {
-                    SettingsSingleChoicePreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.AUDIO_LYRICS),
-                        title = settingItemTitle("playback.music_lyrics_ui_style", context),
-                        subtitle = when (musicLyricsUiStyle) {
-                            SettingsManager.MusicLyricsUiStyle.CLASSIC ->
-                                stringResource(R.string.pb_music_lyrics_classic_desc)
-                            SettingsManager.MusicLyricsUiStyle.IMMERSIVE ->
-                                stringResource(R.string.pb_music_lyrics_immersive_desc)
-                            SettingsManager.MusicLyricsUiStyle.ARC ->
-                                stringResource(R.string.pb_music_lyrics_arc_desc)
-                        },
-                        options = listOf(
-                            AppSegmentOption(
-                                SettingsManager.MusicLyricsUiStyle.CLASSIC,
-                                stringResource(R.string.pb_enum_lyrics_classic)
-                            ),
-                            AppSegmentOption(
-                                SettingsManager.MusicLyricsUiStyle.IMMERSIVE,
-                                stringResource(R.string.pb_enum_lyrics_immersive)
-                            ),
-                            AppSegmentOption(
-                                SettingsManager.MusicLyricsUiStyle.ARC,
-                                stringResource(R.string.pb_enum_lyrics_arc)
-                            ),
-                        ),
-                        selectedValue = musicLyricsUiStyle,
-                        onSelectionChange = { style ->
-                            settingsScope.launch {
-                                SettingsManager.setMusicLyricsUiStyle(context, style)
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText()
-                    )
-                    MusicLyricsStyleLivePreview(style = musicLyricsUiStyle)
-                }
-                AppPreferenceDivider()
-                SettingsItemAnchor("playback.music_theme_color_mode") {
-                    val musicThemeColorMode by remember(context) {
-                        com.android.purebilibili.core.store.AudioLyricsSettingsStore.observeThemeColorMode(context)
-                    }.collectAsStateWithLifecycle(
-                        initialValue = com.android.purebilibili.core.store.MusicThemeColorMode.FOLLOW_COVER
-                    )
-                    val musicCustomHex by remember(context) {
-                        com.android.purebilibili.core.store.AudioLyricsSettingsStore.observeCustomThemeColorHex(context)
-                    }.collectAsStateWithLifecycle(
-                        initialValue = com.android.purebilibili.core.store.AudioLyricsSettingsStore.DEFAULT_CUSTOM_THEME_COLOR_HEX
-                    )
-                    Column {
-                        SettingsSingleChoicePreference(
-                            icon = rememberSettingsSemanticIcon(SettingsIconRole.AUDIO_SPECTRUM),
-                            title = stringResource(R.string.pb_music_theme_color_title),
-                            subtitle = when (musicThemeColorMode) {
-                                com.android.purebilibili.core.store.MusicThemeColorMode.FOLLOW_COVER ->
-                                    stringResource(R.string.pb_music_theme_follow_cover)
-                                com.android.purebilibili.core.store.MusicThemeColorMode.FOLLOW_APP_THEME ->
-                                    stringResource(R.string.pb_music_theme_follow_app)
-                                com.android.purebilibili.core.store.MusicThemeColorMode.CUSTOM ->
-                                    stringResource(R.string.pb_music_theme_custom_hex, musicCustomHex)
-                                else -> stringResource(R.string.pb_music_theme_preset, localizedMusicThemeColorLabel(musicThemeColorMode))
-                            },
-                            options = com.android.purebilibili.core.store.MusicThemeColorMode.entries.map {
-                                AppSegmentOption(it, localizedMusicThemeColorLabel(it))
-                            },
-                            selectedValue = musicThemeColorMode,
-                            onSelectionChange = { mode ->
-                                settingsScope.launch {
-                                    com.android.purebilibili.core.store.AudioLyricsSettingsStore
-                                        .setThemeColorMode(context, mode)
-                                }
-                            },
-                            iconTint = AppContentColors.secondaryText(),
-                        )
-                        if (musicThemeColorMode == com.android.purebilibili.core.store.MusicThemeColorMode.CUSTOM) {
-                            var hexInput by remember(musicCustomHex) { mutableStateOf(musicCustomHex) }
-                            val previewArgb = com.android.purebilibili.core.store.AudioLyricsSettingsStore
-                                .parseHexColorArgb(hexInput)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .background(Color(previewArgb ?: 0xFF2F7DFF))
-                                )
-                                com.android.purebilibili.core.ui.components.AppOutlinedTextField(
-                                    value = hexInput,
-                                    onValueChange = { hexInput = it.take(7) },
-                                    label = { AppText(stringResource(R.string.pb_hex_color_label)) },
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                com.android.purebilibili.core.ui.components.AppButton(
-                                    onClick = {
-                                        settingsScope.launch {
-                                            com.android.purebilibili.core.store.AudioLyricsSettingsStore
-                                                .setCustomThemeColorHex(context, hexInput)
-                                        }
-                                    },
-                                    enabled = previewArgb != null,
-                                ) {
-                                    AppText(stringResource(R.string.pb_apply))
-                                }
-                            }
-                        }
-                    }
-                }
-                if (musicLyricsUiStyle == SettingsManager.MusicLyricsUiStyle.ARC) {
-                    val arcTiltIntensity by remember(context) {
-                        com.android.purebilibili.core.store.AudioLyricsSettingsStore.observeArcTiltIntensity(context)
-                    }.collectAsStateWithLifecycle(
-                        initialValue = com.android.purebilibili.core.store.ArcLyricsTiltIntensity.STANDARD
-                    )
-                    val arcCurveDirection by remember(context) {
-                        com.android.purebilibili.core.store.AudioLyricsSettingsStore.observeArcCurveDirection(context)
-                    }.collectAsStateWithLifecycle(
-                        initialValue = com.android.purebilibili.core.store.ArcLyricsCurveDirection.LEFT
-                    )
-                    AppPreferenceDivider()
-                    SettingsSingleChoicePreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.AUDIO_LYRICS_ARC_TILT),
-                        title = stringResource(R.string.pb_arc_tilt_title),
-                        subtitle = stringResource(R.string.pb_arc_tilt_subtitle),
-                        options = com.android.purebilibili.core.store.ArcLyricsTiltIntensity.entries.map {
-                            AppSegmentOption(it, localizedArcTiltLabel(it))
-                        },
-                        selectedValue = arcTiltIntensity,
-                        onSelectionChange = { intensity ->
-                            settingsScope.launch {
-                                com.android.purebilibili.core.store.AudioLyricsSettingsStore.setArcTiltIntensity(
-                                    context,
-                                    intensity,
-                                )
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText()
-                    )
-                    AppPreferenceDivider()
-                    SettingsSingleChoicePreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.AUDIO_LYRICS_ARC_DIRECTION),
-                        title = stringResource(R.string.pb_arc_offset_title),
-                        subtitle = stringResource(R.string.pb_arc_offset_subtitle),
-                        options = com.android.purebilibili.core.store.ArcLyricsCurveDirection.entries.map {
-                            AppSegmentOption(it, localizedArcCurveLabel(it))
-                        },
-                        selectedValue = arcCurveDirection,
-                        onSelectionChange = { direction ->
-                            settingsScope.launch {
-                                com.android.purebilibili.core.store.AudioLyricsSettingsStore.setArcCurveDirection(
-                                    context,
-                                    direction,
-                                )
                             }
                         },
                         iconTint = AppContentColors.secondaryText()
@@ -1560,9 +1211,6 @@ SettingsItemAnchor("playback.data_saver_mode") {
 
             miniPlayerPreferenceGroup(PlaybackMiniPlayerGroup.PICTURE_IN_PICTURE) {
                 val pipNoDanmakuEnabled = playerConfiguration.pipNoDanmakuEnabled
-                val audioModeAutoPipToggleEnabled =
-                    SettingsManager.shouldEnableAudioModeAutoPipToggle(miniPlayerMode) &&
-                        backgroundPlaybackEnabled && !stopPlaybackOnExit
                 val pipDanmakuToggleEnabled =
                     SettingsManager.shouldEnablePipNoDanmakuToggle(miniPlayerMode) &&
                         backgroundPlaybackEnabled && !stopPlaybackOnExit
@@ -1630,68 +1278,10 @@ SettingsItemAnchor("playback.data_saver_mode") {
                         iconTint = AppContentColors.secondaryText()
                     )
                 }
-                AppPreferenceDivider()
-                SettingsItemAnchor("playback.audio_mode_auto_pip_enabled") {
-                    AppSwitchPreference(
-                        icon = rememberSettingsSemanticIcon(SettingsIconRole.AUDIO_MODE_PIP),
-                        title = playbackSettingTitle("playback.audio_mode_auto_pip_enabled", context),
-                        subtitle = if (stopPlaybackOnExit) {
-                            stringResource(R.string.w9u_require_stop_playback_off)
-                        } else if (!backgroundPlaybackEnabled) {
-                            stringResource(R.string.pb_require_bg_play)
-                        } else if (audioModeAutoPipToggleEnabled) {
-                            if (audioModeAutoPipEnabled) {
-                                stringResource(R.string.pb_audio_auto_pip_on)
-                            } else {
-                                stringResource(R.string.pb_audio_auto_pip_off)
-                            }
-                        } else {
-                            stringResource(R.string.pb_audio_auto_pip_requires_pip)
-                        },
-                        checked = audioModeAutoPipEnabled,
-                        enabled = audioModeAutoPipToggleEnabled,
-                        onCheckedChange = {
-                            if (!audioModeAutoPipToggleEnabled) {
-                                return@AppSwitchPreference
-                            }
-                            settingsScope.launch {
-                                com.android.purebilibili.core.store.SettingsManager
-                                    .setAudioModeAutoPipEnabled(context, it)
-                            }
-                        },
-                        iconTint = AppContentColors.secondaryText()
-                    )
-                }
             }
 
             //  手势设置
             }
-            if (detail == SettingsDetail.Background && com.android.purebilibili.feature.nearby.NEARBY_HANDOFF_ENABLED) {
-                item(key = "playback_nearby_handoff_title") {
-                    Box(modifier = Modifier.entrance()) {
-                        AppPreferenceSectionTitle(stringResource(R.string.pb_section_cross_device))
-                    }
-                }
-                item(key = "playback_nearby_handoff") {
-                    Box(modifier = Modifier.entrance()) {
-                        val nearbyHandoff = com.android.purebilibili.feature.nearby.LocalNearbyHandoff.current
-                        val copy = com.android.purebilibili.feature.settings.settingsDestinationCopy(
-                            com.android.purebilibili.feature.settings.SettingsSearchTarget.NEARBY_HANDOFF
-                        )
-                        AppPreferenceGroup {
-                            SettingsItemAnchor("playback.nearby_handoff") {
-                                com.android.purebilibili.core.ui.components.AppPreference(
-                                    icon = rememberSettingsSemanticIcon(SettingsIconRole.NEARBY_HANDOFF),
-                                    title = copy.title,
-                                    subtitle = copy.summary,
-                                    onClick = { nearbyHandoff?.openDeviceManager?.invoke() },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
             if (fullscreenBrightness != null) {
                 item(key = SettingsSearchFocusIds.PLAYBACK_FULLSCREEN + "_title") {
                     AppPreferenceSectionTitle(stringResource(R.string.pb_section_fullscreen_gestures))
@@ -2725,7 +2315,7 @@ SettingsItemAnchor("playback.comment_collapsed_reply_preview_limit") {
 
 // 搜索先定位懒列表分组，再由组内的设置行处理高亮和精确滚动。
 internal enum class PlaybackMiniPlayerGroup(
-    private val defaultSectionTitle: String?,
+    val defaultSectionTitle: String?,
     @androidx.annotation.StringRes val sectionTitleRes: Int?,
     private vararg val settingIds: String,
 ) {
@@ -2737,29 +2327,15 @@ internal enum class PlaybackMiniPlayerGroup(
         "playback.audio_focus_enabled",
         "playback.super_island_media_share_enabled",
         "playback.mini_player_mode",
-    ),
-    NOW_PLAYING_BAR(
-        "底部播放条",
-        R.string.w9u_mini_group_now_playing_bar,
         "playback.return_home_from_video_chain",
-        "playback.audio_now_playing_bar_enabled",
-        "playback.audio_now_playing_bar_opens_audio_mode",
-        "playback.audio_now_playing_bar_delete_button",
-        "playback.audio_now_playing_bar_immersive_enabled",
     ),
-    AUDIO(
-        "听视频与音效",
-        R.string.w9u_mini_group_audio,
+    AUDIO_EFFECTS(
+        "音效与定时",
+        null,
         "playback.loudness_normalization_enabled",
         "playback.sleep_timer_fade_out_enabled",
         "playback.sleep_timer_fade_duration_sec",
-        "playback.audio_spectrum_enabled",
         "playback.startup_auto_play_enabled",
-        "playback.listen_video_auto_resume",
-        "playback.music_player_ui_style",
-        "playback.podcast_video_preview_enabled",
-        "playback.music_lyrics_ui_style",
-        "playback.music_theme_color_mode",
     ),
     BLUETOOTH_AUDIO(
         "耳机与蓝牙",
@@ -2774,7 +2350,6 @@ internal enum class PlaybackMiniPlayerGroup(
         "画中画",
         R.string.w9u_mini_group_pip,
         "playback.pip_no_danmaku_enabled",
-        "playback.audio_mode_auto_pip_enabled",
     );
 
     val itemKey: String
@@ -2793,7 +2368,8 @@ private fun LazyListScope.miniPlayerPreferenceGroup(
 ) {
     item(key = group.itemKey, contentType = "settings_preference_group") {
         Column(modifier = Modifier.entrance()) {
-            group.sectionTitleRes?.let { AppPreferenceSectionTitle(stringResource(it)) }
+            val sectionTitle = group.sectionTitleRes?.let { stringResource(it) } ?: group.defaultSectionTitle
+            if (sectionTitle != null) AppPreferenceSectionTitle(sectionTitle)
             AppPreferenceGroup(content = content)
         }
     }
@@ -2834,7 +2410,6 @@ internal enum class PlaybackFullscreenGroup(private vararg val settingIds: Strin
         "playback.landscape_back_shows_comments",
     ),
     CONTROLS(
-        "playback.player_control_visibility.show_cast_button",
         "playback.player_control_visibility.show_follow_button",
         "playback.player_control_visibility.compact_player_chrome",
         ContentDisplaySetting.REMEMBER_PLAYER_ADJUSTMENTS,
@@ -3665,22 +3240,6 @@ SettingsItemAnchor("playback.seek_backward_seconds") {
             PlaybackOrientationDisableReason.NONE -> null
         }
 
-        AppPreferenceDivider()
-        SettingsItemAnchor("playback.player_control_visibility.show_cast_button") {
-            AppSwitchPreference(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.CAST_BUTTON),
-                title = playbackSettingTitle("playback.player_control_visibility.show_cast_button", context),
-                subtitle = stringResource(R.string.pb_show_cast_subtitle),
-                checked = playerControlVisibility.showCastButton,
-                onCheckedChange = {
-                    scope.launch {
-                        SettingsManager.setShowPlayerCastButton(context, it)
-                    }
-                },
-                iconTint = AppContentColors.secondaryText()
-            )
-        }
-        AppPreferenceDivider()
         com.android.purebilibili.feature.settings.PlayerAdjustmentPersistencePreference()
         AppPreferenceDivider()
         com.android.purebilibili.feature.settings.PlayerRotationSensitivityPreference(
@@ -4680,91 +4239,6 @@ private fun LongPressSlideSpeedLivePreview(mode: com.android.purebilibili.core.s
 }
 
 @Composable
-private fun MusicLyricsStyleLivePreview(style: SettingsManager.MusicLyricsUiStyle) {
-    val gate = com.android.purebilibili.core.ui.rememberDecorativeAnimationGate()
-    val sweepState = remember { androidx.compose.animation.core.Animatable(0.55f) }
-    LaunchedEffect(gate.active, style) {
-        if (!gate.active) {
-            sweepState.snapTo(0.65f)
-            return@LaunchedEffect
-        }
-        while (true) {
-            sweepState.snapTo(0f)
-            sweepState.animateTo(
-                targetValue = 1f,
-                animationSpec = androidx.compose.animation.core.tween(2200),
-            )
-            kotlinx.coroutines.delay(350)
-        }
-    }
-    val isArc = style == SettingsManager.MusicLyricsUiStyle.ARC
-    val isClassic = style == SettingsManager.MusicLyricsUiStyle.CLASSIC
-    val previewBg = Color(0xFF151822)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(gate.modifier)
-            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-            .clip(AppShapes.container(ContainerLevel.Field))
-            .background(previewBg)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    if (isArc) {
-                        rotationY = 14f
-                        cameraDistance = 12f * density
-                    }
-                },
-            horizontalAlignment = if (isClassic) Alignment.CenterHorizontally else Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            AppText(
-                text = stringResource(R.string.pb_lyrics_prev),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.32f),
-            )
-            Box(
-                modifier = Modifier.graphicsLayer {
-                    if (!isClassic) {
-                        translationY = -2.dp.toPx() * sweepState.value
-                    }
-                }
-            ) {
-                AppText(
-                    text = when (style) {
-                        SettingsManager.MusicLyricsUiStyle.CLASSIC -> stringResource(R.string.pb_lyrics_cur_classic)
-                        SettingsManager.MusicLyricsUiStyle.IMMERSIVE -> stringResource(R.string.pb_lyrics_cur_immersive)
-                        SettingsManager.MusicLyricsUiStyle.ARC -> stringResource(R.string.pb_lyrics_cur_arc)
-                    },
-                    style = if (isClassic) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
-                    color = Color.White.copy(alpha = 0.45f),
-                )
-                AppText(
-                    text = when (style) {
-                        SettingsManager.MusicLyricsUiStyle.CLASSIC -> stringResource(R.string.pb_lyrics_cur_classic)
-                        SettingsManager.MusicLyricsUiStyle.IMMERSIVE -> stringResource(R.string.pb_lyrics_cur_immersive)
-                        SettingsManager.MusicLyricsUiStyle.ARC -> stringResource(R.string.pb_lyrics_cur_arc)
-                    },
-                    style = if (isClassic) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
-                    color = Color.White,
-                    modifier = Modifier.graphicsLayer {
-                        alpha = 0.55f + 0.45f * sweepState.value
-                    },
-                )
-            }
-            AppText(
-                text = stringResource(R.string.pb_lyrics_next),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.32f),
-            )
-        }
-    }
-}
-
-@Composable
 private fun PlayerCollapsePreferences(
     mode: PortraitPlayerCollapseMode,
     onChange: (Boolean, PlayerCollapseRule) -> Unit,
@@ -4929,35 +4403,6 @@ private fun localizedMediaButtonBehaviorDescription(
     com.android.purebilibili.core.player.audio.BluetoothMediaButtonBehavior.SEEK_15S ->
         stringResource(R.string.pb_enum_media_btn_seek_desc)
 }
-
-@Composable
-private fun localizedMusicThemeColorLabel(mode: com.android.purebilibili.core.store.MusicThemeColorMode): String =
-    when (mode) {
-        com.android.purebilibili.core.store.MusicThemeColorMode.FOLLOW_COVER -> stringResource(R.string.pb_enum_theme_cover)
-        com.android.purebilibili.core.store.MusicThemeColorMode.FOLLOW_APP_THEME -> stringResource(R.string.pb_enum_theme_app)
-        com.android.purebilibili.core.store.MusicThemeColorMode.MIDNIGHT_BLUE -> stringResource(R.string.pb_enum_theme_blue)
-        com.android.purebilibili.core.store.MusicThemeColorMode.SAKURA_ROSE -> stringResource(R.string.pb_enum_theme_sakura)
-        com.android.purebilibili.core.store.MusicThemeColorMode.EMERALD_MIST -> stringResource(R.string.pb_enum_theme_emerald)
-        com.android.purebilibili.core.store.MusicThemeColorMode.AMBER_GLOW -> stringResource(R.string.pb_enum_theme_amber)
-        com.android.purebilibili.core.store.MusicThemeColorMode.VIOLET_DUSK -> stringResource(R.string.pb_enum_theme_violet)
-        com.android.purebilibili.core.store.MusicThemeColorMode.OBSIDIAN_PURE -> stringResource(R.string.pb_enum_theme_obsidian)
-        com.android.purebilibili.core.store.MusicThemeColorMode.CUSTOM -> stringResource(R.string.pb_enum_theme_custom)
-    }
-
-@Composable
-private fun localizedArcTiltLabel(intensity: com.android.purebilibili.core.store.ArcLyricsTiltIntensity): String =
-    when (intensity) {
-        com.android.purebilibili.core.store.ArcLyricsTiltIntensity.SOFT -> stringResource(R.string.pb_enum_arc_tilt_soft)
-        com.android.purebilibili.core.store.ArcLyricsTiltIntensity.STANDARD -> stringResource(R.string.pb_enum_arc_tilt_standard)
-        com.android.purebilibili.core.store.ArcLyricsTiltIntensity.VIVID -> stringResource(R.string.pb_enum_arc_tilt_vivid)
-    }
-
-@Composable
-private fun localizedArcCurveLabel(direction: com.android.purebilibili.core.store.ArcLyricsCurveDirection): String =
-    when (direction) {
-        com.android.purebilibili.core.store.ArcLyricsCurveDirection.LEFT -> stringResource(R.string.pb_enum_arc_curve_left)
-        com.android.purebilibili.core.store.ArcLyricsCurveDirection.RIGHT -> stringResource(R.string.pb_enum_arc_curve_right)
-    }
 
 @Composable
 private fun localizedDataSaverDescription(mode: SettingsManager.DataSaverMode): String = when (mode) {

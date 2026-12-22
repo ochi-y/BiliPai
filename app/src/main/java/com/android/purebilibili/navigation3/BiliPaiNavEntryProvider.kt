@@ -23,7 +23,6 @@ internal fun NavEntryBuilder.biliPaiNavEntries(
     val content = emptyRouteContent
     entry<BiliPaiNavKey.MainHost>(swipeDismiss = NavSwipeDirection.None, content = content)
     entry<BiliPaiNavKey.Home>(swipeDismiss = NavSwipeDirection.None, content = content)
-    entry<BiliPaiNavKey.ListenVideo>(swipeDismiss = NavSwipeDirection.None, content = content)
     entry<BiliPaiNavKey.Dynamic>(swipeDismiss = NavSwipeDirection.None, content = content)
     // Search owns a bottom-search-slot morph. A generic horizontal swipe would turn the whole
     // destination into a shrinking card and conflict with that spatial relationship.
@@ -69,7 +68,6 @@ internal fun NavEntryBuilder.biliPaiNavEntries(
     )
     settingsEntry<BiliPaiNavKey.BottomBarSettings>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.SettingsShare>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
-    settingsEntry<BiliPaiNavKey.WebDavBackup>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.TipsSettings>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.KeyboardShortcutsSettings>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.GamepadControlSettings>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, navigationContainerTransitions = navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
@@ -127,11 +125,6 @@ internal fun NavEntryBuilder.biliPaiNavEntries(
         swipeDismiss = NavSwipeDirection.None,
         content = content,
     )
-    sharedControlEntry<BiliPaiNavKey.AudioMode>(navigationContainerTransitions,
-        transition = predictiveBackExcludedTransition,
-        swipeDismiss = NavSwipeDirection.None,
-        content = content,
-    )
     sharedControlEntry<BiliPaiNavKey.SeasonSeriesDetail>(navigationContainerTransitions, swipeDismiss = NavSwipeDirection.None, content = content)
     sharedControlEntry<BiliPaiNavKey.Bangumi>(navigationContainerTransitions,
         swipeDismiss = NavSwipeDirection.None,
@@ -143,17 +136,6 @@ internal fun NavEntryBuilder.biliPaiNavEntries(
         content = content,
     )
     sharedControlEntry<BiliPaiNavKey.WeeklySeries>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
-    sharedControlEntry<BiliPaiNavKey.BgmDetail>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
-    sharedControlEntry<BiliPaiNavKey.MusicDetail>(navigationContainerTransitions,
-        transition = predictiveBackExcludedTransition,
-        swipeDismiss = NavSwipeDirection.None,
-        content = content,
-    )
-    sharedControlEntry<BiliPaiNavKey.NativeMusic>(navigationContainerTransitions,
-        transition = predictiveBackExcludedTransition,
-        swipeDismiss = NavSwipeDirection.None,
-        content = content,
-    )
     sharedControlEntry<BiliPaiNavKey.VideoDetail>(navigationContainerTransitions,
         transition = videoCardTransition,
         swipeDismiss = NavSwipeDirection.None,

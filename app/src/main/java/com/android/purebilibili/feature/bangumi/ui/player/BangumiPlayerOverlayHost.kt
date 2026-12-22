@@ -30,9 +30,6 @@ import com.android.purebilibili.feature.bangumi.resolveBangumiOverlaySwitchableQ
 import com.android.purebilibili.feature.bangumi.resolveBangumiUnsupportedOverlayActionMessage
 import com.android.purebilibili.feature.bangumi.shouldShowBangumiOverlayDislikeAction
 import com.android.purebilibili.core.util.ShareUtils
-import com.android.purebilibili.feature.anime4k.Anime4KBypassReason
-import com.android.purebilibili.plugin.sdk.Anime4KPreset
-import com.android.purebilibili.plugin.sdk.VideoEnhancementAlgorithm
 import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
 import com.android.purebilibili.feature.video.ui.overlay.PlaybackDebugInfo
 import com.android.purebilibili.feature.video.ui.overlay.VideoPlayerOverlay
@@ -116,16 +113,6 @@ internal fun BangumiPlayerOverlayHost(
     onCoin: () -> Unit,
     onCaptureScreenshot: () -> Unit,
     onReloadVideo: () -> Unit,
-    anime4kEnabled: Boolean,
-    anime4kAvailable: Boolean,
-    anime4kBypassReason: Anime4KBypassReason,
-    videoEnhancementAlgorithm: VideoEnhancementAlgorithm,
-    anime4kPreset: Anime4KPreset,
-    fsrSharpness: Float,
-    onAnime4kToggle: (Boolean) -> Unit,
-    onVideoEnhancementAlgorithmChange: (VideoEnhancementAlgorithm) -> Unit,
-    onAnime4kPresetChange: (Anime4KPreset) -> Unit,
-    onFsrSharpnessChange: (Float) -> Unit,
     onShowMessage: (String) -> Unit,
     gestureSeekPositionProvider: () -> Long? = { null },
 ) {
@@ -260,21 +247,13 @@ internal fun BangumiPlayerOverlayHost(
             landscapeCommentPanelOnLeft = features.commentOnLeft,
             landscapeCommentCloseProgressProvider = features.commentCloseProgressProvider,
             subtitleControlState = features.subtitle.controls,
-            isAudioOnly = features.isAudioOnly,
             isFlippedHorizontal = features.isFlippedHorizontal,
             isFlippedVertical = features.isFlippedVertical,
-            sleepTimerMinutes = features.sleepTimerMinutes,
             abLoopState = features.abLoopState,
             danmakuTimeOffsetMs = danmakuManager.timeOffsetMs,
             currentAspectRatio = currentAspectRatio,
             showDislikeAction = shouldShowBangumiOverlayDislikeAction(),
             coverUrl = coverUrl,
-            anime4kEnabled = anime4kEnabled,
-            anime4kAvailable = anime4kAvailable,
-            anime4kBypassReason = anime4kBypassReason,
-            videoEnhancementAlgorithm = videoEnhancementAlgorithm,
-            anime4kPreset = anime4kPreset,
-            fsrSharpness = fsrSharpness,
             pages = pages,
             currentPageIndex = currentPageIndex,
         ),
@@ -319,7 +298,6 @@ internal fun BangumiPlayerOverlayHost(
             onDanmakuToggle = onDanmakuToggle,
             onDanmakuInputClick = features.onDanmakuInputClick,
             onLandscapeCommentClick = features.onCommentClick,
-            onSleepTimerChange = features.onSleepTimerChange,
             onSetAbLoopPointA = features.onSetAbLoopPointA,
             onSetAbLoopPointB = features.onSetAbLoopPointB,
             onClearAbLoop = features.onClearAbLoop,
@@ -412,14 +390,9 @@ internal fun BangumiPlayerOverlayHost(
                 }
             },
             onReloadVideo = onReloadVideo,
-            onAnime4kToggle = onAnime4kToggle,
-            onVideoEnhancementAlgorithmChange = onVideoEnhancementAlgorithmChange,
-            onAnime4kPresetChange = onAnime4kPresetChange,
-            onFsrSharpnessChange = onFsrSharpnessChange,
             onQualityChange = onQualityChange,
             onPipClick = features.onPipClick,
             onCaptureScreenshot = onCaptureScreenshot,
-            onAudioOnlyToggle = features.onAudioOnlyToggle,
             onFlipHorizontal = features.onFlipHorizontal,
             onFlipVertical = features.onFlipVertical,
             onSaveCover = features.onSaveCover,
@@ -435,7 +408,7 @@ internal fun BangumiPlayerOverlayHost(
             },
             onCoin = onCoin,
         ),
-        topBarExtraActions = if (isFullscreen && !features.isAudioOnly && !features.isInPipMode) {
+        topBarExtraActions = if (isFullscreen && !features.isInPipMode) {
             {
                 PlayerQuickSeekForwardButton(onClick = {
                     resolveBangumiQuickSeekTargetPosition(player.currentPosition, player.duration)?.let(commitSeek)

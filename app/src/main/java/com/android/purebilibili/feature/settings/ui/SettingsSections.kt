@@ -139,7 +139,6 @@ internal data class SettingsRootCategoryActions(
     val onPluginsClick: () -> Unit,
     val onExportLogsClick: () -> Unit,
     val onSettingsShareClick: () -> Unit,
-    val onWebDavBackupClick: () -> Unit,
     val onDownloadPathClick: () -> Unit,
     val onImageSavePathClick: () -> Unit,
     val onClearCacheClick: () -> Unit,
@@ -543,7 +542,7 @@ internal fun SettingsRootCategoryContent(
                 }
             }
             SettingsRootCategory.PLAYBACK_QUALITY -> {
-                // 分类入口直跳播放器与画质页，跨设备播放（设备接力）唯一入口位于 PlaybackSettingsScreen。
+                // 分类入口直跳播放器与画质页。
             }
             SettingsRootCategory.HOME_RECOMMENDATION -> {
                 // 推荐流与动态条目统一在「首页与推荐」页的「推荐与动态」分组渲染,
@@ -617,7 +616,6 @@ internal fun SettingsRootCategoryContent(
                             customImageSavePath = state.customImageSavePath,
                             cacheSize = state.cacheSize,
                             onSettingsShareClick = actions.onSettingsShareClick,
-                            onWebDavBackupClick = actions.onWebDavBackupClick,
                             onDownloadPathClick = actions.onDownloadPathClick,
                             onImageSavePathClick = actions.onImageSavePathClick,
                             onClearCacheClick = actions.onClearCacheClick,
@@ -784,7 +782,6 @@ internal fun SettingsRootCategoryContent(
                             customImageSavePath = state.customImageSavePath,
                             cacheSize = state.cacheSize,
                             onSettingsShareClick = actions.onSettingsShareClick,
-                            onWebDavBackupClick = actions.onWebDavBackupClick,
                             onDownloadPathClick = actions.onDownloadPathClick,
                             onImageSavePathClick = actions.onImageSavePathClick,
                             onClearCacheClick = actions.onClearCacheClick,
@@ -1935,7 +1932,6 @@ fun DataStorageSection(
     autoCacheClearInterval: SettingsManager.AutoCacheClearInterval,
     autoCacheClearThresholdGb: Int,
     onSettingsShareClick: () -> Unit,
-    onWebDavBackupClick: () -> Unit,
     onDownloadPathClick: () -> Unit,
     onImageSavePathClick: () -> Unit,
     onClearCacheClick: () -> Unit,
@@ -1943,13 +1939,12 @@ fun DataStorageSection(
     onAutoCacheClearThresholdChange: (Int) -> Unit
 ) {
     val settingsShareVisual = rememberSettingsEntryVisual(SettingsSearchTarget.SETTINGS_SHARE)
-    val webDavVisual = rememberSettingsEntryVisual(SettingsSearchTarget.WEBDAV_BACKUP)
     val downloadPathVisual = rememberSettingsEntryVisual(SettingsSearchTarget.DOWNLOAD_PATH)
     val imageSavePathVisual = rememberSettingsEntryVisual(SettingsSearchTarget.IMAGE_SAVE_PATH)
     val clearCacheVisual = rememberSettingsEntryVisual(SettingsSearchTarget.CLEAR_CACHE)
     val autoClearCacheIcon = rememberSettingsSemanticIcon(SettingsIconRole.AUTO_CLEAR_CACHE)
     val cacheCapacityIcon = rememberSettingsSemanticIcon(SettingsIconRole.CACHE_CAPACITY_LIMIT)
-    val siblingTints = rememberSettingsSiblingIconTints(7, paletteOffset = 2)
+    val siblingTints = rememberSettingsSiblingIconTints(6, paletteOffset = 2)
     val showExplicitActionChevron =
         rememberAdaptiveListVisualCapabilities().showExplicitActionChevron
 
@@ -1971,31 +1966,13 @@ fun DataStorageSection(
             )
         }
         SettingsAdaptiveDivider()
-        // WebDAV 是“备份副本”场景，使用双文档图标比链路图标更贴合语义。
-        SettingsNavigationContainerOrigin(
-            target = com.android.purebilibili.navigation3.BiliPaiNavKey.WebDavBackup,
-            first = false,
-            last = false,
-            onClick = onWebDavBackupClick,
-        ) { contentModifier, open ->
-            SettingClickableItem(
-                icon = webDavVisual.icon,
-                iconPainter = webDavVisual.iconResId?.let { painterResource(id = it) },
-                title = settingsDestinationCopy(SettingsSearchTarget.WEBDAV_BACKUP).title,
-                subtitle = settingsDestinationCopy(SettingsSearchTarget.WEBDAV_BACKUP).summary,
-                contentModifier = contentModifier,
-                onClick = open,
-                iconTint = siblingTints[1]
-            )
-        }
-        SettingsAdaptiveDivider()
         SettingClickableItem(
             icon = downloadPathVisual.icon,
             iconPainter = downloadPathVisual.iconResId?.let { painterResource(id = it) },
             title = settingsDestinationCopy(SettingsSearchTarget.DOWNLOAD_PATH).title,
             value = stringResource(if (customDownloadPath != null) R.string.common_custom else R.string.common_default),
             onClick = onDownloadPathClick,
-            iconTint = siblingTints[2],
+            iconTint = siblingTints[1],
             showChevron = showExplicitActionChevron
         )
         SettingsAdaptiveDivider()
@@ -2005,7 +1982,7 @@ fun DataStorageSection(
             title = settingsDestinationCopy(SettingsSearchTarget.IMAGE_SAVE_PATH).title,
             value = stringResource(if (customImageSavePath != null) R.string.common_custom else R.string.common_default),
             onClick = onImageSavePathClick,
-            iconTint = siblingTints[3],
+            iconTint = siblingTints[2],
             showChevron = showExplicitActionChevron
         )
         SettingsAdaptiveDivider()
@@ -2015,7 +1992,7 @@ fun DataStorageSection(
             title = settingsDestinationCopy(SettingsSearchTarget.CLEAR_CACHE).title,
             value = cacheSize,
             onClick = onClearCacheClick,
-            iconTint = siblingTints[4],
+            iconTint = siblingTints[3],
             showChevron = showExplicitActionChevron
         )
         SettingsAdaptiveDivider()
@@ -2030,7 +2007,7 @@ fun DataStorageSection(
             },
             selectedValue = autoCacheClearInterval,
             icon = autoClearCacheIcon,
-            iconTint = siblingTints[5],
+            iconTint = siblingTints[4],
             onSelectionChange = onAutoCacheClearIntervalChange
         )
         SettingsAdaptiveDivider()
@@ -2043,7 +2020,7 @@ fun DataStorageSection(
             valueRange = 1f..20f,
             steps = 18,
             valueFormatter = { value -> "${value.roundToInt()} GB" },
-            iconTint = siblingTints[6]
+            iconTint = siblingTints[5]
         )
     }
 }
@@ -2363,13 +2340,6 @@ fun AboutSection(
     val appIconRes = remember(appIconKey, appIconAppearance) {
         resolveIconOptionPreviewRes(appIconKey, appIconAppearance)
     }
-    var showUpdateHighlights by rememberSaveable { mutableStateOf(false) }
-    if (showUpdateHighlights) {
-        com.android.purebilibili.feature.settings.highlights.UpdateHighlightsHost(
-            manualOpen = true,
-            onManualDismiss = { showUpdateHighlights = false },
-        )
-    }
     var detailDialogContent by remember { mutableStateOf<AppBuildInfoDialogContent?>(null) }
     val easterEggTint = rememberSettingsEntryTint(AppSemanticAccentRole.TERTIARY, AppContentColors.warning())
     val updateSiblingTints = rememberSettingsSiblingIconTints(8, paletteOffset = 3)
@@ -2546,15 +2516,6 @@ fun AboutSection(
 
     SettingsSectionTitle(title = stringResource(R.string.about_group_updates))
     SettingsCardGroup {
-        SettingClickableItem(
-            icon = rememberSettingsSemanticIcon(SettingsIconRole.CURRENT_RELEASE_NOTES),
-            title = stringResource(R.string.about_current_release_title),
-            subtitle = stringResource(R.string.about_current_release_summary),
-            value = "v$versionName",
-            onClick = { showUpdateHighlights = true },
-            iconTint = AppContentColors.accent(),
-        )
-        SettingsAdaptiveDivider()
         SettingClickableItem(
             icon = checkUpdateVisual.icon,
             iconPainter = checkUpdateVisual.iconResId?.let { painterResource(id = it) },

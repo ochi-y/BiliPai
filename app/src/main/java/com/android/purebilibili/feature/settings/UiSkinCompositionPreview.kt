@@ -248,7 +248,7 @@ fun UiSkinCompositionPreview(
                         visibleItems = listOf(
                             BottomNavItem.HOME,
                             BottomNavItem.DYNAMIC,
-                            BottomNavItem.LISTEN_VIDEO,
+                            BottomNavItem.LIVE,
                             BottomNavItem.PROFILE,
                         ),
                         onItemClick = {},
@@ -499,7 +499,7 @@ private fun PreviewFloatingOrDockedBar(
     val previewTabs = listOf(
         BottomNavItem.HOME to localizedString(R.string.bottom_nav_home, "推荐"),
         BottomNavItem.DYNAMIC to localizedString(R.string.w15_dynamic, "动态"),
-        BottomNavItem.LISTEN_VIDEO to localizedString(R.string.settings_channel_label, "频道"),
+        BottomNavItem.LIVE to localizedString(R.string.settings_channel_label, "频道"),
         BottomNavItem.PROFILE to localizedString(R.string.w9v_mine, "我的"),
     )
     val visibleItems = remember { previewTabs.map { it.first } }

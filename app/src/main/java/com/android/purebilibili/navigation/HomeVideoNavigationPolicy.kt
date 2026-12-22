@@ -51,7 +51,6 @@ internal fun resolveHomeVideoRoute(request: HomeVideoClickRequest): String? {
         bvid = intent.bvid,
         cid = intent.cid,
         encodedCover = encodedCover,
-        startAudio = false,
         autoPortrait = true,
         fullscreen = false,
         initialVertical = intent.isVerticalVideo

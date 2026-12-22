@@ -104,10 +104,9 @@ internal fun resolvePlaybackServiceRestoreAttempt(
 internal fun shouldRestorePlaybackService(
     requested: Boolean,
     active: Boolean,
-    remote: Boolean,
     playWhenReady: Boolean,
     playbackState: Int,
-): Boolean = requested && active && !remote && playWhenReady &&
+): Boolean = requested && active && playWhenReady &&
     (playbackState == androidx.media3.common.Player.STATE_READY ||
         playbackState == androidx.media3.common.Player.STATE_BUFFERING)
 

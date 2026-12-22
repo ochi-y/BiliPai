@@ -72,18 +72,7 @@ import com.android.purebilibili.core.ui.components.LocalAppGlassMenuActive
 import com.android.purebilibili.feature.video.player.isXiaomiHyperIslandDevice
 import com.android.purebilibili.feature.article.ArticleDetailScreen
 import com.android.purebilibili.feature.article.shouldUseArticleNoOpRouteTransition
-import com.android.purebilibili.feature.audio.library.resolveListenVideoPlaybackSelection
-import com.android.purebilibili.feature.audio.player.AudioNowPlayingSession
-import com.android.purebilibili.feature.audio.screen.AudioNowPlayingBar
-import com.android.purebilibili.feature.audio.screen.AudioNowPlayingBarPresenceHost
-import com.android.purebilibili.feature.audio.screen.rememberAudioNowPlayingCover
-import com.android.purebilibili.feature.audio.screen.AudioNowPlayingBarState
-import com.android.purebilibili.feature.audio.screen.ListenVideoRoute
-import com.android.purebilibili.feature.audio.screen.isAudioNowPlayingPlayerDestination
-import com.android.purebilibili.feature.audio.screen.resolveAudioNowPlayingVisible
-import com.android.purebilibili.feature.home.components.LinkedDockNowPlayingSlot
 import com.android.purebilibili.feature.home.components.LinkedDockPhase
-import com.android.purebilibili.feature.home.components.resolveLinkedDockPhaseOnAudioChange
 import com.android.purebilibili.feature.home.HomeVideoClickRequest
 import com.android.purebilibili.feature.home.HomeVideoClickSource
 import com.android.purebilibili.feature.home.HomeCategory
@@ -137,8 +126,6 @@ import com.android.purebilibili.feature.settings.SettingsSharedContainerSources
 import com.android.purebilibili.feature.settings.LocalSettingsContainerOwner
 import com.android.purebilibili.feature.settings.share.SettingsShareViewModel
 import com.android.purebilibili.feature.settings.share.SettingsShareViewModelFactory
-import com.android.purebilibili.feature.settings.webdav.WebDavBackupViewModel
-import com.android.purebilibili.feature.settings.webdav.WebDavBackupViewModelFactory
 import com.android.purebilibili.feature.list.CommonListScreen
 import com.android.purebilibili.feature.list.HistoryViewModel
 import com.android.purebilibili.feature.list.LikedVideosViewModel
@@ -153,11 +140,7 @@ import com.android.purebilibili.feature.list.resolveHistoryNavigationKind
 import com.android.purebilibili.feature.list.resolveHistoryPlaybackCid
 import com.android.purebilibili.feature.list.resolveHistoryResumePositionMs
 import com.android.purebilibili.feature.video.screen.VideoDetailScreen
-import com.android.purebilibili.feature.video.player.ExternalPlaylistSource
-import com.android.purebilibili.feature.video.SystemNowPlayingReturnHost
 import com.android.purebilibili.feature.video.player.MiniPlayerManager
-import com.android.purebilibili.feature.video.ui.overlay.NowPlayingBarLanding
-import com.android.purebilibili.feature.video.player.PlaylistManager
 import com.android.purebilibili.feature.dynamic.DYNAMIC_SEARCH_DIAG_TAG
 import com.android.purebilibili.feature.dynamic.DynamicScreen
 import com.android.purebilibili.feature.dynamic.DynamicScrollRequest
@@ -184,7 +167,6 @@ import com.android.purebilibili.core.ui.adaptive.toAdaptiveFoldPosture
 import com.android.purebilibili.core.ui.adaptive.HingeOcclusionInputShield
 import com.android.purebilibili.core.ui.transition.LocalVideoSharedTransitionSpeedSettings
 import com.android.purebilibili.core.ui.transition.LocalVideoTransitionAdaptiveInfo
-import com.android.purebilibili.core.ui.transition.NowPlayingBarHandoffState
 import com.android.purebilibili.core.ui.transition.VideoTransitionAdaptiveInfo
 import com.android.purebilibili.core.ui.transition.rememberVideoCardTransitionClock
 import com.android.purebilibili.core.ui.transition.VideoCardTransitionVisualTimeline
@@ -213,8 +195,6 @@ import com.android.purebilibili.core.ui.transition.videoCardTransitionBackground
 import com.android.purebilibili.core.ui.transition.videoCardTransitionLiveBackgroundEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import com.android.purebilibili.navigation3.rememberBiliPaiNavBackStack
-import com.android.purebilibili.data.model.response.BgmInfo
-
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -383,8 +363,6 @@ fun AppNavigation(
     onInitialSearchKeywordConsumed: (String) -> Unit = {},
     onVideoDetailEnter: () -> Unit = {},
     onVideoDetailExit: () -> Unit = {},
-    onAudioModeEnter: () -> Unit = {},
-    onAudioModeExit: () -> Unit = {},
     onSurfaceViewPlaybackRouteChanged: (Boolean) -> Unit = {},
     onPrivacyAuthenticationRequired: (
         PrivacyAuthenticationRequest,
@@ -603,12 +581,11 @@ fun AppNavigation(
         }
     }
     // Read the persisted order before mounting the pager: page 0 is the user's first tab.
-    val navigationSettingsFlow = remember(context) {
-        kotlinx.coroutines.flow.flow<AppNavigationSettings?> {
-            NavigationSettingsStore.ensureListenVideoBottomTabMigration(context)
-            SettingsManager.getAppNavigationSettings(context).collect { emit(it) }
+        val navigationSettingsFlow = remember(context) {
+            kotlinx.coroutines.flow.flow<AppNavigationSettings?> {
+                SettingsManager.getAppNavigationSettings(context).collect { emit(it) }
+            }
         }
-    }
     val resolvedAppNavigationSettings by navigationSettingsFlow
         .collectAsStateWithLifecycle(initialValue = null)
     val appNavigationSettings = resolvedAppNavigationSettings ?: return
@@ -671,9 +648,6 @@ fun AppNavigation(
         com.android.purebilibili.core.ui.LocalAppThemeConfig.current.uiEntranceAnimationEnabled
     val miniPlayerMotionEnabled = hostWindowFocused && hostWindowResumed && !isInPipMode &&
         playbackHandoffMotionAllowed
-    val latestSystemNowPlayingReturnAllowed by rememberUpdatedState(
-        playbackHandoffMotionAllowed && appearance.cardTransitionEnabled && !isInPipMode,
-    )
     val sharedVideoCardTransitionEnabled = appearance.cardTransitionEnabled && !systemReduceMotion
     // 保留页面的点击回调也在点击时读取当前方式。
     val systemCardTransitionMethod by rememberUpdatedState(homeSettings.cardTransitionMethod)
@@ -1220,24 +1194,11 @@ fun AppNavigation(
         fun prepareVideoPlaybackForNavigationExit(
             videoKey: BiliPaiNavKey.VideoDetail,
             targetKey: BiliPaiNavKey?,
-            audioNowPlayingPrepared: Boolean = false,
         ) {
             val manager = miniPlayerManager ?: return
-            // Returning to a retained detail is a session replacement, not a mini/audio exit.
+            // Returning to a retained detail is a session replacement, not a mini-player exit.
             if (targetKey is BiliPaiNavKey.VideoDetail) {
                 manager.markLeavingByNavigation(expectedBvid = videoKey.bvid, forceStop = true)
-                return
-            }
-            if (audioNowPlayingPrepared || manager.prepareAudioNowPlayingForNavigationExit(videoKey.bvid)) {
-                manager.markLeavingByNavigation(
-                    expectedBvid = videoKey.bvid,
-                    audioNowPlayingPrepared = true,
-                    deferPlaybackStop = com.android.purebilibili.feature.video.screen
-                        .shouldDeferPlaybackStopForSharedLiveReturn(
-                            cardTransitionEnabled = cardTransitionEnabled,
-                            hasSourceRoute = !videoKey.sourceRoute.isNullOrBlank(),
-                        ),
-                )
                 return
             }
             if (manager.shouldShowInAppMiniPlayer()) {
@@ -1298,63 +1259,9 @@ fun AppNavigation(
             )
         }
 
-        fun canReturnToNowPlayingBar(
-            videoKey: BiliPaiNavKey.VideoDetail,
-            targetKey: BiliPaiNavKey,
-            hasCardReturnSource: Boolean = true,
-        ): Boolean {
-            if (!sharedVideoCardTransitionEnabled || !miniPlayerMotionEnabled || isPlayerDestinationKey(targetKey) ||
-                (windowConfiguration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
-                    !windowSizeClass.isTablet) ||
-                com.android.purebilibili.feature.audio.screen.hasAudioNowPlayingConflictingBottomBarDestination(
-                    targetKey.toLegacyRoute(),
-                )
-            ) return false
-
-            // 从播放条展开的会话已经有对应的返回源，继续沿用原有的一镜到底。
-            val sourceSession = navigation3ReturnSession.transitionSession
-            if (hasCardReturnSource && sourceSession != null && sourceSession.bvid == videoKey.bvid &&
-                sourceSession.sourceChromeSnapshot?.isNowPlayingBar == true &&
-                sourceSession.refreshedForReturn().hasUsableSourceGeometry
-            ) return false
-            return miniPlayerManager?.canPrepareAudioNowPlayingForNavigationExit(videoKey.bvid) == true
-        }
-
-        fun startNowPlayingBarHandoff(
-            videoKey: BiliPaiNavKey.VideoDetail,
-            targetKey: BiliPaiNavKey?,
-            stillLeavingSource: () -> Boolean,
-            hasCardReturnSource: Boolean = true,
-            onCommit: (audioNowPlayingPrepared: Boolean) -> Unit,
-        ): Boolean {
-            if (targetKey == null || !canReturnToNowPlayingBar(videoKey, targetKey, hasCardReturnSource)) return false
-            val motion = miniPlayerMotion ?: return false
-            val manager = miniPlayerManager ?: return false
-            val player = manager.player ?: return false
-            val landing = NowPlayingBarLanding(videoKey.bvid, manager.currentCid) {
-                navigation3BackStack.lastOrNull() == targetKey && companionVideoDetailKey == null
-            }
-            return motion.tryStart(
-                player = player,
-                nowPlayingLanding = landing,
-                canCommit = stillLeavingSource,
-                onCommit = { hasMotion ->
-                    val playbackMatches = manager.player === player &&
-                        manager.currentBvid == landing.bvid && manager.currentCid == landing.cid
-                    val prepared = if (playbackMatches) {
-                        manager.prepareAudioNowPlayingForNavigationExit(videoKey.bvid)
-                    } else false
-                    if (hasMotion && !prepared) motion.handoff?.let { motion.finish(it) }
-                    onCommit(prepared)
-                    landing.committed = hasMotion && prepared
-                },
-            )
-        }
-
         fun closeCompanionVideoDetail(
             targetKey: BiliPaiNavKey? = navigation3BackStack.lastOrNull(),
             forceStopPlayback: Boolean = false,
-            audioNowPlayingPrepared: Boolean = false,
         ) {
             val key = currentCompanionVideoKey() ?: return
             if (companionPaneState.mode != CompanionPaneMode.Split) companionPaneState.restoreSplit()
@@ -1369,11 +1276,8 @@ fun AppNavigation(
                     manager.markLeavingByNavigation(expectedBvid = key.bvid, forceStop = true)
                     if (manager.isMiniMode) manager.exitMiniMode(animate = false)
                 }
-                if (com.android.purebilibili.feature.audio.player.AudioNowPlayingSession.active.value) {
-                    com.android.purebilibili.feature.audio.player.AudioNowPlayingSession.dismiss()
-                }
             } else {
-                prepareVideoPlaybackForNavigationExit(key, targetKey, audioNowPlayingPrepared)
+                prepareVideoPlaybackForNavigationExit(key, targetKey)
             }
         }
         fun returnFromCompanionVideoDetail() {
@@ -1387,21 +1291,13 @@ fun AppNavigation(
                 targetKey = targetKey,
                 stillLeavingSource = stillLeavingSource,
                 onCommit = { closeCompanionVideoDetail(targetKey) },
-            ) || startNowPlayingBarHandoff(
-                videoKey = source,
-                targetKey = targetKey,
-                stillLeavingSource = stillLeavingSource,
-                hasCardReturnSource = false,
-                onCommit = { prepared ->
-                    closeCompanionVideoDetail(targetKey, audioNowPlayingPrepared = prepared)
-                },
             )
             if (!started) closeCompanionVideoDetail(targetKey)
         }
 
         var companionHostSessionId by remember { mutableLongStateOf(0L) }
         fun BiliPaiNavKey.VideoDetail.usesSpecialCompanionEntryMode(): Boolean =
-            startAudio || autoPortrait || directPortraitEntry || fullscreen ||
+            autoPortrait || directPortraitEntry || fullscreen ||
                 commentRootRpid > 0L || commentTargetRpid > 0L
 
         fun canReuseCompanionHostFor(
@@ -1434,11 +1330,6 @@ fun AppNavigation(
                 if (!reusingCompanionHost && previousKey != null && previousKey.bvid != incomingBvid) {
                     manager.markLeavingByNavigation(expectedBvid = previousKey.bvid, forceStop = true)
                 }
-            }
-            if (com.android.purebilibili.feature.audio.player.AudioNowPlayingSession.active.value &&
-                (previousKey != null || miniPlayerManager?.currentBvid != incomingBvid)
-            ) {
-                com.android.purebilibili.feature.audio.player.AudioNowPlayingSession.dismiss()
             }
         }
         // 共用普通视频入口选择分栏，列表来源不再限定为首页。
@@ -1620,29 +1511,6 @@ fun AppNavigation(
         // 导航状态变化不会仅因事件回调换实例就使保留页面失去跳过重组的机会。
         val latestPushNavigation3Key = rememberUpdatedState(::pushNavigation3KeyImpl)
         val latestPushNavigation3WithSource = rememberUpdatedState(::pushNavigation3KeyWithSourceImpl)
-        fun createSystemNowPlayingReturnHost(): SystemNowPlayingReturnHost? {
-            if (hostActivity !is com.android.purebilibili.MainActivity) return null
-            val motion = miniPlayerMotion ?: return null
-            val target = navigation3BackStack.lastOrNull() ?: return null
-            val bottomPage = mainBottomPagerState.selectedPage
-            val targetRoute = if (target == BiliPaiNavKey.MainHost) {
-                visibleBottomBarItems.getOrNull(bottomPage)?.route
-            } else {
-                target.toLegacyRoute()
-            }
-            if (targetRoute == null || isPlayerDestinationKey(target) ||
-                isAudioNowPlayingPlayerDestination(targetRoute) ||
-                com.android.purebilibili.feature.audio.screen.hasAudioNowPlayingConflictingBottomBarDestination(targetRoute) ||
-                (windowConfiguration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
-                    !windowSizeClass.isTablet)
-            ) return null
-            return SystemNowPlayingReturnHost(motion) {
-                latestSystemNowPlayingReturnAllowed && companionVideoDetailKey == null &&
-                    navigation3BackStack.lastOrNull() == target &&
-                    (target != BiliPaiNavKey.MainHost || mainBottomPagerState.selectedPage == bottomPage)
-            }
-        }
-
         /** 直播、番剧等窗口可承接目标：系统一镜到底优先，未启动窗口时保持原窗口内导航。 */
         fun navigateToSystemCardWindowOrPushImpl(
             key: BiliPaiNavKey,
@@ -1716,7 +1584,7 @@ fun AppNavigation(
                     request = if (resolvedKey is BiliPaiNavKey.VideoDetail) {
                         com.android.purebilibili.feature.video.VideoOpenRequest.fromKey(resolvedKey)
                     } else com.android.purebilibili.feature.video.VideoOpenRequest(
-                        bvid = (resolvedKey as? BiliPaiNavKey.AudioMode)?.sourceBvid.orEmpty(),
+                        bvid = "",
                         initialRoute = resolvedKey.toLegacyRoute(),
                     ),
                     source = session,
@@ -1727,9 +1595,6 @@ fun AppNavigation(
                     isCurrent = { systemCardTransitionEnabled && isNavigationCurrent() },
                     onReturn = onReturn,
                     profileAvatarEntrance = profileAvatarEntrance,
-                    nowPlayingReturnHost = if (resolvedKey is BiliPaiNavKey.VideoDetail) {
-                        createSystemNowPlayingReturnHost()
-                    } else null,
                 )
                 if (opened) {
                     officialVideoChildActive = true
@@ -2035,10 +1900,9 @@ fun AppNavigation(
             if (!skipPortraitStoryResolution && !hasLinkLocation &&
                 videoKey?.suppressPortraitAutoEnter != true && !shouldReplaceVideoChain()
             ) {
-                resolvePortraitStoryNavigationSeed(
-                    directPortraitStoryEntry = playerInteractionSettings.directPortraitStoryEntry,
-                    isVerticalVideo = videoKey?.initialVertical == true,
-                    startAudio = videoKey?.startAudio == true,
+                    resolvePortraitStoryNavigationSeed(
+                        directPortraitStoryEntry = playerInteractionSettings.directPortraitStoryEntry,
+                        isVerticalVideo = videoKey?.initialVertical == true,
                     bvid = videoKey?.bvid.orEmpty(),
                     cid = videoKey?.cid ?: 0L,
                     coverUrl = videoKey?.coverUrl.orEmpty(),
@@ -2069,7 +1933,6 @@ fun AppNavigation(
                             cardTransitionEnabled = appearance.cardTransitionEnabled,
                             isVerticalVideo = parsedKey.initialVertical || parsedKey.directPortraitEntry,
                             coverUrl = parsedKey.coverUrl,
-                            startAudio = parsedKey.startAudio,
                         ) || parsedKey.directPortraitEntry
                     )
                     parsedKey.copy(
@@ -2219,7 +2082,6 @@ fun AppNavigation(
                         sourceBackgroundColor = backgroundColor.toArgb(),
                         method = transitionMethod,
                         isCurrent = { systemCardTransitionEnabled && isCurrent() },
-                        nowPlayingReturnHost = createSystemNowPlayingReturnHost(),
                     )
                     if (opened) {
                         onNavigationCommitted?.invoke()
@@ -2241,7 +2103,6 @@ fun AppNavigation(
             coverUrl: String,
             // 从全屏播放中 push 新详情页时，把全屏意图带到新路由，避免中途掉出全屏。
             fullscreen: Boolean,
-            startAudio: Boolean,
             autoPortrait: Boolean,
             resumePositionMs: Long,
             initialVertical: Boolean,
@@ -2261,7 +2122,7 @@ fun AppNavigation(
                     .getCachedVerticalFlag(bvid) == true
             if (tryOpenCompanionVideoDetail(BiliPaiNavKey.VideoDetail(
                     bvid = bvid, cid = cid, coverUrl = coverUrl, title = title,
-                    fullscreen = fullscreen, startAudio = startAudio, autoPortrait = autoPortrait,
+                    fullscreen = fullscreen, autoPortrait = autoPortrait,
                     resumePositionMs = resumePositionMs, initialVertical = navigationVertical,
                     directPortraitEntry = directPortraitEntry, sourceRoute = sourceRoute,
                 ))) return
@@ -2276,13 +2137,11 @@ fun AppNavigation(
                 cardTransitionEnabled = appearance.cardTransitionEnabled,
                 isVerticalVideo = navigationVertical || directPortraitEntry,
                 coverUrl = coverUrl,
-                startAudio = startAudio,
             ) || directPortraitEntry
             if (!skipPortraitStoryResolution && !shouldReplaceVideoChain()) {
                 resolvePortraitStoryNavigationSeed(
                     directPortraitStoryEntry = playerInteractionSettings.directPortraitStoryEntry,
                     isVerticalVideo = navigationVertical,
-                    startAudio = startAudio,
                     bvid = bvid,
                     cid = cid,
                     coverUrl = coverUrl,
@@ -2314,7 +2173,6 @@ fun AppNavigation(
                         cid = cid,
                         coverUrl = coverUrl,
                         fullscreen = fullscreen,
-                        startAudio = startAudio,
                         autoPortrait = autoPortrait,
                         resumePositionMs = resumePositionMs,
                         initialVertical = navigationVertical,
@@ -2351,7 +2209,6 @@ fun AppNavigation(
                 bvid = bvid,
                 cid = cid,
                 coverUrl = coverUrl,
-                startAudio = startAudio,
                 autoPortrait = autoPortrait || morphDirectPortrait,
                 fullscreen = fullscreen,
                 resumePositionMs = resumePositionMs,
@@ -2377,7 +2234,6 @@ fun AppNavigation(
             coverUrl: String = "",
             // 从全屏播放中 push 新详情页时，把全屏意图带到新路由，避免中途掉出全屏。
             fullscreen: Boolean = false,
-            startAudio: Boolean = false,
             autoPortrait: Boolean = shouldAutoEnterPortraitForStandardVideoNavigation(),
             resumePositionMs: Long = 0L,
             initialVertical: Boolean = false,
@@ -2391,7 +2247,7 @@ fun AppNavigation(
             onNavigationCommitted: (() -> Unit)? = null,
         ) {
             latestNavigateToVideo.value(
-                bvid, cid, coverUrl, fullscreen, startAudio, autoPortrait,
+                bvid, cid, coverUrl, fullscreen, autoPortrait,
                 resumePositionMs, initialVertical, directPortraitEntry, sourceRoute,
                 skipPortraitStoryResolution, useRecordedCardSource, pendingTransitionSession, title, fromExternalLink,
                 onNavigationCommitted,
@@ -2529,15 +2385,6 @@ fun AppNavigation(
             exposure = videoCardChromeExposure,
             sourceIsBottomBarDestination = sourceIsBottomBarDestination,
         )
-        // 两种横条宿主共用过渡阶段；不依赖底栏是否挂载，也不逐帧读取过渡进度。
-        val pauseNowPlayingArtworkRotation = cardTransitionEnabled && when (videoCardChromeExposure) {
-            VideoCardTransitionExposure.Opening,
-            VideoCardTransitionExposure.BackPreview,
-            VideoCardTransitionExposure.Returning,
-            VideoCardTransitionExposure.Restoring -> true
-            VideoCardTransitionExposure.Idle,
-            VideoCardTransitionExposure.SettledHidden -> false
-        }
         val bottomBarMountRoute = resolveVideoCardTransitionChromeBottomBarRoute(
             isVideoDetailDestination = isVideoDetailDestination,
             activeBottomTabRoute = activeBottomTabRoute,
@@ -2633,54 +2480,29 @@ fun AppNavigation(
         // - 不是故事模式
         // - 且 (模式为始终显示 OR (模式为向下浏览时隐藏 AND 当前状态为可见))
         // - 且 模式不是永久隐藏
-        val audioDockState = rememberAppNavigationAudioAndDockState(
-            context = context,
-            miniPlayerMotion = miniPlayerMotion,
-            currentNavigation3Key = currentNavigation3Key,
-            companionVideoDetailKey = companionVideoDetailKey,
-            bottomBarHomeSettings = bottomBarHomeSettings,
-            sharedContainerFallbackEnabled = sharedContainerFallbackEnabled,
-            navigationSharedSources = navigationSharedSources,
-            navigation3BackStack = navigation3BackStack,
-            videoCardChromeExposure = videoCardChromeExposure,
+        val dockState = rememberAppNavigationDockState(
             feedPaneVisible = feedPaneVisible,
             showBottomBar = showBottomBar,
             driveBottomBarByProgress = driveBottomBarByProgress,
             videoCardSourceChromeVisible = videoCardSourceChromeVisible,
-            sourceIsBottomBarDestination = sourceIsBottomBarDestination,
             bottomBarVisibilityMode = bottomBarVisibilityMode,
             isBottomBarVisible = isBottomBarVisible,
-            onShowBottomBar = { isBottomBarVisible = true },
             currentBottomNavItem = currentBottomNavItem,
             bottomBarMountGate = bottomBarMountGate,
-            verticalDockSpace = verticalDockSpace,
             useSideNavigation = useSideNavigation,
             usesFloatingDock = usesFloatingDock,
             hasBottomBarUiSkinDecoration = bottomBarUiSkinDecoration != null,
             phoneDockPlacement = phoneDockPlacement,
             onBrandFeedbackBottomInsetChanged = onBrandFeedbackBottomInsetChanged,
         )
-        val audioNowPlayingBarEnabled = audioDockState.audioNowPlayingBarEnabled
-        val audioNowPlayingBarOpensAudioMode = audioDockState.audioNowPlayingBarOpensAudioMode
-        val audioNowPlayingBarDeleteButton = audioDockState.audioNowPlayingBarDeleteButton
-        val audioNowPlayingActive = audioDockState.audioNowPlayingActive
-        val audioNowPlayingItem = audioDockState.audioNowPlayingItem
-        val audioNowPlayingCover = audioDockState.audioNowPlayingCover
-        val nowPlayingVideoHandoff = audioDockState.nowPlayingVideoHandoff
-        val nowPlayingLanding = audioDockState.nowPlayingLanding
-        var linkedDockPhase by audioDockState.linkedDockPhaseState
-        val hasActiveAudioPlayback = audioDockState.hasActiveAudioPlayback
-        val scrollOffsetState = audioDockState.scrollOffsetState
-        val activeSharedNowPlayingOrigin = audioDockState.activeSharedNowPlayingOrigin
-        val sharedNowPlayingTransitionVisible = audioDockState.sharedNowPlayingTransitionVisible
-        val finalBottomBarVisible = audioDockState.finalBottomBarVisible
-        val collapseLinkedPlaybackDock = audioDockState.collapseLinkedPlaybackDock
-        val bottomBarVisibilityState = audioDockState.bottomBarVisibilityState
-        val bottomBarCanMount = audioDockState.bottomBarCanMount
-        val centerAudioBelowSideDock = audioDockState.centerAudioBelowSideDock
-        val dockHostsAudioBar = audioDockState.dockHostsAudioBar
-        val bottomBarReservesSpace = audioDockState.bottomBarReservesSpace
-        val bottomBarContentPadding = audioDockState.bottomBarContentPadding
+        var linkedDockPhase by dockState.linkedDockPhaseState
+        val scrollOffsetState = dockState.scrollOffsetState
+        val finalBottomBarVisible = dockState.finalBottomBarVisible
+        val collapseLinkedPlaybackDock = dockState.collapseLinkedPlaybackDock
+        val bottomBarVisibilityState = dockState.bottomBarVisibilityState
+        val bottomBarCanMount = dockState.bottomBarCanMount
+        val bottomBarReservesSpace = dockState.bottomBarReservesSpace
+        val bottomBarContentPadding = dockState.bottomBarContentPadding
 
         val setBottomBarVisible: (Boolean) -> Unit = remember {
             bottomBarSetter@{ visible: Boolean ->
@@ -2929,57 +2751,6 @@ fun AppNavigation(
             homeFeedScrollInProgressState.value = false
         }
 
-        val isLandscapeNowPlaying =
-            androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-                android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val effectiveAudioDockRoute = bottomBarMountRoute ?: currentRoute
-        val isPlayerNowPlayingDestination = !sharedNowPlayingTransitionVisible && (
-            companionVideoDetailVisible ||
-                isAudioNowPlayingPlayerDestination(effectiveAudioDockRoute)
-            )
-        val showAudioNowPlayingInDock = resolveAudioNowPlayingVisible(
-            sessionActive = audioNowPlayingActive,
-            isOnAudioModeScreen = !sharedNowPlayingTransitionVisible &&
-                currentNavigation3Key is BiliPaiNavKey.AudioMode,
-            isInPipMode = isInPipMode,
-            hasCurrentItem = audioNowPlayingItem != null,
-            barEnabled = audioNowPlayingBarEnabled,
-            isInMiniMode = miniPlayerManager?.isMiniMode == true,
-            isLandscape = isLandscapeNowPlaying,
-            isTabletLayout = isTabletLayout,
-            isPlayerDestination = isPlayerNowPlayingDestination
-        )
-        val isReturningSameAudioVideo = navigation3ReturnSession.isReturningFromDetail &&
-            navigation3ReturnSession.transitionSession?.bvid == audioNowPlayingItem?.bvid
-        val suppressIndependentBarForReturnTransition = isReturningSameAudioVideo &&
-            (hasReturningDetailOnStack || !effectiveCardIdle || cardTransitionGestureActive)
-        val isPlayerIndependentDestination = !sharedNowPlayingTransitionVisible && (
-            companionVideoDetailVisible ||
-                isAudioNowPlayingPlayerDestination(currentRoute) ||
-                suppressIndependentBarForReturnTransition
-            )
-        val isHomeSearchWithSideDock = verticalDockSpace != null &&
-            currentBottomNavItem == BottomNavItem.HOME &&
-            (currentNavigation3Key is BiliPaiNavKey.Search || currentNavigation3Key == BiliPaiNavKey.LiveSearch)
-        val hasOwnBottomBarDestination = !sharedNowPlayingTransitionVisible && (
-            (isHomeSearchWithSideDock && !(isBottomBarSearchSelected && centerAudioBelowSideDock)) ||
-                com.android.purebilibili.feature.audio.screen.hasAudioNowPlayingConflictingBottomBarDestination(currentRoute)
-            )
-        val showAudioNowPlayingIndependent = resolveAudioNowPlayingVisible(
-            sessionActive = audioNowPlayingActive,
-            isOnAudioModeScreen = !sharedNowPlayingTransitionVisible &&
-                currentNavigation3Key is BiliPaiNavKey.AudioMode,
-            isInPipMode = isInPipMode,
-            hasCurrentItem = audioNowPlayingItem != null,
-            barEnabled = audioNowPlayingBarEnabled,
-            isInMiniMode = miniPlayerManager?.isMiniMode == true,
-            isVideoDetailDestination = !sharedNowPlayingTransitionVisible && isVideoDetailDestination,
-            isLandscape = isLandscapeNowPlaying,
-            isTabletLayout = isTabletLayout,
-            isPlayerDestination = isPlayerIndependentDestination,
-            hasOwnBottomBar = hasOwnBottomBarDestination,
-        )
-
         // [LayerBackdrop] Create backdrop for bottom bar refraction effect.
         // Capture the wallpaper and navigation content together so transparent wallpaper-aware
         // pages feed the same background into the floating dock as Home.
@@ -2994,18 +2765,13 @@ fun AppNavigation(
             bulletinController = bulletinController,
             navigationBackdropCaptureEnabled = navigationBackdropCaptureEnabled,
             bottomDockGlassEnabled = bottomBarHomeSettings.bottomDockGlassEnabled,
-            nowPlayingGlassEnabled = effectiveHomeSettings.nowPlayingGlassEnabled,
-            showAudioNowPlayingInDock = showAudioNowPlayingInDock,
             isBottomBarBlurEnabled = isBottomBarBlurEnabled,
             videoCardTransitionClock = videoCardTransitionClock,
             bottomBarCanMount = bottomBarCanMount,
             driveBottomBarByProgress = driveBottomBarByProgress,
-            sharedNowPlayingTransitionVisible = sharedNowPlayingTransitionVisible,
             bottomBarVisibilityState = bottomBarVisibilityState,
             isVideoDetailDestination = isVideoDetailDestination,
             videoCardChromeExposure = videoCardChromeExposure,
-            dockHostsAudioBar = dockHostsAudioBar,
-            showAudioNowPlayingIndependent = showAudioNowPlayingIndependent,
             floatingBackdropDemand = floatingBackdropDemand,
             cardTransitionEnabled = cardTransitionEnabled,
             sharedVideoCardTransitionEnabled = sharedVideoCardTransitionEnabled,
@@ -3021,11 +2787,6 @@ fun AppNavigation(
         val bottomBarBackdropSource = backdropAndMotion.bottomBarBackdropSource
         val bottomBarBackdrop = backdropAndMotion.bottomBarBackdrop
         val componentMotionEnabled = backdropAndMotion.componentMotionEnabled
-        val nowPlayingOverlayPadding = if (showAudioNowPlayingInDock || showAudioNowPlayingIndependent) {
-            com.android.purebilibili.core.ui.NowPlayingBarOverlayAvoidancePadding
-        } else {
-            0.dp
-        }
         AppNavigationChromeCompositionLocals(
             navigationWindowVisible = navigationWindowVisible,
             homeSettings = homeSettings,
@@ -3041,7 +2802,7 @@ fun AppNavigation(
             onPushTarget = ::pushNavigation3Target,
             setBottomBarVisible = setBottomBarVisible,
             bottomBarVisible = finalBottomBarVisible && !driveBottomBarByProgress,
-            bottomBarContentPadding = bottomBarContentPadding + nowPlayingOverlayPadding,
+            bottomBarContentPadding = bottomBarContentPadding,
             verticalDockSpace = verticalDockSpace.takeIf { bottomBarReservesSpace },
             globalWallpaperEnabled = globalWallpaperEnabled,
             wallpaperIsStatic = wallpaperIsStatic,
@@ -3058,20 +2819,6 @@ fun AppNavigation(
             scrollOffsetState = scrollOffsetState,
             homeFeedScrollInProgressState = homeFeedScrollInProgressState,
         ) {
-            com.android.purebilibili.feature.settings.highlights.UpdateHighlightsHost(
-                onAnnualReport = { report -> navigateToSystemCardWindowOrPush(report) },
-                allowAutomatic = !entryDialogsBlocked &&
-                    com.android.purebilibili.feature.settings.highlights.isHomeRouteForAutomaticHighlights(
-                        isMainHostTop = currentNavigation3Key == BiliPaiNavKey.MainHost,
-                        isHomeBottomTab = currentBottomNavItem == BottomNavItem.HOME,
-                        currentRoute = currentRoute,
-                        homeRoute = ScreenRoutes.Home.route,
-                    ) &&
-                    !foregroundSettling && !deferGlobalWallpaperPalette && !mainBottomPagerState.isNavigating &&
-                    !isInPipMode && miniPlayerManager?.isPlaying != true &&
-                    miniPlayerManager?.isMiniMode != true &&
-                    !hasPendingExternalNavigation,
-            )
             fun markNavigation3VideoReturnBeforeBackAction(targetKey: BiliPaiNavKey?) {
                 val fromRoute = navigation3BackStack.lastOrNull()?.toLegacyRoute()
                 val targetRoute = targetKey?.toLegacyRoute()
@@ -3084,7 +2831,6 @@ fun AppNavigation(
             fun commitVideoDetailExit(
                 videoKey: BiliPaiNavKey.VideoDetail,
                 targetKey: BiliPaiNavKey?,
-                audioNowPlayingPrepared: Boolean = false,
                 popAction: () -> Unit,
             ) {
                 if (miniPlayerMotion?.handoff == null) {
@@ -3094,7 +2840,7 @@ fun AppNavigation(
                 }
                 com.android.purebilibili.core.ui.transition.VideoCardTransitionDiagnostics
                     .measureWork("playback_exit_cleanup") {
-                        prepareVideoPlaybackForNavigationExit(videoKey, targetKey, audioNowPlayingPrepared)
+                        prepareVideoPlaybackForNavigationExit(videoKey, targetKey)
                     }
                 val before = navigation3BackStack.toList()
                 popAction()
@@ -3121,13 +2867,7 @@ fun AppNavigation(
                 videoKey: BiliPaiNavKey.VideoDetail,
                 targetKey: BiliPaiNavKey?,
                 popAction: () -> Unit,
-            ): Boolean = startMiniPlayerExit(videoKey, targetKey, popAction) ||
-                startNowPlayingBarHandoff(
-                    videoKey = videoKey,
-                    targetKey = targetKey,
-                    stillLeavingSource = { navigation3BackStack.lastOrNull() == videoKey },
-                    onCommit = { prepared -> commitVideoDetailExit(videoKey, targetKey, prepared, popAction) },
-                )
+            ): Boolean = startMiniPlayerExit(videoKey, targetKey, popAction)
 
             fun popVideoDetailWithSharedReturnState(
                 videoKey: BiliPaiNavKey.VideoDetail,
@@ -3138,8 +2878,6 @@ fun AppNavigation(
                     commitVideoDetailExit(videoKey, targetKey, popAction = popAction)
                 }
             }
-
-            var nowPlayingBackPreview by remember(currentNavigation3Key) { mutableStateOf(false) }
 
             fun startVideoMiniPlayerBackGesture(progress: () -> Float): Boolean {
                 if (!miniPlayerMotionEnabled || companionSessionVisible ||
@@ -3170,19 +2908,6 @@ fun AppNavigation(
                 return motion.startBackGesture(player, target, progress) {
                     navigation3BackStack.lastOrNull() == source && manager.player === player
                 }
-            }
-
-            fun prepareNowPlayingBackPreview(): Boolean {
-                if (companionSessionVisible || systemBackAction != AppSystemBackAction.NAVIGATE_UP) return false
-                val source = navigation3BackStack.lastOrNull() as? BiliPaiNavKey.VideoDetail ?: return false
-                val target = navigation3BackStack.getOrNull(navigation3BackStack.lastIndex - 1) ?: return false
-                val player = miniPlayerManager?.player ?: return false
-                if (!canReturnToNowPlayingBar(source, target) ||
-                    miniPlayerMotion?.hasReturnSource(player) != true
-                ) return false
-                // 预测阶段保留页面预览。播放条封面在提交返回后才可测量。
-                nowPlayingBackPreview = true
-                return true
             }
 
             fun interceptVideoBackForPlaybackHandoff(): Boolean {
@@ -3405,7 +3130,6 @@ fun AppNavigation(
                         BottomNavItem.DYNAMIC -> BiliPaiNavKey.Dynamic
                         BottomNavItem.STORY -> BiliPaiNavKey.Story()
                         BottomNavItem.HISTORY -> BiliPaiNavKey.History
-                        BottomNavItem.LISTEN_VIDEO -> BiliPaiNavKey.ListenVideo
                         BottomNavItem.PROFILE -> BiliPaiNavKey.Profile
                         BottomNavItem.FAVORITE -> BiliPaiNavKey.Favorite
                         BottomNavItem.FAVORITE_SUBSCRIBED -> BiliPaiNavKey.FavoriteSubscribed
@@ -3414,6 +3138,7 @@ fun AppNavigation(
                         BottomNavItem.WATCHLATER -> BiliPaiNavKey.WatchLater
                         BottomNavItem.SETTINGS -> BiliPaiNavKey.Settings
                         BottomNavItem.PLUGINS -> BiliPaiNavKey.PluginsSettings()
+                        else -> BiliPaiNavKey.Home
                     }
                 }
 
@@ -3620,9 +3345,6 @@ fun AppNavigation(
                                     BiliPaiNavKey.Live(roomId = roomId.toString(), title = title, uname = uname)
                                 )
                             },
-                            onMusicClick = { musicId ->
-                                if (musicId > 0L) pushNavigation3Key(BiliPaiNavKey.MusicDetail(musicId))
-                            },
                             onCollectionClick = { mediaId, ownerMid, title, url ->
                                 resolveDynamicCollectionTarget(mediaId, ownerMid, title, url)?.let { pushNavigation3Key(it) }
                             },
@@ -3673,9 +3395,6 @@ fun AppNavigation(
                                     .getCachedVerticalFlag(bvid) ?: false,
                                 sourceRoute = spaceKey.toLegacyRoute()
                             )
-                        },
-                        onAudioClick = { sid ->
-                            pushNavigation3Key(BiliPaiNavKey.MusicDetail(sid))
                         },
                         onMatchClick = { contestId ->
                             pushNavigation3Key(BiliPaiNavKey.MatchInfo(contestId))
@@ -3992,58 +3711,6 @@ fun AppNavigation(
                 }
 
                 @Composable
-                fun RenderListenVideoEntryContent(key: BiliPaiNavKey) {
-                    ListenVideoRoute(
-                        onPlayFromHistory = { bvid, cid, positionMs ->
-                            pushNavigation3Key(
-                                BiliPaiNavKey.AudioMode(
-                                    sourceBvid = bvid,
-                                    sourceCid = cid,
-                                    sourceResumePositionMs = positionMs
-                                )
-                            )
-                        },
-                        onPlayCollection = { mediaId, seasonId, title ->
-                            pushNavigation3Key(
-                                BiliPaiNavKey.AudioMode(
-                                    collectionMediaId = mediaId,
-                                    collectionSeasonId = seasonId,
-                                    collectionTitle = title,
-                                )
-                            )
-                        },
-                        onNowPlayingClick = { bvid, _ ->
-                            pushNavigation3Key(
-                                BiliPaiNavKey.AudioMode(sourceBvid = bvid)
-                            )
-                        },
-                        onPlayTracks = { tracks, clickedBvid ->
-                            val selection = resolveListenVideoPlaybackSelection(
-                                tracks = tracks,
-                                clickedBvid = clickedBvid
-                            )
-                            if (selection.items.isNotEmpty() && selection.startIndex >= 0) {
-                                PlaylistManager.setExternalPlaylist(
-                                    items = selection.items,
-                                    startIndex = selection.startIndex,
-                                    source = ExternalPlaylistSource.FAVORITE
-                                )
-                                val clickedTrack = tracks.firstOrNull {
-                                    it.bvid == clickedBvid
-                                }
-                                pushNavigation3Key(
-                                    BiliPaiNavKey.AudioMode(
-                                        sourceBvid = clickedBvid,
-                                        sourceCid = clickedTrack?.cid ?: 0L
-                                    )
-                                )
-                            }
-                        },
-                        onLogin = { pushNavigation3Key(BiliPaiNavKey.Login) }
-                    )
-                }
-
-                @Composable
                 fun RenderHistoryEntryContent(key: BiliPaiNavKey, isBottomPagerPageActive: Boolean, isBottomPagerHosted: Boolean) {
                     val historyViewModel: HistoryViewModel = viewModel()
                     val historySearchKey = key as? BiliPaiNavKey.HistorySearch
@@ -4229,9 +3896,6 @@ fun AppNavigation(
                         },
                         onLiveClick = { roomId, title, uname ->
                             navigateToSystemCardWindowOrPush(BiliPaiNavKey.Live(roomId = roomId.toString(), title = title, uname = uname))
-                        },
-                        onMusicClick = { musicId ->
-                            if (musicId > 0L) pushNavigation3Key(BiliPaiNavKey.MusicDetail(musicId))
                         },
                         onCollectionClick = { mediaId, ownerMid, title, url ->
                             resolveDynamicCollectionTarget(mediaId, ownerMid, title, url)?.let { pushNavigation3Key(it) }
@@ -4437,9 +4101,6 @@ fun AppNavigation(
                         onLiveClick = { roomId, title, uname ->
                             navigateToSystemCardWindowOrPush(BiliPaiNavKey.Live(roomId = roomId.toString(), title = title, uname = uname))
                         },
-                        onMusicClick = { musicId ->
-                            if (musicId > 0L) pushNavigation3Key(BiliPaiNavKey.MusicDetail(musicId))
-                        },
                         onCollectionClick = { mediaId, ownerMid, title, url ->
                             resolveDynamicCollectionTarget(mediaId, ownerMid, title, url)?.let { pushNavigation3Key(it) }
                         },
@@ -4560,7 +4221,6 @@ fun AppNavigation(
                     val videoKey = key as BiliPaiNavKey.VideoDetail
                     val activity = context as? android.app.Activity
                     val videoDetailOwner = LocalViewModelStoreOwner.current
-                    var isNavigatingToAudioMode by remember(videoKey) { mutableStateOf(false) }
                     DisposableEffect(videoKey, videoDetailOwner) {
                         if (videoDetailOwner != null) {
                             videoDetailViewModelOwners[videoKey] = videoDetailOwner
@@ -4569,11 +4229,6 @@ fun AppNavigation(
                             if (videoDetailViewModelOwners[videoKey] === videoDetailOwner) {
                                 videoDetailViewModelOwners.remove(videoKey)
                             }
-                        }
-                    }
-                    LaunchedEffect(navigation3BackStack.lastOrNull(), videoKey) {
-                        if (navigation3BackStack.lastOrNull() == videoKey) {
-                            isNavigatingToAudioMode = false
                         }
                     }
                     val isImmediateVideoBackPreview =
@@ -4622,8 +4277,7 @@ fun AppNavigation(
 
                             if (
                                 !stillInVideoRoute &&
-                                activity?.isChangingConfigurations != true &&
-                                !isNavigatingToAudioMode
+                                activity?.isChangingConfigurations != true
                             ) {
                                 prepareVideoPlaybackForNavigationExit(
                                     videoKey,
@@ -4655,13 +4309,11 @@ fun AppNavigation(
                         },
                         miniPlayerManager = miniPlayerManager,
                         isInPipMode = isInPipMode,
-                        isVisible = videoDetailPlaybackSessionActive && videoActivityWindowVisible && !officialVideoChildActive &&
-                            navigation3BackStack.lastOrNull() !is BiliPaiNavKey.AudioMode,
+                        isVisible = videoDetailPlaybackSessionActive && videoActivityWindowVisible && !officialVideoChildActive,
                         isPlaybackSessionActive = videoDetailPlaybackSessionActive && videoActivityPlaybackActive &&
                             !officialVideoChildActive,
                         isOrientationOwner = videoActivityWindowVisible && navigation3BackStack.lastOrNull() == videoKey,
                         startInFullscreen = videoKey.fullscreen,
-                        startAudioFromRoute = videoKey.startAudio,
                         autoEnterPortraitFromRoute = videoKey.autoPortrait,
                         initialVerticalFromRoute = videoKey.initialVertical,
                         directPortraitEntryFromRoute = videoKey.directPortraitEntry,
@@ -4710,16 +4362,6 @@ fun AppNavigation(
                                     popBiliPaiNavKeyToRoot(navigation3BackStack)
                                 )
                             }
-                        },
-                        onNavigateToAudioMode = {
-                            isNavigatingToAudioMode = true
-                            pushNavigation3Key(
-                                BiliPaiNavKey.AudioMode(
-                                    sourceBvid = videoKey.bvid,
-                                    sourceCid = videoKey.cid,
-                                    sourceResumePositionMs = videoKey.resumePositionMs
-                                )
-                            )
                         },
                         onNavigateToSearch = { pushNavigation3Key(BiliPaiNavKey.Search()) },
                         onSearchKeywordClick = submitSearchKeywordInNavigation3,
@@ -4790,16 +4432,6 @@ fun AppNavigation(
                                 onNavigationCommitted = onCommitted,
                             )
                         },
-                        onBgmClick = { bgm ->
-                            val musicId = bgm.musicId.ifBlank {
-                                (BilibiliNavigationTargetParser.parse(bgm.jumpUrl) as? BilibiliNavigationTarget.Music)?.musicId.orEmpty()
-                            }
-                            if (musicId.isNotBlank()) {
-                                pushNavigation3Key(BiliPaiNavKey.BgmDetail(musicId, cid = videoKey.cid))
-                            } else if (bgm.jumpUrl.isNotBlank()) {
-                                pushNavigation3Key(BiliPaiNavKey.Web(bgm.jumpUrl, context.getString(R.string.w15_nav_discover_music)))
-                            }
-                        },
                     )
                 }
 
@@ -4853,7 +4485,6 @@ fun AppNavigation(
                                 }
                             },
                             startInFullscreen = videoKey.fullscreen,
-                            startAudioFromRoute = videoKey.startAudio,
                             autoEnterPortraitFromRoute = videoKey.autoPortrait,
                             initialVerticalFromRoute = videoKey.initialVertical,
                             directPortraitEntryFromRoute = videoKey.directPortraitEntry,
@@ -4874,16 +4505,6 @@ fun AppNavigation(
                             transitionEnabled = false,
                             onBack = { returnFromCompanionVideoDetail() },
                             onHomeClick = { returnFromCompanionVideoDetail() },
-                            onNavigateToAudioMode = {
-                                closeCompanionVideoDetail()
-                                pushNavigation3Key(
-                                    BiliPaiNavKey.AudioMode(
-                                        sourceBvid = videoKey.bvid,
-                                        sourceCid = videoKey.cid,
-                                        sourceResumePositionMs = videoKey.resumePositionMs
-                                    )
-                                )
-                            },
                             onNavigateToSearch = { pushNavigation3Key(BiliPaiNavKey.Search()) },
                             onSearchKeywordClick = submitSearchKeywordInNavigation3,
                             onOpenBilibiliLink = ::openBilibiliLinkInNavigation3,
@@ -4966,16 +4587,6 @@ fun AppNavigation(
                                         forceStopPlayback = true,
                                     )
                                     pushResolvedNavigation3KeyDirect(targetKey)
-                                }
-                            },
-                            onBgmClick = { bgm ->
-                                val musicId = bgm.musicId.ifBlank {
-                                    (BilibiliNavigationTargetParser.parse(bgm.jumpUrl) as? BilibiliNavigationTarget.Music)?.musicId.orEmpty()
-                                }
-                                if (musicId.isNotBlank()) {
-                                    pushNavigation3Key(BiliPaiNavKey.BgmDetail(musicId, cid = videoKey.cid))
-                                } else if (bgm.jumpUrl.isNotBlank()) {
-                                    pushNavigation3Key(BiliPaiNavKey.Web(bgm.jumpUrl, context.getString(R.string.w15_nav_discover_music)))
                                 }
                             },
                         )
@@ -5065,15 +4676,6 @@ fun AppNavigation(
                                 coverUrl = "",
                                 resumePositionMs = resumePositionMs,
                                 sourceRoute = ScreenRoutes.WatchLater.route
-                            )
-                        },
-                        onPlayAllAudioClick = { bvid, cid, resumePositionMs ->
-                            pushNavigation3Key(
-                                BiliPaiNavKey.AudioMode(
-                                    sourceBvid = bvid,
-                                    sourceCid = cid,
-                                    sourceResumePositionMs = resumePositionMs
-                                )
                             )
                         },
                         viewModel = watchLaterViewModel,
@@ -5241,14 +4843,6 @@ fun AppNavigation(
                         },
                         onCollectionClick = { route ->
                             pushNavigation3Key(route.toDetailKey())
-                        },
-                        onPlayAllAudioClick = { bvid, cid ->
-                            pushNavigation3Key(
-                                BiliPaiNavKey.AudioMode(
-                                    sourceBvid = bvid,
-                                    sourceCid = cid
-                                )
-                            )
                         }
                     )
                 }
@@ -5335,71 +4929,6 @@ fun AppNavigation(
                 }
 
                 @Composable
-                fun RenderAudioModeEntryContent(key: BiliPaiNavKey) {
-                    val audioModeKey = key as BiliPaiNavKey.AudioMode
-                    val previousVideoKey = remember(audioModeKey) {
-                        navigation3BackStack
-                            .takeWhile { it != audioModeKey }
-                            .lastOrNull() as? BiliPaiNavKey.VideoDetail
-                    }
-                    val sharedVideoOwner =
-                        previousVideoKey?.let(videoDetailViewModelOwners::get)
-                    val viewModel: com.android.purebilibili.feature.video.viewmodel.VideoPlaybackViewModel =
-                        if (sharedVideoOwner != null) {
-                            viewModel(viewModelStoreOwner = sharedVideoOwner)
-                        } else {
-                            viewModel()
-                        }
-                    DisposableEffect(Unit) {
-                        onAudioModeEnter()
-                        onDispose {
-                            onAudioModeExit()
-                        }
-                    }
-                    val initialLoadRequest = rememberAudioModeInitialLoadRequest(
-                        key = audioModeKey,
-                        playbackOwner = viewModel,
-                        hasDisplayState = {
-                            viewModel.uiState.value is
-                                com.android.purebilibili.feature.video.viewmodel.VideoPlaybackUiState.Success &&
-                                viewModel.currentPlayer != null
-                        },
-                    )
-                    val renderAudioPlayer: @Composable (String, Long) -> Unit = { bvid, cid ->
-                        com.android.purebilibili.feature.video.screen.AudioModeScreen(
-                            viewModel = viewModel,
-                            onBack = { performSystemBackAction() },
-                            onVideoModeClick = { currentBvid, currentCid ->
-                                replaceNavigation3BackStack(
-                                    popBiliPaiNavKey(navigation3BackStack)
-                                )
-                                navigateToVideoInNavigation3(currentBvid, currentCid, "")
-                            },
-                            onUserClick = { mid ->
-                                if (mid > 0L) pushNavigation3Target(BiliPaiNavKey.Space(mid))
-                            },
-                            onOpenBilibiliLink = ::openBilibiliLinkInNavigation3,
-                            isInPipMode = isInPipMode,
-                            initialBvid = bvid,
-                            initialCid = cid,
-                            initialResumePositionMs = initialLoadRequest?.resumePositionMs ?: 0L,
-                            titleOverride = audioModeKey.collectionTitle.takeIf { bvid.isBlank() && it.isNotBlank() },
-                        )
-                    }
-                    if (audioModeKey.collectionMediaId > 0L || audioModeKey.collectionSeasonId > 0L) {
-                        com.android.purebilibili.feature.audio.screen.ListenVideoCollectionPlayer(
-                            mediaId = audioModeKey.collectionMediaId,
-                            seasonId = audioModeKey.collectionSeasonId,
-                            title = audioModeKey.collectionTitle,
-                            onBack = { performSystemBackAction() },
-                            player = renderAudioPlayer,
-                        )
-                    } else {
-                        renderAudioPlayer(initialLoadRequest?.bvid.orEmpty(), initialLoadRequest?.cid ?: 0L)
-                    }
-                }
-
-                @Composable
                 fun RenderSeasonSeriesDetailEntryContent(key: BiliPaiNavKey) {
                     val seasonSeriesKey = key as BiliPaiNavKey.SeasonSeriesDetail
                     val viewModel: com.android.purebilibili.feature.space.SeasonSeriesDetailViewModel =
@@ -5472,26 +5001,6 @@ fun AppNavigation(
                 }
 
                 @Composable
-                fun RenderNativeMusicEntryContent(key: BiliPaiNavKey) {
-                    val nativeMusicKey = key as BiliPaiNavKey.NativeMusic
-                    com.android.purebilibili.feature.audio.screen.MusicDetailScreen(
-                        musicTitle = nativeMusicKey.title.ifEmpty { stringResource(R.string.w15_nav_bgm) },
-                        bvid = nativeMusicKey.bvid,
-                        cid = nativeMusicKey.cid,
-                        onBack = { performSystemBackAction() },
-                        onVideoModeClick = { currentBvid, currentCid ->
-                            replaceNavigation3BackStack(
-                                popBiliPaiNavKey(navigation3BackStack)
-                            )
-                            navigateToVideoInNavigation3(currentBvid, currentCid, "")
-                        },
-                        onUserClick = { mid ->
-                            if (mid > 0L) pushNavigation3Target(BiliPaiNavKey.Space(mid))
-                        },
-                    )
-                }
-
-                @Composable
                 fun RenderSpaceEntryContent(key: BiliPaiNavKey) {
                     RenderSpaceDestination(key as BiliPaiNavKey.Space) { performSystemBackAction() }
                 }
@@ -5555,16 +5064,6 @@ fun AppNavigation(
                                     mediaId = mediaId
                                 )
                             )
-                        },
-                        onMusicClick = { musicId ->
-                            val musicRoute = ScreenRoutes.createMusicRoute(musicId)
-                            if (musicRoute != null) {
-                                replaceNavigation3TopWithKey(legacyRouteToBiliPaiNavKey(musicRoute))
-                            } else {
-                                replaceNavigation3BackStack(
-                                    popBiliPaiNavKey(navigation3BackStack)
-                                )
-                            }
                         },
                         onMatchClick = { contestId ->
                             val matchKey = BiliPaiNavKey.MatchInfo(contestId)
@@ -5755,7 +5254,7 @@ fun AppNavigation(
                             )
                             CompositionLocalProvider(
                                 LocalBottomBarVisible provides mainHostBottomBarVisible,
-                                LocalBottomBarContentPadding provides (mainHostBottomBarContentPadding + nowPlayingOverlayPadding),
+                                LocalBottomBarContentPadding provides mainHostBottomBarContentPadding,
                                 LocalVerticalPhoneDockSpace provides mainHostVerticalDockSpace,
                             ) {
                                 // MainHost 已由 NavDisplay entry 外层的
@@ -5832,8 +5331,6 @@ fun AppNavigation(
                         }
                         BiliPaiNavEntryContentRole.HOME ->
                             RenderHomeEntryContent(key, isBottomPagerPageActive, isBottomPagerPageVisibleDuringNavigation)
-                        BiliPaiNavEntryContentRole.LISTEN_VIDEO ->
-                            RenderListenVideoEntryContent(key)
                         BiliPaiNavEntryContentRole.PERSONAL_RECAP,
                         BiliPaiNavEntryContentRole.PERSONAL_RECAP_UPS,
                         BiliPaiNavEntryContentRole.AICU_QUERY,
@@ -5858,8 +5355,6 @@ fun AppNavigation(
                         BiliPaiNavEntryContentRole.BANGUMI,
                         BiliPaiNavEntryContentRole.BANGUMI_PLAYER,
                         BiliPaiNavEntryContentRole.WEEKLY_SERIES,
-                        BiliPaiNavEntryContentRole.BGM_DETAIL,
-                        BiliPaiNavEntryContentRole.MUSIC_DETAIL,
                         BiliPaiNavEntryContentRole.SPACE_WEB_VIDEOS,
                         BiliPaiNavEntryContentRole.MATCH_INFO,
                         BiliPaiNavEntryContentRole.COMMENT_DETAIL,
@@ -5912,7 +5407,6 @@ fun AppNavigation(
                         BiliPaiNavEntryContentRole.EXTERNAL_MEDIA,
                         BiliPaiNavEntryContentRole.BOTTOM_BAR_SETTINGS,
                         BiliPaiNavEntryContentRole.SETTINGS_SHARE,
-                        BiliPaiNavEntryContentRole.WEB_DAV_BACKUP,
                         BiliPaiNavEntryContentRole.TIPS_SETTINGS,
                         BiliPaiNavEntryContentRole.KEYBOARD_SHORTCUTS_SETTINGS,
                         BiliPaiNavEntryContentRole.GAMEPAD_CONTROL_SETTINGS,
@@ -5961,12 +5455,8 @@ fun AppNavigation(
                                 isFeedEntrySelected = !isBottomPagerHosted ||
                                     visibleBottomBarItems.getOrNull(mainBottomPagerState.settledPage) == BottomNavItem.STORY,
                             )
-                        BiliPaiNavEntryContentRole.AUDIO_MODE ->
-                            RenderAudioModeEntryContent(key)
                         BiliPaiNavEntryContentRole.SEASON_SERIES_DETAIL ->
                             RenderSeasonSeriesDetailEntryContent(key)
-                        BiliPaiNavEntryContentRole.NATIVE_MUSIC ->
-                            RenderNativeMusicEntryContent(key)
                         BiliPaiNavEntryContentRole.SPACE ->
                             RenderSpaceEntryContent(key)
                         BiliPaiNavEntryContentRole.WEB ->
@@ -6007,7 +5497,7 @@ fun AppNavigation(
                     activeVideoIdentity = companionVideoDetailKey?.let { "${it.bvid}:${it.cid}" },
                 )
                 val playbackOwnsNavigationMotion =
-                    miniPlayerMotion?.ownsNavigationMotion == true || nowPlayingBackPreview
+                    miniPlayerMotion?.ownsNavigationMotion == true
                 val systemWindowCaptureNeeded = remember(hostActivity, homeSettings.cardTransitionMethod, systemCardTransitionEnabled) {
                     systemCardTransitionEnabled &&
                         com.android.purebilibili.feature.video.SystemVideoCardTransition
@@ -6057,14 +5547,13 @@ fun AppNavigation(
                         maybePrefetchHomeCoversForVideoReturn(preview = true)
                     },
                     onStartMiniPlayerBackGesture = { progress ->
-                        startVideoMiniPlayerBackGesture(progress) || prepareNowPlayingBackPreview()
+                        startVideoMiniPlayerBackGesture(progress)
                     },
                     onCancelVideoCardGesture = {
                         com.android.purebilibili.core.performance.PerformanceCapture.recordDataEvent(
                             "video_detail", "return_cancelled",
                         )
                         homeCoverPrefetch.cancel()
-                        nowPlayingBackPreview = false
                         val miniPlayerRestoring = miniPlayerMotion?.cancelBackGesture() == true
                         val cancelledRoute = navigation3BackStack.lastOrNull()
                         if (!miniPlayerRestoring && shouldRecoverVideoPlayerAfterBackCancellation(
@@ -6210,46 +5699,7 @@ fun AppNavigation(
             }
             } // End of navigation content row
 
-            // 发布“听视频小横条是否悬浮在内容上方”，供首页/动态等悬浮元素避让
-            androidx.compose.runtime.SideEffect {
-                com.android.purebilibili.feature.audio.player.AudioNowPlayingSession
-                    .publishBarOverlayVisible(
-                        showAudioNowPlayingInDock || showAudioNowPlayingIndependent
-                    )
-            }
-
-            // 主宿主承载多个底栏页，转场来源应使用实际显示横条的页面。
-            val nowPlayingSourceRoute = activeBottomTabRoute ?: ScreenRoutes.Home.route
-            val capsuleOwnsNowPlayingPixels =
-                navigation3ReturnSession.transitionSession?.sourceChromeSnapshot?.isNowPlayingBar == true &&
-                    videoCardChromeExposure in setOf(
-                        VideoCardTransitionExposure.Opening,
-                        VideoCardTransitionExposure.BackPreview,
-                        VideoCardTransitionExposure.Returning,
-                        VideoCardTransitionExposure.Restoring,
-                    )
-            val audioNowPlayingHandoff = when {
-                nowPlayingLanding != null && nowPlayingVideoHandoff != null &&
-                    nowPlayingLanding.bvid == audioNowPlayingItem?.bvid &&
-                    nowPlayingLanding.cid == audioNowPlayingItem?.cid -> NowPlayingBarHandoffState.Landing(
-                        targetBvid = nowPlayingLanding.bvid,
-                        revealProvider = nowPlayingVideoHandoff::nowPlayingBarReveal,
-                    )
-                !sharedNowPlayingTransitionVisible && (
-                    capsuleOwnsNowPlayingPixels ||
-                        (navigation3ReturnSession.isReturningFromDetail && driveBottomBarByProgress)
-                    ) -> NowPlayingBarHandoffState.Returning(
-                    targetBvid = navigation3ReturnSession.transitionSession?.bvid,
-                    isSourceOwner = capsuleOwnsNowPlayingPixels || videoCardSourceChromeVisible,
-                    morphDepthProvider = { videoCardTransitionClock.depthProgress() },
-                )
-                else -> NowPlayingBarHandoffState.Idle
-            }
-
             val bottomBarAlignment = Modifier.align(Alignment.BottomCenter)
-            val sideDockSearchAnchor = remember(phoneDockPlacement) {
-                mutableStateOf<com.android.purebilibili.feature.home.components.SideDockSearchAnchor?>(null)
-            }
             val bottomBarSearchAutocompleteEnabled = bottomBarSearchPanelEnabled && searchAutocompleteEnabled
             val bottomBarSuggestionConfig = rememberAppNavigationBottomBarSuggestionConfig(
                 currentBottomNavItem = currentBottomNavItem,
@@ -6262,17 +5712,13 @@ fun AppNavigation(
                 onNavigateToSystemCardWindowOrPush = { navigateToSystemCardWindowOrPush(it) },
                 onPushTarget = { pushNavigation3Target(it) },
             )
-            // 独立小横条可停留在任意二级页，owner 绑定触发时的实际宿主页并在转场期间锁定，
-            // 避免硬编码 MainHost 导致非首页二级页过不了共享容器边界校验而丢失动画。
-            val nowPlayingContainerOwner = activeSharedNowPlayingOrigin?.owner
-                ?: if (bottomBarCanMount) BiliPaiNavKey.MainHost else (currentNavigation3Key ?: BiliPaiNavKey.MainHost)
+            val settingsContainerOwner =
+                if (bottomBarCanMount) BiliPaiNavKey.MainHost else (currentNavigation3Key ?: BiliPaiNavKey.MainHost)
             CompositionLocalProvider(
                 LocalGlobalWallpaperBackdropVisible provides
                     (globalWallpaperEnabled && exposeGlobalHomeWallpaperChrome),
                 LocalNavigationSharedContainerSources provides navigationSharedSources,
-                LocalSettingsContainerOwner provides nowPlayingContainerOwner,
-                com.android.purebilibili.feature.home.components.LocalSideDockSearchAnchor provides
-                    sideDockSearchAnchor.takeIf { centerAudioBelowSideDock && hasActiveAudioPlayback },
+                LocalSettingsContainerOwner provides settingsContainerOwner,
                 LocalBottomBarSuggestionConfig provides bottomBarSuggestionConfig,
             ) {
             if (bottomBarCanMount) {
@@ -6285,23 +5731,11 @@ fun AppNavigation(
                     companionContentWidth = companionContentWidth,
                     companionPaneState = companionPaneState,
                     driveBottomBarByProgress = driveBottomBarByProgress,
-                    sharedNowPlayingTransitionVisible = sharedNowPlayingTransitionVisible,
                     depthProgressProvider = { videoCardTransitionClock.depthProgress() },
                     bottomBarVisibilityState = bottomBarVisibilityState,
                     isReturningFromDetail = navigation3ReturnSession.isReturningFromDetail,
                     navMotionSpec = navMotionSpec,
                     finalBottomBarVisible = finalBottomBarVisible,
-                    showAudioNowPlayingInDock = dockHostsAudioBar && showAudioNowPlayingInDock,
-                    hasIndependentSideDockPlayback = centerAudioBelowSideDock && hasActiveAudioPlayback,
-                    audioNowPlayingItem = audioNowPlayingItem,
-                    audioNowPlayingCover = audioNowPlayingCover,
-                    miniPlayerManager = miniPlayerManager,
-                    pauseNowPlayingArtworkRotation = pauseNowPlayingArtworkRotation,
-                    showDeleteButton = audioNowPlayingBarDeleteButton.value,
-                    nowPlayingSourceRoute = nowPlayingSourceRoute,
-                    audioNowPlayingHandoff = audioNowPlayingHandoff,
-                    audioNowPlayingBarOpensAudioMode = audioNowPlayingBarOpensAudioMode,
-                    nowPlayingGlassEnabled = effectiveHomeSettings.nowPlayingGlassEnabled,
                     isBottomBarBlurEnabled = isBottomBarBlurEnabled,
                     mainHazeState = mainHazeState,
                     bottomBarBackdrop = bottomBarBackdrop,
@@ -6334,61 +5768,6 @@ fun AppNavigation(
                     isTopLevelDestination = currentNavigation3Key == BiliPaiNavKey.MainHost,
                     isBottomBarSearchSelected = isBottomBarSearchSelected,
                     canToggleSidebar = windowSizeClass.shouldUseSideNavigation,
-                    onNavigateToSystemCardWindowOrPush = { key, useRecorded ->
-                        navigateToSystemCardWindowOrPush(key, useRecordedCardSource = useRecorded)
-                    },
-                    onNavigateToVideoRoute = { route, sourceRoute, useRecorded ->
-                        navigateToVideoRouteInNavigation3(
-                            route = route,
-                            sourceRoute = sourceRoute,
-                            useRecordedCardSource = useRecorded,
-                        )
-                    },
-                    onPushTarget = { pushNavigation3Target(it) },
-                )
-            }
-            if (!dockHostsAudioBar && audioNowPlayingItem != null && audioNowPlayingCover != null) {
-                AppNavigationIndependentAudioNowPlayingHost(
-                    context = context,
-                    bottomBarAlignment = bottomBarAlignment,
-                    audioNowPlayingItem = audioNowPlayingItem,
-                    audioNowPlayingCover = audioNowPlayingCover,
-                    miniPlayerManager = miniPlayerManager,
-                    currentNavigation3Key = currentNavigation3Key,
-                    inboxConversationVisible = inboxConversationVisible,
-                    showAudioNowPlayingIndependent = showAudioNowPlayingIndependent,
-                    driveBottomBarByProgress = driveBottomBarByProgress,
-                    isReturningSameAudioVideo = isReturningSameAudioVideo,
-                    navigationContentWidthPx = navigationContentWidthPx,
-                    isSidebarAtEnd = isRightSidebar,
-                    isTabletLayout = isTabletLayout,
-                    sideDockPlacement = verticalDockSpace?.placement.takeIf { centerAudioBelowSideDock },
-                    compactSideDockPlayback = centerAudioBelowSideDock &&
-                        bottomBarHomeSettings.linkedDockMergeOnScrollEnabled &&
-                        linkedDockPhase == LinkedDockPhase.Playback,
-                    onExpandSideDockPlayback = { linkedDockPhase = LinkedDockPhase.Expanded },
-                    nowPlayingGlassEnabled = effectiveHomeSettings.nowPlayingGlassEnabled,
-                    bottomBarBackdrop = bottomBarBackdrop,
-                    floatingBackdropDemand = floatingBackdropDemand,
-                    pauseNowPlayingArtworkRotation = pauseNowPlayingArtworkRotation,
-                    showDeleteButton = audioNowPlayingBarDeleteButton.value,
-                    nowPlayingSourceRoute = nowPlayingSourceRoute,
-                    audioNowPlayingHandoff = audioNowPlayingHandoff,
-                    audioNowPlayingBarOpensAudioMode = audioNowPlayingBarOpensAudioMode,
-                    isBottomBarBlurEnabled = isBottomBarBlurEnabled,
-                    mainHazeState = mainHazeState,
-                    liquidGlassRenderConfig = liquidGlassRenderConfig,
-                    onNavigateToSystemCardWindowOrPush = { key, useRecorded ->
-                        navigateToSystemCardWindowOrPush(key, useRecordedCardSource = useRecorded)
-                    },
-                    onNavigateToVideoRoute = { route, sourceRoute, useRecorded ->
-                        navigateToVideoRouteInNavigation3(
-                            route = route,
-                            sourceRoute = sourceRoute,
-                            useRecordedCardSource = useRecorded,
-                        )
-                    },
-                    onPushTarget = { pushNavigation3Target(it) },
                 )
             }
             }
@@ -6396,10 +5775,6 @@ fun AppNavigation(
             AppNavigationGlobalOverlayHosts(
                 shouldInterceptTabBack = shouldInterceptTabBack,
                 performSystemBackAction = performSystemBackAction,
-                hasVisibleAudioNowPlayingBar = audioNowPlayingItem != null &&
-                    audioNowPlayingCover != null &&
-                    ((dockHostsAudioBar && showAudioNowPlayingInDock) ||
-                        (!dockHostsAudioBar && showAudioNowPlayingIndependent)),
                 bottomBarContentPadding = bottomBarContentPadding,
                 appBulletinController = appBulletinController,
                 bottomBarBackdrop = bottomBarBackdrop,
@@ -6826,7 +6201,6 @@ private fun rememberAppNavigationBottomBarSuggestionConfig(
 private fun androidx.compose.foundation.layout.BoxScope.AppNavigationGlobalOverlayHosts(
     shouldInterceptTabBack: Boolean,
     performSystemBackAction: () -> Unit,
-    hasVisibleAudioNowPlayingBar: Boolean,
     bottomBarContentPadding: androidx.compose.ui.unit.Dp,
     appBulletinController: com.android.purebilibili.core.ui.components.AppBulletinController,
     bottomBarBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
@@ -6844,14 +6218,9 @@ private fun androidx.compose.foundation.layout.BoxScope.AppNavigationGlobalOverl
         onReturnToRootTab = performSystemBackAction,
     )
 
-    val bulletinBottomInset = if (hasVisibleAudioNowPlayingBar) {
-        bottomBarContentPadding + com.android.purebilibili.core.ui.NowPlayingBarOverlayAvoidancePadding
-    } else {
-        bottomBarContentPadding
-    }
     com.android.purebilibili.core.ui.components.AppFloatingBulletinHost(
         controller = appBulletinController,
-        bottomInset = bulletinBottomInset,
+        bottomInset = bottomBarContentPadding,
         backdrop = bottomBarBackdrop,
         allowRealtimeBlur = bulletinBlurAllowed,
         onAcquireBackdrop = { floatingBackdropDemand.acquire(it) },
@@ -6908,8 +6277,7 @@ private fun NavigationRouteOrientationEffect(
     val destinationOwnsOrientation = currentNavigation3Key is BiliPaiNavKey.VideoDetail ||
         currentNavigation3Key is BiliPaiNavKey.BangumiPlayer ||
         currentNavigation3Key is BiliPaiNavKey.Live ||
-        currentNavigation3Key is BiliPaiNavKey.OfflineVideoPlayer ||
-        currentNavigation3Key is BiliPaiNavKey.AudioMode
+        currentNavigation3Key is BiliPaiNavKey.OfflineVideoPlayer
     LaunchedEffect(currentNavigation3Key, appOrientationPolicy) {
         latestOnSurfaceViewPlaybackRouteChanged(
             com.android.purebilibili.core.ui.foldable.isSurfaceViewPlaybackNavKey(currentNavigation3Key)
@@ -6917,8 +6285,7 @@ private fun NavigationRouteOrientationEffect(
         val leavingPlayer = previousOrientationDestination is BiliPaiNavKey.VideoDetail ||
             previousOrientationDestination is BiliPaiNavKey.BangumiPlayer ||
             previousOrientationDestination is BiliPaiNavKey.Live ||
-            previousOrientationDestination is BiliPaiNavKey.OfflineVideoPlayer ||
-            previousOrientationDestination is BiliPaiNavKey.AudioMode
+            previousOrientationDestination is BiliPaiNavKey.OfflineVideoPlayer
         val keepLandscape = (previousOrientationDestination is BiliPaiNavKey.VideoDetail) &&
             orientationActivity?.let {
                 com.android.purebilibili.feature.video.VideoActivityLauncher.consumeLandscapeBack(it)
@@ -7296,129 +6663,37 @@ private fun rememberAppNavigationScrollChannels(): AppNavigationScrollChannels =
 }
 
 @androidx.compose.runtime.Stable
-private class AppNavigationAudioAndDockState(
-    val audioNowPlayingBarEnabled: Boolean,
-    val audioNowPlayingBarOpensAudioMode: Boolean,
-    val audioNowPlayingBarDeleteButton: State<Boolean>,
-    val audioNowPlayingActive: Boolean,
-    val audioNowPlayingItem: com.android.purebilibili.feature.video.player.PlaylistItem?,
-    val audioNowPlayingCover: com.android.purebilibili.feature.audio.screen.AudioNowPlayingCover?,
-    val nowPlayingVideoHandoff: com.android.purebilibili.feature.video.ui.overlay.VideoMiniPlayerHandoff?,
-    val nowPlayingLanding: com.android.purebilibili.feature.video.ui.overlay.NowPlayingBarLanding?,
+private class AppNavigationDockState(
     val linkedDockPhaseState: MutableState<LinkedDockPhase>,
-    val hasActiveAudioPlayback: Boolean,
     val scrollOffsetState: androidx.compose.runtime.MutableFloatState,
-    val activeSharedNowPlayingOrigin: com.android.purebilibili.feature.settings.SettingsSharedContainerOrigin?,
-    val sharedNowPlayingTransitionVisible: Boolean,
     val finalBottomBarVisible: Boolean,
     val collapseLinkedPlaybackDock: Boolean,
     val bottomBarVisibilityState: MutableTransitionState<Boolean>,
     val bottomBarCanMount: Boolean,
-    val centerAudioBelowSideDock: Boolean,
-    val dockHostsAudioBar: Boolean,
     val bottomBarReservesSpace: Boolean,
     val bottomBarContentPadding: androidx.compose.ui.unit.Dp,
 )
 
 @Composable
-private fun rememberAppNavigationAudioAndDockState(
-    context: Context,
-    miniPlayerMotion: com.android.purebilibili.feature.video.ui.overlay.VideoMiniPlayerMotion?,
-    currentNavigation3Key: BiliPaiNavKey?,
-    companionVideoDetailKey: BiliPaiNavKey.VideoDetail?,
-    bottomBarHomeSettings: com.android.purebilibili.core.store.HomeSettings,
-    sharedContainerFallbackEnabled: Boolean,
-    navigationSharedSources: SettingsSharedContainerSources,
-    navigation3BackStack: List<BiliPaiNavKey>,
-    videoCardChromeExposure: VideoCardTransitionExposure,
+private fun rememberAppNavigationDockState(
     feedPaneVisible: Boolean,
     showBottomBar: Boolean,
     driveBottomBarByProgress: Boolean,
     videoCardSourceChromeVisible: Boolean,
-    sourceIsBottomBarDestination: Boolean,
     bottomBarVisibilityMode: SettingsManager.BottomBarVisibilityMode,
     isBottomBarVisible: Boolean,
-    onShowBottomBar: () -> Unit,
     currentBottomNavItem: BottomNavItem,
     bottomBarMountGate: Boolean,
-    verticalDockSpace: VerticalPhoneDockSpace?,
     useSideNavigation: Boolean,
     usesFloatingDock: Boolean,
     hasBottomBarUiSkinDecoration: Boolean,
     phoneDockPlacement: PhoneDockPlacement,
     onBrandFeedbackBottomInsetChanged: (androidx.compose.ui.unit.Dp) -> Unit,
-): AppNavigationAudioAndDockState {
-    val audioNowPlayingBarEnabled by remember(context) { SettingsManager.getAudioNowPlayingBarEnabled(context) }
-        .collectAsStateWithLifecycle(initialValue = true)
-    val audioNowPlayingBarOpensAudioMode by remember(context) { SettingsManager.getAudioNowPlayingBarOpensAudioMode(context) }
-        .collectAsStateWithLifecycle(initialValue = false)
-    val audioNowPlayingBarDeleteButton = remember(context) { SettingsManager.getAudioNowPlayingBarDeleteButton(context) }
-        .collectAsStateWithLifecycle(initialValue = true)
-    val audioNowPlayingActive by AudioNowPlayingSession.active.collectAsStateWithLifecycle()
-    val audioPlaylist by PlaylistManager.playlist.collectAsStateWithLifecycle()
-    val audioPlaylistIndex by PlaylistManager.currentIndex.collectAsStateWithLifecycle()
-    val audioNowPlayingItem = audioPlaylist.getOrNull(audioPlaylistIndex)
-    val audioNowPlayingCover = audioNowPlayingItem?.let { rememberAudioNowPlayingCover(it.bvid, it.cover) }
-    val nowPlayingVideoHandoff = remember(miniPlayerMotion) {
-        derivedStateOf { miniPlayerMotion?.handoff?.takeIf { it.nowPlayingLanding?.committed == true } }
-    }.value
-    val nowPlayingLanding = nowPlayingVideoHandoff?.nowPlayingLanding
-    val latestOnShowBottomBar by rememberUpdatedState(onShowBottomBar)
-    LaunchedEffect(
-        nowPlayingLanding, currentNavigation3Key, companionVideoDetailKey, audioNowPlayingActive,
-        audioNowPlayingItem?.bvid, audioNowPlayingItem?.cid,
-    ) {
-        if (nowPlayingLanding == null || nowPlayingVideoHandoff == null) return@LaunchedEffect
-        val currentAudioItem = PlaylistManager.playlist.value.getOrNull(PlaylistManager.currentIndex.value)
-        if (!nowPlayingLanding.isDestinationCurrent() || !AudioNowPlayingSession.active.value ||
-            currentAudioItem?.bvid != nowPlayingLanding.bvid || currentAudioItem?.cid != nowPlayingLanding.cid
-        ) {
-            miniPlayerMotion?.finish(nowPlayingVideoHandoff)
-        } else {
-            latestOnShowBottomBar()
-        }
-    }
+): AppNavigationDockState {
     val linkedDockPhaseState = rememberSaveable { mutableStateOf(LinkedDockPhase.Expanded) }
-    val hasActiveAudioPlayback = audioNowPlayingActive &&
-        audioNowPlayingItem != null && audioNowPlayingBarEnabled
-    val linkedSearchMergeEnabled = bottomBarHomeSettings.isBottomBarSearchEnabled &&
-        bottomBarHomeSettings.linkedDockMergeOnScrollEnabled
-    LaunchedEffect(hasActiveAudioPlayback, linkedSearchMergeEnabled) {
-        val reconciled = resolveLinkedDockPhaseOnAudioChange(
-            linkedDockPhaseState.value, hasActiveAudioPlayback, linkedSearchMergeEnabled,
-        )
-        if (reconciled != linkedDockPhaseState.value) {
-            linkedDockPhaseState.value = reconciled
-        }
-    }
     val scrollOffsetState = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    val activeSharedNowPlayingOrigin = if (sharedContainerFallbackEnabled && audioNowPlayingItem != null) {
-        val barIdentity = com.android.purebilibili.navigation3.NowPlayingSharedIdentity(
-            audioNowPlayingItem.bvid, audioNowPlayingItem.cid,
-        )
-        navigationSharedSources.sources.entries.firstOrNull { (target, origin) ->
-            origin.sourceIdentity == barIdentity &&
-                (target is BiliPaiNavKey.VideoDetail || target is BiliPaiNavKey.AudioMode) &&
-                (target in navigation3BackStack || origin.sharedBounds != null)
-        }?.value
-    } else null
-    val sharedNowPlayingTransitionVisible = activeSharedNowPlayingOrigin != null && (
-        videoCardChromeExposure in setOf(
-            VideoCardTransitionExposure.Opening,
-            VideoCardTransitionExposure.BackPreview,
-            VideoCardTransitionExposure.Returning,
-            VideoCardTransitionExposure.Restoring,
-        ) ||
-            activeSharedNowPlayingOrigin.sharedBounds?.navigationScope?.value?.let {
-                it.isRunning || it.isRemoving || it.gesture != null
-            } == true
-        )
-    val sharedNowPlayingOwnerOnBottomBar = activeSharedNowPlayingOrigin?.owner == BiliPaiNavKey.MainHost
     val finalBottomBarVisible = feedPaneVisible &&
-        (
-            (showBottomBar && (driveBottomBarByProgress || videoCardSourceChromeVisible)) ||
-                (sharedNowPlayingTransitionVisible && (sourceIsBottomBarDestination || sharedNowPlayingOwnerOnBottomBar))
-            ) &&
+        showBottomBar && (driveBottomBarByProgress || videoCardSourceChromeVisible) &&
         resolveBottomBarVisibleForMode(
             mode = bottomBarVisibilityMode,
             scrollVisible = isBottomBarVisible,
@@ -7443,12 +6718,9 @@ private fun rememberAppNavigationAudioAndDockState(
             (
                 bottomBarMountGate ||
                     driveBottomBarByProgress ||
-                    sharedNowPlayingTransitionVisible ||
                     bottomBarVisibilityState.currentState ||
                     bottomBarVisibilityState.targetState
             )
-    val centerAudioBelowSideDock = bottomBarCanMount && verticalDockSpace != null
-    val dockHostsAudioBar = bottomBarCanMount && !centerAudioBelowSideDock
     val bottomBarReservesSpace = bottomBarCanMount &&
         !driveBottomBarByProgress &&
         (bottomBarVisibilityState.currentState || bottomBarVisibilityState.targetState)
@@ -7465,26 +6737,13 @@ private fun rememberAppNavigationAudioAndDockState(
     LaunchedEffect(bottomBarContentPadding) {
         latestBrandFeedbackInsetCallback(bottomBarContentPadding)
     }
-    return AppNavigationAudioAndDockState(
-        audioNowPlayingBarEnabled = audioNowPlayingBarEnabled,
-        audioNowPlayingBarOpensAudioMode = audioNowPlayingBarOpensAudioMode,
-        audioNowPlayingBarDeleteButton = audioNowPlayingBarDeleteButton,
-        audioNowPlayingActive = audioNowPlayingActive,
-        audioNowPlayingItem = audioNowPlayingItem,
-        audioNowPlayingCover = audioNowPlayingCover,
-        nowPlayingVideoHandoff = nowPlayingVideoHandoff,
-        nowPlayingLanding = nowPlayingLanding,
+    return AppNavigationDockState(
         linkedDockPhaseState = linkedDockPhaseState,
-        hasActiveAudioPlayback = hasActiveAudioPlayback,
         scrollOffsetState = scrollOffsetState,
-        activeSharedNowPlayingOrigin = activeSharedNowPlayingOrigin,
-        sharedNowPlayingTransitionVisible = sharedNowPlayingTransitionVisible,
         finalBottomBarVisible = finalBottomBarVisible,
         collapseLinkedPlaybackDock = collapseLinkedPlaybackDock,
         bottomBarVisibilityState = bottomBarVisibilityState,
         bottomBarCanMount = bottomBarCanMount,
-        centerAudioBelowSideDock = centerAudioBelowSideDock,
-        dockHostsAudioBar = dockHostsAudioBar,
         bottomBarReservesSpace = bottomBarReservesSpace,
         bottomBarContentPadding = bottomBarContentPadding,
     )
@@ -7646,18 +6905,13 @@ private fun rememberAppNavigationBottomBarBackdropState(
     bulletinController: com.android.purebilibili.core.ui.components.AppBulletinController?,
     navigationBackdropCaptureEnabled: Boolean,
     bottomDockGlassEnabled: Boolean,
-    nowPlayingGlassEnabled: Boolean,
-    showAudioNowPlayingInDock: Boolean,
     isBottomBarBlurEnabled: Boolean,
     videoCardTransitionClock: com.android.purebilibili.core.ui.transition.VideoCardTransitionClock,
     bottomBarCanMount: Boolean,
     driveBottomBarByProgress: Boolean,
-    sharedNowPlayingTransitionVisible: Boolean,
     bottomBarVisibilityState: MutableTransitionState<Boolean>,
     isVideoDetailDestination: Boolean,
     videoCardChromeExposure: VideoCardTransitionExposure,
-    dockHostsAudioBar: Boolean,
-    showAudioNowPlayingIndependent: Boolean,
     floatingBackdropDemand: com.android.purebilibili.core.ui.blur.FloatingChromeBackdropDemand,
     cardTransitionEnabled: Boolean,
     sharedVideoCardTransitionEnabled: Boolean,
@@ -7671,7 +6925,7 @@ private fun rememberAppNavigationBottomBarBackdropState(
     val bulletinBlurAllowed = !com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced()
     val bulletinGlassEnabled = com.android.purebilibili.core.ui.LocalAppThemeConfig.current.liquidGlassEnabled &&
         bulletinBlurAllowed
-    val navigationGlassEnabled = bottomDockGlassEnabled || nowPlayingGlassEnabled
+    val navigationGlassEnabled = bottomDockGlassEnabled
     val shouldCaptureBottomBarBackdrop = navigationBackdropCaptureEnabled &&
         (navigationGlassEnabled || isBottomBarBlurEnabled || bulletinGlassEnabled)
     val bottomBarHasCardReveal by remember(videoCardTransitionClock) {
@@ -7680,7 +6934,7 @@ private fun rememberAppNavigationBottomBarBackdropState(
         }
     }
     val hasBottomBarBackdropConsumer = bottomBarCanMount &&
-        (!driveBottomBarByProgress || sharedNowPlayingTransitionVisible || bottomBarHasCardReveal) &&
+        (!driveBottomBarByProgress || bottomBarHasCardReveal) &&
         (bottomBarVisibilityState.currentState || bottomBarVisibilityState.targetState ||
             !bottomBarVisibilityState.isIdle)
     val recordBottomBarBackdrop = com.android.purebilibili.core.ui.transition.shouldRecordVideoCardFloatingBackdrop(
@@ -7691,13 +6945,7 @@ private fun rememberAppNavigationBottomBarBackdropState(
             com.android.purebilibili.core.ui.transition.bottomDockNeedsBackdrop(
                 dockGlass = bottomDockGlassEnabled,
                 dockBlur = isBottomBarBlurEnabled,
-                audioGlass = nowPlayingGlassEnabled,
-                hostsAudio = dockHostsAudioBar,
-                audioVisible = showAudioNowPlayingInDock,
-                retainingAudio = floatingBackdropDemand.hasDockedAudio,
             ),
-        hasAudioBarConsumer = !dockHostsAudioBar && showAudioNowPlayingIndependent &&
-            (nowPlayingGlassEnabled || isBottomBarBlurEnabled),
         hasFloatingConsumer = floatingBackdropDemand.isRequired,
     )
     val rasterizeNavigationBackdrop =
@@ -7796,58 +7044,6 @@ private fun AppNavigationChromeCompositionLocals(
             appBulletinController,
         com.android.purebilibili.feature.aicu.LocalAicuNavigation provides { uid: Long? ->
             onPushKey(BiliPaiNavKey.AicuQuery(uid = uid ?: 0L), null)
-        },
-        com.android.purebilibili.feature.settings.highlights.LocalUpdateHighlightNavigator provides { action ->
-            when (action) {
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_PLUGINS_SETTINGS ->
-                    onPushKey(BiliPaiNavKey.PluginsSettings(), null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_DOWNLOAD_LIST ->
-                    onPushTarget(BiliPaiNavKey.DownloadList, null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_ICON_SETTINGS ->
-                    onPushKey(BiliPaiNavKey.IconSettings, null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_LISTEN_VIDEO ->
-                    onPushTarget(BiliPaiNavKey.ListenVideo, null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_PERSONAL_RECAP ->
-                    onPushTarget(BiliPaiNavKey.PersonalRecap, null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_WATCH_LATER ->
-                    onPushTarget(BiliPaiNavKey.WatchLater, null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_CUSTOM_PUSH_SETTINGS ->
-                    onPushKey(BiliPaiNavKey.CustomPushSettings, null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_PLAYBACK_SETTINGS ->
-                    onPushKey(BiliPaiNavKey.PlaybackSettings, null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_DECODER_SETTINGS -> {
-                    com.android.purebilibili.feature.settings.SettingsSearchFocusController.submit(
-                        target = com.android.purebilibili.feature.settings.SettingsSearchTarget.PLAYBACK,
-                        focusId = com.android.purebilibili.feature.settings.SettingsSearchFocusIds.PLAYBACK_DECODER,
-                        settingId = "playback.hw_decode",
-                    )
-                    onPushKey(BiliPaiNavKey.PlaybackSettings, null)
-                }
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_APPEARANCE_SETTINGS ->
-                    onPushKey(BiliPaiNavKey.AppearanceSettings, null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_IMAGE_DISPLAY_SETTINGS -> {
-                    com.android.purebilibili.feature.settings.SettingsSearchFocusController.submit(
-                        target = com.android.purebilibili.feature.settings.SettingsSearchTarget.APPEARANCE,
-                        focusId = "content_image_display_title",
-                    )
-                    onPushKey(BiliPaiNavKey.AppearanceSettings, null)
-                }
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_HOME_SETTINGS ->
-                    onPushKey(BiliPaiNavKey.HomeSettings, null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_BOTTOM_BAR_SETTINGS ->
-                    onPushKey(BiliPaiNavKey.BottomBarSettings, null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_STORAGE_SETTINGS ->
-                    onPushKey(
-                        BiliPaiNavKey.SettingsCategory(
-                            com.android.purebilibili.feature.settings.SettingsRootCategory.STORAGE_BACKUP
-                        ),
-                        null,
-                    )
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_SETTINGS ->
-                    onPushKey(BiliPaiNavKey.Settings, null)
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.OPEN_DONATE,
-                com.android.purebilibili.feature.settings.highlights.UpdateHighlightAction.PREVIEW_CMF -> Unit
-            }
         },
         LocalSetBottomBarVisible provides setBottomBarVisible,
         LocalBottomBarVisible provides bottomBarVisible,

@@ -18,7 +18,6 @@ internal data class PortraitStoryNavigationSeed(
 internal fun resolvePortraitStoryNavigationSeed(
     directPortraitStoryEntry: Boolean,
     isVerticalVideo: Boolean,
-    startAudio: Boolean,
     bvid: String,
     cid: Long = 0L,
     coverUrl: String = "",
@@ -32,7 +31,7 @@ internal fun resolvePortraitStoryNavigationSeed(
         coverUrl = coverUrl,
         verticalRatioThreshold = verticalRatioThreshold
     )
-    if (!directPortraitStoryEntry || !resolvedVertical || startAudio || normalizedBvid.isEmpty()) {
+    if (!directPortraitStoryEntry || !resolvedVertical || normalizedBvid.isEmpty()) {
         return null
     }
     return PortraitStoryNavigationSeed(
@@ -51,9 +50,8 @@ internal fun resolveDirectPortraitDetailMorphEntry(
     cardTransitionEnabled: Boolean,
     isVerticalVideo: Boolean,
     coverUrl: String = "",
-    startAudio: Boolean = false,
 ): Boolean {
-    if (!directPortraitStoryEntry || !cardTransitionEnabled || startAudio) return false
+    if (!directPortraitStoryEntry || !cardTransitionEnabled) return false
     return resolveKnownVerticalVideo(
         isVerticalVideo = isVerticalVideo,
         coverUrl = coverUrl,

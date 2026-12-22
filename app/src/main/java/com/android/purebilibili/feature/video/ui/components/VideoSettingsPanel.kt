@@ -64,7 +64,6 @@ import com.android.purebilibili.core.ui.rememberAppFlipVerticalIcon
 import com.android.purebilibili.core.ui.rememberAppGestureTapIcon
 import com.android.purebilibili.core.ui.rememberAppSettingsIcon
 import com.android.purebilibili.core.ui.rememberAppMusicIcon
-import com.android.purebilibili.core.ui.rememberAppQualityIcon
 import com.android.purebilibili.core.ui.rememberAppSpeedIcon
 import com.android.purebilibili.core.ui.components.PlaybackSpeedPreferenceControl
 import com.android.purebilibili.core.ui.components.LongPressSpeedPreferenceControl
@@ -73,10 +72,6 @@ import com.android.purebilibili.core.ui.components.AppSwitchPreference
 import com.android.purebilibili.core.ui.components.formatPlaybackSpeed
 import com.android.purebilibili.data.model.response.AiAudioInfo
 import com.android.purebilibili.plugin.sdk.CdnLineDiagnostic
-import com.android.purebilibili.feature.anime4k.Anime4KBypassReason
-import com.android.purebilibili.plugin.sdk.Anime4KPreset
-import com.android.purebilibili.plugin.sdk.DEFAULT_FSR_SHARPNESS
-import com.android.purebilibili.plugin.sdk.VideoEnhancementAlgorithm
 import com.android.purebilibili.feature.video.playback.audio.AudioQualityOption
 import com.android.purebilibili.feature.video.viewmodel.normalizeCodecFamilyKey
 import com.android.purebilibili.feature.video.ui.overlay.resolvePiliCodecPreferenceOptions
@@ -243,9 +238,6 @@ private fun videoSettingsChipContentColor(isSelected: Boolean): Color {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun VideoSettingsPanel(
-    // 定时关闭
-    sleepTimerMinutes: Int?,
-    onSleepTimerChange: (Int?) -> Unit,
     abLoopState: com.android.purebilibili.feature.video.playback.policy.VideoAbLoopState =
         com.android.purebilibili.feature.video.playback.policy.VideoAbLoopState(),
     onSetAbLoopPointA: () -> Unit = {},
@@ -280,10 +272,6 @@ internal fun VideoSettingsPanel(
     onFlipVertical: () -> Unit = {},
     onVideoScaleChange: (Float) -> Unit = {},
 
-    // 音频模式
-    isAudioOnly: Boolean = false,
-    onAudioOnlyToggle: () -> Unit = {},
-
     //  CDN 线路切换
     currentCdnIndex: Int = 0,
     cdnCount: Int = 1,
@@ -304,16 +292,6 @@ internal fun VideoSettingsPanel(
     audioQualityValue: String? = null,
     availableAudioQualities: List<AudioQualityOption> = emptyList(),
     onAudioQualityChange: (Int) -> Unit = {},
-    anime4kEnabled: Boolean = false,
-    anime4kAvailable: Boolean = false,
-    anime4kBypassReason: Anime4KBypassReason = Anime4KBypassReason.DISABLED,
-    videoEnhancementAlgorithm: VideoEnhancementAlgorithm = VideoEnhancementAlgorithm.ANIME4K,
-    anime4kPreset: Anime4KPreset = Anime4KPreset.FAST,
-    fsrSharpness: Float = DEFAULT_FSR_SHARPNESS,
-    onAnime4kToggle: (Boolean) -> Unit = {},
-    onVideoEnhancementAlgorithmChange: (VideoEnhancementAlgorithm) -> Unit = {},
-    onAnime4kPresetChange: (Anime4KPreset) -> Unit = {},
-    onFsrSharpnessChange: (Float) -> Unit = {},
     // [New] 音频语言 (AI Translation)
     aiAudioInfo: AiAudioInfo? = null,
     currentAudioLang: String? = null,
@@ -336,7 +314,6 @@ internal fun VideoSettingsPanel(
     onSaveSubtitle: (() -> Unit)? = null,
     onShowPlaybackInfo: (() -> Unit)? = null,
     onReport: (() -> Unit)? = null,
-    onCast: (() -> Unit)? = null,
     onEnterPip: (() -> Unit)? = null,
     enterPipLabel: String? = null,
     onShare: (() -> Unit)? = null,
@@ -369,10 +346,6 @@ internal fun VideoSettingsPanel(
     isBackgroundPlaybackEnabled: Boolean = false,
     onBackgroundPlaybackChange: ((Boolean) -> Unit)? = null,
     availableCodecIds: List<String> = emptyList(),
-    sleepWaitForCurrentVideoEnd: Boolean = false,
-    onSleepWaitForCurrentVideoEndChange: ((Boolean) -> Unit)? = null,
-    sleepExitApp: Boolean = false,
-    onSleepExitAppChange: ((Boolean) -> Unit)? = null,
     cdnServiceLabels: List<String> = emptyList(),
     currentCdnServiceIndex: Int = 0,
     onCdnServiceSelected: ((Int) -> Unit)? = null,
@@ -416,7 +389,6 @@ internal fun VideoSettingsPanel(
     val customSectionIconGap = if (useMiuixNonGlassPresentation) panelSpec.iconGap else 16.dp
     val customInlineTextGap = if (useMiuixNonGlassPresentation) AppSpacingTokens.Small else 8.dp
     val customTitleToOptionsGap = if (useMiuixNonGlassPresentation) AppSpacingTokens.Medium else 12.dp
-    val nearbyHandoff = com.android.purebilibili.feature.nearby.LocalNearbyHandoff.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val codecChoices = remember(availableCodecIds) {
         resolvePiliCodecPreferenceOptions(availableCodecIds)
@@ -475,7 +447,6 @@ internal fun VideoSettingsPanel(
     val musicIcon = rememberAppMusicIcon()
     val flipHorizontalIcon = rememberAppFlipHorizontalIcon()
     val flipVerticalIcon = rememberAppFlipVerticalIcon()
-    val qualityIcon = rememberAppQualityIcon()
     val codecIcon = rememberAppCodecIcon()
     val speedIcon = rememberAppSpeedIcon()
     val gestureTapIcon = rememberAppGestureTapIcon()
@@ -527,9 +498,6 @@ internal fun VideoSettingsPanel(
         }
         val mainRows = if (page == "main" || page == "editMenu" || page == "playbackSettings") {
             buildMap<FullscreenMoreMenuEntry, @Composable () -> Unit> {
-                nearbyHandoff?.takeIf { com.android.purebilibili.feature.nearby.NEARBY_HANDOFF_ENABLED }?.let { controller ->
-                    put(NEARBY_HANDOFF) { PlayerSettingsRow(NEARBY_HANDOFF.title) { dismissWithAction(controller.openDevices) } }
-                }
                 onWatchLater?.let { action ->
                     put(WATCH_LATER) { PlayerSettingsRow(WATCH_LATER.localizedTitle()) { dismissWithAction(action) } }
                 }
@@ -540,13 +508,6 @@ internal fun VideoSettingsPanel(
                     put(DOWNLOAD) { PlayerSettingsRow(DOWNLOAD.localizedTitle()) { dismissWithAction(action) } }
                 }
                 put(SAVE_COVER) { PlayerSettingsRow(SAVE_COVER.localizedTitle()) { dismissWithAction(onSaveCover) } }
-                put(SLEEP_TIMER) {
-                    PlayerSettingsRow(
-                        SLEEP_TIMER.localizedTitle(),
-                        if (sleepWaitForCurrentVideoEnd) stringResource(R.string.w9v_sleep_wait_current_end)
-                        else formatPlayerMenuTimerValue(sleepTimerMinutes, context),
-                    ) { page = "sleep" }
-                }
                 put(AB_LOOP) {
                     PlayerSettingsRow(
                         AB_LOOP.localizedTitle(),
@@ -585,12 +546,6 @@ internal fun VideoSettingsPanel(
                     )
                 }
                 put(RELOAD) { PlayerSettingsRow(RELOAD.localizedTitle()) { dismissWithAction(onReload) } }
-                put(ENHANCEMENT) {
-                    PlayerSettingsRow(
-                        ENHANCEMENT.localizedTitle(),
-                        resolveAnime4KSettingsSubtitle(anime4kEnabled, anime4kAvailable, anime4kBypassReason),
-                    ) { page = "enhancement" }
-                }
                 if (canOpenAudioDialog) {
                     val audioSummary = buildList {
                         if (onPlayerVolumeChange != null) {
@@ -785,7 +740,7 @@ internal fun VideoSettingsPanel(
                     PlayerSettingsRow(stringResource(R.string.w9v_back)) {
                         page = when (page) {
                             "cdnAdvanced" -> "cdn"
-                            "abLoop", "enhancement", "cdn", "transform", "audio", "codec" ->
+                            "abLoop", "cdn", "transform", "audio", "codec" ->
                                 if (customizeFullscreenMoreMenu) "playbackSettings" else "main"
                             else -> "main"
                         }
@@ -797,7 +752,6 @@ internal fun VideoSettingsPanel(
                         "cdn", "cdnAdvanced" -> stringResource(R.string.w9v_entry_cdn)
                         "transform" -> stringResource(R.string.w9v_entry_transform)
                         "abLoop" -> stringResource(R.string.w9v_entry_ab_loop)
-                        "enhancement" -> stringResource(R.string.w9v_entry_enhancement)
                         "gestureGuide" -> stringResource(R.string.w9v_gesture_guide_title)
                         "actionCounts" -> stringResource(R.string.w9v_entry_action_counts)
                         "topBarItems" -> stringResource(R.string.w9v_entry_top_bar_items)
@@ -996,39 +950,6 @@ internal fun VideoSettingsPanel(
                                 }
                             }
                         }
-                        "enhancement" -> {
-                            VideoSettingsSwitchRow(
-                                icon = qualityIcon,
-                                title = stringResource(R.string.w9v_entry_enhancement),
-                                subtitle = resolveAnime4KSettingsSubtitle(anime4kEnabled, anime4kAvailable, anime4kBypassReason),
-                                checked = anime4kEnabled && anime4kAvailable,
-                                enabled = anime4kAvailable,
-                                onCheckedChange = { enabled ->
-                                    if (anime4kAvailable) onAnime4kToggle(enabled)
-                                },
-                            )
-                            if (anime4kEnabled && anime4kAvailable) {
-                                Column(
-                                    modifier = Modifier.padding(
-                                        horizontal = AppSpacingTokens.Large,
-                                        vertical = AppSpacingTokens.Small,
-                                    ),
-                                    verticalArrangement = Arrangement.spacedBy(AppSpacingTokens.Small),
-                                ) {
-                                    VideoEnhancementAlgorithmOptions(videoEnhancementAlgorithm, onVideoEnhancementAlgorithmChange)
-                                    if (videoEnhancementAlgorithm == VideoEnhancementAlgorithm.ANIME4K) {
-                                        Anime4KPresetOptions(anime4kPreset, onAnime4kPresetChange)
-                                    } else {
-                                        FsrSharpnessOptions(fsrSharpness, onFsrSharpnessChange)
-                                    }
-                                }
-                            }
-                        }
-                        "sleep" -> PlayerSleepTimerSettings(
-                            sleepTimerMinutes, onSleepTimerChange,
-                            sleepWaitForCurrentVideoEnd, onSleepWaitForCurrentVideoEndChange,
-                            sleepExitApp, onSleepExitAppChange, onDismiss,
-                        )
                         "quality" -> qualityLabels.forEachIndexed { index, label ->
                             val id = qualityIds.getOrNull(index)
                             PlayerSettingsSelectionRow(
@@ -1076,7 +997,6 @@ internal fun VideoSettingsPanel(
             } else {
                 item { PlayerSettingsRow(stringResource(R.string.w9v_back)) { page = "main" } }
                 item {
-                    onCast?.let { action -> PlayerSettingsRow(stringResource(R.string.w9v_entry_cast)) { dismissWithAction(action) } }
                     onEnterPip?.let { action ->
                         PlayerSettingsRow(enterPipLabel ?: stringResource(R.string.w9v_entry_pip)) {
                             dismissWithAction(action)

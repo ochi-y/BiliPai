@@ -66,15 +66,12 @@ private fun resolveIosSettingsEntryTint(
     SettingsSearchTarget.SPACE_PRIVACY -> iOSGreen
     SettingsSearchTarget.LOGIN_ACTIVITY -> iOSGreen
     SettingsSearchTarget.MESSAGE_NOTIFICATION -> iOSBlue
-    SettingsSearchTarget.CUSTOM_PUSH -> iOSBlue
     SettingsSearchTarget.BLOCKED_LIST -> iOSBlue
     SettingsSearchTarget.SETTINGS_SHARE -> iOSGreen
-    SettingsSearchTarget.WEBDAV_BACKUP -> iOSBlue
     SettingsSearchTarget.DOWNLOAD_PATH -> iOSBlue
     SettingsSearchTarget.IMAGE_SAVE_PATH -> iOSTeal
     SettingsSearchTarget.CLEAR_CACHE -> iOSBlue
     SettingsSearchTarget.PLUGINS -> iOSPurple
-    SettingsSearchTarget.NEARBY_HANDOFF -> iOSTeal
     SettingsSearchTarget.EXPORT_LOGS -> iOSTeal
     SettingsSearchTarget.OPEN_SOURCE_LICENSES -> iOSOrange
     SettingsSearchTarget.OPEN_SOURCE_HOME -> iOSPurple

@@ -947,13 +947,19 @@ private fun TransferGroup(
                 },
             )
             val sizeHint = if (item.bytes > 0L) {
-                " (${com.android.purebilibili.feature.settings.backup.formatBackupSize(item.bytes)})"
+                " (${formatLoginTransferSize(item.bytes)})"
             } else {
                 ""
             }
             AppText("${item.name}$sizeHint", style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+private fun formatLoginTransferSize(bytes: Long): String = when {
+    bytes >= 1024L * 1024L -> "%.1f MB".format(bytes / 1024.0 / 1024.0)
+    bytes >= 1024L -> "%.1f KB".format(bytes / 1024.0)
+    else -> "$bytes B"
 }
 
 private fun transferQrBitmap(content: String): Bitmap {

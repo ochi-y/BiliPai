@@ -9,7 +9,6 @@ internal data class VideoOpenRequest(
     val bvid: String,
     val cid: Long = 0L,
     val coverUrl: String = "",
-    val startAudio: Boolean = false,
     val autoPortrait: Boolean = false,
     val fullscreen: Boolean = false,
     val resumePositionMs: Long = 0L,
@@ -27,7 +26,7 @@ internal data class VideoOpenRequest(
         isVerticalVideo: Boolean = initialVertical,
         directPortraitEntryEnabled: Boolean = false,
     ): VideoOpenRequest {
-        if (!isVerticalVideo || startAudio || initialRoute.isNotBlank() ||
+        if (!isVerticalVideo || initialRoute.isNotBlank() ||
             commentRootRpid > 0L || commentTargetRpid > 0L || linkStartPositionMs != null
         ) return this
         return copy(
@@ -39,7 +38,7 @@ internal data class VideoOpenRequest(
     }
 
     fun toNavigationKey() = BiliPaiNavKey.VideoDetail(
-        bvid = bvid, cid = cid, coverUrl = coverUrl, startAudio = startAudio, title = title,
+        bvid = bvid, cid = cid, coverUrl = coverUrl, title = title,
         autoPortrait = autoPortrait, fullscreen = fullscreen,
         resumePositionMs = resumePositionMs, commentRootRpid = commentRootRpid,
         commentTargetRpid = commentTargetRpid, initialVertical = initialVertical,
@@ -55,7 +54,6 @@ internal data class VideoOpenRequest(
         putLong("cid", cid)
         putString("cover", coverUrl)
         putString("title", title)
-        putBoolean("startAudio", startAudio)
         putBoolean("autoPortrait", autoPortrait)
         putBoolean("fullscreen", fullscreen)
         putLong("resumePositionMs", resumePositionMs)
@@ -70,7 +68,7 @@ internal data class VideoOpenRequest(
     companion object {
         fun fromKey(key: BiliPaiNavKey.VideoDetail) = VideoOpenRequest(
             bvid = key.bvid, cid = key.cid, coverUrl = key.coverUrl, title = key.title,
-            startAudio = key.startAudio, autoPortrait = key.autoPortrait,
+            autoPortrait = key.autoPortrait,
             fullscreen = key.fullscreen, resumePositionMs = key.resumePositionMs,
             linkStartPositionMs = key.linkStartPositionMs,
             commentRootRpid = key.commentRootRpid, commentTargetRpid = key.commentTargetRpid,
@@ -84,7 +82,7 @@ internal data class VideoOpenRequest(
             return VideoOpenRequest(
                 bvid = bvid, cid = bundle.getLong("cid"), coverUrl = bundle.getString("cover").orEmpty(),
                 title = bundle.getString("title").orEmpty(),
-                startAudio = bundle.getBoolean("startAudio"), autoPortrait = bundle.getBoolean("autoPortrait"),
+                autoPortrait = bundle.getBoolean("autoPortrait"),
                 fullscreen = bundle.getBoolean("fullscreen"), resumePositionMs = bundle.getLong("resumePositionMs"),
                 commentRootRpid = bundle.getLong("commentRootRpid"), commentTargetRpid = bundle.getLong("commentTargetRpid"),
                 initialVertical = bundle.getBoolean("initialVertical"), directPortraitEntry = bundle.getBoolean("directPortraitEntry"),

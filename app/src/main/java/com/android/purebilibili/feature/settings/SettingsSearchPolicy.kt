@@ -23,15 +23,12 @@ enum class SettingsSearchTarget {
     SPACE_PRIVACY,
     LOGIN_ACTIVITY,
     MESSAGE_NOTIFICATION,
-    CUSTOM_PUSH,
     BLOCKED_LIST,
     SETTINGS_SHARE,
-    WEBDAV_BACKUP,
     DOWNLOAD_PATH,
     IMAGE_SAVE_PATH,
     CLEAR_CACHE,
     PLUGINS,
-    NEARBY_HANDOFF,
     EXPORT_LOGS,
     OPEN_SOURCE_LICENSES,
     OPEN_SOURCE_HOME,
@@ -170,7 +167,7 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         title = settingsDestinationCopy(SettingsSearchTarget.DATA_BACKUP).title,
         subtitle = settingsDestinationCopy(SettingsSearchTarget.DATA_BACKUP).summary,
         section = localizedString(R.string.settings_title, "设置"),
-        aliases = listOf("存储与备份", "下载与备份", "数据与备份", "数据", "备份", "设置分享", "webdav", "云备份", "下载位置", "下载目录", "清除缓存", "清缓存", "缓存")
+        aliases = listOf("存储与备份", "下载与备份", "数据与备份", "数据", "备份", "设置分享", "下载位置", "下载目录", "清除缓存", "清缓存", "缓存")
     ),
     SettingsSearchEntry(
         settingId = "legacy.010",
@@ -279,7 +276,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
             "离开播放页后停止",
             "停止播放",
             "音频焦点",
-            "听视频",
             "画中画",
             "pip",
             "小窗",
@@ -441,14 +437,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         aliases = listOf("保持后台运行", "消息通知", "后台通知", "私信通知", "私信", "回复我的", "@我", "收到的赞", "系统通知", "开播提醒", "关注更新", "新消息提醒", "常驻后台", "后台消息", "通知")
     ),
     SettingsSearchEntry(
-        settingId = "custom_push.settings",
-        target = SettingsSearchTarget.CUSTOM_PUSH,
-        title = settingsDestinationCopy(SettingsSearchTarget.CUSTOM_PUSH).title,
-        subtitle = settingsDestinationCopy(SettingsSearchTarget.CUSTOM_PUSH).summary,
-        section = settingsDestinationCopy(SettingsSearchTarget.MESSAGE_NOTIFICATION).title,
-        aliases = listOf("自建推送", "远程推送", "服务器推送", "UnifiedPush", "ntfy", "Sunup", "FCM", "无状态中转", "推送加密", "AES", "推送密钥", "Endpoint", "Apple Push", "APNs", "Worker"),
-    ),
-    SettingsSearchEntry(
         settingId = "legacy.018",
         target = SettingsSearchTarget.BLOCKED_LIST,
         title = settingsDestinationCopy(SettingsSearchTarget.BLOCKED_LIST).title,
@@ -472,14 +460,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         subtitle = localizedString(R.string.w16a_srch_share_sub, "把可分享的设置导出给他人，或从文件一键导入"),
         section = localizedString(R.string.settings_group_backup_cache, "备份与缓存"),
         aliases = listOf("设置分享", "分享设置", "导入", "导出", "json", "配置分享", "设置包", "备份设置", "恢复设置")
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.020",
-        target = SettingsSearchTarget.WEBDAV_BACKUP,
-        title = settingsDestinationCopy(SettingsSearchTarget.WEBDAV_BACKUP).title,
-        subtitle = localizedString(R.string.w16a_srch_webdav_sub, "把设置和插件配置备份到自己的云盘并随时恢复"),
-        section = localizedString(R.string.settings_group_backup_cache, "备份与缓存"),
-        aliases = listOf("云端文件夹", "每天自动备份", "刷新备份列表", "webdav", "云备份", "备份", "恢复", "自动备份", "测试连接", "远端目录", "服务器", "用户名")
     ),
     SettingsSearchEntry(
         settingId = "legacy.021",
@@ -855,9 +835,9 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         settingId = "legacy.049",
         target = SettingsSearchTarget.PLAYBACK,
         title = localizedString(R.string.pb_section_mini_bg, "小窗与后台"),
-        subtitle = localizedString(R.string.w16a_srch_mini_bg_sub, "设置离开播放页后停止、后台继续、进入小窗，以及听视频默认界面与歌词样式"),
+        subtitle = localizedString(R.string.w16a_srch_mini_bg_sub, "设置离开播放页后停止、后台继续，以及进入小窗或画中画"),
         section = settingsDestinationCopy(SettingsSearchTarget.PLAYBACK).title,
-        aliases = listOf("点底部视频入口听视频", "听视频时自动隐藏标题", "重新打开后继续播放", "底部视频入口", "后台播放 / 画中画 / 小窗 / 歌词界面", "后台播放", "画中画", "pip", "小窗", "小窗画中画", "音频焦点", "自动进入画中画", "离开播放页后停止", "视频小横条", "听视频小横条", "听视频横条", "当前视频条", "点击小横条", "小横条跳转详情", "小横条跳转听视频", "now playing", "听视频界面", "播客随听", "专辑封面", "歌词界面", "听视频歌词", "沉浸歌词", "沉浸式歌词", "经典歌词", "逐字歌词", "逐字", "halcyon", "歌词样式"),
+        aliases = listOf("重新打开后继续播放", "后台播放 / 画中画 / 小窗", "后台播放", "画中画", "pip", "小窗", "小窗画中画", "音频焦点", "离开播放页后停止"),
         focusId = SettingsSearchFocusIds.PLAYBACK_MINI_PLAYER
     ),
     SettingsSearchEntry(
@@ -933,7 +913,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
             "导航图标交叉缩放",
             "图标放大缩小",
             "选中图标 1.10 倍",
-            "视频小横条联动",
             "底栏收拢",
             "滚动时收成当前入口",
             "底栏圆形图标",
@@ -1059,7 +1038,7 @@ private val MULTILINGUAL_SETTINGS_SEARCH_ALIASES: Map<String, List<String>> = ma
     "legacy.006" to listOf("Interaction", "Comments", "Like", "Favorite", "Notes", "互動與評論", "評論"),
     "legacy.007" to listOf("IP Location", "IP Region", "IP屬地", "IP歸屬地"),
     "legacy.008" to listOf("Full Comment Time", "Timestamp", "Absolute Time", "完整評論時間"),
-    "legacy.009" to listOf("Data", "Backup", "Storage", "WebDAV", "Cache", "資料與備份"),
+    "legacy.009" to listOf("Data", "Backup", "Storage", "Cache", "資料與備份"),
     "legacy.010" to listOf("Privacy", "Permissions", "Blocked", "Telemetry", "Proxy", "隱私與權限"),
     "legacy.013" to listOf("Gender", "Show Gender", "顯示性別"),
     "legacy.014" to listOf("Playback Settings", "Player Settings", "播放設定"),
@@ -1209,7 +1188,6 @@ private fun buildSettingsSearchCatalog(
                 MULTILINGUAL_SETTINGS_SEARCH_ALIASES[item.settingId].orEmpty() +
                 legacy?.settingId?.let { MULTILINGUAL_SETTINGS_SEARCH_ALIASES[it].orEmpty() }.orEmpty() +
                 when (item.settingId) {
-                "playback.listen_video_auto_resume" -> listOf("听视频", "自动播放", "自动跳转", "上次曲目", "续播")
                 "playback.click_to_play_enabled", "playback.auto_play_enabled",
                 "playback.startup_auto_play_enabled", "playback.external_playlist_auto_continue_enabled" -> listOf("自动播放")
                 "playback.next_watch_hint_enabled" -> listOf("下一集", "相关推荐", "倒计时", "接下来观看", "接下来观看卡片", "片尾提示", "片尾推荐", "即将播放浮卡", "连播倒计时", "片尾即将播放倒计时")

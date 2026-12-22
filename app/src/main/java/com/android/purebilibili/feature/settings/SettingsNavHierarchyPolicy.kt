@@ -22,7 +22,6 @@ internal val SETTINGS_SUBTREE_ROUTE_BASES: Set<String> = setOf(
     "space_privacy_settings",
     "login_activity_settings",
     "message_notification_settings",
-    "custom_push_settings",
     "plugins_settings",
     "builtin_plugin_settings",
     "json_plugin_editor",
@@ -32,7 +31,6 @@ internal val SETTINGS_SUBTREE_ROUTE_BASES: Set<String> = setOf(
     "external_media",
     "bottom_bar_settings",
     "settings_share",
-    "webdav_backup",
     "tips_settings",
     "keyboard_shortcuts_settings",
     "gamepad_control_settings",
@@ -57,7 +55,6 @@ private val SETTINGS_DEPTH2_ROUTE_BASES: Set<String> = setOf(
     "plugins_settings",
     "bottom_bar_settings",
     "settings_share",
-    "webdav_backup",
     "tips_settings",
     "keyboard_shortcuts_settings",
     "gamepad_control_settings",
@@ -69,7 +66,6 @@ private val SETTINGS_DEPTH2_ROUTE_BASES: Set<String> = setOf(
 private val SETTINGS_DEPTH3_ROUTE_BASES: Set<String> = setOf(
     "settings_section",
     "icon_settings",
-    "custom_push_settings",
     "builtin_plugin_settings",
     "json_plugin_editor",
     "plugin_skin_catalog",
@@ -124,11 +120,9 @@ private val ROUTE_TO_CATEGORY: Map<String, SettingsRootCategory> = mapOf(
     "space_privacy_settings" to SettingsRootCategory.PRIVACY_PERMISSION,
     "login_activity_settings" to SettingsRootCategory.PRIVACY_PERMISSION,
     "message_notification_settings" to SettingsRootCategory.PRIVACY_PERMISSION,
-    "custom_push_settings" to SettingsRootCategory.PRIVACY_PERMISSION,
     "blocked_list_settings" to SettingsRootCategory.PRIVACY_PERMISSION,
     "comment_fraud_history_settings" to SettingsRootCategory.PRIVACY_PERMISSION,
     "settings_share" to SettingsRootCategory.STORAGE_BACKUP,
-    "webdav_backup" to SettingsRootCategory.STORAGE_BACKUP,
     "plugins_settings" to SettingsRootCategory.PLUGINS_EXTENSIONS,
     "builtin_plugin_settings" to SettingsRootCategory.PLUGINS_EXTENSIONS,
     "json_plugin_editor" to SettingsRootCategory.PLUGINS_EXTENSIONS,
@@ -173,7 +167,6 @@ internal fun resolveSettingsNavParentRoute(childRoute: String?): String? {
         "animation_settings" -> SETTINGS_ROUTE_BASE
         in SETTINGS_DEPTH2_ROUTE_BASES -> SETTINGS_CATEGORY_ROUTE_BASE
         "icon_settings" -> "appearance_settings"
-        "custom_push_settings" -> "message_notification_settings"
         "builtin_plugin_settings", "json_plugin_editor", "plugin_skin_catalog",
         "content_filter_history", "js_plugin" -> "plugins_settings"
         "external_media" -> "js_plugin"

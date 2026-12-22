@@ -85,11 +85,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import com.android.purebilibili.core.ui.findHostActivity
 import com.android.purebilibili.core.ui.rememberVisualWorkActive
 import com.android.purebilibili.core.ui.animation.gl.ThanosEffectView
 import com.android.purebilibili.core.ui.animation.gl.isThanosEffectSupported
-import com.android.purebilibili.feature.audio.screen.captureAudioNowPlayingWindowSnapshot
 import com.android.purebilibili.feature.video.util.captureVideoScreenshot
 import kotlin.math.roundToInt
 import com.android.purebilibili.core.ui.appDirectionalHairlineBorder
@@ -455,7 +455,7 @@ private fun MiniPlayerSessionOverlay(
                     return@launch
                 }
                 val snapshot = withTimeoutOrNull(500L) {
-                    captureAudioNowPlayingWindowSnapshot(
+                    captureMiniPlayerWindowSnapshot(
                         window, bounds, with(density) { shellVisual.cardCornerRadiusDp.dp.toPx() },
                     )
                 }
@@ -1446,4 +1446,68 @@ private fun formatMiniTime(ms: Long): String {
     val minutes = totalSeconds / 60
     val seconds = totalSeconds % 60
     return String.format("%d:%02d", minutes, seconds)
+}
+
+private data class MiniPlayerWindowSnapshot(
+    val bitmap: android.graphics.Bitmap,
+    val windowBounds: android.graphics.Rect,
+)
+
+/** Copies the displayed mini-player window region for the dissolve transition. */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+private suspend fun captureMiniPlayerWindowSnapshot(
+    window: android.view.Window,
+    bounds: androidx.compose.ui.geometry.Rect,
+    cornerRadiusPx: Float? = null,
+): MiniPlayerWindowSnapshot? {
+    val root = window.decorView
+    if (!root.isAttachedToWindow || bounds.isEmpty ||
+        !bounds.left.isFinite() || !bounds.top.isFinite() ||
+        !bounds.right.isFinite() || !bounds.bottom.isFinite()
+    ) return null
+    val location = IntArray(2)
+    root.getLocationInWindow(location)
+    val source = android.graphics.Rect(
+        kotlin.math.floor(bounds.left).toInt(), kotlin.math.floor(bounds.top).toInt(),
+        kotlin.math.ceil(bounds.right).toInt(), kotlin.math.ceil(bounds.bottom).toInt(),
+    )
+    // A moving/offscreen card has no complete bounds to capture; use the normal close fallback.
+    if (source.isEmpty || source.left < location[0] || source.top < location[1] ||
+        source.right > location[0] + root.width || source.bottom > location[1] + root.height
+    ) return null
+    return kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
+        val bitmap = android.graphics.Bitmap.createBitmap(
+            source.width(), source.height(), android.graphics.Bitmap.Config.ARGB_8888,
+        )
+        try {
+            android.view.PixelCopy.request(window, source, bitmap, { result ->
+                // PixelCopy keeps writing after coroutine cancellation. Only its callback
+                // may recycle the destination, including when the capture times out.
+                if (!continuation.isActive) {
+                    bitmap.recycle()
+                } else if (result != android.view.PixelCopy.SUCCESS) {
+                    bitmap.recycle()
+                    continuation.resume(null)
+                } else {
+                    // Keep surrounding page pixels out of the particles.
+                    val radius = (cornerRadiusPx ?: (kotlin.math.min(bitmap.width, bitmap.height) / 2f))
+                        .coerceIn(0f, kotlin.math.min(bitmap.width, bitmap.height) / 2f)
+                    val capsule = android.graphics.Path().apply {
+                        addRoundRect(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat(),
+                            radius, radius, android.graphics.Path.Direction.CW)
+                    }
+                    android.graphics.Canvas(bitmap).apply {
+                        clipOutPath(capsule)
+                        drawColor(android.graphics.Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
+                    }
+                    continuation.resume(MiniPlayerWindowSnapshot(bitmap, source),
+                        onCancellation = { bitmap.recycle() })
+                }
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+        } catch (error: RuntimeException) {
+            bitmap.recycle()
+            Logger.w(TAG, "Mini player window capture failed: ${error.message}")
+            if (continuation.isActive) continuation.resume(null)
+        }
+    }
 }

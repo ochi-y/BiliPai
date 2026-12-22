@@ -5,8 +5,6 @@ import com.android.purebilibili.R
 import com.android.purebilibili.core.store.CardRemovalDissolveMode
 import com.android.purebilibili.core.store.HomeCardBackgroundMode
 import com.android.purebilibili.core.store.SettingsManager
-import com.android.purebilibili.core.push.PushChannelMode
-import com.android.purebilibili.core.push.PushConfigStore
 import kotlinx.coroutines.flow.map
 import kotlin.math.roundToInt
 import com.android.purebilibili.core.util.localizedString
@@ -116,18 +114,6 @@ internal val additionalSettingsDirectory: List<PlaybackSettingItem>
     PlaybackSettingItem("glass.dock_motion_style", localizedString(R.string.w16a_dir_glass_dock_anim, "玻璃底栏动画"), SettingsRootCategory.ANIMATION_HAPTICS, "animation_glass", { context -> com.android.purebilibili.core.store.home.LiquidGlassSettingsStore.observeDockMotionStyle(context).map { it.label } }, aliases = listOf("底栏动画", "搜索动画", "合体", "解体", "弹性"), target = SettingsSearchTarget.ANIMATION),
     PlaybackSettingItem("glass.popup_motion_style", localizedString(R.string.w16a_dir_glass_menu_anim, "玻璃菜单动画"), SettingsRootCategory.ANIMATION_HAPTICS, "animation_glass", { context -> com.android.purebilibili.core.store.home.LiquidGlassSettingsStore.observePopupMotionStyle(context).map { it.label } }, aliases = listOf("菜单动画", "标准", "弹性", "弹簧参数", "菜单形变"), target = SettingsSearchTarget.ANIMATION),
     PlaybackSettingItem("glass.popup_palette", localizedString(R.string.w16a_dir_glass_popup_palette, "玻璃弹窗配色"), SettingsRootCategory.ANIMATION_HAPTICS, "animation_glass", { context -> com.android.purebilibili.core.store.home.LiquidGlassSettingsStore.observePopupPalette(context).map { it.label } }, target = SettingsSearchTarget.ANIMATION),
-    PlaybackSettingItem(
-        "playback.nearby_handoff",
-        com.android.purebilibili.feature.nearby.NEARBY_TITLE,
-        SettingsRootCategory.PLAYBACK_QUALITY,
-        "playback_nearby_handoff",
-        { context ->
-            com.android.purebilibili.feature.nearby.NearbyHandoffRuntime.getInstance(context).enabled
-                .map { if (it) localizedString(R.string.notify_enabled, "已开启") else localizedString(R.string.w9v_already_off, "已关闭") }
-        },
-        aliases = listOf("接力续播", "跨设备播放", "平板联动", "手机平板", "局域网接力", "多设备"),
-        target = SettingsSearchTarget.NEARBY_HANDOFF,
-    ),
     PlaybackSettingItem("animation.app_navigation_settings.liquid_indicator_wobble_enabled", localizedString(R.string.animation_indicator_wobble_title, "液态玻璃指示器甩尾"), SettingsRootCategory.ANIMATION_HAPTICS, "animation_glass", { context -> com.android.purebilibili.core.store.SettingsManager.getAppNavigationSettings(context).map { if (it.liquidIndicatorWobbleEnabled) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.ANIMATION),
     PlaybackSettingItem("appearance.theme_role_overrides.enabled", localizedString(R.string.appearance_advanced_palette_title, "高级配色"), SettingsRootCategory.APPEARANCE_THEME, "appearance_theme_color", { context -> com.android.purebilibili.core.store.SettingsManager.getThemeRoleOverrides(context).map { if (it.enabled) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.APPEARANCE),
     PlaybackSettingItem("appearance.splash_random_enabled", localizedString(R.string.appearance_splash_random_title, "随机展示开屏壁纸"), SettingsRootCategory.APPEARANCE_THEME, "appearance_splash_icon", { context -> com.android.purebilibili.core.store.SettingsManager.getSplashRandomEnabled(context).map { if (it) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.APPEARANCE),
@@ -325,19 +311,6 @@ internal val additionalSettingsDirectory: List<PlaybackSettingItem>
     PlaybackSettingItem("glass.content_readability", localizedString(R.string.w16a_dir_text_contrast, "文字对比度"), SettingsRootCategory.ANIMATION_HAPTICS, "animation_glass", { context -> com.android.purebilibili.core.store.SettingsManager.getLiquidGlassAdvancedSettings(context).map { "${(it.contentReadability * 100f).roundToInt()}%" } }, target = SettingsSearchTarget.ANIMATION),
     PlaybackSettingItem("glass.chromatic_aberration", localizedString(R.string.w16a_dir_edge_chromatic, "边缘彩光"), SettingsRootCategory.ANIMATION_HAPTICS, "animation_glass", { context -> com.android.purebilibili.core.store.SettingsManager.getLiquidGlassAdvancedSettings(context).map { "${(it.chromaticAberration * 100f).roundToInt()}%" } }, target = SettingsSearchTarget.ANIMATION),
     PlaybackSettingItem("glass.content_distortion", localizedString(R.string.w16a_dir_glass_deform, "玻璃形变"), SettingsRootCategory.ANIMATION_HAPTICS, "animation_glass", { context -> com.android.purebilibili.core.store.SettingsManager.getLiquidGlassAdvancedSettings(context).map { "${(it.contentDistortion * 100f).roundToInt()}%" } }, target = SettingsSearchTarget.ANIMATION),
-    PlaybackSettingItem(
-        "custom_push.mode", localizedString(R.string.w8s_push_channel_title, "接收通道"),
-        SettingsRootCategory.MESSAGE_NOTIFICATION, "custom_push_options",
-        { context -> PushConfigStore.observeConfig(context).map { config ->
-            when (config.mode) {
-                PushChannelMode.DISABLED -> context.getString(R.string.common_close)
-                PushChannelMode.UNIFIED_PUSH -> "UnifiedPush"
-                PushChannelMode.FCM_RELAY -> context.getString(R.string.notify_remote_push_fcm_relay)
-            }
-        } },
-        aliases = listOf("推送通道", "切换推送方式", "Push channel"),
-        target = SettingsSearchTarget.CUSTOM_PUSH,
-    ),
     PlaybackSettingItem("notification.enabled", localizedString(R.string.notify_item_enabled, "后台消息通知"), SettingsRootCategory.MESSAGE_NOTIFICATION, "notification_options", { context -> com.android.purebilibili.feature.message.notification.MessageNotificationSettingsStore.getSettings(context).map { if (it.enabled) localizedString(R.string.vp_ov_enable, "开启") else localizedString(R.string.w15_off, "关闭") } }, target = SettingsSearchTarget.MESSAGE_NOTIFICATION),
     PlaybackSettingItem("notification.foreground_toast_enabled", localizedString(R.string.w16a_dir_fg_msg_toast, "前台新消息弹窗提示"), SettingsRootCategory.MESSAGE_NOTIFICATION, "notification_options", { context ->
         com.android.purebilibili.feature.message.notification.MessageNotificationSettingsStore.getSettings(context)
@@ -448,10 +421,6 @@ internal val additionalSettingsDirectory: List<PlaybackSettingItem>
     PlaybackSettingItem("playback.video_codec_preference", localizedString(R.string.pb_title_video_codec_preference, "优先使用"), SettingsRootCategory.VIDEO_DECODER, SettingsSearchFocusIds.PLAYBACK_DECODER, { context -> com.android.purebilibili.core.store.SettingsManager .getVideoCodec(context).map { when (it) { "avc1" -> "AVC"; "hev1" -> "HEVC"; "av01" -> "AV1"; else -> it } } }, target = SettingsSearchTarget.PLAYBACK),
     PlaybackSettingItem("playback.video_second_codec_preference", localizedString(R.string.pb_title_video_second_codec_preference, "无法播放时改用"), SettingsRootCategory.VIDEO_DECODER, SettingsSearchFocusIds.PLAYBACK_DECODER, { context -> com.android.purebilibili.core.store.SettingsManager .getVideoSecondCodec(context).map { when (it) { "avc1" -> "AVC"; "hev1" -> "HEVC"; "av01" -> "AV1"; else -> it } } }, target = SettingsSearchTarget.PLAYBACK),
     PlaybackSettingItem("playback.mini_player_mode", localizedString(R.string.pb_title_mini_player_mode, "离开播放页后的方式"), SettingsRootCategory.PLAYBACK_QUALITY, SettingsSearchFocusIds.PLAYBACK_MINI_PLAYER, { context -> com.android.purebilibili.core.store.SettingsManager .getMiniPlayerMode(context).map { it.label } }, target = SettingsSearchTarget.PLAYBACK),
-    PlaybackSettingItem("playback.music_player_ui_style", localizedString(R.string.pb_title_music_player_ui_style, "听视频界面"), SettingsRootCategory.PLAYBACK_QUALITY, SettingsSearchFocusIds.PLAYBACK_MINI_PLAYER, { context -> com.android.purebilibili.core.store.SettingsManager.getMusicPlayerUiStyle(context).map { it.label } }, aliases = listOf("播客随听", "专辑封面", "听视频样式", "听视频布局"), target = SettingsSearchTarget.PLAYBACK),
-    PlaybackSettingItem("playback.podcast_video_preview_enabled", localizedString(R.string.w16a_dir_podcast_preview, "播客随听卡片视频预览"), SettingsRootCategory.PLAYBACK_QUALITY, SettingsSearchFocusIds.PLAYBACK_MINI_PLAYER, { context -> com.android.purebilibili.core.store.AudioLyricsSettingsStore.observePodcastVideoPreviewEnabled(context).map { if (it) localizedString(R.string.w9u_podcast_card_preview_short, "卡片视频预览") else localizedString(R.string.w9u_podcast_card_cover_short, "仅音频封面") } }, aliases = listOf("仅音频封面", "卡片视频预览", "播客画面", "播客视频预览", "听视频解码视频轨"), target = SettingsSearchTarget.PLAYBACK),
-    PlaybackSettingItem("playback.music_lyrics_ui_style", localizedString(R.string.pb_title_music_lyrics_ui_style, "听视频歌词界面"), SettingsRootCategory.PLAYBACK_QUALITY, SettingsSearchFocusIds.PLAYBACK_MINI_PLAYER, { context -> com.android.purebilibili.core.store.SettingsManager.getMusicLyricsUiStyle(context).map { it.label } }, target = SettingsSearchTarget.PLAYBACK),
-    PlaybackSettingItem("playback.music_theme_color_mode", localizedString(R.string.pm_aud_theme_color_title, "听视频背景主题色"), SettingsRootCategory.PLAYBACK_QUALITY, SettingsSearchFocusIds.PLAYBACK_MINI_PLAYER, { context -> com.android.purebilibili.core.store.AudioLyricsSettingsStore.observeThemeColorMode(context).map { it.label } }, aliases = listOf("听视频主题色", "听视频颜色", "背景主题色", "自定义颜色", "听视频背景"), target = SettingsSearchTarget.PLAYBACK),
     PlaybackSettingItem("playback.wifi_quality", localizedString(R.string.pb_title_wifi_quality, "无线网络默认画质"), SettingsRootCategory.PLAYBACK_QUALITY, SettingsSearchFocusIds.PLAYBACK_NETWORK, { context -> com.android.purebilibili.core.store.SettingsManager .getWifiQuality(context).map { resolveSelectionLabel(resolveDefaultPlaybackQualityOptions(), it, "720P") } }, target = SettingsSearchTarget.PLAYBACK),
     PlaybackSettingItem("playback.mobile_quality", localizedString(R.string.pb_title_mobile_quality, "移动网络默认画质"), SettingsRootCategory.PLAYBACK_QUALITY, SettingsSearchFocusIds.PLAYBACK_NETWORK, { context -> com.android.purebilibili.core.store.SettingsManager .getMobileQuality(context).map { resolveSelectionLabel(resolveDefaultPlaybackQualityOptions(), it, "720P") } }, target = SettingsSearchTarget.PLAYBACK),
     PlaybackSettingItem("playback.data_saver_mode", localizedString(R.string.pb_title_data_saver_mode, "省流量模式"), SettingsRootCategory.PLAYBACK_QUALITY, SettingsSearchFocusIds.PLAYBACK_DATA_SAVER, { context -> com.android.purebilibili.core.store.SettingsManager .getDataSaverMode(context).map { it.label } }, target = SettingsSearchTarget.PLAYBACK),

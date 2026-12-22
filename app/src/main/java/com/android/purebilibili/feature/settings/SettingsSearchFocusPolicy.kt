@@ -234,7 +234,6 @@ internal fun resolvePlaybackSettingsItemScrollIndex(
     page: PlaybackSettingsPage,
     focusId: String,
     settingId: String?,
-    includeNearbyHandoff: Boolean = com.android.purebilibili.feature.nearby.NEARBY_HANDOFF_ENABLED,
     visibleSection: String? = null,
 ): Int? {
     val sections = visibleSection?.let { listOf(it) } ?: when (page) {
@@ -259,10 +258,6 @@ internal fun resolvePlaybackSettingsItemScrollIndex(
             when (key) {
                 SettingsSearchFocusIds.PLAYBACK_MINI_PLAYER -> {
                     PlaybackMiniPlayerGroup.entries.forEach { add(it.itemKey) }
-                    if (page == PlaybackSettingsPage.PLAYBACK && includeNearbyHandoff) {
-                        add("playback_nearby_handoff_title")
-                        add("playback_nearby_handoff")
-                    }
                 }
                 SettingsSearchFocusIds.PLAYBACK_FULLSCREEN -> PlaybackFullscreenGroup.entries.forEach { add(it.itemKey) }
                 else -> add(key)
@@ -332,7 +327,6 @@ internal fun resolveSettingsSceneDetailFocus(
     SettingsSearchTarget.DATA_BACKUP,
     SettingsSearchTarget.PRIVACY_PERMISSION,
     SettingsSearchTarget.MESSAGE_NOTIFICATION,
-    SettingsSearchTarget.CUSTOM_PUSH,
     SettingsSearchTarget.ABOUT_SUPPORT,
     SettingsSearchTarget.APPEARANCE,
     SettingsSearchTarget.ANIMATION,
@@ -343,13 +337,10 @@ internal fun resolveSettingsSceneDetailFocus(
     SettingsSearchTarget.LOGIN_ACTIVITY,
     SettingsSearchTarget.BLOCKED_LIST,
     SettingsSearchTarget.SETTINGS_SHARE,
-    SettingsSearchTarget.WEBDAV_BACKUP,
     SettingsSearchTarget.DOWNLOAD_PATH,
     SettingsSearchTarget.IMAGE_SAVE_PATH,
     SettingsSearchTarget.CLEAR_CACHE,
     SettingsSearchTarget.PLUGINS,
-    // 设备接力从设置搜索点击时直接弹出设备面板，无需滚动焦点。
-    SettingsSearchTarget.NEARBY_HANDOFF,
     SettingsSearchTarget.EXPORT_LOGS,
     SettingsSearchTarget.OPEN_SOURCE_LICENSES,
     SettingsSearchTarget.OPEN_SOURCE_HOME,

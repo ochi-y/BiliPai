@@ -37,10 +37,8 @@ internal enum class SettingsIconRole(
     SPACE_PRIVACY_HIDDEN(R.drawable.ph_eye_closed_24),
     LOGIN_ACTIVITY(R.drawable.ic_settings_login_activity_24),
     MESSAGE_NOTIFICATION(R.drawable.ms_notifications_24, R.drawable.ph_bell_24),
-    CUSTOM_PUSH(R.drawable.ms_cloud_done_24, R.drawable.ph_cloud_check_24),
     BLOCKED_LIST(R.drawable.ms_block_24, R.drawable.ph_prohibit_24),
     SETTINGS_SHARE(R.drawable.ms_share_24, R.drawable.ph_share_network_24),
-    WEBDAV_BACKUP(R.drawable.ms_cloud_upload_24, R.drawable.ph_cloud_arrow_up_24),
     DOWNLOAD_PATH(R.drawable.ms_folder_24, R.drawable.ph_folder_24),
     IMAGE_SAVE_PATH(R.drawable.ms_photo_24, R.drawable.ph_image_24),
     LIST_IMAGE_QUALITY(R.drawable.ic_settings_list_image_quality_24),
@@ -61,7 +59,6 @@ internal enum class SettingsIconRole(
     AUTO_CLEAR_CACHE(R.drawable.ms_auto_delete_24),
     CACHE_CAPACITY_LIMIT(R.drawable.ms_storage_fill_24, R.drawable.ph_hard_drives_24),
     PLUGINS(R.drawable.ms_extension_24, R.drawable.ph_puzzle_piece_24),
-    NEARBY_HANDOFF(R.drawable.ic_settings_nearby_handoff_24),
     EXPORT_LOGS(R.drawable.ms_article_24, R.drawable.ph_file_text_24),
     OPEN_SOURCE_LICENSES(R.drawable.ms_gavel_24, R.drawable.ph_scales_24),
     OPEN_SOURCE_HOME(R.drawable.ms_open_in_new_24, R.drawable.ph_arrow_square_out_24),
@@ -71,7 +68,6 @@ internal enum class SettingsIconRole(
     UPDATE_MIRROR(R.drawable.ms_cloud_download_24, R.drawable.ph_cloud_arrow_down_24),
     UPDATE_MIRROR_ADDRESS(R.drawable.ms_link_24, R.drawable.ph_link_24),
     VIEW_RELEASE_NOTES(R.drawable.ms_newspaper_24, R.drawable.ph_newspaper_24),
-    CURRENT_RELEASE_NOTES(R.drawable.ms_list_alt_24, R.drawable.ph_list_bullets_24),
     REPLAY_ONBOARDING(R.drawable.ms_replay_24, R.drawable.ph_arrow_counter_clockwise_24),
     TIPS(R.drawable.ms_lightbulb_24, R.drawable.ph_lightbulb_24),
     KEYBOARD_SHORTCUTS(R.drawable.ms_keyboard_24, R.drawable.ph_keyboard_24),
@@ -125,16 +121,12 @@ internal enum class SettingsIconRole(
     HOME_REFRESH_UNDO(R.drawable.ms_undo_24, R.drawable.ph_arrow_u_up_left_24),
     HOME_CARD_DYNAMIC_TINT(R.drawable.ms_colors_24, R.drawable.ph_selection_all_24),
     NOW_PLAYING_BAR(R.drawable.ms_bottom_panel_open_24, R.drawable.ph_music_note_simple_24),
-    AUDIO_MODE_ENTRY(R.drawable.ms_library_music_24, R.drawable.ph_music_notes_24),
-    AUDIO_TITLE_AUTO_HIDE(R.drawable.ms_bottom_panel_close_24, R.drawable.ph_align_bottom_24),
-    AUDIO_BAR_DELETE_BUTTON(R.drawable.ms_delete_outline_24, R.drawable.ph_backspace_24),
     LOUDNESS_NORMALIZATION(R.drawable.ms_instant_mix_24, R.drawable.ph_sliders_24),
     BLUETOOTH_MONO_AUDIO(R.drawable.ms_headphones_24, R.drawable.ph_headphones_24),
     BLUETOOTH_SAFE_GAIN(R.drawable.ms_shield_24, R.drawable.ph_shield_24),
     BLUETOOTH_DISCONNECT_REWIND(R.drawable.ms_replay_10_24, R.drawable.ph_arrow_counter_clockwise_24),
     BLUETOOTH_HEADPHONE_HIRES(R.drawable.ms_audio_file_24, R.drawable.ph_file_audio_24),
     BLUETOOTH_MEDIA_BUTTON(R.drawable.ms_skip_next_24, R.drawable.ph_skip_forward_24),
-    AUDIO_SPECTRUM(R.drawable.ic_settings_cover_pulse_24),
     STARTUP_RESUME(R.drawable.ms_resume_24, R.drawable.ph_play_pause_24),
     NEXT_VIDEO_HINT(R.drawable.ms_preview_24, R.drawable.ph_eyes_24),
     COMPLETION_KEEPSAKE_PROMPT(R.drawable.ms_auto_awesome_24, R.drawable.ph_sparkle_24),
@@ -209,7 +201,6 @@ internal enum class SettingsIconRole(
     AUDIO_FOCUS(R.drawable.ms_headphones_24, R.drawable.ph_headphones_24),
     SLIDE_VOLUME_BRIGHTNESS(R.drawable.ms_swap_vert_24, R.drawable.ph_arrows_down_up_24),
     PIP_DANMAKU(R.drawable.ms_textsms_24, R.drawable.ph_chat_centered_text_24),
-    AUDIO_MODE_PIP(R.drawable.ms_picture_in_picture_24, R.drawable.ph_picture_in_picture_24),
     PLAYER_DIAGNOSTICS(R.drawable.ms_query_stats_24, R.drawable.ph_chart_line_up_24),
     QUALITY_WARNING(R.drawable.ms_report_problem_24, R.drawable.ph_warning_circle_24),
     SUBTITLE(R.drawable.ms_subtitles_24, R.drawable.ph_subtitles_24),
@@ -244,7 +235,6 @@ internal enum class SettingsIconRole(
     AUTO_PLAY_ON_OPEN(R.drawable.ms_play_arrow_24, R.drawable.ph_play_24),
     STARTUP_PORTRAIT_FEED(R.drawable.ms_vertical_align_top_24, R.drawable.ph_arrow_line_up_24),
     HOME_HERO_AUTOPLAY(R.drawable.ms_smart_display_24, R.drawable.ph_monitor_play_24),
-    PODCAST_VIDEO_PREVIEW(R.drawable.ms_smart_display_24, R.drawable.ph_monitor_play_24),
     AUTO_PLAY_NEXT(R.drawable.ms_playlist_play_24, R.drawable.ph_playlist_24),
     VIDEO_NOTE_COLLAPSE(R.drawable.ms_short_text_24, R.drawable.ph_text_align_right_24),
     DANMAKU_TAP(R.drawable.ic_settings_danmaku_tap_24),
@@ -286,11 +276,8 @@ internal enum class SettingsIconRole(
     APP_VERSION(R.drawable.ms_new_releases_24, R.drawable.ph_seal_24),
     BOTTOM_BAR_GLASS_PREVIEW(R.drawable.ms_lens_blur_24),
     ADVANCED_COLOR(R.drawable.ms_invert_colors_24, R.drawable.ph_drop_half_bottom_24),
-    CAST_BUTTON(R.drawable.ms_cast_24, R.drawable.ph_screencast_24),
     PROGRESS_PEAK_DANMAKU(R.drawable.ms_graphic_eq_24, R.drawable.ph_waveform_24),
     IMAGE_3D_PAGE(R.drawable.ms_3d_rotation_24, R.drawable.ph_cube_24),
-    AUDIO_LYRICS_ARC_TILT(R.drawable.ms_3d_rotation_24, R.drawable.ph_cube_24),
-    AUDIO_LYRICS_ARC_DIRECTION(R.drawable.ms_swap_horiz_24, R.drawable.ph_arrows_horizontal_24),
     SPLASH_ICON_ANIMATION(R.drawable.ms_filter_frames_24),
     NAV_ICON_CROSS_SCALE(R.drawable.ms_compare_arrows_24, R.drawable.ph_arrows_horizontal_24),
     SUB_REPLY_THREADED(R.drawable.ms_lan_24, R.drawable.ph_tree_structure_24),
@@ -322,7 +309,6 @@ internal enum class SettingsIconRole(
     NOTIFICATION_SCOPE_LIVE(R.drawable.ms_live_tv_24, R.drawable.ph_broadcast_24),
     VIDEO_CODEC(R.drawable.ms_video_settings_24, R.drawable.ph_file_video_24),
     FALLBACK_VIDEO_CODEC(R.drawable.ms_video_camera_back_24, R.drawable.ph_video_camera_24),
-    AUDIO_LYRICS(R.drawable.ms_lyrics_24, R.drawable.ph_microphone_stage_24),
     WIFI_PLAYBACK_QUALITY(R.drawable.ms_network_wifi_24, R.drawable.ph_wifi_medium_24),
     MOBILE_PLAYBACK_QUALITY(R.drawable.ms_signal_cellular_alt_24, R.drawable.ph_cell_signal_full_24),
     AUDIO_QUALITY(R.drawable.ms_speaker_24, R.drawable.ph_speaker_high_24),
@@ -505,15 +491,12 @@ internal fun resolveSettingsSearchTargetIconRole(
     SettingsSearchTarget.SPACE_PRIVACY -> SettingsIconRole.SPACE_PRIVACY
     SettingsSearchTarget.LOGIN_ACTIVITY -> SettingsIconRole.LOGIN_ACTIVITY
     SettingsSearchTarget.MESSAGE_NOTIFICATION -> SettingsIconRole.MESSAGE_NOTIFICATION
-    SettingsSearchTarget.CUSTOM_PUSH -> SettingsIconRole.CUSTOM_PUSH
     SettingsSearchTarget.BLOCKED_LIST -> SettingsIconRole.BLOCKED_LIST
     SettingsSearchTarget.SETTINGS_SHARE -> SettingsIconRole.SETTINGS_SHARE
-    SettingsSearchTarget.WEBDAV_BACKUP -> SettingsIconRole.WEBDAV_BACKUP
     SettingsSearchTarget.DOWNLOAD_PATH -> SettingsIconRole.DOWNLOAD_PATH
     SettingsSearchTarget.IMAGE_SAVE_PATH -> SettingsIconRole.IMAGE_SAVE_PATH
     SettingsSearchTarget.CLEAR_CACHE -> SettingsIconRole.CLEAR_CACHE
     SettingsSearchTarget.PLUGINS -> SettingsIconRole.PLUGINS
-    SettingsSearchTarget.NEARBY_HANDOFF -> SettingsIconRole.NEARBY_HANDOFF
     SettingsSearchTarget.EXPORT_LOGS -> SettingsIconRole.EXPORT_LOGS
     SettingsSearchTarget.OPEN_SOURCE_LICENSES -> SettingsIconRole.OPEN_SOURCE_LICENSES
     SettingsSearchTarget.OPEN_SOURCE_HOME -> SettingsIconRole.OPEN_SOURCE_HOME

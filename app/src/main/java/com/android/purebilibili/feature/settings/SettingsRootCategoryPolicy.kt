@@ -56,7 +56,7 @@ enum class SettingsRootCategory(
     ),
     STORAGE_BACKUP(
         defaultTitle = "下载与备份",
-        defaultSubtitle = "保存位置、缓存、设置分享和 WebDAV 备份",
+        defaultSubtitle = "保存位置、缓存和设置分享",
         titleRes = R.string.settings_category_storage_title,
         subtitleRes = R.string.settings_category_storage_summary,
         searchTarget = SettingsSearchTarget.DATA_BACKUP,
@@ -208,21 +208,18 @@ internal fun resolveSettingsRootCategoryForSearchTarget(
     SettingsSearchTarget.SPACE_PRIVACY,
     SettingsSearchTarget.LOGIN_ACTIVITY,
     SettingsSearchTarget.BLOCKED_LIST,
-    SettingsSearchTarget.MESSAGE_NOTIFICATION,
-    SettingsSearchTarget.CUSTOM_PUSH -> SettingsRootCategory.PRIVACY_PERMISSION
+    SettingsSearchTarget.MESSAGE_NOTIFICATION -> SettingsRootCategory.PRIVACY_PERMISSION
 
     SettingsSearchTarget.ANIMATION -> SettingsRootCategory.ANIMATION_HAPTICS
 
     SettingsSearchTarget.DATA_BACKUP,
     SettingsSearchTarget.SETTINGS_SHARE,
-    SettingsSearchTarget.WEBDAV_BACKUP,
     SettingsSearchTarget.DOWNLOAD_PATH,
     SettingsSearchTarget.IMAGE_SAVE_PATH,
     SettingsSearchTarget.CLEAR_CACHE -> SettingsRootCategory.STORAGE_BACKUP
 
     SettingsSearchTarget.PLUGINS,
     SettingsSearchTarget.GAMEPAD_CONTROL -> SettingsRootCategory.PLUGINS_EXTENSIONS
-    SettingsSearchTarget.NEARBY_HANDOFF -> SettingsRootCategory.PLAYBACK_QUALITY
 
     SettingsSearchTarget.DIAGNOSTICS,
     SettingsSearchTarget.EXPORT_LOGS,

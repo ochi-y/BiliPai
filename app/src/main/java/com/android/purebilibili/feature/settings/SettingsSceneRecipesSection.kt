@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Palette
@@ -60,7 +59,7 @@ import com.android.purebilibili.core.ui.components.AppSurface
 import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.core.ui.rememberAppHapticFeedback
-import com.android.purebilibili.feature.audio.player.SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC
+import com.android.purebilibili.core.store.SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.launch
 import com.android.purebilibili.core.util.localizedString
@@ -76,7 +75,6 @@ private fun AppearanceSceneRecipe.semanticIcon(): ImageVector = when (this) {
 
 private fun PlaybackSceneRecipe.semanticIcon(): ImageVector = when (this) {
     PlaybackSceneRecipe.BINGE_IMMERSIVE -> Icons.Outlined.Movie
-    PlaybackSceneRecipe.LATE_NIGHT_PODCAST -> Icons.Outlined.Headphones
     PlaybackSceneRecipe.SPEED_RUNNER -> Icons.Outlined.Bolt
 }
 
@@ -339,13 +337,6 @@ internal fun PlaybackSceneRecipesSection(
                                     SettingsManager.setPlaybackCompletionBehavior(context, PlaybackCompletionBehavior.CONTINUE_CURRENT_LOGIC)
                                     SettingsManager.setAutoPlay(context, true)
                                     SettingsManager.setVideoAmbientEnabled(context, true)
-                                }
-                                PlaybackSceneRecipe.LATE_NIGHT_PODCAST -> {
-                                    SettingsManager.setStopPlaybackOnExit(context, false)
-                                    SettingsManager.setBackgroundPlaybackEnabled(context, true)
-                                    SettingsManager.setLoudnessNormalizationEnabled(context, true)
-                                    SettingsManager.setSleepTimerFadeOutEnabled(context, true)
-                                    SettingsManager.setSleepTimerFadeDurationSec(context, 20)
                                 }
                                 PlaybackSceneRecipe.SPEED_RUNNER -> {
                                     SettingsManager.setPlaybackCompletionBehavior(context, PlaybackCompletionBehavior.CONTINUE_CURRENT_LOGIC)

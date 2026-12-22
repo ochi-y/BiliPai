@@ -25,18 +25,6 @@
     <uses-permission 
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
-    <!-- 📺 DLNA 投屏所需网络权限 -->
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
-    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
-    <!-- Android 17+ 原始局域网访问（DLNA/SSDP/本地代理） -->
-    <uses-permission
-        android:name="android.permission.ACCESS_LOCAL_NETWORK"
-        tools:targetApi="37" />
-    <!-- Android 13+ 本地网络发现需要的权限 -->
-    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES"
-        android:usesPermissionFlags="neverForLocation"
-        tools:targetApi="tiramisu" />
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
@@ -64,9 +52,6 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.APP_BROWSER" />
         </intent>
-        <intent>
-            <action android:name="org.unifiedpush.android.distributor.REGISTER" />
-        </intent>
     </queries>
 
     <application
@@ -84,7 +69,6 @@
         android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="31">
-        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
         <!-- 已内置折叠屏与平板自适应多栏布局，声明禁止系统强行覆盖平行视窗，避免外内屏切屏误入兼容多窗口并丢失折痕信息。 -->
         <property
             android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_ALLOW_SYSTEM_OVERRIDE"
@@ -97,29 +81,6 @@
             tools:ignore="MissingClass">
             <meta-data android:name="android.net.http.ReadHttpFlags" android:value="false" />
         </service>
-        <receiver android:name=".feature.widget.PlaybackWidgetProvider" android:exported="false"
-            android:label="@string/playback_widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/playback_widget_info" />
-        </receiver>
-        <receiver android:name=".feature.widget.KeepsakeMoodWidgetProvider" android:exported="false"
-            android:label="@string/keepsake_widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/keepsake_mood_widget_info" />
-        </receiver>
-        <receiver android:name=".feature.widget.WatchLaterBangumiWidgetProvider" android:exported="false"
-            android:label="@string/watchlater_bangumi_widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/watchlater_bangumi_widget_info" />
-        </receiver>
-
-
         <!-- Collection starts only after the stored app preference is applied.
              FirebaseInitProvider is removed below so Firebase/GMS stay off the cold-start critical path. -->
         <meta-data
@@ -128,33 +89,6 @@
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
-        <meta-data
-            android:name="firebase_messaging_auto_init_enabled"
-            android:value="false" />
-
-        <receiver
-            android:name=".core.push.unifiedpush.BiliPaiUnifiedPushReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="org.unifiedpush.android.connector.NEW_ENDPOINT" />
-                <action android:name="org.unifiedpush.android.connector.MESSAGE" />
-                <action android:name="org.unifiedpush.android.connector.UNREGISTERED" />
-                <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED" />
-            </intent-filter>
-        </receiver>
-
-        <service
-            android:name=".core.push.fcm.BiliPaiFirebaseMessagingService"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
-
-        <meta-data
-            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="com.android.purebilibili.feature.plugin.googlecast.CastOptionsProvider" />
-
         <activity
             android:name=".feature.settings.diagnostics.StartupRecoveryActivity"
             android:exported="false"
@@ -1332,33 +1266,6 @@
         </provider>
 
         <service
-            android:name=".feature.audio.player.BackgroundAudioService"
-            android:process=":playback"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaSessionService" />
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".feature.tile.BackgroundAudioTileService"
-            android:process=":playback"
-            android:exported="true"
-            android:icon="@drawable/ms_headphones_24"
-            android:label="@string/qs_tile_audio_label"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.ACTIVE_TILE"
-                android:value="true" />
-        </service>
-
-        <service
             android:name=".feature.tile.IncognitoModeTileService"
             android:exported="true"
             android:icon="@drawable/ms_visibility_off_24"
@@ -1370,42 +1277,6 @@
             <meta-data
                 android:name="android.service.quicksettings.ACTIVE_TILE"
                 android:value="true" />
-        </service>
-
-        <service
-            android:name=".feature.cast.BiliPaiMediaRoute2ProviderService"
-            android:exported="true"
-            android:label="@string/media_route2_provider_label"
-            android:permission="android.permission.BIND_MEDIA_ROUTE_PROVIDER_SERVICE">
-            <intent-filter>
-                <action android:name="android.media.MediaRoute2ProviderService" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".feature.appfunctions.BiliPaiAppFunctionService"
-            android:exported="true"
-            android:label="@string/app_functions_description"
-            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
-            tools:targetApi="36">
-            <property
-                android:name="android.app.appfunctions"
-                android:value="bilipai_app_functions.xml" />
-            <intent-filter>
-                <action android:name="android.app.appfunctions.AppFunctionService" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".feature.wear.BiliPaiWearableListenerService"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
-                <data
-                    android:scheme="wear"
-                    android:host="*"
-                    android:pathPrefix="/bilipai/wear" />
-            </intent-filter>
         </service>
 
         <service
@@ -1447,7 +1318,7 @@
             android:name=".core.notification.liveupdate.LiveUpdateActionReceiver"
             android:exported="false" />
 
-        <!-- 延后至首帧可交互后的遥测或 FCM 推送路径再按需初始化 FirebaseApp，避免冷启动前加载 Firebase/GMS。 -->
+        <!-- 延后至首帧可交互后的遥测路径再按需初始化 FirebaseApp，避免冷启动前加载 Firebase/GMS。 -->
         <provider
             android:name="com.google.firebase.provider.FirebaseInitProvider"
             android:authorities="${applicationId}.firebaseinitprovider"

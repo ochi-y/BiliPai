@@ -237,12 +237,8 @@ fun LivePlayerControls(
     onOpenBlockSettings: () -> Unit = {},
     // [新增] 刷新
     onRefresh: () -> Unit = {},
-    isAudioOnly: Boolean = false,
-    switchingAudioOnly: Boolean = false,
-    onToggleAudioOnly: () -> Unit = {},
     isBackgroundPlaybackEnabled: Boolean = true,
     onToggleBackgroundPlayback: () -> Unit = {},
-    onOpenShutdownTimer: () -> Unit = {},
     onOpenPlayerInfo: () -> Unit = {},
     onOpenVolume: () -> Unit = {},
     onOpenPlaybackPreferences: () -> Unit = {},
@@ -738,26 +734,15 @@ fun LivePlayerControls(
                     )
                     if (!compactTop && showPipButton) LivePlayerIconButton(
                         Icons.Outlined.PictureInPictureAlt, stringResource(R.string.w12_live_ctrl_pip), false, canEnterPip, onEnterPip,
-                        stateDescription = if (isAudioOnly) stringResource(R.string.w12_live_ctrl_restore_video_first) else null,
-                        glassShape = CircleShape,
-                    )
-                    if (!compactTop) LivePlayerIconButton(
-                        Icons.Outlined.MusicNote, stringResource(if (isAudioOnly) R.string.w12_live_ctrl_restore_video else R.string.w12_live_ctrl_audio_only),
-                        isAudioOnly, !switchingAudioOnly, onToggleAudioOnly,
-                        if (switchingAudioOnly) stringResource(R.string.w12_live_ctrl_switching) else null,
                         glassShape = CircleShape,
                     )
                     if (!compactTop) LivePlayerIconButton(Icons.Outlined.PlayCircleOutline, stringResource(R.string.w12_live_ctrl_bg_play), isBackgroundPlaybackEnabled, true, onToggleBackgroundPlayback, stringResource(if (isBackgroundPlaybackEnabled) R.string.w12_live_state_enabled else R.string.w12_live_state_closed), glassShape = CircleShape)
-                    if (!compactTop) LivePlayerIconButton(Icons.Outlined.Timer, stringResource(R.string.w12_live_ctrl_sleep_timer), false, true, onOpenShutdownTimer, glassShape = CircleShape)
                     if (showShareButton && onShareRoom != null) {
                         LivePlayerIconButton(Icons.Outlined.Share, stringResource(R.string.w12_live_ctrl_share_room), false, true, onShareRoom)
                     }
                     val menuSendDm = stringResource(R.string.w12_live_ctrl_send_dm)
                     val menuPip = stringResource(R.string.w12_live_ctrl_pip)
-                    val menuRestoreVideoFirst = stringResource(R.string.w12_live_ctrl_restore_video_first)
-                    val menuAudioToggleLabel = stringResource(if (switchingAudioOnly) R.string.w12_live_ctrl_switching_ellipsis else if (isAudioOnly) R.string.w12_live_ctrl_restore_video else R.string.w12_live_ctrl_audio_only)
                     val menuBgPlayLabel = stringResource(if (isBackgroundPlaybackEnabled) R.string.w12_live_ctrl_disable_bg_play else R.string.w12_live_ctrl_enable_bg_play)
-                    val menuSleepTimer = stringResource(R.string.w12_live_ctrl_sleep_timer)
                     val menuShareRoom = stringResource(R.string.w12_live_ctrl_share_room)
                     val menuSwitchSource = stringResource(R.string.w12_live_ctrl_switch_source)
                     val menuPlayerInfo = stringResource(R.string.w12_live_ctrl_player_info)
@@ -775,15 +760,8 @@ fun LivePlayerControls(
                                     label = menuPip,
                                     onClick = onEnterPip,
                                     enabled = canEnterPip,
-                                    summary = if (isAudioOnly) menuRestoreVideoFirst else null,
-                                ))
-                                add(AppWindowAction(
-                                    label = menuAudioToggleLabel,
-                                    onClick = onToggleAudioOnly,
-                                    enabled = !switchingAudioOnly,
                                 ))
                                 add(AppWindowAction(menuBgPlayLabel, onClick = onToggleBackgroundPlayback))
-                                add(AppWindowAction(menuSleepTimer, onClick = onOpenShutdownTimer))
                             }
                             if (!showShareButton && onShareRoom != null) {
                                 add(AppWindowAction(menuShareRoom, onClick = onShareRoom))

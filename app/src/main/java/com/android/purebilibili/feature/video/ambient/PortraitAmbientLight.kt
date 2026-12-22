@@ -20,7 +20,6 @@ internal fun rememberStandaloneAmbientPresentation(
     enabled: Boolean,
     firstFrameReady: Boolean,
     hdr: Boolean,
-    anime4k: Boolean,
     glassFrame: MutableState<AmbientRenderFrame?>? = null,
 ): AmbientPresentation? {
     if (!enabled && glassFrame == null) return null
@@ -40,7 +39,6 @@ internal fun rememberStandaloneAmbientPresentation(
             foreground = true,
             excluded = false,
             hdr = hdr,
-            anime4k = anime4k,
             transitioning = false,
             firstFrameReady = firstFrameReady,
             statusBar = false,

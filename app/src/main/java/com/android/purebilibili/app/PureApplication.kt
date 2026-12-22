@@ -61,14 +61,11 @@ import com.android.purebilibili.feature.settings.applyAppLanguage
 import com.android.purebilibili.feature.settings.AppThemeMode
 import com.android.purebilibili.feature.settings.resolveThemeModePreference
 import com.android.purebilibili.feature.plugin.AdFilterPlugin
-import com.android.purebilibili.feature.plugin.Anime4KPlugin
 import com.android.purebilibili.feature.plugin.CdnRegionPlugin
 import com.android.purebilibili.feature.plugin.DanmakuEnhancePlugin
 import com.android.purebilibili.feature.plugin.EyeProtectionPlugin
 import com.android.purebilibili.feature.plugin.HomeFeedAnonymizerPlugin
 import com.android.purebilibili.feature.plugin.SponsorBlockPlugin
-import com.android.purebilibili.feature.plugin.dlna.DlnaCastPlugin
-import com.android.purebilibili.feature.plugin.googlecast.GoogleCastPlugin
 import com.android.purebilibili.feature.plugin.TodayWatchPlugin
 import com.android.purebilibili.feature.settings.share.SettingsShareService
 import kotlinx.coroutines.Dispatchers
@@ -478,31 +475,14 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
                 // 预警只清可重建缓存，不重置播放器、音频会话、画中画或活跃网络连接。
             },
             checkpoint = {
-                val (navigation, playback, accountMid) = kotlinx.coroutines.withContext(Dispatchers.Main.immediate) {
-                    val playback = com.android.purebilibili.feature.video.player.MiniPlayerManager.getInstanceOrNull()
-                        ?.captureForMemoryTermination()
-                    val episodeId = com.android.purebilibili.feature.video.player.PlaylistManager.getCurrentItem()
-                        ?.takeIf { it.bvid == playback?.bvid && it.cid == playback?.cid }?.epId
-                    Triple(
-                        com.android.purebilibili.core.lifecycle.FairMemoryNavigationRegistry.capture()?.let {
-                            com.android.purebilibili.core.lifecycle.withFairMemoryPlaybackPosition(it, playback, episodeId)
-                        },
-                        playback,
-                        TokenManager.midCache ?: 0L,
-                    )
-                }
+                val navigation = com.android.purebilibili.core.lifecycle.FairMemoryNavigationRegistry.capture()
+                val accountMid = TokenManager.midCache ?: 0L
                 com.android.purebilibili.feature.video.player.PlaylistManager.checkpointForMemoryTermination()
-                if (playback != null) {
-                    com.android.purebilibili.core.store.AudioPlaybackProgressStore.save(this, playback)
-                }
                 com.android.purebilibili.core.lifecycle.FairMemoryRecoveryStore.save(
                     this, navigation, accountMid, NetworkModule.playbackAccount()?.mid ?: accountMid,
                 )
             },
         )
-        AppScope.ioScope.launch {
-            com.android.purebilibili.feature.audio.player.SystemMediaPreferences.observe(this@PureApplication)
-        }
         launcherIconUiModeSnapshot = resources.configuration.uiMode
         AppScope.ioScope.launch {
             CacheUtils.clearCacheAutomaticallyIfDue(this@PureApplication)
@@ -623,10 +603,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
     private fun initPlaylistRestoreNow() {
         AppScope.ioScope.launch {
             com.android.purebilibili.feature.video.player.PlaylistManager.init(this@PureApplication)
-            kotlinx.coroutines.withContext(Dispatchers.Main.immediate) {
-                com.android.purebilibili.feature.video.player.MiniPlayerManager.getInstance(this@PureApplication)
-                    .recoverRemoteAudioIfPresent()
-            }
         }
     }
 
@@ -671,15 +647,11 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
     private fun initPluginStackNow() {
         PluginManager.register(SponsorBlockPlugin())
         PluginManager.register(AdFilterPlugin())
-        PluginManager.register(Anime4KPlugin())
         PluginManager.register(DanmakuEnhancePlugin())
         PluginManager.register(EyeProtectionPlugin())
         PluginManager.register(TodayWatchPlugin())
         PluginManager.register(CdnRegionPlugin())
         PluginManager.register(HomeFeedAnonymizerPlugin())
-        PluginManager.register(DlnaCastPlugin())
-        PluginManager.register(GoogleCastPlugin())
-        com.android.purebilibili.core.notification.liveupdate.CastLiveUpdateCoordinator.start(this@PureApplication)
         //  [BiliPai 移植] 推荐流过滤(默认关闭, 可在插件中心启用)
         PluginManager.register(com.android.purebilibili.feature.plugin.BiliPaiFeedFilterPlugin())
         PluginManager.register(com.android.purebilibili.feature.plugin.SubscriptionFeedPlugin())
@@ -905,7 +877,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         com.android.purebilibili.data.repository.SponsorBlockRepository.clearCache()
         com.android.purebilibili.feature.plugin.LocalSponsorDetector.clearCache()
         com.android.purebilibili.feature.home.components.cards.trimVideoCardOnlineCountStoreForBackground()
-        com.android.purebilibili.feature.audio.screen.trimMusicArtworkPaletteCacheForBackground()
         com.android.purebilibili.core.plugin.js.ExternalMediaLaunchStore.trimToSize(4)
         com.airbnb.lottie.model.LottieCompositionCache.getInstance().clear()
         com.android.purebilibili.core.plugin.bpx.BpxSandboxRuntime.clearAllCaches()

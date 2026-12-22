@@ -299,7 +299,7 @@ internal object SystemVideoCardTransition {
         }
         val vertical = request.initialVertical || (request.initialRoute.isBlank() &&
             com.android.purebilibili.data.repository.VideoRepository.getCachedVerticalFlag(request.bvid) == true)
-        val windowRequest = if (!vertical || request.initialRoute.isNotBlank() || request.startAudio ||
+        val windowRequest = if (!vertical || request.initialRoute.isNotBlank() ||
             request.commentRootRpid > 0L || request.commentTargetRpid > 0L || request.linkStartPositionMs != null
         ) request else {
             val directPortrait = try {

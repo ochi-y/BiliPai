@@ -53,7 +53,6 @@ import coil3.request.SuccessResult
 import coil3.size.Scale
 import coil3.transform.RoundedCornersTransformation
 import com.android.purebilibili.R
-import com.android.purebilibili.core.network.NetworkModule
 import com.android.purebilibili.core.player.HiResCompatibleRenderersFactory
 import com.android.purebilibili.core.player.PlaybackHttpDataSourceFactory
 import com.android.purebilibili.core.player.PlaybackMediaCache
@@ -93,26 +92,15 @@ import com.android.purebilibili.feature.video.usecase.VideoLoadResult
 import com.android.purebilibili.feature.video.usecase.VideoPlaybackUseCase
 import com.android.purebilibili.feature.video.usecase.pausePlayerFromUserAction
 import com.android.purebilibili.feature.video.usecase.playPlayerFromUserAction
-import com.android.purebilibili.feature.audio.player.AudioNowPlayingSession
-import com.android.purebilibili.feature.audio.player.PlaybackSleepTimer
 import com.android.purebilibili.feature.video.viewmodel.shouldStopAfterCurrentPlayback
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import com.android.purebilibili.feature.video.usecase.togglePlayerPlaybackFromUserAction
 
 private const val TAG = "MiniPlayerManager"
 private const val NOTIFICATION_ID = 1002
 private const val FOREGROUND_START_DEBOUNCE_MS = 1500L
 private const val USER_LEAVE_HINT_WINDOW_MS = 1500L
-private const val DETACHED_VIDEO_TRACK_DISABLE_DELAY_MS = 20_000L
 private const val SESSION_COMMAND_SKIP_TO_PREVIOUS = "SKIP_TO_PREVIOUS"
 private const val SESSION_COMMAND_SKIP_TO_NEXT = "SKIP_TO_NEXT"
-
-private class SavedVideoTrackParameters(
-    val player: java.lang.ref.WeakReference<ExoPlayer>,
-    val videoEnabled: TrackSelectionParameters,
-)
 
 internal fun shouldShowInAppMiniPlayerByPolicy(
     mode: SettingsManager.MiniPlayerMode,
@@ -145,14 +133,12 @@ internal fun shouldContinueBackgroundAudioByPolicy(
     isLeavingByNavigation: Boolean,
     stopPlaybackOnExit: Boolean,
     shouldKeepPlaybackForPipTransition: Boolean = false,
-    keepForAudioNowPlaying: Boolean = false,
     sessionOverride: Boolean? = null,
 ): Boolean {
     // 临时开启仅允许当前内容切后台或锁屏播放，返回离开仍受全局停止设置约束。
     if (stopPlaybackOnExit && (isLeavingByNavigation || sessionOverride != true)) return false
     if (!isActive) return false
     if (isLeavingByNavigation && mode == SettingsManager.MiniPlayerMode.OFF) return false
-    if (keepForAudioNowPlaying) return true
     if (!(sessionOverride ?: backgroundPlaybackEnabled)) return false
     if (isLeavingByNavigation) return false
     return when (mode) {
@@ -174,18 +160,11 @@ internal fun resolveHandleAudioFocusByPolicy(audioFocusEnabled: Boolean): Boolea
     return audioFocusEnabled
 }
 
-internal fun shouldKeepPlaybackForAudioNowPlayingBar(
-    sessionActive: Boolean,
-    barEnabled: Boolean = true,
-): Boolean = sessionActive && barEnabled
-
 internal fun shouldClearPlaybackNotificationOnNavigationExit(
     mode: SettingsManager.MiniPlayerMode,
     stopPlaybackOnExit: Boolean,
-    keepForAudioNowPlaying: Boolean = false,
 ): Boolean {
     if (stopPlaybackOnExit || mode == SettingsManager.MiniPlayerMode.OFF) return true
-    if (keepForAudioNowPlaying) return false
     return mode == SettingsManager.MiniPlayerMode.SYSTEM_PIP
 }
 
@@ -235,7 +214,6 @@ internal fun shouldTeardownLongIdleBackgroundPlayer(
     ownsBackgroundPlayer: Boolean,
     isPageRetained: Boolean,
     isPipActiveOrPending: Boolean,
-    isRemoteAudioActive: Boolean,
     isPlaying: Boolean,
     playWhenReady: Boolean,
 ): Boolean {
@@ -244,7 +222,6 @@ internal fun shouldTeardownLongIdleBackgroundPlayer(
         ownsBackgroundPlayer &&
         !isPageRetained &&
         !isPipActiveOrPending &&
-        !isRemoteAudioActive &&
         !isPlaying &&
         !playWhenReady
 }
@@ -311,46 +288,6 @@ internal fun shouldDisableVideoTrackOnEnterBackground(
 ): Boolean {
     return shouldPauseBuffering || shouldContinueBackgroundAudio
 }
-
-internal fun shouldOptimizeDetachedAudioImmediatelyOnBackground(
-    isPageRetained: Boolean,
-    isAudioNowPlayingActive: Boolean,
-    isMiniMode: Boolean,
-    isPipActiveOrPending: Boolean,
-    isLiveMode: Boolean,
-): Boolean = shouldOptimizeDetachedAudioPlayback(
-    isPageRetained = isPageRetained,
-    isAudioNowPlayingActive = isAudioNowPlayingActive,
-    isMiniMode = isMiniMode,
-    isPipActiveOrPending = isPipActiveOrPending,
-    isLiveMode = isLiveMode,
-)
-
-internal fun shouldOptimizeDetachedAudioPlayback(
-    isPageRetained: Boolean,
-    isAudioNowPlayingActive: Boolean,
-    isMiniMode: Boolean,
-    isPipActiveOrPending: Boolean,
-    isLiveMode: Boolean,
-): Boolean = !isPageRetained &&
-    isAudioNowPlayingActive &&
-    !isMiniMode &&
-    !isPipActiveOrPending &&
-    !isLiveMode
-
-internal fun shouldRestoreVideoTrackOnEnterForeground(
-    isPageRetained: Boolean,
-    isAudioNowPlayingActive: Boolean,
-    isMiniMode: Boolean,
-    isPipActiveOrPending: Boolean,
-    isLiveMode: Boolean,
-): Boolean = !shouldOptimizeDetachedAudioPlayback(
-    isPageRetained = isPageRetained,
-    isAudioNowPlayingActive = isAudioNowPlayingActive,
-    isMiniMode = isMiniMode,
-    isPipActiveOrPending = isPipActiveOrPending,
-    isLiveMode = isLiveMode,
-)
 
 internal fun shouldRetainBackgroundAudioSession(
     shouldContinueBackgroundAudio: Boolean,
@@ -931,466 +868,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
 
     // --- 协程作用域 ---
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    internal data class LocalSleepTimer(val player: ExoPlayer, val timer: PlaybackSleepTimer)
-
-    private val _sleepTimer = MutableStateFlow<LocalSleepTimer?>(null)
-    internal val sleepTimer = _sleepTimer.asStateFlow()
-    private val _remoteSleepTimer = MutableStateFlow<PlaybackSleepTimer?>(null)
-    internal val remoteSleepTimer = _remoteSleepTimer.asStateFlow()
-    private val _sleepTimerFinishedEvent = MutableStateFlow<com.android.purebilibili.feature.audio.player.SleepTimerFinishedEvent?>(null)
-    val sleepTimerFinishedEvent = _sleepTimerFinishedEvent.asStateFlow()
-    private var sleepTimerFinishedSeq = 0L
-    private val sleepVolumeFadeController = com.android.purebilibili.feature.audio.player.PlayerVolumeFadeController()
-    private var sleepTimerJob: Job? = null
-    private var sleepTimerActivityRef = java.lang.ref.WeakReference<android.app.Activity>(null)
-    internal var sleepTimerExitApp: Boolean = false
-
-    internal fun attachSleepTimerActivity(activity: android.app.Activity?) {
-        sleepTimerActivityRef = java.lang.ref.WeakReference(activity)
-    }
-
-    internal fun triggerSleepAfterCurrentNow(target: ExoPlayer) {
-        setSleepTimer(target, null)
-        pauseForSleepTimer(target, wasAfterCurrent = true)
-    }
-
-    internal fun sleepTimerFor(target: ExoPlayer): PlaybackSleepTimer? =
-        _sleepTimer.value?.takeIf { it.player === target }?.timer
-
-    internal fun setActiveSleepTimer(timer: PlaybackSleepTimer?): Boolean {
-        val activePlayer = player
-        if (activePlayer != null) {
-            setSleepTimer(activePlayer, timer)
-            return true
-        }
-        val controller = remoteAudio.controller?.takeIf { remoteAudio.active } ?: return false
-        _remoteSleepTimer.value = timer
-        val args = android.os.Bundle().apply {
-            if (timer != null) {
-                putString(
-                    "sleep_timer",
-                    com.android.purebilibili.feature.audio.player.backgroundAudioJson.encodeToString(
-                        PlaybackSleepTimer.serializer(),
-                        timer,
-                    ),
-                )
-            }
-            putBoolean("fade_enabled", SettingsManager.getSleepTimerFadeOutEnabledSync(context))
-            putInt("fade_duration_sec", SettingsManager.getSleepTimerFadeDurationSecSync(context))
-        }
-        controller.sendCustomCommand(
-            androidx.media3.session.SessionCommand(
-                com.android.purebilibili.feature.audio.player.AUDIO_SLEEP_TIMER,
-                android.os.Bundle.EMPTY,
-            ),
-            args,
-        )
-        return true
-    }
-
-    fun consumeSleepTimerFinishedEvent(id: Long) {
-        _sleepTimerFinishedEvent.update { current -> if (current?.id == id) null else current }
-    }
-
-    fun extendAfterSleepTimer(minutes: Int = com.android.purebilibili.feature.audio.player.SLEEP_TIMER_QUICK_EXTEND_MINUTES) {
-        val activePlayer = player ?: return
-        val safeMinutes = minutes.coerceAtLeast(1)
-        _sleepTimerFinishedEvent.value = null
-        setSleepTimer(
-            activePlayer,
-            PlaybackSleepTimer.Countdown(safeMinutes, SystemClock.elapsedRealtime() + safeMinutes * 60_000L),
-        )
-        if (!activePlayer.isPlaying) {
-            if (activePlayer.playbackState == Player.STATE_ENDED) {
-                activePlayer.seekTo(0L)
-            }
-            activePlayer.play()
-        }
-    }
-
-    internal fun setSleepTimer(target: ExoPlayer, timer: PlaybackSleepTimer?) {
-        if (timer == null && sleepTimerFor(target) == null) {
-            sleepVolumeFadeController.cancelAndRestore(target)
-            return
-        }
-        sleepTimerJob?.cancel()
-        sleepVolumeFadeController.cancelAndRestore(target)
-        _sleepTimer.value = timer?.let { LocalSleepTimer(target, it) }
-        sleepTimerJob = when (timer) {
-            is PlaybackSleepTimer.Countdown -> scope.launch {
-                val remainingBeforeFade = (timer.deadlineMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
-                val fadeEnabled = SettingsManager.getSleepTimerFadeOutEnabledSync(context)
-                val configuredFadeMs = SettingsManager.getSleepTimerFadeDurationSecSync(context) * 1_000L
-                val fadeWindowMs = com.android.purebilibili.feature.audio.player.resolveSleepTimerFadeWindowMs(
-                    remainingMs = remainingBeforeFade,
-                    fadeEnabled = fadeEnabled,
-                    configuredFadeMs = configuredFadeMs,
-                )
-                val waitMs = (remainingBeforeFade - fadeWindowMs).coerceAtLeast(0L)
-                if (waitMs > 0L) delay(waitMs)
-                if (sleepTimerFor(target) != timer) return@launch
-                var remainingNow = (timer.deadlineMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
-                var actualFadeMs = com.android.purebilibili.feature.audio.player.resolveSleepTimerFadeWindowMs(
-                    remainingMs = remainingNow,
-                    fadeEnabled = SettingsManager.getSleepTimerFadeOutEnabledSync(context),
-                    configuredFadeMs = SettingsManager.getSleepTimerFadeDurationSecSync(context) * 1_000L,
-                )
-                val extraWaitMs = com.android.purebilibili.feature.audio.player.resolveSleepTimerPostWakeDelayMs(
-                    remainingMs = remainingNow,
-                    fadeWindowMs = actualFadeMs,
-                )
-                if (extraWaitMs > 0L) {
-                    delay(extraWaitMs)
-                    if (sleepTimerFor(target) != timer) return@launch
-                    remainingNow = (timer.deadlineMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
-                    actualFadeMs = com.android.purebilibili.feature.audio.player.resolveSleepTimerFadeWindowMs(
-                        remainingMs = remainingNow,
-                        fadeEnabled = SettingsManager.getSleepTimerFadeOutEnabledSync(context),
-                        configuredFadeMs = SettingsManager.getSleepTimerFadeDurationSecSync(context) * 1_000L,
-                    )
-                }
-                cancelSmoothResumeFadeIn()
-                sleepVolumeFadeController.fadeOutAndFinish(target, actualFadeMs) {
-                    expireSleepCountdown(target)
-                }
-            }
-            is PlaybackSleepTimer.AfterCurrent -> {
-                target.repeatMode = Player.REPEAT_MODE_OFF
-                null
-            }
-            null -> null
-        }
-    }
-
-    private fun expireSleepCountdown(target: ExoPlayer) {
-        val timer = sleepTimerFor(target) as? PlaybackSleepTimer.Countdown ?: return
-        if (timer.deadlineMs - SystemClock.elapsedRealtime() > 500L) return
-        setSleepTimer(target, null)
-        pauseForSleepTimer(target, wasAfterCurrent = false)
-    }
-
-    private fun pauseForSleepTimer(target: ExoPlayer, wasAfterCurrent: Boolean) {
-        if (backgroundOptimizationPlayer === target) foregroundResumeIntent = false
-        PlayerBackgroundPlaybackSessions.pauseForSleepTimer(target)
-        if (sleepTimerExitApp) {
-            sleepTimerActivityRef.get()?.finishAndRemoveTask()
-            return
-        }
-        val isLateNight = com.android.purebilibili.feature.audio.player.isCurrentlyLateNightForSleepSuggestion()
-        val message = com.android.purebilibili.feature.audio.player.resolveSleepTimerWindDownMessage(
-            wasAfterCurrent = wasAfterCurrent,
-            isLateNight = isLateNight,
-        )
-        if (!BackgroundManager.isInBackground) {
-            val nextId = ++sleepTimerFinishedSeq
-            _sleepTimerFinishedEvent.value = com.android.purebilibili.feature.audio.player.SleepTimerFinishedEvent(
-                id = nextId,
-                message = message,
-                wasAfterCurrent = wasAfterCurrent,
-                isLateNight = isLateNight,
-            )
-        } else {
-            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    internal fun cancelSleepAfterCurrentForSwitch(target: ExoPlayer, bvid: String, cid: Long) {
-        val timer = sleepTimerFor(target) as? PlaybackSleepTimer.AfterCurrent ?: return
-        if (timer.bvid != bvid || (cid > 0L && timer.cid != cid)) setSleepTimer(target, null)
-    }
-
-    internal fun finishSleepAfterCurrent(target: ExoPlayer, bvid: String?, cid: Long): Boolean {
-        val timer = sleepTimerFor(target) as? PlaybackSleepTimer.AfterCurrent ?: return false
-        if (bvid == null || !shouldStopAfterCurrentPlayback(timer.bvid to timer.cid, bvid, cid)) return false
-        setSleepTimer(target, null)
-        pauseForSleepTimer(target, wasAfterCurrent = true)
-        return true
-    }
-
-    private val remoteAudio = com.android.purebilibili.feature.audio.player.BackgroundAudioConnection(context) { remote ->
-        val extras = remote.currentMediaItem?.mediaMetadata?.extras ?: android.os.Bundle.EMPTY
-        val bvid = extras.getString("bvid")
-        if (!bvid.isNullOrBlank()) {
-            val cid = extras.getLong("cid")
-            if (currentBvid != bvid || currentCid != cid) {
-                cachedUiState = null
-                val currentList = PlaylistManager.playlist.value
-                val item = currentList.firstOrNull {
-                    it.bvid == bvid && cid > 0L && it.cid == cid
-                } ?: currentList.firstOrNull {
-                    it.bvid == bvid && (it.cid == 0L || cid <= 0L)
-                } ?: currentList.firstOrNull { it.bvid == bvid }
-                item?.let { PlaylistManager.adoptCurrentPlayback(it.copy(cid = cid)) }
-            }
-            currentCover = extras.getString("cover").orEmpty().ifBlank { currentCover }
-            currentBvid = bvid
-            currentCid = cid
-            currentTitle = remote.mediaMetadata.title?.toString().orEmpty()
-            currentOwner = remote.mediaMetadata.artist?.toString().orEmpty()
-        }
-        isPlaying = remote.isPlaying
-        if (!remote.playWhenReady && _remoteSleepTimer.value != null) {
-            val remoteTimer = _remoteSleepTimer.value
-            val expired = when (remoteTimer) {
-                is PlaybackSleepTimer.Countdown ->
-                    remoteTimer.deadlineMs - SystemClock.elapsedRealtime() <= 1_000L
-                is PlaybackSleepTimer.AfterCurrent ->
-                    remote.playbackState == Player.STATE_ENDED || remote.playbackState == Player.STATE_READY
-                null -> false
-            }
-            if (expired) {
-                _remoteSleepTimer.value = null
-            }
-        }
-        currentPosition = remote.currentPosition.coerceAtLeast(0L)
-        duration = remote.duration.takeIf { it > 0L } ?: duration
-        progress = if (duration > 0L) currentPosition.toFloat() / duration else 0f
-    }
-    private var remoteTransferJob: Job? = null
     private var playbackStopGeneration = 0L
-    private var remotePreferencesJob: Job? = null
-    private var remoteBackgroundOverride: Pair<String, Boolean>? = null
-    private var pendingBackgroundOverride: Pair<String, Boolean>? = null
-    private val remoteReclaimMutex = kotlinx.coroutines.sync.Mutex()
-
-    /** Only detached listen-video sessions enter this path; mounted video/PiP keeps its player. */
-    private fun tryTransferDetachedAudio() {
-        if (remoteAudio.active || remoteTransferJob?.isActive == true) return
-        val local = player ?: return
-        val state = cachedUiState ?: return
-        if (!local.playWhenReady || local.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE ||
-            !shouldContinueBackgroundAudio()
-        ) return
-        val transferBvid = currentBvid
-        val transferCid = currentCid
-        val transferItem = local.currentMediaItem ?: return
-        val rawQueue = PlaylistManager.playlist.value
-        val rawIndex = rawQueue.indexOfFirst {
-            it.bvid == currentBvid && currentCid > 0L && it.cid == currentCid
-        }.takeIf { it >= 0 }
-            ?: rawQueue.indexOfFirst { it.bvid == currentBvid && (it.cid == currentCid || it.cid == 0L) }
-        val (expandedQueue, expandedIndex) = com.android.purebilibili.feature.audio.player
-            .expandCurrentVideoPagesForBackgroundTransfer(
-                queue = rawQueue,
-                index = rawIndex,
-                info = state.info,
-                currentBvid = currentBvid,
-                currentCid = currentCid,
-            )
-        val request = com.android.purebilibili.feature.audio.player.BackgroundAudioSnapshot(
-            queue = expandedQueue,
-            index = expandedIndex, positionMs = local.currentPosition.coerceAtLeast(0L), playing = true,
-            speed = local.playbackParameters.speed, accountMid = TokenManager.midCache,
-            playMode = PlaylistManager.playMode.value, shuffle = PlaylistManager.shuffleEnabled.value,
-            quality = state.currentQuality, audioQuality = state.selectedAudioQuality,
-            preferredAudioQuality = state.preferredAudioQuality ?: state.requestedAudioQuality,
-            preparedAudioQualityPreference = state.requestedAudioQuality,
-            manualAudioQualityOutputDeviceId = state.manualAudioQualityOutputDeviceId,
-            audioUrl = state.audioUrl.orEmpty(), audioLanguage = state.currentAudioLang,
-            volume = sleepVolumeFadeController.originalVolumeFor(local)
-                ?: resumeVolumeFadeController.originalVolumeFor(local)
-                ?: local.volume, handleAudioFocus = SettingsManager.getAudioFocusEnabledSync(context),
-            reportHistory = !SettingsManager.isPrivacyModeEnabledSync(context),
-            savedPlayMode = PlaylistManager.savedTransport.value.playMode,
-            savedShuffle = PlaylistManager.savedTransport.value.shuffleEnabled,
-            backgroundPlaybackOverride = PlayerBackgroundPlaybackSessions.selection(local, "video:$currentBvid"),
-            backgroundOverrideBvid = currentBvid,
-            sleepTimer = sleepTimerFor(local),
-            sleepTimerFadeEnabled = SettingsManager.getSleepTimerFadeOutEnabledSync(context),
-            sleepTimerFadeDurationSec = SettingsManager.getSleepTimerFadeDurationSecSync(context),
-        )
-        if (!com.android.purebilibili.feature.audio.player.canTransferBackgroundAudio(
-                listening = AudioNowPlayingSession.active.value,
-                hasPageOwner = pageOwnership.isRetained(local),
-                liveOrPip = isLiveMode || isSystemPipActive || isMiniMode,
-                hasSeparatePlaybackAccount = NetworkModule.playbackAccount() != null,
-                snapshot = request
-            )) return
-        val stopGeneration = playbackStopGeneration
-        remoteTransferJob = scope.launch {
-            var stoppedLocal = false
-            var transferred = false
-            try {
-                transferred = remoteAudio.transfer(request) {
-                    if (player !== local || pageOwnership.isRetained(local) || !AudioNowPlayingSession.active.value ||
-                        currentBvid != transferBvid || currentCid != transferCid ||
-                        local.currentMediaItem != transferItem || local.playbackState == Player.STATE_ENDED ||
-                        local.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE ||
-                        !local.playWhenReady || !shouldContinueBackgroundAudio() ||
-                        sleepTimerFor(local) != request.sleepTimer ||
-                        isLiveMode || isSystemPipActive || isMiniMode) null else {
-                        val handoffPosition = local.currentPosition.coerceAtLeast(0L)
-                        resetBackgroundOptimizationState()
-                        stoppedLocal = true
-                        local.pause()
-                        local.clearVideoSurface()
-                        local.stop()
-                        releaseMediaSession()
-                        handoffPosition
-                    }
-                }
-                if (transferred) {
-                    setSleepTimer(local, null)
-                    _remoteSleepTimer.value = request.sleepTimer
-                    remoteBackgroundOverride = request.backgroundPlaybackOverride?.let { value ->
-                        request.backgroundOverrideBvid?.let { it to value }
-                    }
-                    clearPlaybackNotificationArtifacts(stopServiceDirectly = true)
-                    cachedUiState = null
-                    if (player === local && !pageOwnership.isRetained(local)) {
-                        local.removeListener(playerListener)
-                        if (_externalPlayer === local) _externalPlayer = null
-                        if (_player === local) _player = null
-                        local.release()
-                    }
-                    observeRemoteAudioPreferences(initialPlaylist = rawQueue)
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Logger.w(TAG, "Remote audio transfer unavailable; retaining local playback", e)
-            } finally {
-                if (!transferred && stopGeneration == playbackStopGeneration) {
-                    remoteAudio.close()
-                    if (stoppedLocal && player === local && !pageOwnership.isRetained(local)) {
-                        local.prepare()
-                        local.playWhenReady = (request.sleepTimer as? PlaybackSleepTimer.Countdown)
-                            ?.let { it.deadlineMs > SystemClock.elapsedRealtime() } ?: true
-                        updateMediaSession(local)
-                    }
-                }
-            }
-        }
-    }
-
-    /** Called by the video entry effect before preparing its local player. */
-    internal suspend fun reclaimRemoteAudioForVideo(): com.android.purebilibili.feature.audio.player.BackgroundAudioSnapshot? =
-        remoteReclaimMutex.withLock {
-            val stopGeneration = playbackStopGeneration
-            remoteTransferJob?.cancel()
-            remoteTransferJob?.join()
-            val progressManager: PlaybackProgressManager
-            val writeScope: PlaybackProgressManager.WriteScope
-            val state = try {
-                if (!remoteAudio.active) recoverRemoteAudioIfPresentLocked(failOnError = true)
-                if (!remoteAudio.active) return@withLock null
-                val session = TokenManager.accountIdentity.value
-                progressManager = PlaybackProgressManager.awaitInstance(context)
-                if (stopGeneration != playbackStopGeneration) return@withLock null
-                writeScope = progressManager.captureWriteScope(session)
-                remotePreferencesJob?.cancel()
-                remoteAudio.reclaim() ?: return@withLock null
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // An unresponsive audio process must not keep the video page from loading.
-                // Stopping the service also stops its playback, so local audio cannot double up.
-                Logger.w(TAG, "Background audio did not return; stopping it before video playback", e)
-                remotePreferencesJob?.cancel()
-                remoteAudio.close()
-                return@withLock null
-            }
-            if (stopGeneration != playbackStopGeneration) return@withLock null
-            remoteBackgroundOverride = null
-            _remoteSleepTimer.value = null
-            cachedUiState = null
-            isPlaying = false
-            if (state.accountMid != TokenManager.midCache || writeScope.session != TokenManager.accountIdentity.value) {
-                pendingBackgroundOverride = null
-                return@withLock null
-            }
-            pendingBackgroundOverride = state.backgroundPlaybackOverride?.let { value ->
-                state.backgroundOverrideBvid?.takeIf { it == state.current?.bvid }?.let { it to value }
-            }
-            state.current?.let { item ->
-                progressManager.savePosition(
-                    bvid = item.bvid,
-                    cid = item.cid,
-                    positionMs = state.positionMs,
-                    expectedScope = writeScope,
-                    clearIfNearStart = true,
-                )
-                PlaylistManager.adoptCurrentPlayback(item)
-            }
-            state
-        }
-
-    internal suspend fun recoverRemoteAudioIfPresent(failOnError: Boolean = false) =
-        remoteReclaimMutex.withLock { recoverRemoteAudioIfPresentLocked(failOnError) }
-
-    private suspend fun recoverRemoteAudioIfPresentLocked(failOnError: Boolean) {
-        if (remoteAudio.active) return
-        try {
-            val hasSaved = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                TokenManager.awaitRestore(timeoutMs = 5000L)
-                com.android.purebilibili.core.store.MultiProcessPreferences.get(context, "background_audio")
-                    .data.first()[androidx.datastore.preferences.core.stringPreferencesKey("snapshot")] != null
-            }
-            if (!hasSaved) return
-            val state = remoteAudio.recover()
-            if (state == null || state.accountMid != TokenManager.midCache) {
-                remoteAudio.close()
-                return
-            }
-            state.current?.let { item ->
-                currentBvid = item.bvid; currentCid = item.cid; currentTitle = item.title
-                currentOwner = item.owner; currentCover = item.cover
-                PlaylistManager.adoptCurrentPlayback(item)
-            }
-            isActive = true
-            _remoteSleepTimer.value = state.sleepTimer
-            AudioNowPlayingSession.markListening()
-            observeRemoteAudioPreferences()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            // This connection may belong to an already-playing service after main-process death.
-            // Canceling the UI's recovery must not stop that independent playback owner.
-            remoteAudio.disconnect()
-            throw e
-        } catch (e: Exception) {
-            remoteAudio.disconnect()
-            Logger.w(TAG, "Unable to reconnect background audio", e)
-            if (failOnError) throw e
-        }
-    }
-
-    private fun observeRemoteAudioPreferences(initialPlaylist: List<PlaylistItem>? = null) {
-        remotePreferencesJob?.cancel()
-        var pendingSkippedInitialPlaylist = initialPlaylist
-        remotePreferencesJob = scope.launch {
-            combine(PlaylistManager.playMode, PlaylistManager.shuffleEnabled,
-                SettingsManager.getPrivacyModeEnabled(context), PlaylistManager.playlist,
-                PlaylistManager.savedTransport) { mode, shuffle, privacy, queue, saved ->
-                (Triple(mode, shuffle, privacy) to queue) to saved
-            }.collect { (runtime, saved) ->
-                val (preferences, queue) = runtime
-                val (mode, shuffle, privacy) = preferences
-                if (!remoteAudio.active) return@collect
-                val shouldSyncQueue = if (pendingSkippedInitialPlaylist != null && queue == pendingSkippedInitialPlaylist) {
-                    false
-                } else {
-                    pendingSkippedInitialPlaylist = null
-                    true
-                }
-                remoteAudio.controller?.sendCustomCommand(
-                    androidx.media3.session.SessionCommand(
-                        com.android.purebilibili.feature.audio.player.AUDIO_TRANSPORT, android.os.Bundle.EMPTY
-                    ), android.os.Bundle().apply {
-                        putString("mode", mode.name); putBoolean("shuffle", shuffle)
-                        putString("saved_mode", saved.playMode.name)
-                        putBoolean("saved_shuffle", saved.shuffleEnabled)
-                        putBoolean("report_history", !privacy)
-                        if (shouldSyncQueue && queue.size in 1..128 && queue.none { it.isBangumi }) {
-                            val json = com.android.purebilibili.feature.audio.player.backgroundAudioJson.encodeToString(
-                                kotlinx.serialization.builtins.ListSerializer(PlaylistItem.serializer()), queue
-                            )
-                            if (json.toByteArray(Charsets.UTF_8).size <= 256 * 1024) putString("queue", json)
-                        }
-                    }
-                )
-            }
-        }
-    }
-
     private val backgroundPlaybackUseCase = VideoPlaybackUseCase()
     private var backgroundSkipJob: kotlinx.coroutines.Job? = null
     private var notificationMetadataJob: kotlinx.coroutines.Job? = null
@@ -1465,32 +943,10 @@ class MiniPlayerManager private constructor(private val context: Context) :
     private var bluetoothMediaButtonBehavior =
         com.android.purebilibili.core.player.audio.BluetoothMediaButtonBehavior.QUEUE_TRACK
 
-    private val resumeVolumeFadeController =
-        com.android.purebilibili.feature.audio.player.PlayerVolumeFadeController()
-    private var resumeFadeJob: Job? = null
     private val bluetoothDisconnectRewindTracker =
         com.android.purebilibili.core.player.audio.BluetoothDisconnectRewindTracker()
     private var lastAudioOutputDevice =
         com.android.purebilibili.core.player.audio.AudioOutputDeviceInfo.UNKNOWN
-
-    private fun triggerSmoothResumeFadeIn(target: Player) {
-        if (sleepVolumeFadeController.originalVolumeFor(target) != null) return
-        cancelSmoothResumeFadeIn()
-        val targetVolume = target.volume.coerceIn(0f, 1f)
-        resumeFadeJob = scope.launch(Dispatchers.Main.immediate) {
-            resumeVolumeFadeController.fadeIn(
-                player = target,
-                targetVolume = targetVolume,
-                durationMs = com.android.purebilibili.core.player.audio.BLUETOOTH_RESUME_FADE_IN_MS,
-            )
-        }
-    }
-
-    private fun cancelSmoothResumeFadeIn() {
-        resumeFadeJob?.cancel()
-        resumeFadeJob = null
-        resumeVolumeFadeController.cancelAndRestore()
-    }
 
     private suspend fun resetAmplificationForCurrentOutput() {
         audioAmplification = 1f
@@ -1501,10 +957,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
     }
 
     private fun shouldEnableAudioOffloadForPlayer(target: Player): Boolean {
-        // 听视频沿用解码输出，切换视频轨和收起听视频页时无需切换到硬件卸载。
-        if (audioModeTrackParameters?.player?.get() === target ||
-            detachedAudioTrackParameters?.player?.get() === target
-        ) return false
         return com.android.purebilibili.core.player.audio.shouldEnableBackgroundAudioOffload(
             speed = target.playbackParameters.speed,
             preset = lastAudioOutputDevice.profileStorageKey()?.let(deviceAudioEffectPresets::get)
@@ -1515,12 +967,8 @@ class MiniPlayerManager private constructor(private val context: Context) :
     }
 
     private fun syncAudioOffloadForVideoDisabledPlayer(target: Player) {
-        if (remoteAudio.active || target !== player) return
-        val inAudioOnlyState =
-            (savedTrackParams != null && backgroundOptimizationPlayer === target) ||
-                audioModeTrackParameters?.player?.get() === target ||
-                detachedAudioTrackParameters?.player?.get() === target
-        if (!inAudioOnlyState) return
+        if (target !== player) return
+        if (savedTrackParams == null || backgroundOptimizationPlayer !== target) return
         val current = target.trackSelectionParameters
         if (!current.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO)) return
         val updated = resolveTrackSelectionParametersWithoutVideo(
@@ -1613,9 +1061,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
                 ) {
                     resetAmplificationForCurrentOutput()
                 }
-                if (com.android.purebilibili.core.player.audio.isScoToMediaRecovery(previousDevice, currentDevice)) {
-                    player?.takeIf { it.isPlaying }?.let(::triggerSmoothResumeFadeIn)
-                }
             }
         }
         //  注册媒体控制广播接收器
@@ -1639,8 +1084,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
     
     /** Cancel work and discard resume flags before handing off or closing a player. */
     private fun resetBackgroundOptimizationState() {
-        cancelSmoothResumeFadeIn()
-        cancelDetachedVideoTrackDisableJob()
         backgroundPausedReleaseJob?.cancel()
         backgroundPausedReleaseJob = null
         backgroundLongIdleTeardownJob?.cancel()
@@ -1683,9 +1126,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
     }
 
     override fun onEnterBackground() {
-        if (remoteAudio.active) return
         if (shouldKeepPlaybackForPipTransition()) return
-        tryTransferDetachedAudio()
         if (!isActive) return
         val currentPlayer = player ?: return
         resetBackgroundOptimizationState()
@@ -1725,24 +1166,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         }
 
         if (!shouldDisableVideoTrack) {
-            return
-        }
-
-        if (shouldOptimizeDetachedAudioImmediatelyOnBackground(
-                isPageRetained = pageOwnership.isRetained(currentPlayer),
-                isAudioNowPlayingActive = AudioNowPlayingSession.active.value,
-                isMiniMode = isMiniMode,
-                isPipActiveOrPending = shouldKeepPlaybackForPipTransition(),
-                isLiveMode = isLiveMode,
-            )
-        ) {
-            Logger.d(TAG, "🔋 后台纯音频：立即禁用视频轨并释放详情缓存")
-            applyHeavyBackgroundVideoOptimization(
-                currentPlayer = currentPlayer,
-                shouldKeepBackgroundAudio = shouldKeepBackgroundAudio,
-                wasPlaybackActive = foregroundResumeIntent,
-                requestIdlePlaybackRelease = true,
-            )
             return
         }
 
@@ -1821,7 +1244,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
             com.android.purebilibili.app.PureApplicationRuntimeConfig
                 .shouldRequestIdlePlaybackReleaseOnTrimLevel(level)
     ) {
-        if (shouldKeepPlaybackForPipTransition() || remoteAudio.active) return
+        if (shouldKeepPlaybackForPipTransition()) return
         val forceDueToMemoryPressure = shouldForceHeavyBackgroundVideoOptimizationOnTrimLevel(level)
         val shouldKeepBackgroundAudio = shouldContinueBackgroundAudio()
         val activePlayer = player
@@ -1868,8 +1291,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
     }
     
     override fun onEnterForeground() {
-        if (remoteAudio.active) return
-        player?.let(::expireSleepCountdown)
         backgroundPausedReleaseJob?.cancel()
         backgroundPausedReleaseJob = null
         backgroundLongIdleTeardownJob?.cancel()
@@ -1896,29 +1317,12 @@ class MiniPlayerManager private constructor(private val context: Context) :
             ),
         )
         
-        // 恢复视频轨道（仅当前页面确实需要视频画面时才立刻恢复，避免只停留在底部播放条时触发无谓的轨道重建）
-        val needsVideoSurfaceNow = shouldRestoreVideoTrackOnEnterForeground(
-            isPageRetained = pageOwnership.isRetained(currentPlayer),
-            isAudioNowPlayingActive = AudioNowPlayingSession.active.value,
-            isMiniMode = isMiniMode,
-            isPipActiveOrPending = shouldKeepPlaybackForPipTransition(),
-            isLiveMode = isLiveMode,
-        )
         var restoredVideoTrackNow = false
         savedTrackParams?.let { originalParams ->
             savedTrackParams = null
-            if (needsVideoSurfaceNow) {
-                currentPlayer.trackSelectionParameters = originalParams
-                restoredVideoTrackNow = true
-                Logger.d(TAG, "🌅 前台模式：恢复视频轨道")
-            } else {
-                cancelDetachedVideoTrackDisableJob()
-                detachedAudioTrackParameters = SavedVideoTrackParameters(
-                    player = java.lang.ref.WeakReference(currentPlayer),
-                    videoEnabled = originalParams,
-                )
-                Logger.d(TAG, "🎵 前台模式：仅底部播放条可见，延后至返回详情页再恢复视频轨道")
-            }
+            currentPlayer.trackSelectionParameters = originalParams
+            restoredVideoTrackNow = true
+            Logger.d(TAG, "🌅 前台模式：恢复视频轨道")
         }
         if (appliedIdleRelease && currentPlayer is ExoPlayer) {
             currentPlayer.setWakeMode(
@@ -1999,7 +1403,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
         requestIdlePlaybackRelease: Boolean = false
     ) {
         if (player !== currentPlayer || backgroundOptimizationPlayer !== currentPlayer) return
-        if (shouldKeepPlaybackForPipTransition() || remoteAudio.active) return
+        if (shouldKeepPlaybackForPipTransition()) return
         if (savedTrackParams == null) {
             savedTrackParams = currentPlayer.trackSelectionParameters
         }
@@ -2082,7 +1486,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
                     ownsBackgroundPlayer = backgroundOptimizationPlayer === currentPlayer,
                     isPageRetained = pageOwnership.isRetained(currentPlayer),
                     isPipActiveOrPending = shouldKeepPlaybackForPipTransition(),
-                    isRemoteAudioActive = remoteAudio.active,
                     isPlaying = currentPlayer.isPlaying,
                     playWhenReady = currentPlayer.playWhenReady,
                 )
@@ -2242,7 +1645,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
     private var serviceDestroyRestoreWindowStartMs = 0L
     private var serviceDestroyRestoreJob: Job? = null
     private var notificationCleanupJob: Job? = null
-    private var widgetUpdateJob: Job? = null
     private val notificationCleanupGeneration = java.util.concurrent.atomic.AtomicLong(0L)
 
     internal fun onPlaybackServiceDestroyed() {
@@ -2252,7 +1654,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
         serviceDestroyRestoreJob = null
         val target = player ?: return
         if (!shouldRestorePlaybackService(
-                requested, isActive, isRemoteAudioActive, target.playWhenReady, target.playbackState
+                requested, isActive, target.playWhenReady, target.playbackState
             )
         ) {
             consecutiveServiceDestroyRestores = 0
@@ -2292,7 +1694,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
                 if (!shouldRestorePlaybackService(
                         requested = true,
                         active = isActive,
-                        remote = isRemoteAudioActive,
                         playWhenReady = latestTarget.playWhenReady,
                         playbackState = latestTarget.playbackState,
                     )
@@ -2315,9 +1716,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
 
     // --- 当前视频信息 ---
     var currentBvid by mutableStateOf<String?>(null)
-        private set
-
-    var currentAudioMediaId by mutableStateOf<String?>(null)
         private set
 
     var currentTitle by mutableStateOf("")
@@ -2411,7 +1809,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
             previousInfo.title != info.title || previousInfo.owner.name != info.owner.name ||
             previousInfo.pic != info.pic
         currentBvid = info.bvid
-        currentAudioMediaId = null
         currentTitle = info.title
         currentCover = info.pic
         currentOwner = info.owner.name
@@ -2455,14 +1852,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
     private val usesManagedQueue: Boolean
         get() = !isPageOwnedSession || pageOwnedUsesManagedQueue
     private var transferredDetailPlayer: java.lang.ref.WeakReference<ExoPlayer>? = null
-    private var detachedAudioTrackParameters: SavedVideoTrackParameters? = null
-    private var detachedVideoTrackDisableJob: Job? = null
-    private var audioModeTrackParameters: SavedVideoTrackParameters? = null
-
-    private fun cancelDetachedVideoTrackDisableJob() {
-        detachedVideoTrackDisableJob?.cancel()
-        detachedVideoTrackDisableJob = null
-    }
     //  优先使用外部播放器（如果存在）
     val player: ExoPlayer?
         get() = _externalPlayer ?: _player
@@ -2543,7 +1932,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         if (_externalPlayer !== target || !isActive) {
             setVideoInfo(bvid, title, cover, owner, cid, externalPlayer = target)
         } else {
-            cancelSleepAfterCurrentForSwitch(target, bvid, cid)
             currentBvid = bvid
             currentCid = cid
             if (cover.isBlank() && currentCover.isNotBlank()) {
@@ -2566,107 +1954,16 @@ class MiniPlayerManager private constructor(private val context: Context) :
     }
 
     internal fun retainPlayerForPage(target: ExoPlayer) {
-        remoteTransferJob?.cancel()
-        cancelDetachedVideoTrackDisableJob()
         if (transferredDetailPlayer?.get() === target) transferredDetailPlayer = null
         // A detail can reclaim the same instance from the bottom bar. Replacing the
         // reference is then a no-op, so explicitly restore the saved video tracks and
         // cancel delayed background jobs before the page binds its new video surface.
         if (target === player) resetBackgroundOptimizationState()
-        // While the audio route is still in the navigation transition, its dispose owns the
-        // handoff back to video. If it already disposed, the detached state below is restored.
-        if (audioModeTrackParameters?.player?.get() !== target) {
-            detachedAudioTrackParameters?.takeIf { it.player.get() === target }?.let { saved ->
-                target.trackSelectionParameters = saved.videoEnabled
-                detachedAudioTrackParameters = null
-            }
-        }
         pageOwnership.retain(target)
-    }
-
-    internal fun enterAudioMode(target: ExoPlayer) {
-        cancelDetachedVideoTrackDisableJob()
-        if (audioModeTrackParameters?.player?.get() === target) return
-        val videoEnabledTrackParameters = detachedAudioTrackParameters
-            ?.takeIf { it.player.get() === target }
-            ?.videoEnabled
-            ?: savedTrackParams?.takeIf { backgroundOptimizationPlayer === target }
-            ?: target.trackSelectionParameters
-        audioModeTrackParameters = SavedVideoTrackParameters(
-            player = java.lang.ref.WeakReference(target),
-            videoEnabled = videoEnabledTrackParameters,
-        )
-        target.trackSelectionParameters = resolveTrackSelectionParametersWithoutVideo(
-            currentTrackSelectionParameters = target.trackSelectionParameters,
-            enableAudioOffload = shouldEnableAudioOffloadForPlayer(target),
-        )
-    }
-
-    internal fun restoreVideoTrackForPodcastUi(target: ExoPlayer) {
-        cancelDetachedVideoTrackDisableJob()
-        audioModeTrackParameters?.takeIf { it.player.get() === target }?.let { saved ->
-            audioModeTrackParameters = null
-            target.trackSelectionParameters = saved.videoEnabled
-        }
-        detachedAudioTrackParameters?.takeIf { it.player.get() === target }?.let { saved ->
-            detachedAudioTrackParameters = null
-            target.trackSelectionParameters = saved.videoEnabled
-        }
-    }
-
-    internal fun exitAudioMode(target: ExoPlayer) {
-        cancelDetachedVideoTrackDisableJob()
-        val saved = audioModeTrackParameters?.takeIf { it.player.get() === target } ?: return
-        audioModeTrackParameters = null
-        if (target !== player) {
-            target.trackSelectionParameters = saved.videoEnabled
-            return
-        }
-        if (pageOwnership.isRetained(target) || !AudioNowPlayingSession.active.value) {
-            target.trackSelectionParameters = saved.videoEnabled
-        } else {
-            detachedAudioTrackParameters = saved
-        }
     }
 
     internal fun releasePlayerFromPage(target: ExoPlayer) {
         pageOwnership.release(target)
-        cancelDetachedVideoTrackDisableJob()
-        if (target === player && isActive &&
-            shouldOptimizeDetachedAudioPlayback(
-                isPageRetained = pageOwnership.isRetained(target),
-                isAudioNowPlayingActive = AudioNowPlayingSession.active.value,
-                isMiniMode = isMiniMode,
-                isPipActiveOrPending = shouldKeepPlaybackForPipTransition(),
-                isLiveMode = isLiveMode,
-            )
-        ) {
-            detachedVideoTrackDisableJob = scope.launch {
-                kotlinx.coroutines.delay(DETACHED_VIDEO_TRACK_DISABLE_DELAY_MS)
-                if (target !== player || !isActive || pageOwnership.isRetained(target)) return@launch
-                if (BackgroundManager.isInBackground || savedTrackParams != null) return@launch
-                if (audioModeTrackParameters?.player?.get() === target) return@launch
-                if (detachedAudioTrackParameters?.player?.get() === target) return@launch
-                if (!shouldOptimizeDetachedAudioPlayback(
-                        isPageRetained = pageOwnership.isRetained(target),
-                        isAudioNowPlayingActive = AudioNowPlayingSession.active.value,
-                        isMiniMode = isMiniMode,
-                        isPipActiveOrPending = shouldKeepPlaybackForPipTransition(),
-                        isLiveMode = isLiveMode,
-                    )
-                ) return@launch
-                val videoEnabledTrackParameters = target.trackSelectionParameters
-                detachedAudioTrackParameters = SavedVideoTrackParameters(
-                    player = java.lang.ref.WeakReference(target),
-                    videoEnabled = videoEnabledTrackParameters,
-                )
-                target.trackSelectionParameters = resolveTrackSelectionParametersWithoutVideo(
-                    currentTrackSelectionParameters = videoEnabledTrackParameters,
-                    enableAudioOffload = false,
-                )
-                Logger.d(TAG, "🎵 底部播放条持续 20s 未返回详情页，延迟禁用视频轨省电")
-            }
-        }
         if (target === _externalPlayer && !pageOwnership.isRetained(target)) {
             transferredDetailPlayer = java.lang.ref.WeakReference(target)
             if (target.playWhenReady) {
@@ -2675,24 +1972,8 @@ class MiniPlayerManager private constructor(private val context: Context) :
                 if (!isMiniMode && !shouldKeepPlaybackForPipTransition()) {
                     target.clearVideoSurface()
                 }
-            } else {
-                releasePausedDetachedDetailBuffers()
             }
         }
-        tryTransferDetachedAudio()
-    }
-
-    private fun releasePausedDetachedDetailBuffers() {
-        val target = transferredDetailPlayer?.get()?.takeIf { it === _externalPlayer } ?: return
-        if (!isActive || !AudioNowPlayingSession.active.value || BackgroundManager.isInBackground ||
-            isLiveMode || isMiniMode || shouldKeepPlaybackForPipTransition() || target.playWhenReady
-        ) return
-        if (target.playbackState == Player.STATE_READY || target.playbackState == Player.STATE_BUFFERING) {
-            // 详情页已交出播放器，暂停的小横条只需要曲目和进度。
-            target.clearVideoSurface()
-            target.stop()
-        }
-        cachedUiState = null
     }
 
     internal fun isPlayerRetainedByPage(target: ExoPlayer): Boolean =
@@ -2702,11 +1983,8 @@ class MiniPlayerManager private constructor(private val context: Context) :
      * 仅当外部播放器引用匹配目标实例时才清理，避免误清理新播放器引用。
      */
     fun clearExternalPlayerIfMatches(target: ExoPlayer): Boolean {
-        setSleepTimer(target, null)
         if (_externalPlayer === target) {
             resetBackgroundOptimizationState()
-            clearDetachedAudioTrackParameters(target)
-            clearAudioModeTrackParameters(target)
             Logger.d(TAG, "clearExternalPlayerIfMatches: cleared external player ${target.hashCode()}")
             bluetoothDisconnectRewindTracker.clear()
             target.removeListener(playerListener)
@@ -2726,9 +2004,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         bluetoothDisconnectRewindTracker.clear()
         Logger.d(TAG, " resetExternalPlayer: clearing external player reference")
         _externalPlayer?.let {
-            clearDetachedAudioTrackParameters(it)
-            clearAudioModeTrackParameters(it)
-            setSleepTimer(it, null)
             it.removeListener(playerListener)
         }
         _externalPlayer = null
@@ -2739,21 +2014,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
             if (!pageOwnership.isRetained(player) && !isPlayerManaged(player)) {
                 player.release()
             }
-        }
-    }
-
-    private fun clearDetachedAudioTrackParameters(target: ExoPlayer? = null) {
-        if (target == null || target === player) {
-            cancelDetachedVideoTrackDisableJob()
-        }
-        if (target == null || detachedAudioTrackParameters?.player?.get() === target) {
-            detachedAudioTrackParameters = null
-        }
-    }
-
-    private fun clearAudioModeTrackParameters(target: ExoPlayer? = null) {
-        if (target == null || audioModeTrackParameters?.player?.get() === target) {
-            audioModeTrackParameters = null
         }
     }
 
@@ -2997,9 +2257,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
      */
     private fun resolveEffectiveBackgroundPlaybackEnabled(): Boolean {
         val backgroundKey = if (isLiveMode) "live:$currentRoomId" else currentBvid?.takeIf { it.isNotBlank() }?.let { "video:$it" }
-        return remoteBackgroundOverride?.takeIf {
-            remoteAudio.active && it.first == currentBvid
-        }?.second ?: PlayerBackgroundPlaybackSessions.effective(
+        return PlayerBackgroundPlaybackSessions.effective(
             player, backgroundKey, SettingsManager.getBackgroundPlaybackEnabledSync(context),
         )
     }
@@ -3058,9 +2316,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
     fun shouldContinueBackgroundAudio(): Boolean {
         val mode = getCurrentMode()
         val backgroundKey = if (isLiveMode) "live:$currentRoomId" else currentBvid?.takeIf { it.isNotBlank() }?.let { "video:$it" }
-        val sessionOverride = remoteBackgroundOverride?.takeIf {
-            remoteAudio.active && it.first == currentBvid
-        }?.second ?: PlayerBackgroundPlaybackSessions.selection(player, backgroundKey)
+        val sessionOverride = PlayerBackgroundPlaybackSessions.selection(player, backgroundKey)
         val stopPlaybackOnExit = SettingsManager.getStopPlaybackOnExitSync(context)
         return shouldContinueBackgroundAudioByPolicy(
             backgroundPlaybackEnabled = SettingsManager.getBackgroundPlaybackEnabledSync(context),
@@ -3070,10 +2326,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
             isLeavingByNavigation = isLeavingByNavigation,
             stopPlaybackOnExit = stopPlaybackOnExit,
             shouldKeepPlaybackForPipTransition = shouldKeepPlaybackForPipTransition(),
-            keepForAudioNowPlaying = shouldKeepPlaybackForAudioNowPlayingBar(
-                sessionActive = AudioNowPlayingSession.active.value,
-                barEnabled = SettingsManager.getAudioNowPlayingBarEnabledSync(context),
-            ),
         )
     }
 
@@ -3090,7 +2342,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
             playerIsPlaying = currentPlayer.isPlaying,
             cachedIsPlaying = isPlaying
         )
-        if (!remoteAudio.active && isActive && (currentPlayer.isPlaying || currentPlayer.playWhenReady)) {
+        if (isActive && (currentPlayer.isPlaying || currentPlayer.playWhenReady)) {
             requestForegroundServiceIfNeeded(forceIfNotBound = true)
             onNotificationRefreshRequested?.invoke()
         }
@@ -3217,43 +2469,10 @@ class MiniPlayerManager private constructor(private val context: Context) :
         isPlaying = false
     }
 
-    internal fun canPrepareAudioNowPlayingForNavigationExit(expectedBvid: String?): Boolean {
-        if (!isActive || player == null) return false
-        if (!shouldHandleNavigationLeaveForBvid(expectedBvid, currentBvid)) return false
-        return shouldActivateAudioBarOnVideoExit(
-            barEnabled = SettingsManager.getAudioNowPlayingBarEnabledSync(context),
-            hasVideoIdentity = !currentBvid.isNullOrBlank() && currentCid > 0L,
-            isLive = isLiveMode,
-            isMiniOrPip = isMiniMode || isSystemPipActive,
-            isNavigatingToVideo = isNavigatingToVideo,
-            // Explicit video-window settings take priority over the audio entry handoff.
-            inAppMiniPlayerEnabled = getCurrentMode().supportsInAppMiniPlayer,
-            stopPlaybackOnExit = SettingsManager.getStopPlaybackOnExitSync(context),
-        )
-    }
-
-    /** Publish the current resume entry before exit cleanup, including stop-on-exit sessions. */
-    fun prepareAudioNowPlayingForNavigationExit(expectedBvid: String? = null): Boolean {
-        if (!canPrepareAudioNowPlayingForNavigationExit(expectedBvid)) return false
-        PlaylistManager.adoptCurrentPlayback(
-            PlaylistItem(
-                bvid = currentBvid.orEmpty(),
-                cid = currentCid,
-                title = currentTitle,
-                cover = currentCover,
-                owner = currentOwner,
-                duration = duration.coerceAtLeast(0L) / 1000L,
-            )
-        )
-        AudioNowPlayingSession.markListening()
-        return true
-    }
-
     fun markLeavingByNavigation(
         expectedBvid: String? = null,
         forceStop: Boolean = false,
         deferPlaybackStop: Boolean = false,
-        audioNowPlayingPrepared: Boolean = false,
     ) {
         if (!shouldHandleNavigationLeaveForBvid(expectedBvid = expectedBvid, currentBvid = currentBvid)) {
             Logger.d(
@@ -3270,9 +2489,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         // 返回提交、路由观察及详情销毁都可能到达这里。已停播的同一会话只清理一次。
         // 延后停播仍保有活跃会话，离场收尾可以继续执行。
         if (isLeavingByNavigation && !isActive && !forceStop) return
-        if (!forceStop && !audioNowPlayingPrepared) {
-            prepareAudioNowPlayingForNavigationExit(expectedBvid)
-        }
         isLeavingByNavigation = true
         Logger.d(
             TAG,
@@ -3289,35 +2505,18 @@ class MiniPlayerManager private constructor(private val context: Context) :
         }
         val mode = getCurrentMode()
         val stopPlaybackOnExit = SettingsManager.getStopPlaybackOnExitSync(context)
-        val keepForAudioNowPlaying = !forceStop &&
-            shouldKeepPlaybackForAudioNowPlayingBar(
-                sessionActive = AudioNowPlayingSession.active.value,
-                barEnabled = SettingsManager.getAudioNowPlayingBarEnabledSync(context),
-            )
         if (
             forceStop ||
             shouldClearPlaybackNotificationOnNavigationExit(
                 mode = mode,
                 stopPlaybackOnExit = stopPlaybackOnExit,
-                keepForAudioNowPlaying = keepForAudioNowPlaying,
             )
         ) {
-            // Keep the paused resume entry separately from playback ownership.
-            if (forceStop || !keepForAudioNowPlaying) AudioNowPlayingSession.dismiss()
-            if (remoteAudio.active || remoteTransferJob?.isActive == true) {
-                playbackStopGeneration++
-                remoteTransferJob?.cancel()
-                remotePreferencesJob?.cancel()
-                remoteAudio.close()
-                _remoteSleepTimer.value = null
-                remoteBackgroundOverride = null
-            }
             isPlaying = false
             isMiniMode = false
             forcedMiniMode = false
             Logger.d(TAG, "🔇 ${mode.label}：通过导航离开，立即停止播放")
             // 停止所有播放器（外部和内部）
-            cancelSmoothResumeFadeIn()
             bluetoothDisconnectRewindTracker.clear()
             _externalPlayer?.let { player ->
                 player.volume = 0f
@@ -3336,7 +2535,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
             isActive = false
             playbackServiceRequested = false
             cachedUiState = null
-            _sleepTimer.value?.let { setSleepTimer(it.player, null) }
             // 详情页先销毁时会把播放器交给管理器，停播时需由管理器完成释放。
             val transferredPlayer = _externalPlayer?.takeIf { it === transferredDetailPlayer?.get() }
             if (transferredPlayer != null) transferredDetailPlayer = null
@@ -3344,8 +2542,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
             _externalPlayer = null
             releaseMediaSession()
             transferredPlayer?.let(::releaseDetachedPlayer)
-            clearDetachedAudioTrackParameters()
-            clearAudioModeTrackParameters()
             clearPlaybackNotificationArtifacts()
             Logger.d(TAG, "🔧 标记 isActive=false，清除外部播放器引用")
         }
@@ -3440,7 +2636,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         }
 
         currentBvid = bvid
-        currentAudioMediaId = null
         currentTitle = title
         currentCover = cover
         currentOwner = owner
@@ -3481,69 +2676,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
 
         // 更新媒体元数据
         updateMediaMetadata(title, owner, cover)
-    }
-
-    /**
-     * Starts a standalone audio item on the manager-owned player. The player and
-     * MediaSession outlive the screen that initiated playback.
-     */
-    fun startAudio(
-        mediaId: String,
-        title: String,
-        cover: String,
-        artist: String,
-        audioUrl: String
-    ): ExoPlayer {
-        resetExternalPlayer()
-        val audioPlayer = ensurePlayer()
-        PlaylistManager.clearPlaylist()
-        onNavigateNextCallback = null
-        onNavigatePreviousCallback = null
-        onHasNextNavigationCallback = null
-        onHasPreviousNavigationCallback = null
-
-        currentAudioMediaId = mediaId
-        currentBvid = null
-        currentCid = 0L
-        currentAid = 0L
-        currentTitle = title
-        currentCover = cover
-        currentOwner = artist
-        isLiveMode = false
-        currentRoomId = 0L
-        currentLiveUname = ""
-        liveRestoreFullscreen = false
-        isActive = true
-        isMiniMode = false
-        forcedMiniMode = false
-        isLeavingByNavigation = false
-        requestForegroundServiceIfNeeded()
-
-        val metadata = MediaMetadata.Builder()
-            .setTitle(title)
-            .setArtist(artist)
-            .setDisplayTitle(title)
-            .setIsPlayable(true)
-            .apply {
-                if (cover.isNotBlank()) {
-                    setArtworkUri(Uri.parse(FormatUtils.fixImageUrl(cover)))
-                }
-            }
-            .build()
-        val mediaItem = MediaItem.Builder()
-            .setMediaId(mediaId)
-            .setUri(audioUrl)
-            .setMediaMetadata(metadata)
-            .build()
-
-        audioPlayer.setMediaItem(mediaItem)
-        PlayerVolumeController.applyPreferredVolume(audioPlayer)
-        audioPlayer.prepare()
-        audioPlayer.playWhenReady = true
-        audioPlayer.play()
-        updateMediaSession(audioPlayer)
-        updateMediaMetadata(title, artist, cover)
-        return audioPlayer
     }
 
     /** 返回列表前交接当前直播播放器；不重新请求播放地址或创建播放器。 */
@@ -3626,8 +2758,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
     /** Bind system media controls while the owning screen retains and releases this player. */
     internal fun beginPageOwnedPlayback(incomingPlayer: ExoPlayer, useManagedQueue: Boolean = true) {
         if (_externalPlayer === incomingPlayer) return
-        AudioNowPlayingSession.dismiss()
-        AudioNowPlayingSession.publishBarOverlayVisible(false)
         _externalPlayer?.let { old ->
             old.pause()
             clearExternalPlayerIfMatches(old)
@@ -3636,7 +2766,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         currentTitle = ""
         currentCover = ""
         currentOwner = ""
-        currentAudioMediaId = null
         currentCid = 0L
         currentAid = 0L
         isLeavingByNavigation = false
@@ -3678,7 +2807,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         coverUrl: String,
     ) {
         if (_externalPlayer !== expectedPlayer) return
-        cancelSleepAfterCurrentForSwitch(expectedPlayer, bvid, cid)
         currentBvid = bvid
         currentCid = cid
         currentAid = aid
@@ -3694,28 +2822,14 @@ class MiniPlayerManager private constructor(private val context: Context) :
     fun dismiss() = dismiss(taskRemoved = false)
 
     internal fun dismissForTaskRemoval() {
-        AudioNowPlayingSession.dismiss()
-        AudioNowPlayingSession.publishBarOverlayVisible(false)
         dismiss(taskRemoved = true)
     }
 
     private fun dismiss(taskRemoved: Boolean) {
-        _sleepTimer.value?.let { setSleepTimer(it.player, null) }
-        _remoteSleepTimer.value = null
         PlayerBackgroundPlaybackSessions.clear(_externalPlayer)
         PlayerBackgroundPlaybackSessions.clear(_player)
-        remoteBackgroundOverride = null
-        pendingBackgroundOverride = null
         PlaylistManager.endPlaybackPreferenceSession()
         playbackStopGeneration++
-        remoteTransferJob?.cancel()
-        remotePreferencesJob?.cancel()
-        if (taskRemoved) {
-            // 独立音频服务由自己的任务移除回调清理快照，避免提前销毁中断清理。
-            remoteAudio.disconnect()
-        } else {
-            remoteAudio.close()
-        }
         resetBackgroundOptimizationState()
         bluetoothDisconnectRewindTracker.clear()
         Logger.d(TAG) { "Dismissing mini player (isLiveMode=$isLiveMode)" }
@@ -3741,8 +2855,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         isPlaying = false  //  [修复] 同步播放状态
         val playerToRelease = _externalPlayer
         _externalPlayer = null
-        clearDetachedAudioTrackParameters()
-        clearAudioModeTrackParameters()
         releaseMediaSession()
         if (playerToRelease != null && !pageOwnership.isRetained(playerToRelease)) {
             releaseDetachedPlayer(playerToRelease)
@@ -3771,16 +2883,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         mediaSession?.release()
         mediaSession = null
         mediaSessionNavigationAvailability = null
-        widgetUpdateJob?.cancel()
-        widgetUpdateJob = scope.launch(Dispatchers.IO) {
-            try {
-                com.android.purebilibili.feature.widget.PlaybackWidgetProvider.requestUpdate(context)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Logger.w(TAG, "Failed to request playback widget update", e)
-            }
-        }
     }
 
     private fun clearPendingMediaButtonPress() {
@@ -3856,19 +2958,12 @@ class MiniPlayerManager private constructor(private val context: Context) :
 
     private fun replaceExternalPlayer(incomingPlayer: ExoPlayer) {
         PlaybackFirstFrameTracker.observe(incomingPlayer)
-        if (remoteAudio.active) {
-            remotePreferencesJob?.cancel()
-            remoteAudio.close()
-        }
         if (player !== incomingPlayer) {
             resetBackgroundOptimizationState()
             bluetoothDisconnectRewindTracker.clear()
         }
         val previousPlayer = _externalPlayer
         if (previousPlayer != null && previousPlayer !== incomingPlayer) {
-            clearDetachedAudioTrackParameters(previousPlayer)
-            clearAudioModeTrackParameters(previousPlayer)
-            setSleepTimer(previousPlayer, null)
             previousPlayer.removeListener(playerListener)
             previousPlayer.pause()
             // Switching sessions must not invalidate a parent detail still on the back stack.
@@ -3900,7 +2995,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
     ) {
         Logger.d(TAG, "更新小窗视频信息：bvid=$bvid, cid=$cid, aid=$aid, titleLen=${title.length}, fromLeft=$fromLeft")
         currentBvid = bvid
-        currentAudioMediaId = null
         currentTitle = title
         currentCover = cover
         currentOwner = owner
@@ -3910,10 +3004,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         isLiveMode = false  // 📺 视频模式
         
         replaceExternalPlayer(externalPlayer)
-        pendingBackgroundOverride?.takeIf { it.first == bvid }?.let { (_, value) ->
-            PlayerBackgroundPlaybackSessions.forContent(externalPlayer, "video:$bvid").select(value)
-        }
-        pendingBackgroundOverride = null
         isActive = true
         isMiniMode = false
         forcedMiniMode = false
@@ -3961,7 +3051,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         currentOwner = uname
         currentLiveUname = uname
         currentBvid = null  // 直播没有 bvid
-        currentAudioMediaId = null
         currentCid = 0L
         currentAid = 0L
         isLiveMode = true
@@ -4045,28 +3134,20 @@ class MiniPlayerManager private constructor(private val context: Context) :
      * 暂停/播放切换
      */
     fun togglePlayPause(): Boolean {
-        if (!remoteAudio.active && player == null) return false
+        if (player == null) return false
         performMediaControl(MediaControlType.PLAY_PAUSE)
         return true
     }
 
-    /** 是否正在由独立后台音频进程接管播放（纯听模式后台播放）。 */
-    internal val isRemoteAudioActive: Boolean
-        get() = remoteAudio.active
-
     internal fun needsPlaybackConnections(): Boolean {
-        if (shouldKeepPlaybackForPipTransition() || isRemoteAudioActive) return true
+        if (shouldKeepPlaybackForPipTransition()) return true
         val current = player ?: return false
         return current.isPlaying || isPlayerStartingPlayback(current.playWhenReady, current.playbackState)
     }
 
-    /** 当前活跃的 Media3 Player 句柄：优先返回后台纯听进程的远程控制器，否则返回本进程 ExoPlayer。 */
-    internal val activeMediaPlayer: Player?
-        get() = if (remoteAudio.active) remoteAudio.controller else player
-
     /** Explicit pause also clears playback intent while the player is buffering. */
     fun pausePlayback(): Boolean {
-        if (!remoteAudio.active && player == null) return false
+        if (player == null) return false
         performMediaControl(MediaControlType.PAUSE)
         return true
     }
@@ -4089,40 +3170,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         controlType: MediaControlType,
         fromHardwareMediaButton: Boolean = false,
     ) {
-        if (remoteAudio.active) {
-            remoteAudio.controller?.let { remote ->
-                when (controlType) {
-                    MediaControlType.PLAY -> remote.play()
-                    MediaControlType.PAUSE -> remote.pause()
-                    MediaControlType.PLAY_PAUSE -> if (remote.playWhenReady) remote.pause() else remote.play()
-                    MediaControlType.NEXT,
-                    MediaControlType.PREVIOUS -> {
-                        val isNext = controlType == MediaControlType.NEXT
-                        val navAction = if (fromHardwareMediaButton) {
-                            com.android.purebilibili.core.player.audio.resolveBluetoothNavigationAction(
-                                isNext = isNext,
-                                behavior = bluetoothMediaButtonBehavior,
-                                hasQueueNavigation = if (isNext) remote.hasNextMediaItem() else remote.hasPreviousMediaItem(),
-                                isLiveMode = false,
-                            )
-                        } else if (isNext) {
-                            com.android.purebilibili.core.player.audio.BluetoothNavigationAction.NEXT_ITEM
-                        } else {
-                            com.android.purebilibili.core.player.audio.BluetoothNavigationAction.PREVIOUS_ITEM
-                        }
-                        when (navAction) {
-                            com.android.purebilibili.core.player.audio.BluetoothNavigationAction.NEXT_ITEM -> remote.seekToNextMediaItem()
-                            com.android.purebilibili.core.player.audio.BluetoothNavigationAction.PREVIOUS_ITEM -> remote.seekToPreviousMediaItem()
-                            com.android.purebilibili.core.player.audio.BluetoothNavigationAction.SEEK_FORWARD_15S ->
-                                seekByBluetoothStep(remote, com.android.purebilibili.core.player.audio.BLUETOOTH_MEDIA_SEEK_STEP_MS)
-                            com.android.purebilibili.core.player.audio.BluetoothNavigationAction.SEEK_BACKWARD_15S ->
-                                seekByBluetoothStep(remote, -com.android.purebilibili.core.player.audio.BLUETOOTH_MEDIA_SEEK_STEP_MS)
-                        }
-                    }
-                }
-            }
-            return
-        }
         when (controlType) {
             MediaControlType.PREVIOUS,
             MediaControlType.NEXT -> {
@@ -4247,8 +3294,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
                 )
             ) {
                 is VideoLoadResult.Success -> {
-                    expireSleepCountdown(currentPlayer)
-                    cancelSleepAfterCurrentForSwitch(currentPlayer, loadResult.info.bvid, loadResult.info.cid)
                     val startPlayback =
                         timerVersionAtLoadStart == PlayerBackgroundPlaybackSessions.timerPauseVersion(currentPlayer)
                     // Queue navigation can outlive every detail ViewModel. Bind before preparing
@@ -4304,7 +3349,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
      * Seek 到指定位置
      */
     fun seekTo(position: Long) {
-        if (remoteAudio.active) remoteAudio.controller?.seekTo(position) else player?.seekTo(position)
+        player?.seekTo(position)
     }
     
     // ==========  [新增] 播放列表控制 ==========
@@ -4314,10 +3359,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
      */
     fun playNext(): Boolean {
         if (!usesManagedQueue) return false
-        if (remoteAudio.active) {
-            remoteAudio.controller?.seekToNextMediaItem()
-            return true
-        }
         onNavigateNextCallback?.let { navigate ->
             if (navigate()) {
                 Logger.d(TAG, "🎵 navigation callback handled next request")
@@ -4381,10 +3422,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
      */
     fun playPrevious(): Boolean {
         if (!usesManagedQueue) return false
-        if (remoteAudio.active) {
-            remoteAudio.controller?.seekToPreviousMediaItem()
-            return true
-        }
         onNavigatePreviousCallback?.let { navigate ->
             if (navigate()) {
                 Logger.d(TAG, "🎵 navigation callback handled previous request")
@@ -4485,81 +3522,17 @@ class MiniPlayerManager private constructor(private val context: Context) :
         INSTANCE = null
     }
 
-    /** 主线程采样；独立音频进程有自己的保存入口，不从过期的本地播放器取断点。 */
-    internal fun captureForMemoryTermination(): com.android.purebilibili.core.store.AudioPlaybackCheckpoint? {
-        if (remoteAudio.active || isLiveMode) return null
-        val local = player ?: return null
-        val bvid = currentBvid ?: return null
-        if (currentCid <= 0L || local.currentMediaItem == null || local.playbackState == Player.STATE_IDLE) return null
-        return com.android.purebilibili.core.store.AudioPlaybackCheckpoint(
-            accountMid = NetworkModule.playbackAccount()?.mid ?: TokenManager.midCache ?: 0L,
-            bvid = bvid,
-            cid = currentCid,
-            positionMs = if (local.playbackState == Player.STATE_ENDED) 0L else local.currentPosition.coerceAtLeast(0L),
-        )
-    }
-
-    // --- 播放器监听器 ---
-    private var libraryCheckpointJob: Job? = null
-
-    private fun publishSystemMediaState() {
-        if (remoteAudio.active) return
-        val local = player ?: return
-        val bvid = currentBvid ?: return
-        if (isLiveMode || currentCid <= 0L || local.currentMediaItem == null) return
-        com.android.purebilibili.feature.widget.PlaybackWidgetProvider.publish(context,
-            mediaSession?.player ?: local, currentTitle, bvid)
-        if (NetworkModule.playbackAccount() != null) return
-        val all = PlaylistManager.playlist.value
-        val selected = all.indexOfFirst { it.bvid == bvid && (it.cid == currentCid || it.cid == 0L) }
-        val queue = if (selected >= 0) {
-            val start = (selected - 64).coerceAtLeast(0)
-            all.drop(start).take(128).filterNot { it.isBangumi }
-        } else listOf(PlaylistItem(bvid, currentCid, currentTitle, currentCover, currentOwner))
-        val index = queue.indexOfFirst { it.bvid == bvid && (it.cid == currentCid || it.cid == 0L) }
-        if (index < 0) return
-        val request = com.android.purebilibili.feature.audio.player.BackgroundAudioSnapshot(
-            queue = queue.toMutableList().also { it[index] = it[index].copy(cid = currentCid) },
-            index = index, positionMs = local.currentPosition.coerceAtLeast(0L), playing = false,
-            speed = local.playbackParameters.speed, accountMid = TokenManager.midCache,
-            playMode = PlaylistManager.savedTransport.value.playMode,
-            shuffle = PlaylistManager.savedTransport.value.shuffleEnabled,
-            audioQuality = cachedUiState?.selectedAudioQuality ?: -1,
-            preferredAudioQuality = cachedUiState?.let { it.preferredAudioQuality ?: it.requestedAudioQuality },
-            audioLanguage = cachedUiState?.currentAudioLang,
-            reportHistory = !SettingsManager.isPrivacyModeEnabledSync(context),
-        )
-        libraryCheckpointJob?.cancel()
-        libraryCheckpointJob = scope.launch {
-            try {
-                com.android.purebilibili.core.store.MultiProcessPreferences.get(context, "background_audio").edit {
-                    it[androidx.datastore.preferences.core.stringPreferencesKey("library_snapshot")] =
-                        com.android.purebilibili.feature.audio.player.backgroundAudioJson.encodeToString(
-                            com.android.purebilibili.feature.audio.player.BackgroundAudioSnapshot.serializer(), request)
-                }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-            catch (error: Exception) { Logger.w(TAG, "System playback checkpoint failed", error) }
-        }
-    }
 
     private val playerListener = object : Player.Listener {
-        override fun onEvents(player: Player, events: Player.Events) {
-            if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_MEDIA_METADATA_CHANGED,
-                    Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_AVAILABLE_COMMANDS_CHANGED,
-                    Player.EVENT_POSITION_DISCONTINUITY)) publishSystemMediaState()
-        }
         override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
-            if (remoteAudio.active) return
             player?.let(::syncAudioOffloadForVideoDisabledPlayer)
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             bluetoothDisconnectRewindTracker.clear()
-            cancelSmoothResumeFadeIn()
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            if (remoteAudio.active) return
             val currentPlayer = player ?: return
             val now = SystemClock.elapsedRealtime()
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
@@ -4568,7 +3541,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
                 // Portrait preloading can pause at a media boundary while the player is still READY.
                 scheduleEndedPlaybackCleanup(currentPlayer, pausedAtBoundary = true)
             }
-            if (!playWhenReady) cancelSmoothResumeFadeIn()
             currentPlayer.currentMediaItem?.takeUnless { isLiveMode }?.let { item ->
                 if (!playWhenReady && bluetoothDisconnectRewindEnabled &&
                     reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
@@ -4583,7 +3555,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
                             currentPlayer.currentPosition, isLiveMode = false,
                         )?.let(currentPlayer::seekTo)
                     }
-                    triggerSmoothResumeFadeIn(currentPlayer)
                 }
             }
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST ||
@@ -4592,12 +3563,10 @@ class MiniPlayerManager private constructor(private val context: Context) :
                 reason == Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE
             ) {
                 onBackgroundPlayWhenReadyChanged(playWhenReady)
-                if (!playWhenReady) releasePausedDetachedDetailBuffers()
             }
         }
 
         override fun onIsPlayingChanged(playing: Boolean) {
-            if (remoteAudio.active) return
             isPlaying = playing
             Logger.d(TAG, "isPlaying changed: $playing")
             if (!shouldRefreshNotificationOnPlaybackStateChange(isActive = isActive, title = currentTitle)) {
@@ -4638,9 +3607,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
                 Player.STATE_ENDED -> {
                     val target = player ?: return
                     val handler = offlinePlaybackEndHandler?.takeIf { it.first === target }?.second
-                    if (handler != null || !pageOwnership.isRetained(target)) {
-                        finishSleepAfterCurrent(target, currentBvid, currentCid)
-                    }
                     if (handler == null) {
                         scheduleEndedPlaybackCleanup(target)
                     } else if (!handler()) {
@@ -4762,7 +3728,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         bitmap: Bitmap?,
         playbackStateOnly: Boolean = false,
     ) {
-        if (remoteAudio.active) return
         val notificationIsPlaying = resolveNotificationIsPlaying(
             playerIsPlaying = player?.isPlaying,
             cachedIsPlaying = isPlaying

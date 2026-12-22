@@ -93,7 +93,6 @@ internal fun BoxScope.LiveRoomPlayerControls(
     liveInteractionWindowSource: AppGlassMenuSource,
     landscapeInteractionAvailable: Boolean,
     landscapeInteractionVisible: Boolean,
-    switchingAudioOnly: Boolean,
     backgroundSession: com.android.purebilibili.feature.video.player.PlayerBackgroundPlaybackSession,
     showLiveFeedback: (String) -> Unit,
     roomScope: kotlinx.coroutines.CoroutineScope,
@@ -168,9 +167,6 @@ internal fun BoxScope.LiveRoomPlayerControls(
             onOpenBlockSettings = openBlockSettings,
             // [新增] 刷新
             onRefresh = { viewModel.retry() },
-            isAudioOnly = successState?.isAudioOnly ?: false,
-            switchingAudioOnly = switchingAudioOnly,
-            onToggleAudioOnly = { viewModel.toggleAudioOnly() },
             isBackgroundPlaybackEnabled = backgroundPlaybackEnabled,
             onToggleBackgroundPlayback = {
                 val enabled = !backgroundSession.effective(savedBackgroundPlaybackEnabled)
@@ -178,7 +174,6 @@ internal fun BoxScope.LiveRoomPlayerControls(
                 roomScope.launch { backgroundSession.saveIfRemembered(context, enabled) }
                 showLiveFeedback(context.getString(if (enabled) R.string.sm_live_bg_play_on else R.string.sm_live_bg_play_off))
             },
-            onOpenShutdownTimer = { panels.showShutdownTimerDialog = true },
             onOpenPlayerInfo = { panels.showPlayerInfoDialog = true },
             onOpenVolume = { panels.showVolumeDialog = true },
             onOpenPlaybackPreferences = { panels.showPlaybackPreferences = true },
@@ -225,7 +220,7 @@ internal fun BoxScope.LiveRoomPlayerControls(
             ),
             bottomControlsBottomPadding = 0.dp,
         )
-        if (successState != null && !successState.isAudioOnly) {
+        if (successState != null) {
             val liveQualityIds = remember(successState.qualityList) {
                 successState.qualityList.map { it.qn }
             }

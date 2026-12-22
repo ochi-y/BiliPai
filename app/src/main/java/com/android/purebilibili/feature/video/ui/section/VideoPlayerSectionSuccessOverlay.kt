@@ -20,9 +20,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.ui.PlayerView
-import com.android.purebilibili.core.plugin.BuiltinPluginIds
-import com.android.purebilibili.core.plugin.PluginInfo
-import com.android.purebilibili.core.plugin.PluginManager
 import com.android.purebilibili.core.store.DanmakuPanelWidthMode
 import com.android.purebilibili.core.store.DanmakuSettings
 import com.android.purebilibili.core.store.DanmakuSettingsScope
@@ -35,8 +32,6 @@ import com.android.purebilibili.core.util.LocalTabletopLowerControlTopDp
 import com.android.purebilibili.core.util.LocalTabletopVideoHostHeightDp
 import com.android.purebilibili.core.util.resolvePlayerTabletopLayoutPolicy
 import com.android.purebilibili.core.util.toUserFriendlyMessage
-import com.android.purebilibili.feature.anime4k.Anime4KBypassReason
-import com.android.purebilibili.feature.audio.player.SleepTimerFinishedEvent
 import com.android.purebilibili.feature.video.danmaku.DanmakuExportFormat
 import com.android.purebilibili.feature.video.danmaku.DanmakuManager
 import com.android.purebilibili.feature.video.danmaku.encodeDanmakuToAss
@@ -48,7 +43,6 @@ import com.android.purebilibili.feature.video.playback.session.PlaybackSeekSessi
 import com.android.purebilibili.feature.video.playback.session.cancelPlaybackSeekInteraction
 import com.android.purebilibili.feature.video.playback.session.startPlaybackSeekInteraction
 import com.android.purebilibili.feature.video.playback.session.updatePlaybackSeekInteraction
-import com.android.purebilibili.feature.video.player.MiniPlayerManager
 import com.android.purebilibili.feature.video.postcard.VideoPostcardDraft
 import com.android.purebilibili.feature.video.progress.PbpRidgeSample
 import com.android.purebilibili.feature.video.ui.components.LocalPlaybackRecoveryUpdate
@@ -65,8 +59,6 @@ import com.android.purebilibili.feature.video.viewmodel.CommentSubjectKey
 import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackUiState
 import com.android.purebilibili.feature.video.viewmodel.resolveReplyCount
 import com.android.purebilibili.feature.video.viewmodel.withEngagementUiState
-import com.android.purebilibili.plugin.sdk.Anime4KConfig
-import com.android.purebilibili.plugin.sdk.VideoEnhancementPluginApi
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,7 +75,6 @@ internal class VideoPlayerSuccessOverlayRuntime(
     val videoPageStoryEnabled: Boolean,
     val context: Context,
     val scope: CoroutineScope,
-    val settingsScope: CoroutineScope,
     val localDensity: Density,
     val configuration: Configuration,
     val adaptiveInfo: AppWindowAdaptiveInfo,
@@ -123,13 +114,6 @@ internal class VideoPlayerSuccessOverlayRuntime(
     val longPressSpeedLocked: Boolean,
     val sharedSeekSessionState: MutableState<PlaybackSeekSessionState>,
     val commitExplicitSeek: (Long, Boolean) -> Unit,
-    val videoEnhancementEnabled: Boolean,
-    val anime4kGlesAvailable: Boolean,
-    val anime4kBypassReason: Anime4KBypassReason,
-    val anime4kConfig: Anime4KConfig,
-    val anime4kPluginInfo: PluginInfo?,
-    val anime4kPlugin: VideoEnhancementPluginApi?,
-    val onAnime4kToggle: (Boolean) -> Unit,
     val showEndDrawer: Boolean,
     val endDrawerInitialTab: Int,
     val endDrawerReservedWidthDp: Int,
@@ -156,7 +140,6 @@ internal class VideoPlayerSuccessOverlayRuntime(
     val pageBackdropCapture: PlayerPageBackdropCapture,
     val pendingPostcardHintDraft: VideoPostcardDraft?,
     val onClearPendingPostcardHint: () -> Unit,
-    val miniPlayerManagerForOverlay: MiniPlayerManager,
 )
 
 @Composable
@@ -221,7 +204,6 @@ internal fun BoxScope.VideoPlayerSectionSuccessOverlay(
         }
     }
 
-    val sleepTimerFinishedEvent by runtime.miniPlayerManagerForOverlay.sleepTimerFinishedEvent.collectAsStateWithLifecycle()
     VideoPlayerSuccessPostOverlayHost(
         bvid = bvid,
         uiState = uiState,
@@ -242,8 +224,6 @@ internal fun BoxScope.VideoPlayerSectionSuccessOverlay(
         onClearPendingPostcardHint = runtime.onClearPendingPostcardHint,
         onSavePostcardToNote = actions.onSavePostcardToNote,
         showPlayerFeedback = runtime.showPlayerFeedback,
-        sleepTimerFinishedEvent = sleepTimerFinishedEvent,
-        miniPlayerManagerForOverlay = runtime.miniPlayerManagerForOverlay,
         showDanmakuPoolSheet = runtime.showDanmakuPoolSheet,
         likedDanmakuIdsFlow = actions.likedDanmakuIds,
         onSeekTo = { runtime.commitExplicitSeek(it, false) },
@@ -392,12 +372,10 @@ private fun VideoPlayerOverlayContentBridge(
         cdnCount = state.cdnCount,
         cdnLineDiagnostics = state.cdnLineDiagnostics,
         isCdnProbing = state.isCdnProbing,
-        isAudioOnly = state.isAudioOnly,
         subtitleControlState = runtime.subtitleControls.controlState,
         subtitleTracks = uiState.subtitleTracks.takeIf {
             uiState.subtitleOwnerBvid == bvid && uiState.subtitleOwnerCid == uiState.info.cid
         }.orEmpty(),
-        sleepTimerMinutes = state.sleepTimerMinutes,
         abLoopState = runtime.abLoopController.state,
         danmakuTimeOffsetMs = runtime.danmakuManager.timeOffsetMs,
         videoshotData = state.videoshotData,
@@ -417,12 +395,6 @@ private fun VideoPlayerOverlayContentBridge(
         currentAudioQuality = state.currentAudioQuality,
         selectedAudioQuality = uiState.selectedAudioQuality,
         availableAudioQualities = uiState.availableAudioQualities,
-        anime4kEnabled = runtime.videoEnhancementEnabled,
-        anime4kAvailable = runtime.anime4kGlesAvailable,
-        anime4kBypassReason = runtime.anime4kBypassReason,
-        videoEnhancementAlgorithm = runtime.anime4kConfig.algorithm,
-        anime4kPreset = runtime.anime4kConfig.preset,
-        fsrSharpness = runtime.anime4kConfig.fsrSharpness,
         aiAudioInfo = uiState.aiAudio,
         currentAudioLang = uiState.currentAudioLang,
         onlineCount = uiState.onlineCount,
@@ -547,7 +519,6 @@ private fun VideoPlayerOverlayContentBridge(
         onSwitchCdn = actions.onSwitchCdn,
         onSwitchCdnTo = actions.onSwitchCdnTo,
         onProbeCdnCandidates = actions.onProbeCdnCandidates,
-        onAudioOnlyToggle = actions.onAudioOnlyToggle,
         subtitleControlCallbacks = createPlayerSubtitleControlCallbacks(
             primarySelectable = runtime.subtitleControls.controlState.primaryAvailable,
             secondarySelectable = runtime.subtitleControls.controlState.secondaryAvailable,
@@ -560,7 +531,6 @@ private fun VideoPlayerOverlayContentBridge(
                 }
             },
         ),
-        onSleepTimerChange = actions.onSleepTimerChange,
         onSetAbLoopPointA = runtime.abLoopController.setPointA,
         onSetAbLoopPointB = runtime.abLoopController.setPointB,
         onClearAbLoop = runtime.abLoopController.clear,
@@ -597,24 +567,6 @@ private fun VideoPlayerOverlayContentBridge(
         onCodecChange = actions.onCodecChange,
         onSecondCodecChange = actions.onSecondCodecChange,
         onAudioQualityChange = actions.onAudioQualityChange,
-        onAnime4kToggle = { enabled ->
-            runtime.onAnime4kToggle(enabled)
-            runtime.settingsScope.launch {
-                if (enabled && runtime.anime4kPluginInfo?.enabled != true) {
-                    PluginManager.setEnabled(BuiltinPluginIds.VIDEO_ENHANCEMENT, true)
-                }
-                runtime.anime4kPlugin?.rememberCurrentVideoEnabled(enabled)
-            }
-        },
-        onVideoEnhancementAlgorithmChange = { algorithm ->
-            runtime.anime4kPlugin?.setAlgorithm(algorithm)
-        },
-        onAnime4kPresetChange = { preset ->
-            runtime.anime4kPlugin?.setPreset(preset)
-        },
-        onFsrSharpnessChange = { sharpness ->
-            runtime.anime4kPlugin?.setFsrSharpness(sharpness)
-        },
         onAudioLangChange = actions.onAudioLangChange,
         onSaveCover = actions.onSaveCover,
         onCaptureScreenshot = {

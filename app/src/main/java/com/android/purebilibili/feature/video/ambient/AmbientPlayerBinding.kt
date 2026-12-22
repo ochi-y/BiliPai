@@ -28,7 +28,6 @@ internal fun BindPlayerAmbient(
     foreground: Boolean,
     excluded: Boolean,
     hdr: Boolean,
-    anime4k: Boolean,
     transitioning: Boolean,
     firstFrameReady: Boolean,
     statusBar: Boolean,
@@ -95,7 +94,7 @@ internal fun BindPlayerAmbient(
     var textureIdentity by remember(surface) { mutableStateOf((surface as? TextureView)?.surfaceTexture) }
     // Observe existing draws; never install over Media3's SurfaceTextureListener and
     // never schedule a timer/draw just to rediscover the same texture.
-    val glowAllowed = allowGlow && settings.enabled && !hdr && !anime4k && !environment.severe
+    val glowAllowed = allowGlow && settings.enabled && !hdr && !environment.severe
     val motionAllowed = com.android.purebilibili.core.ui.LocalComponentMotionEnabled.current &&
         !com.android.purebilibili.core.ui.LocalSystemReduceMotion.current
     val visualActive = com.android.purebilibili.core.ui.rememberVisualWorkActive()
@@ -105,7 +104,7 @@ internal fun BindPlayerAmbient(
     val statusBarSampling = statusBar && statusBarExpanded.value
     val latestStatusBarSampling = rememberUpdatedState(statusBarSampling)
     val glassTarget = glassFrame?.takeIf {
-        surface is SurfaceView && !hdr && !anime4k && !environment.severe &&
+        surface is SurfaceView && !hdr && !environment.severe &&
             foreground && visualActive && !excluded && !transitioning && firstFrameReady && surfaceAvailable
     }
     val latestGlassTarget = rememberUpdatedState(glassTarget)

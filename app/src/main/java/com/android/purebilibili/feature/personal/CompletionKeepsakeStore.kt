@@ -2,7 +2,6 @@ package com.android.purebilibili.feature.personal
 
 import android.content.Context
 import com.android.purebilibili.core.store.TokenManager
-import com.android.purebilibili.feature.widget.KeepsakeMoodWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
@@ -74,7 +73,6 @@ object CompletionKeepsakeStore {
             .putString(accountKey(accountMid), encoded)
             .putStringSet(dismissedKey(accountMid), dismissed)
             .apply()
-        KeepsakeMoodWidgetProvider.requestUpdate(context)
     }
 
     suspend fun deleteRecord(
@@ -89,6 +87,5 @@ object CompletionKeepsakeStore {
             .edit()
             .putString(accountKey(accountMid), encoded)
             .apply()
-        KeepsakeMoodWidgetProvider.requestUpdate(context)
     }
 }

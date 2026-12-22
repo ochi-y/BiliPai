@@ -135,7 +135,7 @@ internal fun HomeRefreshDeltaTip(
     }
 }
 
-/** 听视频横条的变化只更新撤销胶囊的底部避让。 */
+/** 撤销胶囊的底部避让仅随列表底部留白与定位胶囊变化。 */
 @Composable
 internal fun HomeRefreshUndoHost(
     undoVisible: Boolean,
@@ -147,13 +147,9 @@ internal fun HomeRefreshUndoHost(
     onUndo: () -> Unit,
     onUndoDismiss: () -> Unit,
 ) {
-    val nowPlayingBarOverlayVisible by com.android.purebilibili.feature.audio.player
-        .AudioNowPlayingSession.barOverlayVisible
-        .collectAsStateWithLifecycle()
     HomeRefreshUndoOverlay(
         undoVisible = undoVisible,
         undoDismissed = undoDismissed,
-        nowPlayingBarOverlayVisible = nowPlayingBarOverlayVisible,
         refreshNewItemsKey = refreshNewItemsKey,
         homeListBottomPadding = homeListBottomPadding,
         oldContentLocatorVisible = oldContentLocatorVisible,
@@ -167,7 +163,6 @@ internal fun HomeRefreshUndoHost(
 private fun HomeRefreshUndoOverlay(
     undoVisible: Boolean,
     undoDismissed: Boolean,
-    nowPlayingBarOverlayVisible: Boolean,
     refreshNewItemsKey: Long,
     homeListBottomPadding: Dp,
     oldContentLocatorVisible: Boolean,
@@ -176,12 +171,11 @@ private fun HomeRefreshUndoOverlay(
     onUndoDismiss: () -> Unit,
 ) {
     val overlayMotionSpec = remember { resolveHomeOverlayMotionSpec() }
-    //  与「定位上次刷新」胶囊共用同一底部锚点：跟随听视频横条上浮，且在定位胶囊
-    //  可见时再抬一个胶囊位（胶囊高约 36dp + 8dp 间距），避免两者互相遮挡。
+    //  与「定位上次刷新」胶囊共用同一底部锚点：在定位胶囊可见时再抬一个胶囊位
+    //  （胶囊高约 36dp + 8dp 间距），避免两者互相遮挡。
     var undoDissolving by remember(refreshNewItemsKey) { mutableStateOf(false) }
     val undoPillBottomPadding = homeListBottomPadding + AppSpacingTokens.Medium +
         120.dp +
-        (if (nowPlayingBarOverlayVisible) 76.dp else 0.dp) +
         (if (oldContentLocatorVisible) 52.dp else 0.dp)
     Box(
         modifier = Modifier

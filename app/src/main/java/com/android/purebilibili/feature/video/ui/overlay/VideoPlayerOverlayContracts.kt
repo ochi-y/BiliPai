@@ -13,11 +13,7 @@ import com.android.purebilibili.data.model.response.ViewPoint
 import com.android.purebilibili.plugin.sdk.CdnLineDiagnostic
 import com.android.purebilibili.feature.video.playback.audio.AudioQualityOption
 import com.android.purebilibili.feature.video.progress.PbpRidgeSample
-import com.android.purebilibili.plugin.sdk.VideoEnhancementAlgorithm
 import com.android.purebilibili.core.store.player.PlayerSettingsStore
-import com.android.purebilibili.feature.anime4k.Anime4KBypassReason
-import com.android.purebilibili.plugin.sdk.Anime4KPreset
-import com.android.purebilibili.plugin.sdk.DEFAULT_FSR_SHARPNESS
 import com.android.purebilibili.feature.video.playback.session.PendingPlaybackUserAction
 import dev.chrisbanes.haze.HazeState
 
@@ -120,13 +116,11 @@ data class VideoPlayerOverlayState(
     val showDislikeAction: Boolean = true,
     val coverUrl: String = "",
     val videoSharePlayCountText: String = "",
-    val sleepTimerMinutes: Int? = null,
     val abLoopState: com.android.purebilibili.feature.video.playback.policy.VideoAbLoopState =
         com.android.purebilibili.feature.video.playback.policy.VideoAbLoopState(),
     val isFlippedHorizontal: Boolean = false,
     val isFlippedVertical: Boolean = false,
     val videoScale: Float = 1f,
-    val isAudioOnly: Boolean = false,
     val currentCdnIndex: Int = 0,
     val cdnCount: Int = 1,
     val cdnLineDiagnostics: List<CdnLineDiagnostic> = emptyList(),
@@ -151,12 +145,6 @@ data class VideoPlayerOverlayState(
     val currentAudioQuality: Int = -1,
     val selectedAudioQuality: Int = -1,
     val availableAudioQualities: List<AudioQualityOption> = emptyList(),
-    val anime4kEnabled: Boolean = false,
-    val anime4kAvailable: Boolean = false,
-    val anime4kBypassReason: Anime4KBypassReason = Anime4KBypassReason.DISABLED,
-    val videoEnhancementAlgorithm: VideoEnhancementAlgorithm = VideoEnhancementAlgorithm.ANIME4K,
-    val anime4kPreset: Anime4KPreset = Anime4KPreset.FAST,
-    val fsrSharpness: Float = DEFAULT_FSR_SHARPNESS,
     val aiAudioInfo: com.android.purebilibili.data.model.response.AiAudioInfo? = null,
     val currentAudioLang: String? = null,
     val onlineCount: String = "",
@@ -254,14 +242,12 @@ data class VideoPlayerOverlayActions(
     val onShare: (() -> Unit)? = null,
     val shareMenuSource: com.android.purebilibili.core.ui.components.AppGlassMenuSource? = null,
     val onReloadVideo: () -> Unit = {},
-    val onSleepTimerChange: (Int?) -> Unit = {},
     val onSetAbLoopPointA: () -> Unit = {},
     val onSetAbLoopPointB: () -> Unit = {},
     val onClearAbLoop: () -> Unit = {},
     val onFlipHorizontal: () -> Unit = {},
     val onFlipVertical: () -> Unit = {},
     val onVideoScaleChange: (Float) -> Unit = {},
-    val onAudioOnlyToggle: () -> Unit = {},
     val onQualityChange: (Int) -> Unit = {},
     val onSwitchCdn: () -> Unit = {},
     val onSwitchCdnTo: (Int) -> Unit = {},
@@ -278,10 +264,6 @@ data class VideoPlayerOverlayActions(
     val onCodecChange: (String) -> Unit = {},
     val onSecondCodecChange: (String) -> Unit = {},
     val onAudioQualityChange: (Int) -> Unit = {},
-    val onAnime4kToggle: (Boolean) -> Unit = {},
-    val onVideoEnhancementAlgorithmChange: (VideoEnhancementAlgorithm) -> Unit = {},
-    val onAnime4kPresetChange: (Anime4KPreset) -> Unit = {},
-    val onFsrSharpnessChange: (Float) -> Unit = {},
     val onAudioLangChange: (String) -> Unit = {},
     val onSaveCover: () -> Unit = {},
     val onCaptureScreenshot: () -> Unit = {},

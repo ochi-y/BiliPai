@@ -17,7 +17,6 @@ internal class LiveRoomPanels(
     val medalVisible = mutableStateOf(false)
     var showDanmakuSettingsDialog by mutableStateOf(false)
     var showPlayerInfoDialog by mutableStateOf(false)
-    var showShutdownTimerDialog by mutableStateOf(false)
     var showContributionRankSheet by mutableStateOf(false)
     var showShareMessageSheet by mutableStateOf(false)
     var fansPanelUrl by mutableStateOf<String?>(null)
@@ -52,7 +51,7 @@ internal class LiveRoomPanels(
     val blocksPlayerInput by derivedStateOf(structuralEqualityPolicy()) {
         controlMenuOpen || superChatWindow != null || chatMenuWindow != null ||
             showDanmakuSettingsDialog || showStreamSourceSheet || showVolumeDialog ||
-            showPlaybackPreferences || showPlayerInfoDialog || showShutdownTimerDialog ||
+            showPlaybackPreferences || showPlayerInfoDialog ||
             showContributionRankSheet || showSendDanmakuSheet || showEmoticonSheet ||
             showBlockDialog || medalVisible.value || reportTarget != null || fansPanelUrl != null || showShareMessageSheet
     }

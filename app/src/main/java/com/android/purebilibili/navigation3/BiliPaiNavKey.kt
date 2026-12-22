@@ -26,12 +26,6 @@ internal sealed interface BiliPaiNavKey : NavKey {
     }
 
     @Serializable
-    data object ListenVideo : BiliPaiNavKey {
-        override val routeBase: String = "listen_video"
-        override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.EXCLUDED
-    }
-
-    @Serializable
     data object Dynamic : BiliPaiNavKey {
         override val routeBase: String = "dynamic"
         override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.BROWSING
@@ -226,12 +220,6 @@ internal sealed interface BiliPaiNavKey : NavKey {
     @Serializable
     data object SettingsShare : BiliPaiNavKey {
         override val routeBase: String = "settings_share"
-        override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.EXCLUDED
-    }
-
-    @Serializable
-    data object WebDavBackup : BiliPaiNavKey {
-        override val routeBase: String = "webdav_backup"
         override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.EXCLUDED
     }
 
@@ -546,19 +534,6 @@ internal sealed interface BiliPaiNavKey : NavKey {
     }
 
     @Serializable
-    data class AudioMode(
-        val sourceBvid: String = "",
-        val sourceCid: Long = 0L,
-        val sourceResumePositionMs: Long = 0L,
-        val collectionMediaId: Long = 0L,
-        val collectionSeasonId: Long = 0L,
-        val collectionTitle: String = "",
-    ) : BiliPaiNavKey {
-        override val routeBase: String = "audio_mode"
-        override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.EXCLUDED
-    }
-
-    @Serializable
     data class SeasonSeriesDetail(
         val type: String,
         val id: Long,
@@ -599,40 +574,10 @@ internal sealed interface BiliPaiNavKey : NavKey {
     }
 
     @Serializable
-    data class BgmDetail(
-        val musicId: String,
-        val aid: Long = 0,
-        val cid: Long = 0,
-        val showVideos: Boolean = false,
-    ) : BiliPaiNavKey {
-        override val routeBase: String = "bgm_detail"
-        override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.DETAIL
-    }
-
-    @Serializable
-    data class MusicDetail(
-        val sid: Long
-    ) : BiliPaiNavKey {
-        override val routeBase: String = "music"
-        override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.DETAIL
-    }
-
-    @Serializable
-    data class NativeMusic(
-        val title: String,
-        val bvid: String,
-        val cid: Long
-    ) : BiliPaiNavKey {
-        override val routeBase: String = "native_music"
-        override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.EXCLUDED
-    }
-
-    @Serializable
     data class VideoDetail(
         val bvid: String,
         val cid: Long = 0L,
         val coverUrl: String = "",
-        val startAudio: Boolean = false,
         val autoPortrait: Boolean = false,
         val fullscreen: Boolean = false,
         val resumePositionMs: Long = 0L,

@@ -46,11 +46,9 @@ private fun resolveSettingsSearchParent(result: SettingsSearchResult): BiliPaiNa
         SettingsSearchTarget.SPACE_PRIVACY -> BiliPaiNavKey.SpacePrivacySettings
         SettingsSearchTarget.LOGIN_ACTIVITY -> BiliPaiNavKey.LoginActivitySettings
         SettingsSearchTarget.MESSAGE_NOTIFICATION -> BiliPaiNavKey.MessageNotificationSettings
-        SettingsSearchTarget.CUSTOM_PUSH -> BiliPaiNavKey.CustomPushSettings
         SettingsSearchTarget.BLOCKED_LIST -> BiliPaiNavKey.BlockedListSettings
         SettingsSearchTarget.PLUGINS -> BiliPaiNavKey.PluginsSettings()
         SettingsSearchTarget.SETTINGS_SHARE -> BiliPaiNavKey.SettingsShare
-        SettingsSearchTarget.WEBDAV_BACKUP -> BiliPaiNavKey.WebDavBackup
         SettingsSearchTarget.OPEN_SOURCE_LICENSES -> BiliPaiNavKey.OpenSourceLicenses
         SettingsSearchTarget.TIPS -> BiliPaiNavKey.TipsSettings
         SettingsSearchTarget.KEYBOARD_SHORTCUTS -> BiliPaiNavKey.KeyboardShortcutsSettings

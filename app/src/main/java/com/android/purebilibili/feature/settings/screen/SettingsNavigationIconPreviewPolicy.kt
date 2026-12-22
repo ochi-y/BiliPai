@@ -20,7 +20,6 @@ import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
 import top.yukonga.miuix.kmp.icon.symbol.Messages
 import top.yukonga.miuix.kmp.icon.symbol.MindMap
-import top.yukonga.miuix.kmp.icon.symbol.Music1
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Recording
 import top.yukonga.miuix.kmp.icon.symbol.RecordingTape
@@ -36,7 +35,6 @@ private enum class SettingsNavigationIconRole {
     DYNAMIC,
     STORY,
     HISTORY,
-    LISTEN_VIDEO,
     PROFILE,
     FAVORITE,
     FAVORITE_SUBSCRIBED,
@@ -62,7 +60,6 @@ internal fun resolveSettingsNavigationPreviewMaterialSymbolResource(
     "DYNAMIC" -> if (selected) R.drawable.ms_notifications_fill_24 else R.drawable.ms_notifications_none_24
     "STORY" -> if (selected) R.drawable.ms_play_circle_fill_24 else R.drawable.ms_play_circle_outline_24
     "HISTORY" -> if (selected) R.drawable.ms_history_fill_24 else R.drawable.ms_history_24
-    "LISTEN_VIDEO" -> if (selected) R.drawable.ms_library_music_fill_24 else R.drawable.ms_library_music_24
     "PROFILE", "FOLLOW" -> if (selected) R.drawable.ms_person_fill_24 else R.drawable.ms_person_24
     "FAVORITE" -> if (selected) R.drawable.ms_collections_bookmark_fill_24 else R.drawable.ms_collections_bookmark_24
     "FAVORITE_SUBSCRIBED" -> R.drawable.ph_bookmarks_24
@@ -99,7 +96,6 @@ internal fun resolveSettingsNavigationPreviewIcon(
         "DYNAMIC" -> SettingsNavigationIconRole.DYNAMIC
         "STORY" -> SettingsNavigationIconRole.STORY
         "HISTORY" -> SettingsNavigationIconRole.HISTORY
-        "LISTEN_VIDEO" -> SettingsNavigationIconRole.LISTEN_VIDEO
         "PROFILE" -> SettingsNavigationIconRole.PROFILE
         "FAVORITE" -> SettingsNavigationIconRole.FAVORITE
         "FAVORITE_SUBSCRIBED" -> SettingsNavigationIconRole.FAVORITE_SUBSCRIBED
@@ -124,7 +120,6 @@ internal fun resolveSettingsNavigationPreviewIcon(
             SettingsNavigationIconRole.DYNAMIC -> MiuixIcons.Symbol.Messages.toCachedImageVector(if (selected) SymbolWeights.Medium else SymbolWeights.Regular)
             SettingsNavigationIconRole.STORY -> MiuixIcons.Symbol.Recording.toCachedImageVector(if (selected) SymbolWeights.Medium else SymbolWeights.Regular)
             SettingsNavigationIconRole.HISTORY -> resolveMiuixPreferredHomeNavigationIcon(tabId, selected)
-            SettingsNavigationIconRole.LISTEN_VIDEO -> MiuixIcons.Symbol.Music1.toCachedImageVector(if (selected) SymbolWeights.Medium else SymbolWeights.Regular)
             SettingsNavigationIconRole.PROFILE -> MiuixIcons.Symbol.ContactsCircle.toCachedImageVector()
             SettingsNavigationIconRole.FAVORITE -> (if (selected) MiuixIcons.Symbol.FavoritesFill else MiuixIcons.Symbol.Favorites).toCachedImageVector()
             SettingsNavigationIconRole.FAVORITE_SUBSCRIBED -> MiuixIcons.Symbol.Tasks.toCachedImageVector()
@@ -153,7 +148,6 @@ private fun resolveSettingsBottomNavItem(tabId: String): BottomNavItem? =
         "DYNAMIC" -> BottomNavItem.DYNAMIC
         "STORY" -> BottomNavItem.STORY
         "HISTORY" -> BottomNavItem.HISTORY
-        "LISTEN_VIDEO" -> BottomNavItem.LISTEN_VIDEO
         "PROFILE" -> BottomNavItem.PROFILE
         "FAVORITE" -> BottomNavItem.FAVORITE
         "FAVORITE_SUBSCRIBED" -> BottomNavItem.FAVORITE_SUBSCRIBED

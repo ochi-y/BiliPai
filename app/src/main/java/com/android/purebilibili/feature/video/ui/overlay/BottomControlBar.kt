@@ -31,8 +31,6 @@ import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.player.resolveProgressFraction as resolveSharedProgressFraction
 import com.android.purebilibili.data.model.response.AiAudioInfo
 import com.android.purebilibili.data.model.response.SponsorProgressMarker
-import com.android.purebilibili.plugin.sdk.Anime4KPreset
-import com.android.purebilibili.plugin.sdk.VideoEnhancementAlgorithm
 import com.android.purebilibili.feature.video.playback.policy.resolveDisplayedPlaybackTransitionPosition
 import com.android.purebilibili.feature.video.progress.PbpRidgeSample
 import com.android.purebilibili.feature.video.subtitle.SubtitleDisplayMode
@@ -203,13 +201,6 @@ fun BottomControlBar(
     aiAudioInfo: AiAudioInfo? = null,
     currentAudioLang: String? = null,
     onAudioLangChange: (String) -> Unit = {},
-    anime4kAvailable: Boolean = false,
-    anime4kEnabled: Boolean = false,
-    videoEnhancementAlgorithm: VideoEnhancementAlgorithm = VideoEnhancementAlgorithm.ANIME4K,
-    anime4kPreset: Anime4KPreset = Anime4KPreset.FAST,
-    onAnime4kToggle: (Boolean) -> Unit = {},
-    onVideoEnhancementAlgorithmChange: (VideoEnhancementAlgorithm) -> Unit = {},
-    onAnime4kPresetChange: (Anime4KPreset) -> Unit = {},
     heatmapEnabled: Boolean = true,
     onHeatmapToggle: () -> Unit = {},
     showViewPoints: Boolean = true,
@@ -504,15 +495,6 @@ fun BottomControlBar(
                                 modifier = Modifier.testTag("player_heatmap_action"),
                             )
                         }
-                        if (!simplifiedPortrait && anime4kAvailable) {
-                            PlayerControlTextAction(
-                                height = controlContentHeight,
-                                text = stringResource(if (!anime4kEnabled) R.string.w9v_sr_off else if (anime4kPreset == Anime4KPreset.FAST) R.string.w9v_sr_fast else R.string.w9v_sr_quality),
-                                description = stringResource(R.string.w9v_super_res),
-                                modifier = anchor(PlayerControlAnchor.ENHANCEMENT, "player_enhancement_action"),
-                                onClick = { localMenu = PlayerControlAnchor.ENHANCEMENT },
-                            )
-                        }
                         if (!simplifiedPortrait && viewPoints.isNotEmpty()) {
                             PlayerControlIconAction(
                                 icon = Icons.AutoMirrored.Filled.ViewList, description = stringResource(R.string.w9v_chapters_title),
@@ -669,27 +651,6 @@ fun BottomControlBar(
                             text = language.langDoc,
                             selected = currentAudioLang == language.langCode,
                             onClick = { localMenu = null; onAudioLangChange(language.langCode) },
-                        )
-                    }
-                }
-                PlayerControlAnchor.ENHANCEMENT -> {
-                    listOf(stringResource(R.string.w9v_sr_off), stringResource(R.string.w9v_sr_fast), stringResource(R.string.w9v_sr_quality)).forEachIndexed { index, label ->
-                        PlayerSelectionItem(
-                            index = index, optionCount = 3,
-                            text = label,
-                            selected = if (index == 0) !anime4kEnabled else anime4kEnabled &&
-                                videoEnhancementAlgorithm == VideoEnhancementAlgorithm.ANIME4K &&
-                                anime4kPreset == if (index == 1) Anime4KPreset.FAST else Anime4KPreset.QUALITY,
-                            onClick = {
-                                localMenu = null
-                                if (index == 0) {
-                                    onAnime4kToggle(false)
-                                } else {
-                                    onVideoEnhancementAlgorithmChange(VideoEnhancementAlgorithm.ANIME4K)
-                                    onAnime4kPresetChange(if (index == 1) Anime4KPreset.FAST else Anime4KPreset.QUALITY)
-                                    onAnime4kToggle(true)
-                                }
-                            },
                         )
                     }
                 }

@@ -620,10 +620,9 @@ fun resolveSubtitlePositionPollingIdentity(
 fun shouldKeepSubtitleOverlayMounted(
     overlayEnabled: Boolean,
     isInPipMode: Boolean,
-    isAudioOnly: Boolean,
     suppressOverlay: Boolean,
 ): Boolean {
-    return overlayEnabled && !isInPipMode && !isAudioOnly && !suppressOverlay
+    return overlayEnabled && !isInPipMode && !suppressOverlay
 }
 
 private fun JsonElement?.asJsonObjectOrNull(): JsonObject? {

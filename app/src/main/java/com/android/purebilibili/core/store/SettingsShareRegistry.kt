@@ -1,8 +1,10 @@
 package com.android.purebilibili.core.store
 
+import com.android.purebilibili.core.store.SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC
+import com.android.purebilibili.core.store.normalizeSleepTimerFadeDurationSec
+
 import android.content.Context
-import com.android.purebilibili.feature.audio.player.SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC
-import com.android.purebilibili.feature.audio.player.normalizeSleepTimerFadeDurationSec
+import com.android.purebilibili.core.store.normalizeSleepTimerFadeDurationSec
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.Preferences

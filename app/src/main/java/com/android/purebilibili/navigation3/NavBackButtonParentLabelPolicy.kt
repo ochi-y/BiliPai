@@ -64,7 +64,6 @@ private fun isSettingsBackCapsuleKey(key: BiliPaiNavKey): Boolean = when (key) {
     BiliPaiNavKey.ContentFilterHistory,
     BiliPaiNavKey.BottomBarSettings,
     BiliPaiNavKey.SettingsShare,
-    BiliPaiNavKey.WebDavBackup,
     BiliPaiNavKey.TipsSettings,
     BiliPaiNavKey.KeyboardShortcutsSettings,
     BiliPaiNavKey.GamepadControlSettings,

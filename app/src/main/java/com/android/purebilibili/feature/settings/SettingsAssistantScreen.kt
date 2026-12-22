@@ -198,18 +198,13 @@ internal fun SettingsAssistantScreen(
     }
     if (showCatalog) {
         val settingsState by settings.state.collectAsStateWithLifecycle()
-        val nearby = com.android.purebilibili.feature.nearby.LocalNearbyHandoff.current
         AssistantCatalogSheet(
             settingsState = settingsState,
             foldable = foldable,
             onDismiss = { showCatalog = false },
             onOpenResult = { result, query ->
                 showCatalog = false
-                if (result.target == SettingsSearchTarget.NEARBY_HANDOFF) {
-                    nearby?.openDeviceManager?.invoke()
-                } else {
-                    openAssistantResult(result, query, onNavigate)
-                }
+                openAssistantResult(result, query, onNavigate)
             },
         )
     }
@@ -507,7 +502,6 @@ private fun AssistantChat(
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
-    val nearby = com.android.purebilibili.feature.nearby.LocalNearbyHandoff.current
     val configured = state.config?.hasApiKey == true
     val typing = question.isNotEmpty()
     val canSend = configured && typing && !state.generating && results != null
@@ -522,11 +516,7 @@ private fun AssistantChat(
     }
     val openResult: (SettingsSearchResult) -> Unit = { result ->
         keyboard?.hide()
-        if (result.target == SettingsSearchTarget.NEARBY_HANDOFF) {
-            nearby?.openDeviceManager?.invoke()
-        } else {
-            openAssistantResult(result, search, onNavigate)
-        }
+        openAssistantResult(result, search, onNavigate)
     }
     val retryTurn: (AssistantTurn) -> Unit = { turn ->
         if (configured && !state.generating) {

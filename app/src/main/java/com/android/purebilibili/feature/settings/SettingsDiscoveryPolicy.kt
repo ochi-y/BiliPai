@@ -69,14 +69,6 @@ enum class PlaybackSceneRecipe(
         subtitleRes = R.string.w16a_rec_binge_sub,
         summaryToastRes = R.string.w16a_rec_binge_toast,
     ),
-    LATE_NIGHT_PODCAST(
-        defaultTitle = "深夜听播客",
-        defaultSubtitle = "后台播放 · 响度均衡 · 20s 渐弱",
-        defaultSummaryToast = "已应用「深夜听播客」配方",
-        titleRes = R.string.w16a_rec_podcast_title,
-        subtitleRes = R.string.w16a_rec_podcast_sub,
-        summaryToastRes = R.string.w16a_rec_podcast_toast,
-    ),
     SPEED_RUNNER(
         defaultTitle = "极速刷片",
         defaultSubtitle = "长按锁倍速 · 双指调速 · 自动连播",
@@ -113,7 +105,7 @@ internal val SETTINGS_HIDDEN_GEMS: List<SettingsHiddenGem>
     SettingsHiddenGem(
         id = "gem_loudness",
         title = localizedString(R.string.w16a_disc_loud_title, "响度均衡与渐弱淡出"),
-        description = localizedString(R.string.w16a_disc_loud_desc, "平衡不同 UP 主忽大忽小的音量，深夜听视频定时结束还能平滑降音。"),
+        description = localizedString(R.string.w16a_disc_loud_desc, "平衡不同 UP 主忽大忽小的音量，夜间定时结束前还能平滑降音。"),
         searchQuery = localizedString(R.string.settings_search_topic_loudness, "响度均衡"),
         target = SettingsSearchTarget.PLAYBACK,
         focusId = SettingsSearchFocusIds.PLAYBACK_MINI_PLAYER,
@@ -274,7 +266,7 @@ internal fun collectCustomizedPlaybackSettings(
     if (!sleepFadeEnabled) {
         add(CustomizedSettingSummary(localizedString(R.string.pb_title_sleep_timer_fade_out_enabled, "定时结束前渐弱淡出"), localizedString(R.string.w9v_already_off, "已关闭"), localizedString(R.string.notify_enabled, "已开启")))
     }
-    val defaultSeconds = com.android.purebilibili.feature.audio.player.SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC
+    val defaultSeconds = com.android.purebilibili.core.store.SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC
     if (sleepFadeDurationSec != defaultSeconds) {
         add(CustomizedSettingSummary(
             localizedString(R.string.pb_title_sleep_timer_fade_duration_sec, "渐弱淡出时长"),

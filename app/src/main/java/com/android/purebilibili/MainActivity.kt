@@ -98,7 +98,6 @@ import com.android.purebilibili.core.ui.adaptive.resolveExternalDroppedText
 import com.android.purebilibili.core.ui.adaptive.AppShortcutAction
 import com.android.purebilibili.core.ui.adaptive.resolveAppShortcutAction
 import com.android.purebilibili.core.ui.LocalDetailedCommentTimeEnabled
-import com.android.purebilibili.core.coroutines.AppScope
 
 import com.android.purebilibili.core.theme.LocalDisplayMetricsSnapshot
 import com.android.purebilibili.core.theme.PureBiliBiliTheme
@@ -156,7 +155,6 @@ import com.android.purebilibili.core.util.resolveSafeAndroidPipRational
 import com.android.purebilibili.core.util.trySetPictureInPictureParams
 import com.android.purebilibili.data.repository.VideoRepository
 import com.android.purebilibili.feature.agreement.UserAgreementStore
-import com.android.purebilibili.feature.cast.LocalProxyServer
 import com.android.purebilibili.feature.home.HomeActivityFeedCheckpoint
 import com.android.purebilibili.feature.home.HomeActivityFeedSnapshot
 import com.android.purebilibili.feature.settings.completeAppUpdateDownload
@@ -197,9 +195,6 @@ import com.android.purebilibili.feature.video.handoff.PlaybackHandoffPayload
 import com.android.purebilibili.feature.video.handoff.PlaybackHandoffRegistry
 import com.android.purebilibili.feature.video.player.buildPipPlaybackRemoteActions
 import com.android.purebilibili.feature.video.ui.overlay.FullscreenPlayerOverlay
-import com.android.purebilibili.feature.audio.player.AudioNowPlayingSession
-import com.android.purebilibili.feature.audio.screen.resolveAudioNowPlayingVisible
-import com.android.purebilibili.feature.video.player.PlaylistManager
 import com.android.purebilibili.feature.video.ui.overlay.LocalVideoMiniPlayerMotion
 import com.android.purebilibili.feature.video.ui.overlay.MiniPlayerOverlay
 import com.android.purebilibili.feature.video.ui.overlay.VideoMiniPlayerMotion
@@ -330,7 +325,6 @@ internal fun resolveMainActivityVideoRoute(
         bvid = bvid,
         cid = cid,
         encodedCover = "",
-        startAudio = false,
         autoPortrait = true,
         fullscreen = startFullscreen,
         resumePositionMs = resumePositionMs.coerceAtLeast(0L)
@@ -421,7 +415,6 @@ internal fun resolveMainActivityLinkNavigation(
                         bvid = target.videoId,
                         cid = target.cid,
                         encodedCover = "",
-                        startAudio = false,
                         autoPortrait = false,
                         linkStartPositionMs = target.startPositionMs,
                         commentRootRpid = target.commentRootRpid,
@@ -493,11 +486,7 @@ internal fun resolveMainActivityLinkNavigation(
             )
         )
 
-        is BilibiliNavigationTarget.Music -> {
-            MainActivityLinkNavigation(
-                pendingNavigationRoute = ScreenRoutes.createMusicRoute(target.musicId) ?: return null
-            )
-        }
+        is BilibiliNavigationTarget.Music -> null
 
         is BilibiliNavigationTarget.ArticleCollection -> MainActivityLinkNavigation(
             pendingNavigationRoute = ScreenRoutes.ArticleCollection.createRoute(target.collectionId)
@@ -542,20 +531,16 @@ internal fun shouldRestoreMutedPlaybackPlayerVolumeOnResume(
 
 internal fun isPlaybackRouteActive(
     isInVideoDetail: Boolean,
-    isInAudioMode: Boolean
-): Boolean = isInVideoDetail || isInAudioMode
+): Boolean = isInVideoDetail
 
 internal fun shouldTriggerPlaybackRoutePip(
     isInVideoDetail: Boolean,
-    isInAudioMode: Boolean,
     isInMiniMode: Boolean,
-    audioModeAutoPipEnabled: Boolean,
     shouldEnterPip: Boolean,
     isActuallyPlaying: Boolean
 ): Boolean {
     if (!shouldEnterPip || !isActuallyPlaying) return false
-    if (isInVideoDetail || isInMiniMode) return true
-    return isInAudioMode && audioModeAutoPipEnabled
+    return isInVideoDetail || isInMiniMode
 }
 
 internal data class MainActivityPlaybackOverlayState(
@@ -566,14 +551,10 @@ internal data class MainActivityPlaybackOverlayState(
 internal fun resolveMainActivityPlaybackOverlayState(
     isInPipMode: Boolean,
     isMiniMode: Boolean,
-    showAudioNowPlaying: Boolean = false
 ): MainActivityPlaybackOverlayState {
     // The mini player owns the visible video surface whenever it is active.
-    // Guard this here as well as in the bar visibility policy so a one-frame
-    // state lag cannot hide both overlays at once.
-    val showAudioNowPlayingEffective = showAudioNowPlaying && !isMiniMode && !isInPipMode
     return MainActivityPlaybackOverlayState(
-        showMiniPlayerOverlay = !isInPipMode && (isMiniMode || !showAudioNowPlayingEffective),
+        showMiniPlayerOverlay = !isInPipMode,
         // 从首页小窗进入系统 PiP 时，原详情页已销毁，需要独立渲染面承接同一个 Player。
         showDedicatedPipPlayer = isInPipMode && isMiniMode
     )
@@ -737,8 +718,6 @@ internal fun resolveSplashWallpaperUriForLaunch(
     return candidates[index]
 }
 
-internal fun shouldStartLocalProxyOnAppLaunch(): Boolean = false
-
 internal fun shouldEnableSplashFlyoutAnimation(
     sdkInt: Int,
     agreementAccepted: Boolean,
@@ -830,7 +809,6 @@ class MainActivity : AppCompatActivity() {
     
     //  是否在视频页面 (用于决定是否进入 PiP)
     var isInVideoDetail by mutableStateOf(false)
-    var isInAudioModeRoute by mutableStateOf(false)
     var isInSurfaceViewPlaybackRoute by mutableStateOf(false)
     
     //  小窗管理器
@@ -874,7 +852,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun currentPlaybackHandoffPayload(): PlaybackHandoffPayload? {
         PlaybackHandoffRegistry.currentBangumiPayload()?.let { return it }
-        if (!isInVideoDetail && !isInAudioModeRoute) return null
+        if (!isInVideoDetail) return null
         if (!::miniPlayerManager.isInitialized || miniPlayerManager.isLiveMode) return null
         if (!miniPlayerManager.isActive) return null
         val bvid = miniPlayerManager.currentBvid?.trim().orEmpty()
@@ -889,7 +867,6 @@ class MainActivity : AppCompatActivity() {
             bvid = bvid,
             cid = cid,
             resumePositionMs = positionMs,
-            startAudio = isInAudioModeRoute
         )
     }
 
@@ -1060,22 +1037,6 @@ class MainActivity : AppCompatActivity() {
         // Android 12+ 需要运行时权限
         // requestDlnaPermissionsAndBind()
         
-        if (shouldStartLocalProxyOnAppLaunch()) {
-            // Optional warmup path; default keeps proxy off cold-start critical path.
-            AppScope.ioScope.launch {
-                try {
-                    val started = LocalProxyServer.ensureStarted()
-                    if (started) {
-                        Logger.d(TAG, "📺 Local Proxy Server started on port 8901")
-                    } else {
-                        Logger.d(TAG, "📺 Local Proxy Server already running")
-                    }
-                } catch (e: Exception) {
-                    Logger.e(TAG, "❌ Failed to start Local Proxy Server", e)
-                }
-            }
-        }
-
         val composeContentView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         }
@@ -1396,7 +1357,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     val resolveActiveScreenshotWatermarkContext: () -> AppScreenshotWatermarkContext? = {
                         if (
-                            (isInVideoDetail || isInAudioModeRoute) &&
+                            isInVideoDetail &&
                                 ::miniPlayerManager.isInitialized &&
                                 !miniPlayerManager.isLiveMode
                         ) {
@@ -1560,7 +1521,6 @@ class MainActivity : AppCompatActivity() {
                             }
                             LaunchedEffect(
                                 isInVideoDetail,
-                                isInAudioModeRoute,
                                 miniPlayerManager.currentBvid,
                                 miniPlayerManager.currentCid,
                                 miniPlayerManager.isLiveMode
@@ -1658,12 +1618,6 @@ class MainActivity : AppCompatActivity() {
                                             }
                                         ),
                                 ) {
-                                com.android.purebilibili.feature.nearby.NearbyHandoffHost(
-                                    miniPlayer = miniPlayerManager,
-                                    onOpenVideo = { media ->
-                                        pendingNavigationRoute = com.android.purebilibili.feature.nearby.NearbyPlaybackBridge.toNavigationRoute(media)
-                                    },
-                                ) {
                                 AppNavigation(
                                 miniPlayerManager = miniPlayerManager,
                                 bulletinController = appBulletinController,
@@ -1712,16 +1666,6 @@ class MainActivity : AppCompatActivity() {
                                     refreshAndroid17HandoffAvailability()
                                     Logger.d(TAG, "🔙 退出视频详情页")
                                 },
-                                onAudioModeEnter = {
-                                    isInAudioModeRoute = true
-                                    refreshAndroid17HandoffAvailability()
-                                    Logger.d(TAG, "🎧 进入听视频页")
-                                },
-                                onAudioModeExit = {
-                                    isInAudioModeRoute = false
-                                    refreshAndroid17HandoffAvailability()
-                                    Logger.d(TAG, "🎧 退出听视频页")
-                                },
                                 onSurfaceViewPlaybackRouteChanged = { active ->
                                     isInSurfaceViewPlaybackRoute = active
                                 },
@@ -1729,7 +1673,6 @@ class MainActivity : AppCompatActivity() {
                                 mainHazeState = mainHazeState, //  传递全局 Haze 状态
                                 onBrandFeedbackBottomInsetChanged = { brandFeedbackBottomInset = it }
                                 )
-                                }
                                 }
                                     }
                                 }
@@ -1741,22 +1684,6 @@ class MainActivity : AppCompatActivity() {
                     }
                     //  小窗全屏状态
                     var showFullscreen by remember { mutableStateOf(false) }
-                    val audioNowPlayingActive by AudioNowPlayingSession.active.collectAsStateWithLifecycle()
-                    val audioNowPlayingBarEnabled by SettingsManager
-                        .getAudioNowPlayingBarEnabled(context)
-                        .collectAsStateWithLifecycle(initialValue = true)
-                    val audioPlaylist by PlaylistManager.playlist.collectAsStateWithLifecycle()
-                    val audioPlaylistIndex by PlaylistManager.currentIndex.collectAsStateWithLifecycle()
-                    val audioNowPlayingItem = audioPlaylist.getOrNull(audioPlaylistIndex)
-                    val showAudioNowPlaying = resolveAudioNowPlayingVisible(
-                        sessionActive = audioNowPlayingActive,
-                        isOnAudioModeScreen = isInAudioModeRoute,
-                        isInPipMode = isInPipMode,
-                        hasCurrentItem = audioNowPlayingItem != null,
-                        barEnabled = audioNowPlayingBarEnabled,
-                        isInMiniMode = miniPlayerManager.isMiniMode,
-                        isVideoDetailDestination = isInVideoDetail
-                    )
                     if (miniPlayerManager.isMiniMode) {
                         com.android.purebilibili.feature.video.screen.VideoDetailPipParamsEffect(
                             context = this@MainActivity,
@@ -1769,12 +1696,10 @@ class MainActivity : AppCompatActivity() {
                     val playbackOverlayState = remember(
                         isInPipMode,
                         miniPlayerManager.isMiniMode,
-                        showAudioNowPlaying
                     ) {
                         resolveMainActivityPlaybackOverlayState(
                             isInPipMode = isInPipMode,
                             isMiniMode = miniPlayerManager.isMiniMode,
-                            showAudioNowPlaying = showAudioNowPlaying
                         )
                     }
                     if (playbackOverlayState.showDedicatedPipPlayer) {
@@ -2066,7 +1991,6 @@ class MainActivity : AppCompatActivity() {
 
                     BrandSuccessFeedbackHost(
                         bottomContentInset = brandFeedbackBottomInset,
-                        extraBottomClearance = if (showAudioNowPlaying) 64.dp else 0.dp,
                         enabled = systemSplashExited && !customSplashVisible &&
                             !isPipRenderingActive && !isFullscreenPlayerLocked && appScreenshotRegionBitmap == null
                     )
@@ -2618,7 +2542,6 @@ class MainActivity : AppCompatActivity() {
             shouldRestorePlaybackRouteStateOnResume(
                 isPlaybackRouteActive = isPlaybackRouteActive(
                     isInVideoDetail = isInVideoDetail,
-                    isInAudioMode = isInAudioModeRoute
                 )
             )
         ) {
@@ -2654,22 +2577,19 @@ class MainActivity : AppCompatActivity() {
         
         Logger.d(
             TAG,
-            "👋 onUserLeaveHint 触发, isInVideoDetail=$isInVideoDetail, isInAudioModeRoute=$isInAudioModeRoute, isMiniMode=${miniPlayerManager.isMiniMode}"
+            "👋 onUserLeaveHint 触发, isInVideoDetail=$isInVideoDetail, isMiniMode=${miniPlayerManager.isMiniMode}"
         )
         miniPlayerManager.markUserLeaveHint()
         miniPlayerManager.refreshMediaSessionBinding()
         
         miniPlayerManager.updatePlaybackRoutePipRequest(false)
-        val audioModeAutoPipEnabled = SettingsManager.getAudioModeAutoPipEnabledSync(this)
         //  [重构] 使用新的模式判断方法
         val shouldEnterPip = miniPlayerManager.shouldEnterPip()
         val currentMode = miniPlayerManager.getCurrentMode()
         val isActuallyPlaying = miniPlayerManager.player?.isPlaying == true
         val shouldTriggerPip = shouldTriggerPlaybackRoutePip(
             isInVideoDetail = isInVideoDetail,
-            isInAudioMode = isInAudioModeRoute,
             isInMiniMode = miniPlayerManager.isMiniMode,
-            audioModeAutoPipEnabled = audioModeAutoPipEnabled,
             shouldEnterPip = shouldEnterPip,
             isActuallyPlaying = isActuallyPlaying
         )
@@ -2677,7 +2597,7 @@ class MainActivity : AppCompatActivity() {
 
         Logger.d(
             TAG,
-            " miniPlayerMode=$currentMode, audioModeAutoPipEnabled=$audioModeAutoPipEnabled, shouldEnterPip=$shouldEnterPip, isPlaying=$isActuallyPlaying, shouldTriggerPip=$shouldTriggerPip, API=${Build.VERSION.SDK_INT}"
+            " miniPlayerMode=$currentMode, shouldEnterPip=$shouldEnterPip, isPlaying=$isActuallyPlaying, shouldTriggerPip=$shouldTriggerPip, API=${Build.VERSION.SDK_INT}"
         )
         
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && shouldTriggerPip) {
@@ -2693,15 +2613,10 @@ class MainActivity : AppCompatActivity() {
         if (isInPictureInPictureMode) return
         if (!miniPlayerManager.shouldEnterPip() || miniPlayerManager.player?.isPlaying != true) return
         try {
-            val audioModeAutoPipEnabled = SettingsManager.getAudioModeAutoPipEnabledSync(this)
-            val pipAspectRatio = if (isInAudioModeRoute) {
-                android.util.Rational(1, 1)
-            } else {
-                resolveSafeAndroidPipRational(
-                    videoWidth = miniPlayerManager.videoWidth,
-                    videoHeight = miniPlayerManager.videoHeight
-                )
-            }
+            val pipAspectRatio = resolveSafeAndroidPipRational(
+                videoWidth = miniPlayerManager.videoWidth,
+                videoHeight = miniPlayerManager.videoHeight
+            )
             val params = PictureInPictureParams.Builder()
                 .setAspectRatio(pipAspectRatio)
                 .setActions(
@@ -2714,7 +2629,7 @@ class MainActivity : AppCompatActivity() {
                     miniPlayerManager.resolvePipSourceBoundsPx()?.let(::setSourceRectHint)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         setAutoEnterEnabled(
-                            (!isInAudioModeRoute || audioModeAutoPipEnabled) && miniPlayerManager.player?.isPlaying == true
+                            miniPlayerManager.player?.isPlaying == true
                         )
                         setSeamlessResizeEnabled(true)
                     }

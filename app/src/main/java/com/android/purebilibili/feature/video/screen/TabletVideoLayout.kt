@@ -295,7 +295,6 @@ internal fun TabletVideoLayout(
     commentActions: VideoDetailCommentActions,
     configuration: Configuration,
     isVerticalVideo: Boolean,
-    sleepTimerMinutes: Int?,
     viewPoints: List<ViewPoint>,
     pbpProgressData: PbpProgressData? = null,
     bvid: String,
@@ -304,7 +303,6 @@ internal fun TabletVideoLayout(
     coverUrl: String = "",
     onBack: () -> Unit,
     onUpClick: (Long) -> Unit,
-    onNavigateToAudioMode: () -> Unit,
     onToggleFullscreen: () -> Unit,  // 📺 全屏切换回调
     onPortraitFullscreen: () -> Unit,
     isInPipMode: Boolean,
@@ -558,8 +556,6 @@ internal fun TabletVideoLayout(
                                     cdnLineDiagnostics = (uiState as? VideoPlaybackUiState.Success)
                                         ?.cdnLineDiagnostics.orEmpty(),
                                     isCdnProbing = (uiState as? VideoPlaybackUiState.Success)?.isCdnProbing ?: false,
-                                    isAudioOnly = false,
-                                    sleepTimerMinutes = sleepTimerMinutes,
                                     videoshotData = (uiState as? VideoPlaybackUiState.Success)?.videoshotData,
                                     viewPoints = viewPoints,
                                     pbpProgressData = pbpProgressData,
@@ -604,11 +600,6 @@ internal fun TabletVideoLayout(
                                     onSwitchCdn = playbackActions.switchCdn,
                                     onSwitchCdnTo = playbackActions.switchCdnTo,
                                     onProbeCdnCandidates = playbackActions.probeCdnCandidates,
-                                    onAudioOnlyToggle = {
-                                        playbackActions.setAudioMode(true)
-                                        onNavigateToAudioMode()
-                                    },
-                                    onSleepTimerChange = playbackActions.setSleepTimer,
                                     onPortraitFullscreen = onPortraitFullscreen,
                                     onPipClick = onPipClick,
                                     onCodecChange = onCodecChange,

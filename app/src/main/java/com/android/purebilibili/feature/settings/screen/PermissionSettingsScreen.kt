@@ -46,8 +46,6 @@ import com.android.purebilibili.feature.settings.ui.LocalSettingsTopContentPaddi
 import com.android.purebilibili.feature.settings.ui.SettingsPageScaffold
 import com.android.purebilibili.core.theme.iOSPink  // 存储权限图标色
 import com.android.purebilibili.feature.settings.SettingsPageScrollHost
-import com.android.purebilibili.feature.cast.hasRawLocalNetworkAccess
-import com.android.purebilibili.feature.cast.localNetworkRuntimePermissions
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.core.app.NotificationManagerCompat
@@ -142,18 +140,6 @@ fun PermissionSettingsContent(
                 iconTint = rememberedSecondaryTextColor,
                 isNormal = true,
                 alwaysGranted = true
-            ),
-            //  DLNA 投屏所需权限
-            PermissionInfo(
-                nameResId = if (Build.VERSION.SDK_INT >= 37) R.string.permission_local_network_cast else R.string.permission_local_network_dlna,
-                permission = localNetworkRuntimePermissions().firstOrNull()
-                    ?: "android.permission.ACCESS_LOCAL_NETWORK",
-                descriptionResId = if (Build.VERSION.SDK_INT >= 37) R.string.permission_local_network_cast_description else R.string.permission_local_network_dlna_description,
-                iconResId = glyphs.selectResource(R.drawable.ph_television_simple_24, R.drawable.ms_tv_24),
-                iconTint = rememberedSecondaryTextColor,
-                isNormal = false,
-                alwaysGranted = localNetworkRuntimePermissions().isEmpty(),
-                customCheck = { permissionContext -> hasRawLocalNetworkAccess(permissionContext) }
             ),
              // 📁 存储写入（使用 MediaStore/SAF，不申请所有文件访问）
             PermissionInfo(

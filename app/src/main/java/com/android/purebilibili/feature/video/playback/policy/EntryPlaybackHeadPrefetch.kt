@@ -33,12 +33,11 @@ internal fun resolveEntryPlaybackHeadPrefetchTargets(
     hasProvisionalPlayer: Boolean,
     playbackStartAllowed: Boolean,
     isDataSaverActive: Boolean,
-    isAudioOnlyMode: Boolean,
 ): List<EntryPlaybackHeadTarget> {
     if (hasProvisionalPlayer || playbackStartAllowed || isDataSaverActive) return emptyList()
     return buildList {
         val trimmedVideo = videoUrl.trim()
-        if (!isAudioOnlyMode && trimmedVideo.isNotEmpty() && shouldUsePlaybackMediaCache(trimmedVideo)) {
+        if (trimmedVideo.isNotEmpty() && shouldUsePlaybackMediaCache(trimmedVideo)) {
             add(
                 EntryPlaybackHeadTarget(
                     url = trimmedVideo,

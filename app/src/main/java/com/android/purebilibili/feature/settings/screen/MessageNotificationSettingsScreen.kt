@@ -46,9 +46,6 @@ import com.android.purebilibili.core.ui.components.AppPreferenceSectionTitle
 import com.android.purebilibili.core.ui.components.AppSingleChoicePreference
 import com.android.purebilibili.core.ui.components.AppSwitchPreference as SettingSwitchItem
 import com.android.purebilibili.core.ui.components.AppText
-import com.android.purebilibili.core.push.CustomPushConfig
-import com.android.purebilibili.core.push.PushChannelMode
-import com.android.purebilibili.core.push.PushConfigStore
 import com.android.purebilibili.feature.message.notification.MessageNotificationMode
 import com.android.purebilibili.feature.message.notification.MessageNotificationNotifier
 import com.android.purebilibili.feature.message.notification.MessageNotificationSettings
@@ -70,16 +67,12 @@ private enum class NotificationPermissionRequest {
 @Composable
 fun MessageNotificationSettingsScreen(
     onBack: () -> Unit,
-    onCustomPushClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val settingsFlow = remember(context) { MessageNotificationSettingsStore.getSettings(context) }
     val settings by settingsFlow.collectAsStateWithLifecycle(initialValue = MessageNotificationSettings())
-    val customPushFlow = remember(context) { PushConfigStore.observeConfig(context) }
-    val customPushConfig by customPushFlow.collectAsStateWithLifecycle(initialValue = CustomPushConfig())
-    val customPushCopy = remember { settingsDestinationCopy(SettingsSearchTarget.CUSTOM_PUSH) }
     val bottomContentPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     var notificationPermissionGranted by remember(context) {
@@ -504,32 +497,6 @@ fun MessageNotificationSettingsScreen(
                     )
                 }
 
-            }
-
-            AppPreferenceSectionTitle(context.getString(R.string.notify_section_remote_push))
-            SettingsCardGroup {
-                SettingsItemAnchor("notification.custom_push") {
-                    SettingsNavigationContainerOrigin(
-                        target = com.android.purebilibili.navigation3.BiliPaiNavKey.CustomPushSettings,
-                        first = true,
-                        last = true,
-                        onClick = onCustomPushClick,
-                    ) { contentModifier, open ->
-                        SettingClickableItem(
-                            icon = rememberSettingsSemanticIcon(SettingsIconRole.CUSTOM_PUSH),
-                            title = customPushCopy.title,
-                            subtitle = customPushCopy.summary,
-                            value = when (customPushConfig.mode) {
-                                PushChannelMode.DISABLED -> context.getString(R.string.common_close)
-                                PushChannelMode.UNIFIED_PUSH -> "UnifiedPush"
-                                PushChannelMode.FCM_RELAY -> context.getString(R.string.notify_remote_push_fcm_relay)
-                            },
-                            contentModifier = contentModifier,
-                            onClick = open,
-                            iconTint = AppContentColors.secondaryText(),
-                        )
-                    }
-                }
             }
 
             AppPreferenceSectionTitle(context.getString(R.string.notify_section_send))

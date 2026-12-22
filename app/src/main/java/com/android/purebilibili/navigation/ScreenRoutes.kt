@@ -6,7 +6,6 @@ import java.nio.charset.StandardCharsets
 
 sealed class ScreenRoutes(val route: String) {
     object Home : ScreenRoutes("home")
-    object ListenVideo : ScreenRoutes("listen_video")
     object Search : ScreenRoutes("search") {
         fun createRoute(keyword: String = ""): String {
             return if (keyword.isBlank()) "search" else "search?keyword=${URLEncoder.encode(keyword, StandardCharsets.UTF_8.name())}"
@@ -163,7 +162,6 @@ sealed class ScreenRoutes(val route: String) {
     }
     object BottomBarSettings : ScreenRoutes("bottom_bar_settings")  //  底栏管理
     object SettingsShare : ScreenRoutes("settings_share")
-    object WebDavBackup : ScreenRoutes("webdav_backup") // WebDAV 备份中心
     object TipsSettings : ScreenRoutes("tips_settings") // [Feature] 小贴士 & 隐藏操作
     object KeyboardShortcutsSettings : ScreenRoutes("keyboard_shortcuts_settings") // [Feature] 键盘快捷键帮助
     object GamepadControlSettings : ScreenRoutes("gamepad_control_settings") // [Feature] 手柄控制设置
@@ -214,15 +212,6 @@ sealed class ScreenRoutes(val route: String) {
             val encodedTitle = encodeUrlComponentCompat(title)
             val encodedUname = encodeUrlComponentCompat(uname)
             return "live/$roomId?title=$encodedTitle&uname=$encodedUname&site=$siteId"
-        }
-    }
-    
-    //  [新增] 音频模式页面
-    object AudioMode : ScreenRoutes("audio_mode") {
-        fun createRoute(bvid: String = "", cid: Long = 0L, resumePositionMs: Long = 0L): String {
-            if (bvid.isBlank()) return route
-            val resumeQuery = if (resumePositionMs > 0L) "&resumePositionMs=$resumePositionMs" else ""
-            return "audio_mode?bvid=$bvid&cid=$cid$resumeQuery"
         }
     }
     
@@ -299,39 +288,9 @@ sealed class ScreenRoutes(val route: String) {
         }
     }
     
-    // [新增] Audio Player
     object WeeklySeries : ScreenRoutes("weekly_series?number={number}") {
         fun createRoute(number: Int? = null): String =
             "weekly_series" + (number?.takeIf { it > 0 }?.let { "?number=$it" } ?: "")
-    }
-
-    object BgmDetail : ScreenRoutes("bgm_detail") {
-        fun createRoute(musicId: String, aid: Long = 0, cid: Long = 0, showVideos: Boolean = false): String =
-            "bgm_detail?musicId=${encodeUrlComponentCompat(musicId)}&aid=$aid&cid=$cid&showVideos=$showVideos"
-    }
-
-    object MusicDetail : ScreenRoutes("music/{sid}") {
-        fun createRoute(sid: Long): String {
-            return "music/$sid"
-        }
-    }
-    
-    // [新增] Native Music - 用于 MA 格式的原生音乐播放 (从视频 DASH 流提取音频)
-    object NativeMusic : ScreenRoutes("native_music?title={title}&bvid={bvid}&cid={cid}") {
-        fun createRoute(title: String, bvid: String, cid: Long): String {
-            return "native_music?title=${encodeUrlComponentCompat(title)}&bvid=${encodeUrlComponentCompat(bvid)}&cid=$cid"
-        }
-    }
-    companion object {
-        fun createMusicRoute(musicId: String): String? {
-            val id = musicId.trim()
-            val auSid = id.removePrefix("au").removePrefix("AU").toLongOrNull()
-            return when {
-                auSid != null && auSid > 0 -> MusicDetail.createRoute(auSid)
-                Regex("MA[0-9A-Za-z]+", RegexOption.IGNORE_CASE).matches(id) -> BgmDetail.createRoute(id)
-                else -> null
-            }
-        }
     }
 
 }

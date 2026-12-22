@@ -81,9 +81,7 @@ import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.ui.LocalBottomBarContentPadding
-import com.android.purebilibili.core.ui.NowPlayingBarOverlayAvoidancePadding
 import com.android.purebilibili.core.ui.components.AppSurface
-import com.android.purebilibili.core.ui.rememberNowPlayingBarOverlayVisible
 import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.data.model.response.VideoItem
 import androidx.compose.material.icons.Icons
@@ -217,8 +215,6 @@ fun VideoPreviewDialog(
         LocalBottomBarContentPadding.current,
         safeDrawingPadding.calculateBottomPadding(),
     )
-    // LocalBottomBarContentPadding 已统一包含悬浮播放条避让高度。
-    val nowPlayingPadding = AppSpacingTokens.None
     val allowBackgroundBlur = backgroundBlurEnabled &&
         shouldAllowRenderEffectBackedHazeEffect(android.os.Build.VERSION.SDK_INT) &&
         !isLowBlurBudgetForced()
@@ -325,7 +321,7 @@ fun VideoPreviewDialog(
                     start = AppSpacingTokens.Small,
                     top = safeDrawingPadding.calculateTopPadding() + AppSpacingTokens.Small,
                     end = AppSpacingTokens.Small,
-                    bottom = bottomBarPadding + nowPlayingPadding + AppSpacingTokens.Small,
+                    bottom = bottomBarPadding + AppSpacingTokens.Small,
                 )
                 .width(AppSpacingTokens.TripleExtraLarge * 6 + AppSpacingTokens.Medium)
                 .onGloballyPositioned { coords ->

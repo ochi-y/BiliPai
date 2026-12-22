@@ -5,6 +5,16 @@
 
 package com.android.purebilibili.feature.video.ui.pager
 
+import android.view.LayoutInflater
+import android.view.View
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Timeline
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import com.android.purebilibili.core.ui.foldable.ReportActiveFoldableSurfaceView
+import com.android.purebilibili.feature.video.ui.components.cancelPlayerViewViewportRefresh
+import com.android.purebilibili.feature.video.ui.components.schedulePlayerViewViewportRefresh
+import com.android.purebilibili.feature.video.util.captureVideoScreenshot
+
 import com.android.purebilibili.feature.video.ui.components.GlassSpeedNumber
 import com.android.purebilibili.feature.video.ui.components.PlayerFeedbackNumber
 import com.android.purebilibili.feature.video.ui.components.playerFeedbackSurface
@@ -315,7 +325,7 @@ private data class PortraitPlaybackFailure(
 
 @androidx.compose.runtime.Immutable
 private data class PortraitVideoSurfaceHostParams(
-    val session: com.android.purebilibili.feature.video.ui.components.PortraitVideoEnhancementSession,
+    val player: ExoPlayer,
     val preferTexture: Boolean,
     val resizeMode: Int,
     val keepScreenOn: Boolean,
@@ -325,6 +335,128 @@ private data class PortraitVideoSurfaceHostParams(
     val contentAspectRatio: Float,
     val onPlayerViewChanged: (PlayerView?) -> Unit,
 )
+
+/** Tracks the first decoder frame for the currently requested portrait media. */
+@androidx.compose.runtime.Stable
+private class PortraitVideoOutputTracker {
+    var hasRenderedOutputFrame by mutableStateOf(false)
+        private set
+    private var expectedMediaIds: Set<String> = emptySet()
+    private var mediaStartTimeMs = 0L
+
+    fun expectFrameFor(mediaId: String?) {
+        expectedMediaIds = if (mediaId == null) emptySet() else setOf(mediaId)
+        mediaStartTimeMs = android.os.SystemClock.elapsedRealtime()
+        hasRenderedOutputFrame = false
+    }
+
+    fun onFrameRendered(mediaId: String, renderTimeMs: Long): Boolean {
+        if (mediaId !in expectedMediaIds || renderTimeMs < mediaStartTimeMs) return false
+        hasRenderedOutputFrame = true
+        return true
+    }
+}
+
+/** Renders the shared player output for the current portrait page. */
+@Composable
+private fun PortraitVideoNativeSurface(
+    params: PortraitVideoSurfaceHostParams,
+    modifier: Modifier = Modifier,
+) {
+    val player = params.player
+    val latestViewChanged by rememberUpdatedState(params.onPlayerViewChanged)
+    var videoSize by remember(player) { mutableStateOf(player.videoSize) }
+    DisposableEffect(player, latestViewChanged) {
+        val listener = object : Player.Listener {
+            override fun onVideoSizeChanged(newVideoSize: VideoSize) {
+                videoSize = newVideoSize
+            }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    ReportActiveFoldableSurfaceView(active = !params.preferTexture)
+    BoxWithConstraints(modifier = modifier) {
+        val expectedWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+        val expectedHeight = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
+        key(player, params.preferTexture) {
+            val lastViewportRefreshState = remember { arrayOfNulls<Any>(7) }
+            AndroidView(
+                factory = { ctx ->
+                    val view = if (params.preferTexture) LayoutInflater.from(ctx)
+                        .inflate(R.layout.view_player_texture, null, false) as PlayerView else PlayerView(ctx)
+                    view.apply {
+                        setEnableComposeSurfaceSyncWorkaround(true)
+                        latestViewChanged(this)
+                        this.player = params.player
+                        useController = false
+                        setKeepContentOnPlayerReset(true)
+                        setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                    }
+                },
+                // 跨页通过 movableContentOf 迁移同一 PlayerView 时保留底层播放器绑定，避免切页重建 Surface。
+                onReset = { view ->
+                    lastViewportRefreshState.fill(null)
+                    cancelPlayerViewViewportRefresh(view)
+                },
+                update = { view ->
+                    latestViewChanged(view)
+                    if (view.player !== player) {
+                        view.player = player
+                    }
+                    view.keepScreenOn = params.keepScreenOn
+                    val videoWidth = videoSize.width
+                    val videoHeight = videoSize.height
+                    val frameAspect = params.contentAspectRatio.takeIf { it.isFinite() && it > 0f }
+                    if (lastViewportRefreshState[0] !== view ||
+                        lastViewportRefreshState[1] != params.resizeMode ||
+                        lastViewportRefreshState[2] != videoWidth ||
+                        lastViewportRefreshState[3] != videoHeight ||
+                        lastViewportRefreshState[4] != expectedWidth ||
+                        lastViewportRefreshState[5] != expectedHeight ||
+                        lastViewportRefreshState[6] != frameAspect
+                    ) {
+                        lastViewportRefreshState[0] = view
+                        lastViewportRefreshState[1] = params.resizeMode
+                        lastViewportRefreshState[2] = videoWidth
+                        lastViewportRefreshState[3] = videoHeight
+                        lastViewportRefreshState[4] = expectedWidth
+                        lastViewportRefreshState[5] = expectedHeight
+                        lastViewportRefreshState[6] = frameAspect
+                        if (frameAspect != null && params.resizeMode == AspectRatioFrameLayout.RESIZE_MODE_FIT) {
+                            view.findViewById<AspectRatioFrameLayout>(
+                                androidx.media3.ui.R.id.exo_content_frame,
+                            )?.setAspectRatio(frameAspect)
+                        }
+                        schedulePlayerViewViewportRefresh(
+                            playerView = view,
+                            resizeMode = params.resizeMode,
+                            expectedWidth = expectedWidth,
+                            expectedHeight = expectedHeight,
+                            videoWidth = videoWidth,
+                            videoHeight = videoHeight,
+                        )
+                    }
+                    val targetVisibility = if (params.surfaceVisible) View.VISIBLE else View.INVISIBLE
+                    if (view.visibility != targetVisibility) {
+                        view.visibility = targetVisibility
+                    }
+                },
+                onRelease = { view ->
+                    lastViewportRefreshState.fill(null)
+                    cancelPlayerViewViewportRefresh(view)
+                    latestViewChanged(null)
+                    view.player = null
+                },
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = if (params.flippedHorizontal) -1f else 1f
+                    scaleY = if (params.flippedVertical) -1f else 1f
+                },
+            )
+        }
+    }
+}
 
 /**
  * 竖屏无缝滑动播放页面 (TikTok Style)
@@ -625,7 +757,6 @@ fun PortraitVideoPager(
     }
     var portraitAudioLanguage by remember { mutableStateOf<String?>(null) }
     var portraitAspectRatio by remember { mutableStateOf(VideoAspectRatio.FIT) }
-    var portraitAudioOnly by rememberSaveable { mutableStateOf(false) }
     val isPortraitLoggedIn = VideoRepository.isPlaybackLoggedIn()
     val isPortraitVip = VideoRepository.isPlaybackVip()
     val portraitMediaSourceFactory = remember(context) {
@@ -1002,19 +1133,35 @@ fun PortraitVideoPager(
             )
         )
     }
-    val portraitEnhancement =
-        com.android.purebilibili.feature.video.ui.components.rememberPortraitVideoEnhancementSession(
-            player = exoPlayer,
-            mediaIdentity = currentPlayingBvid to currentPlayingCid,
-            entryMediaIds = sharedPlayerEntryMediaIds,
-            requiresHdrSurfaceOutput = portraitHdrSurfaceRequired,
-            isInPipMode = isInPipMode,
-            isAudioOnly = portraitAudioOnly,
-            onMatchingMediaFrame = {
-                renderedFirstFrameGeneration = activeLoadGeneration
-                isLoading = false
-            },
-        )
+    val portraitOutputTracker = remember(exoPlayer) { PortraitVideoOutputTracker() }
+    val latestPortraitMatchingMediaFrame by rememberUpdatedState {
+        renderedFirstFrameGeneration = activeLoadGeneration
+        isLoading = false
+    }
+    DisposableEffect(exoPlayer, portraitOutputTracker) {
+        val frameListener = object : AnalyticsListener {
+            private val window = Timeline.Window()
+
+            override fun onRenderedFirstFrame(
+                eventTime: AnalyticsListener.EventTime,
+                output: Any,
+                renderTimeMs: Long,
+            ) {
+                if (eventTime.windowIndex in 0 until eventTime.timeline.windowCount) {
+                    val mediaId = eventTime.timeline
+                        .getWindow(eventTime.windowIndex, this.window).mediaItem.mediaId
+                    if (portraitOutputTracker.onFrameRendered(mediaId, renderTimeMs)) {
+                        latestPortraitMatchingMediaFrame()
+                    }
+                }
+            }
+        }
+        exoPlayer.addAnalyticsListener(frameListener)
+        onDispose {
+            exoPlayer.removeAnalyticsListener(frameListener)
+            portraitOutputTracker.expectFrameFor(null)
+        }
+    }
     var lastAutoAdvancedGeneration by remember(exoPlayer) { mutableIntStateOf(-1) }
     var pendingAutoAdvanceSlot by remember(exoPlayer) { mutableStateOf<Long?>(null) }
     var portraitOverlayVisible by rememberSaveable(initialInfo.bvid) { mutableStateOf(true) }
@@ -1089,7 +1236,6 @@ fun PortraitVideoPager(
         playbackManager = playbackManager,
         danmakuManager = danmakuManager,
         flushPortraitHistory = { portraitHistory.flush() },
-        portraitAudioOnly = portraitAudioOnly,
         useSharedPlayer = useSharedPlayer,
         sharedPlayerShouldResumeAtEntry = sharedPlayerShouldResumeAtEntry,
         isPortraitPlaybackAllowed = isPortraitPlaybackAllowed,
@@ -1327,7 +1473,7 @@ fun PortraitVideoPager(
         activeLoadGeneration += 1
         val requestGeneration = activeLoadGeneration
         playbackLoadJob?.cancel()
-        portraitEnhancement.expectFrameFor(null)
+        portraitOutputTracker.expectFrameFor(null)
         requestedPlaybackMediaId = requestedMediaId
         requestedPlaybackSnapshot = PortraitPlaybackRecoverySnapshot(bvid, requestedCid, plannedPositionMs, resumePlayback)
         playbackFailure = null
@@ -1567,7 +1713,7 @@ fun PortraitVideoPager(
                         if (!shouldPlay) pendingAutoPlayGeneration = -1
                         portraitHistory.bind(bvid, resolvedCid, info.aid, mediaId)
                         exoPlayer.playWhenReady = shouldPlay
-                        portraitEnhancement.expectFrameFor(mediaId)
+                        portraitOutputTracker.expectFrameFor(mediaId)
                         val reusedPreparedMedia = preparedPlayback?.let {
                             wifiPreloadQueue.playClaimed(it, plannedPositionMs)
                         } == true
@@ -1626,10 +1772,6 @@ fun PortraitVideoPager(
             private fun handlePlaybackEnd() {
                 if (!canPlayPortraitNow() || playbackLoadJob?.isActive == true) return
                 val playingBvid = currentPlayingBvid ?: return
-                if (playbackManager.finishSleepAfterCurrent(exoPlayer, playingBvid, currentPlayingCid)) {
-                    wifiPreloadQueue.clear(force = true)
-                    return
-                }
                 val pendingPage = pendingAutoAdvanceSlot?.let(pageSlotIds::indexOf)?.takeIf { it >= 0 }
                 if (pendingPage == null && canPlayInVisibleWindow && pagerState.isScrollInProgress) {
                     wifiPreloadQueue.clear(force = true)
@@ -2054,9 +2196,6 @@ fun PortraitVideoPager(
             Unit
         }
     }
-    val handleAudioOnlyToggle = remember {
-        { portraitAudioOnly = !portraitAudioOnly }
-    }
     val handleQualitySelected = remember(pagerState) {
         { qualityId: Int ->
             if (qualityId > 0 && qualityId != portraitSelectedQuality) {
@@ -2102,16 +2241,8 @@ fun PortraitVideoPager(
     // 整个竖屏流共用单个 PlayerView 宿主，上下切页只迁移不销毁重建。
     val sharedPortraitVideoSurface = remember {
         androidx.compose.runtime.movableContentOf<PortraitVideoSurfaceHostParams> { params ->
-            com.android.purebilibili.feature.video.ui.components.PortraitVideoEnhancementSurface(
-                session = params.session,
-                preferTexture = params.preferTexture,
-                resizeMode = params.resizeMode,
-                keepScreenOn = params.keepScreenOn,
-                flippedHorizontal = params.flippedHorizontal,
-                flippedVertical = params.flippedVertical,
-                surfaceVisible = params.surfaceVisible,
-                contentAspectRatio = params.contentAspectRatio,
-                onPlayerViewChanged = params.onPlayerViewChanged,
+            PortraitVideoNativeSurface(
+                params = params,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -2196,7 +2327,6 @@ fun PortraitVideoPager(
                 availableAudioQualities = portraitAvailableAudioQualities,
                 videoUrl = portraitCurrentVideoUrl,
                 audioUrl = portraitCurrentAudioUrl,
-                enhancement = portraitEnhancement,
                 menuActions = resolvedPortraitMenuActions,
                 availableCodecIds = portraitAvailableCodecIds,
                 onReloadPlayback = handleReloadPlayback,
@@ -2206,8 +2336,6 @@ fun PortraitVideoPager(
                 onCodecSelected = handleCodecSelected,
                 onSecondCodecSelected = handleSecondCodecSelected,
                 aspectRatio = portraitAspectRatio,
-                isAudioOnly = portraitAudioOnly,
-                onAudioOnlyToggle = handleAudioOnlyToggle,
                 isLoggedIn = isPortraitLoggedIn,
                 isVip = isPortraitVip,
                 onQualitySelected = handleQualitySelected,
@@ -2406,7 +2534,6 @@ private fun PortraitPagerPlayerLifecycleEffects(
     playbackManager: MiniPlayerManager,
     danmakuManager: com.android.purebilibili.feature.video.danmaku.DanmakuManager,
     flushPortraitHistory: () -> Unit,
-    portraitAudioOnly: Boolean,
     useSharedPlayer: Boolean,
     sharedPlayerShouldResumeAtEntry: Boolean,
     isPortraitPlaybackAllowed: Boolean,
@@ -2433,19 +2560,6 @@ private fun PortraitPagerPlayerLifecycleEffects(
     onMarkAppliedSharedEntryResume: () -> Unit,
     inactivitySnapshotProvider: () -> PortraitPlaybackRecoverySnapshot?,
 ) {
-    DisposableEffect(exoPlayer, portraitAudioOnly) {
-        val videoTrackType = androidx.media3.common.C.TRACK_TYPE_VIDEO
-        val wasDisabled = exoPlayer.trackSelectionParameters.disabledTrackTypes.contains(videoTrackType)
-        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(videoTrackType, portraitAudioOnly)
-            .build()
-        onDispose {
-            exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-                .setTrackTypeDisabled(videoTrackType, wasDisabled)
-                .build()
-        }
-    }
-
     DisposableEffect(lifecycleOwner, activity, exoPlayer, playbackManager) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -2936,8 +3050,6 @@ private fun VideoPageItem(
     onAudioQualitySelected: (Int) -> Unit,
     onPlaybackSpeedSelected: (Float) -> Unit,
     onAspectRatioChange: (VideoAspectRatio) -> Unit,
-    isAudioOnly: Boolean,
-    onAudioOnlyToggle: () -> Unit,
     aiAudioInfo: com.android.purebilibili.data.model.response.AiAudioInfo?,
     currentAudioLanguage: String?,
     onAudioLanguageSelected: (String) -> Unit,
@@ -2948,7 +3060,6 @@ private fun VideoPageItem(
     audioUrl: String,
     menuActions: com.android.purebilibili.feature.video.ui.overlay.PiliPlayerMenuActions,
     onReloadPlayback: () -> Unit,
-    enhancement: com.android.purebilibili.feature.video.ui.components.PortraitVideoEnhancementSession,
     hasRenderedFirstFrame: Boolean,
     initialProgressPositionMs: Long,
     onCommentOverlayActiveChange: (Boolean) -> Unit = {},
@@ -2995,8 +3106,6 @@ private fun VideoPageItem(
         fullscreen = true,
         portraitFullscreen = true,
         hdr = surfaceHdrRequired,
-        anime4k = enhancement.pipelineActive,
-        audioOnly = isAudioOnly,
         pip = isInPipMode,
     )
 
@@ -3043,7 +3152,9 @@ private fun VideoPageItem(
     var portraitFlippedVertical by rememberSaveable(bvid) { mutableStateOf(false) }
     val capturePortraitScreenshot =
         com.android.purebilibili.feature.video.ui.components.rememberVideoScreenshotAction(
-            captureBitmap = { _, width, height -> enhancement.captureScreenshot(width, height) }
+            captureBitmap = { playerView, width, height ->
+                captureVideoScreenshot(playerView, width, height)
+            }
         )
     val portraitShareMenuSource = com.android.purebilibili.core.ui.components.rememberAppGlassMenuSource()
     var pendingPortraitShare by remember(bvid, currentPlayingCid) {
@@ -3199,8 +3310,8 @@ private fun VideoPageItem(
     }
     com.android.purebilibili.feature.video.ui.section.PortraitExitSource(
         view = playerViewRef.takeIf {
-            isCurrentPage && isPlayerReadyForThisVideo && enhancement.hasRenderedOutputFrame &&
-                !surfaceHdrRequired && !enhancement.pipelineActive && !isInPipMode && !isAudioOnly
+            isCurrentPage && isPlayerReadyForThisVideo && hasRenderedFirstFrame &&
+                !surfaceHdrRequired && !isInPipMode
         },
         bvid = bvid,
         cid = snapshotCid,
@@ -3234,9 +3345,7 @@ private fun VideoPageItem(
         isCurrentPage,
         isPlayerReadyForThisVideo,
         currentPlayingBvid,
-        enhancement.pipelineActive,
     ) {
-        if (enhancement.pipelineActive) return@LaunchedEffect
         val view = playerViewRef ?: return@LaunchedEffect
         if (!shouldRebindSharedPlayerSurfaceOnAttach(
                 isCurrentPage = isCurrentPage,
@@ -3251,7 +3360,7 @@ private fun VideoPageItem(
         rebindPlayerSurfaceIfNeeded(playerView = view, player = exoPlayer)
     }
 
-    val directPortraitVideo by rememberUpdatedState(!isInPipMode && !isAudioOnly && !enhancement.pipelineActive)
+    val directPortraitVideo by rememberUpdatedState(!isInPipMode)
     DisposableEffect(
         lifecycleOwner,
         danmakuManager,
@@ -3259,7 +3368,6 @@ private fun VideoPageItem(
         playerViewRef,
         isCurrentPage,
         isPlayerReadyForThisVideo,
-        enhancement.pipelineActive,
     ) {
         var hasObservedHostPause = false
         var recoveryJob: kotlinx.coroutines.Job? = null
@@ -3275,7 +3383,6 @@ private fun VideoPageItem(
             if (!hasObservedHostPause) return@LifecycleEventObserver
             hasObservedHostPause = false
             val view = playerViewRef
-            if (enhancement.pipelineActive) return@LifecycleEventObserver
             if (
                 !shouldRecoverPortraitPagerSurfaceOnResume(
                     isCurrentPage = isCurrentPage,
@@ -3310,7 +3417,6 @@ private fun VideoPageItem(
             recoveryJob = scope.launch {
                 delay(FOREGROUND_SURFACE_RECOVERY_DELAY_MS)
                 val retryView = playerViewRef ?: return@launch
-                if (enhancement.pipelineActive) return@launch
                 if (
                     !shouldRecoverPortraitPagerSurfaceOnResume(
                         isCurrentPage = isCurrentPage,
@@ -3792,10 +3898,9 @@ private fun VideoPageItem(
         quality = selectedQualityId,
         width = letterboxViewportSize.width,
         height = letterboxViewportSize.height,
-        enabled = shouldCaptureLetterboxAmbient && isPortraitPlaybackAllowed && !isInPipMode && !isAudioOnly,
+        enabled = shouldCaptureLetterboxAmbient && isPortraitPlaybackAllowed && !isInPipMode,
         firstFrameReady = hasRenderedFirstFrame && isPlayerSurfaceReady,
         hdr = surfaceHdrRequired,
-        anime4k = enhancement.pipelineActive,
     )
 
     val danmakuTapCoordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -4300,10 +4405,9 @@ private fun VideoPageItem(
         val useIndependentPortraitDanmakuSurface = com.android.purebilibili.feature.video.danmaku
             .shouldUseIndependentDanmakuSurface(
                 useTextureVideoSurface = preferTexture,
-                anime4kActive = enhancement.pipelineActive,
                 isInPipMode = isInPipMode,
                 fullscreenAmbientGlowEnabled = portraitAmbient?.layoutEnabled == true,
-            ) && !isAudioOnly
+            )
         val portraitDanmakuSurfaceVisible = portraitDanmakuVisible && (
             !useIndependentPortraitDanmakuSurface ||
                 (!anyOverlaySheetExpanding && !viewportZoomed)
@@ -4311,7 +4415,7 @@ private fun VideoPageItem(
         val handlePlayerViewChanged = remember {
             { view: PlayerView? -> playerViewRef = view }
         }
-        if (isCurrentPage && isPlayerSurfaceReady && !isAudioOnly) {
+        if (isCurrentPage && isPlayerSurfaceReady) {
             PortraitVideoViewportContainer(
                 currentVideoAspect = portraitPagerViewportAspect,
                 modifier = mediaLayerModifier,
@@ -4325,7 +4429,7 @@ private fun VideoPageItem(
                 ) {
                     sharedVideoSurface(
                         PortraitVideoSurfaceHostParams(
-                            session = enhancement,
+                            player = exoPlayer,
                             preferTexture = preferTexture,
                             resizeMode = portraitPagerResizeMode,
                             keepScreenOn = shouldKeepPortraitPagerItemAwake,
@@ -4413,11 +4517,11 @@ private fun VideoPageItem(
             isCurrentPage = isCurrentPage,
             isPlayerReadyForThisVideo = isPlayerReadyForThisVideo,
             hasRenderedFirstFrame = hasRenderedFirstFrame,
-            hasRenderedSurfaceFrame = enhancement.hasRenderedOutputFrame,
+            hasRenderedSurfaceFrame = hasRenderedFirstFrame,
         )
         PortraitVideoCoverLayer(
-            visible = isAudioOnly || showCover,
-            animateReveal = preferTexture && !enhancement.pipelineActive && portraitVisualWorkActive &&
+            visible = showCover,
+            animateReveal = preferTexture && portraitVisualWorkActive &&
                 isCurrentPage && !isInPipMode && !com.android.purebilibili.core.ui.LocalSystemReduceMotion.current,
             cover = cover,
             currentVideoAspect = currentVideoAspect,
@@ -4706,7 +4810,6 @@ private fun VideoPageItem(
                 isScreenLocked = portraitScreenLocked,
                 isFlippedHorizontal = portraitFlippedHorizontal && !surfaceHdrRequired,
                 isFlippedVertical = portraitFlippedVertical && !surfaceHdrRequired,
-                isAudioOnly = isAudioOnly,
                 currentAspectRatio = aspectRatio,
                 currentAudioQuality = requestedAudioQuality,
                 selectedAudioQuality = selectedAudioQuality,
@@ -4797,12 +4900,6 @@ private fun VideoPageItem(
                 totalCoinCount = pageEngagementState.totalCoinCount.toLong(),
                 shareCount = portraitDetailInfo?.stat?.share?.toLong() ?: 0L,
                 coinCount = pageEngagementState.coinCount,
-                anime4kAvailable = enhancement.available,
-                anime4kEnabled = enhancement.enabled,
-                anime4kBypassReason = enhancement.bypassReason,
-                videoEnhancementAlgorithm = enhancement.config.algorithm,
-                anime4kPreset = enhancement.config.preset,
-                fsrSharpness = enhancement.config.fsrSharpness,
             )
         val portraitOverlayActions = com.android.purebilibili.feature.video.ui.overlay.VideoPlayerOverlayActions(
                 onToggleVisible = null,
@@ -4875,7 +4972,6 @@ private fun VideoPageItem(
                         showPortraitFeedback(context.getString(R.string.w10v_hdr_flip_unsupported))
                     } else portraitFlippedVertical = !portraitFlippedVertical
                 },
-                onAudioOnlyToggle = onAudioOnlyToggle,
                 onCaptureScreenshot = {
                     val playerView = playerViewRef
                     if (playerView == null) {
@@ -4890,10 +4986,6 @@ private fun VideoPageItem(
                     }
                 },
                 onReloadVideo = onReloadPlayback,
-                onAnime4kToggle = enhancement::setEnabled,
-                onVideoEnhancementAlgorithmChange = enhancement::setAlgorithm,
-                onAnime4kPresetChange = enhancement::setPreset,
-                onFsrSharpnessChange = enhancement::setFsrSharpness,
                 menuActions = menuActions.copy(
                     onWatchLater = null,
                     onShowNotes = menuActions.onShowNotes.takeIf { hasMatchingPageState },

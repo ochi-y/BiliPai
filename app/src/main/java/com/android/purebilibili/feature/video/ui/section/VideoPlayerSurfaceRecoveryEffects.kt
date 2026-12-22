@@ -3,7 +3,6 @@
 package com.android.purebilibili.feature.video.ui.section
 
 import android.content.res.Configuration
-import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import androidx.compose.runtime.Composable
@@ -133,17 +132,13 @@ internal fun VideoPlayerOutputRebindEffects(
     uiState: VideoPlaybackUiState,
     playerState: VideoPlayerState,
     playerViewState: State<PlayerView?>,
-    videoOutputRouter: VideoOutputRouter,
-    anime4kInputSurfaceState: State<Surface?>,
     shouldBindInlinePlayerView: Boolean,
-    shouldUseAnime4kPipeline: Boolean,
     isFullscreen: Boolean,
     isInPipMode: Boolean,
     isPortraitFullscreen: Boolean,
     viewportPlacement: PlayerViewportPlacement,
 ) {
     val playerViewRef by playerViewState
-    val anime4kInputSurface by anime4kInputSurfaceState
     // 同片竖屏返回与换片共用一次决策，避免再次替换刚接管的纹理。
     var returningFromPortrait by remember(playerState.player, bvid) { mutableStateOf(isPortraitFullscreen) }
     // 小窗或输出宿主变化时恢复绑定。横竖屏只修改视口，由现有 PlayerView 保持输出。
@@ -168,7 +163,7 @@ internal fun VideoPlayerOutputRebindEffects(
         )
         if (shouldRebindSurface) {
             playerViewRef?.let { playerView ->
-                videoOutputRouter.rebindDirectSurfaceIfNeeded()
+                rebindPlayerSurfaceIfNeeded(playerView, playerState.player)
                 Logger.d("VideoPlayerSection") {
                     "🎬 Foreground surface rebind applied to avoid audio-only resume"
                 }
@@ -230,15 +225,11 @@ internal fun VideoPlayerOutputRebindEffects(
             playerState.player.setVideoSurfaceView(pausedSurface)
             return@LaunchedEffect
         }
-        if (shouldUseAnime4kPipeline) {
-            videoOutputRouter.rebindDirectSurfaceIfNeeded(expectedViewport)
-        } else {
-            rebindPlayerSurfaceIfNeeded(
-                playerView = activeView,
-                player = playerState.player,
-                expectedViewport = expectedViewport,
-            )
-        }
+        rebindPlayerSurfaceIfNeeded(
+            playerView = activeView,
+            player = playerState.player,
+            expectedViewport = expectedViewport,
+        )
         val player = playerState.player
         if (shouldKickPlaybackAfterSurfaceRecovery(
                 suppressionReason = player.playbackSuppressionReason,
@@ -265,7 +256,6 @@ internal fun VideoPlayerOutputRebindEffects(
         successPlaybackIdentity,
         isPortraitFullscreen,
         playerState.player,
-        videoOutputRouter,
         playerViewRef,
         shouldBindInlinePlayerView,
         isInPipMode
@@ -291,7 +281,7 @@ internal fun VideoPlayerOutputRebindEffects(
             withFrameNanos { }
             val view = playerViewState.value?.takeIf { it === playerViewRef } ?: return@LaunchedEffect
             returningFromPortrait = false
-            if (!shouldUseAnime4kPipeline && view.player !== playerState.player) {
+            if (view.player !== playerState.player) {
                 rebindPlayerSurfaceIfNeeded(view, playerState.player, expectedViewport = viewportPlacement.size)
             }
             return@LaunchedEffect
@@ -325,13 +315,9 @@ internal fun VideoPlayerOutputRebindEffects(
             }
         }
         val player = playerState.player
-        videoOutputRouter.update(
-            playerView = playerViewRef,
-            inputSurface = anime4kInputSurface,
-            shouldBindDirectPlayerView = shouldBindInlinePlayerView,
-            shouldUseAnime4K = shouldUseAnime4kPipeline
-        )
-        videoOutputRouter.rebindDirectSurfaceIfNeeded()
+        if (shouldBindInlinePlayerView) {
+            playerViewRef?.let { rebindPlayerSurfaceIfNeeded(it, player) }
+        }
         if (
             shouldKickPlaybackAfterSurfaceRecovery(
                 suppressionReason = player.playbackSuppressionReason,
@@ -373,13 +359,9 @@ internal fun VideoPlayerOutputRebindEffects(
             ) {
                 return@LaunchedEffect
             }
-            videoOutputRouter.update(
-                playerView = playerViewRef,
-                inputSurface = anime4kInputSurface,
-                shouldBindDirectPlayerView = shouldBindInlinePlayerView,
-                shouldUseAnime4K = shouldUseAnime4kPipeline
-            )
-            videoOutputRouter.rebindDirectSurfaceIfNeeded()
+            if (shouldBindInlinePlayerView) {
+                playerViewRef?.let { rebindPlayerSurfaceIfNeeded(it, currentPlayer) }
+            }
             Logger.w(
                 "VideoPlayerSection",
                 "⚠️ Retrying media-switch surface rebind ${retryIndex + 1}/" +
@@ -405,7 +387,6 @@ internal fun VideoPlayerForegroundRecoveryEffects(
     bvid: String,
     playerState: VideoPlayerState,
     playerViewState: State<PlayerView?>,
-    videoOutputRouter: VideoOutputRouter,
     danmakuManager: DanmakuManager,
     shouldBindInlinePlayerView: Boolean,
     isInPipMode: Boolean,
@@ -445,7 +426,7 @@ internal fun VideoPlayerForegroundRecoveryEffects(
             }
             return@LaunchedEffect
         }
-        // 直出等待当前页恢复活跃。增强管线和听视频只同步时间线，不把事件留给之后的直出。
+        // 直出等待当前页恢复活跃。
         if (ownsDirectOutput && !directVideoActive) return@LaunchedEffect
         val view = playerViewRef ?: return@LaunchedEffect
         val player = playerState.player
@@ -456,7 +437,7 @@ internal fun VideoPlayerForegroundRecoveryEffects(
             current = view.outputIdentity(),
         )
         if (rebind) {
-            videoOutputRouter.rebindDirectSurfaceIfNeeded()
+            rebindPlayerSurfaceIfNeeded(view, player)
             if (shouldKickPlaybackAfterSurfaceRecovery(
                     suppressionReason = player.playbackSuppressionReason,
                     playWhenReady = player.playWhenReady,
@@ -519,12 +500,12 @@ internal fun VideoPlayerForegroundRecoveryEffects(
                     directActive && playerViewState.value === view &&
                         currentIdentity == playbackIdentity && currentPlayer === player
                 },
-                rebind = { videoOutputRouter.rebindDirectSurfaceIfNeeded() },
+                rebind = { rebindPlayerSurfaceIfNeeded(view, player) },
             )
             return@LaunchedEffect
         }
         playerViewRef?.let { playerView ->
-            videoOutputRouter.rebindDirectSurfaceIfNeeded()
+            rebindPlayerSurfaceIfNeeded(playerView, player)
             Logger.d("VideoPlayerSection") {
                 "🎬 Foreground recovery retry: surface=${playerView.videoSurfaceView?.javaClass?.simpleName}, " +
                     "pos=${player.currentPosition}, state=${player.playbackState}, playing=${player.isPlaying}"
@@ -573,7 +554,7 @@ internal fun VideoPlayerForegroundRecoveryEffects(
         )
 
         playerViewRef?.let { playerView ->
-            videoOutputRouter.rebindDirectSurfaceIfNeeded()
+            rebindPlayerSurfaceIfNeeded(playerView, player)
         }
         if (shouldKickPlaybackAfterSurfaceRecovery(
                 suppressionReason = player.playbackSuppressionReason,

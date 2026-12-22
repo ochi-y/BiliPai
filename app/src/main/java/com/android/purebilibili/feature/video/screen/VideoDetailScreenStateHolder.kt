@@ -487,7 +487,6 @@ internal fun VideoDetailScreenStateHolder(
     coverUrl: String = "",
     title: String = "",
     startInFullscreen: Boolean = false,
-    startAudioFromRoute: Boolean = false,
     autoEnterPortraitFromRoute: Boolean = false,
     initialVerticalFromRoute: Boolean = false,
     directPortraitEntryFromRoute: Boolean = false,
@@ -508,7 +507,6 @@ internal fun VideoDetailScreenStateHolder(
     transitionEnterDurationMillis: Int = 320,
     onBack: () -> Unit,
     onHomeClick: () -> Unit = onBack,
-    onNavigateToAudioMode: () -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
     onSearchKeywordClick: (String) -> Unit = {},
     onOpenBilibiliLink: ((String) -> Unit)? = null,
@@ -641,10 +639,9 @@ internal fun VideoDetailScreenStateHolder(
             initialValue = remember(context) { com.android.purebilibili.core.store.SettingsManager.getClickToPlaySync(context) }
         )
     val autoPlayOnOpenEnabled by autoPlayOnOpenEnabledState
-    val videoSharedPlaybackIntent = remember(autoPlayOnOpenEnabled, startAudioFromRoute) {
+    val videoSharedPlaybackIntent = remember(autoPlayOnOpenEnabled) {
         resolveVideoSharedTransitionPlaybackIntent(
             clickToPlayEnabled = autoPlayOnOpenEnabled,
-            forceImmediatePlayback = startAudioFromRoute
         )
     }
     val navigationOwnsSharedContainer = LocalNavigationSharedContainerDestination.current
@@ -660,7 +657,6 @@ internal fun VideoDetailScreenStateHolder(
         initialCid = 0L,
         initialPortraitFullscreen = !suppressPortraitAutoEnter && shouldStartInPortraitFullscreenFromRouteHint(
             autoEnterPortraitFromRoute = autoEnterPortraitFromRoute,
-            startAudioFromRoute = startAudioFromRoute,
             initialVerticalFromRoute = initialVerticalFromRoute,
             directPortraitEntryFromRoute = directPortraitEntryFromRoute,
         ),
@@ -791,30 +787,19 @@ internal fun VideoDetailScreenStateHolder(
 
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     var isNavigatingToVideo by presentationState.navigatingToVideoState
-    var isNavigatingToAudioMode by presentationState.navigatingToAudioModeState
     var isNavigatingToMiniMode by presentationState.navigatingToMiniModeState
-    var hasAutoEnteredAudioMode by rememberSaveable { mutableStateOf(false) }
     var hasAutoEnteredPortraitFromRoute by rememberSaveable(bvid) { mutableStateOf(false) }
-    LaunchedEffect(isVisible, isNavigatingToAudioMode) {
-        if (isVisible && isNavigatingToAudioMode) {
-            // The retained detail entry is active again after audio mode popped. Do not leave
-            // later navigation/disposal permanently classified as an audio hand-off.
-            presentationState.clearNavigatingToAudioMode()
-        }
-    }
     // 路由要求直达竖屏全屏时，立刻盖过可能被 saveable 复写的详情态。
     LaunchedEffect(
         bvid,
         autoEnterPortraitFromRoute,
         initialVerticalFromRoute,
         directPortraitEntryFromRoute,
-        startAudioFromRoute,
         suppressPortraitAutoEnter,
     ) {
         if (
             !suppressPortraitAutoEnter && shouldStartInPortraitFullscreenFromRouteHint(
                 autoEnterPortraitFromRoute = autoEnterPortraitFromRoute,
-                startAudioFromRoute = startAudioFromRoute,
                 initialVerticalFromRoute = initialVerticalFromRoute,
                 directPortraitEntryFromRoute = directPortraitEntryFromRoute,
             )
@@ -1444,7 +1429,7 @@ internal fun VideoDetailScreenStateHolder(
     // 玻璃、MD3 和 Miuix 的普通内联详情共用布局交接，不改变各自布局参数。
     // 其余入口沿用帧边界。请求独立发布详情元数据，首轮布局无需等待起播或缓冲。
     val awaitInlineEntryLayout = navigationOwnsEntryMotion && !useTabletLayout && !isLandscape &&
-        !isImmersivePlayback && !directPortraitEntryFromRoute && !startAudioFromRoute &&
+        !isImmersivePlayback && !directPortraitEntryFromRoute &&
         uiState !is VideoPlaybackUiState.Error
     val entryBodyPlaced = remember { mutableStateOf(false) }
     val entryPlayerPlaced = remember { mutableStateOf(false) }
@@ -1524,20 +1509,6 @@ internal fun VideoDetailScreenStateHolder(
         playerHandlesAndQueue = playerHandlesAndQueue,
         showExternalPlaylistQueueSheetState = showExternalPlaylistQueueSheetState,
     )
-
-    LaunchedEffect(startAudioFromRoute, hasAutoEnteredAudioMode, uiState) {
-        if (shouldAutoEnterAudioModeFromRoute(
-                startAudioFromRoute = startAudioFromRoute,
-                hasAutoEnteredAudioMode = hasAutoEnteredAudioMode,
-                isVideoLoadSuccess = uiState is VideoPlaybackUiState.Success
-            )
-        ) {
-            hasAutoEnteredAudioMode = true
-            presentationState.markNavigatingToAudioMode()
-            viewModel.setAudioMode(true)
-            onNavigateToAudioMode()
-        }
-    }
 
     //  用于跟踪组件是否正在退出，防止 SideEffect 覆盖恢复操作
     var isScreenActive by rememberSaveable(currentBvid) { mutableStateOf(true) }
@@ -1777,12 +1748,6 @@ internal fun VideoDetailScreenStateHolder(
         hasSuccessfulDetailContent = uiState is VideoPlaybackUiState.Success,
     )
     // liveReturnMorph / ownership 依赖 player 首帧，见 playerState 定义之后。
-
-    val nowPlayingReturnMotionAllowed by rememberUpdatedState(
-        com.android.purebilibili.core.ui.transition.LocalVideoCardSourceTrackingEnabled.current &&
-            com.android.purebilibili.core.ui.LocalAppThemeConfig.current.uiEntranceAnimationEnabled &&
-            isVisible && !isInPipMode,
-    )
     val handleTopBarAction = remember(
         miniPlayerManager,
         currentBvid,
@@ -1806,11 +1771,9 @@ internal fun VideoDetailScreenStateHolder(
                 return@action
             }
             if (miniPlayerMotion != null && miniPlayerManager != null &&
-                (miniPlayerManager.shouldShowInAppMiniPlayer() ||
-                    (nowPlayingReturnMotionAllowed &&
-                        miniPlayerManager.canPrepareAudioNowPlayingForNavigationExit(currentBvid)))
+                miniPlayerManager.shouldShowInAppMiniPlayer()
             ) {
-                // 由导航统一确认小窗或播放条的落点，取帧前保留当前播放器。
+                // 由导航统一确认小窗落点，取帧前保留当前播放器。
                 when (action) {
                     VideoDetailTopBarAction.BACK -> latestOnBack()
                     VideoDetailTopBarAction.HOME -> latestOnHomeClick()
@@ -1960,7 +1923,6 @@ internal fun VideoDetailScreenStateHolder(
         miniPlayerManager = miniPlayerManager,
         entryRequestedOrientation = entryRequestedOrientation,
         restoreStatusBar = restoreStatusBar,
-        isNavigatingToAudioModeProvider = { isNavigatingToAudioMode },
         isNavigatingToMiniModeProvider = { isNavigatingToMiniMode },
         isNavigatingToVideoProvider = { isNavigatingToVideo },
         preserveLandscapeOnNavigationBackProvider = { preserveLandscapeOnNavigationBack },
@@ -1990,8 +1952,8 @@ internal fun VideoDetailScreenStateHolder(
     val isReducedActionMotion = com.android.purebilibili.core.ui.motion.rememberSystemReduceMotion()
 
     // Only the visible detail owns activity PiP parameters. Covered pages must not
-    // disable the current mini/audio session when their player pauses or disposes.
-    if (isVisible && miniPlayerManager?.isMiniMode != true && !isNavigatingToAudioMode) {
+    // disable the current mini-player session when their player pauses or disposes.
+    if (isVisible && miniPlayerManager?.isMiniMode != true) {
         VideoDetailPipParamsEffect(
             context = context,
             activity = activity,
@@ -2327,10 +2289,9 @@ internal fun VideoDetailScreenStateHolder(
     DisposableEffect(playerState) {
         onDispose {
             // 标记页面正在退出
-            // 配置切换不标记离开；音频模式/小窗模式为主动保活场景，也不标记离开。
+            // 配置切换不标记离开；小窗模式为主动保活场景，也不标记离开。
             val isChangingConfigurations = activity?.isChangingConfigurations == true
             val shouldHandleAsNavigationExit = shouldHandleVideoDetailDisposeAsNavigationExit(
-                isNavigatingToAudioMode = isNavigatingToAudioMode,
                 isNavigatingToMiniMode = isNavigatingToMiniMode,
                 isMiniModeActive = miniPlayerManager?.isMiniMode == true,
                 isChangingConfigurations = isChangingConfigurations,
@@ -2348,7 +2309,7 @@ internal fun VideoDetailScreenStateHolder(
             } else {
                 com.android.purebilibili.core.util.Logger.d(
                     "VideoDetailScreen",
-                    "💤 Screen disposed without navigation-exit mark (audioMode=$isNavigatingToAudioMode, miniMode=$isNavigatingToMiniMode, changingConfig=$isChangingConfigurations)"
+                    "💤 Screen disposed without navigation-exit mark (miniMode=$isNavigatingToMiniMode, changingConfig=$isChangingConfigurations)"
                 )
             }
         }
@@ -2539,7 +2500,6 @@ internal fun VideoDetailScreenStateHolder(
     }
     VideoDetailAutoPortraitEntryEffect(
         autoEnterPortraitFromRoute = autoEnterPortraitFromRoute,
-        startAudioFromRoute = startAudioFromRoute,
         portraitExperienceEnabled = portraitExperienceEnabled,
         useOfficialInlinePortraitDetailExperience = useOfficialInlinePortraitDetailExperience,
         widthSizeClass = windowSizeClass.widthSizeClass,
@@ -2785,14 +2745,6 @@ internal fun VideoDetailScreenStateHolder(
         coverUrl = coverUrl,
     )
 
-    VideoDetailNearbyControlsEffect(
-        player = playerState.player,
-        uiState = uiState,
-        currentBvid = currentBvid,
-        isVisible = isVisible,
-        viewModel = viewModel,
-    )
-
     //  弹幕加载逻辑已移至 VideoPlayerState 内部处理
     // 避免在此处重复消耗 InputStream
 
@@ -3009,7 +2961,6 @@ internal fun VideoDetailScreenStateHolder(
             val sponsorSegment by detailSettingsState.sponsorSegmentHandle
             val showSponsorSkipButton by detailSettingsState.showSponsorSkipButtonHandle
             val sponsorContributionState by detailSettingsState.sponsorContributionStateHandle
-            val sleepTimerMinutes by playerHandlesAndQueue.sleepTimerMinutesHandle
             val showDanmakuDialog by inputState.showDanmaku
             val isSendingDanmaku by inputState.sendingDanmaku
             val composerDrafts by inputState.drafts
@@ -3060,7 +3011,6 @@ internal fun VideoDetailScreenStateHolder(
             sponsorSegment = sponsorSegment,
             showSponsorSkipButton = showSponsorSkipButton,
             sponsorContributionState = sponsorContributionState,
-            sleepTimerMinutes = sleepTimerMinutes,
             viewPoints = playerHandlesAndQueue.viewPointsHandle.value,
             pbpProgressData = playerHandlesAndQueue.pbpProgressDataHandle.value.takeIf { playerHandlesAndQueue.progressPeakDanmakuEnabledHandle.value },
             sponsorProgressMarkers = playerHandlesAndQueue.sponsorProgressMarkersHandle.value,
@@ -3072,11 +3022,6 @@ internal fun VideoDetailScreenStateHolder(
             codecPreference = playerHandlesAndQueue.codecPreferenceHandle.value,
             secondCodecPreference = playerHandlesAndQueue.secondCodecPreferenceHandle.value,
             audioQualityPreference = playerHandlesAndQueue.audioQualityPreferenceHandle.value,
-            onNavigateToAudioMode = {
-                viewModel.setAudioMode(true)
-                presentationState.markNavigatingToAudioMode()
-                onNavigateToAudioMode()
-            },
             forceCoverOnly = forceCoverOnlyForLiveSafeReturn ||
                 shouldForceBackPreviewPlayerCover(
                     keepLoadedContentForBackPreview = keepLoadedContentForBackPreview,
@@ -3165,7 +3110,6 @@ internal fun VideoDetailScreenStateHolder(
     // 在主题提供器外创建两个内容槽，提供器只接收槽位引用。
     val routeSheetMainContent: @Composable BoxScope.() -> Unit = {
         val engagementState by engagementStateHandle
-        val sleepTimerMinutes by playerHandlesAndQueue.sleepTimerMinutesHandle
         val fullscreenDensity = androidx.compose.ui.platform.LocalDensity.current
         val tabletopPartition = com.android.purebilibili.core.util.resolvePlayerTabletopLayoutPolicy(
             foldPosture = appWindowAdaptiveInfo.posture,
@@ -3376,7 +3320,6 @@ internal fun VideoDetailScreenStateHolder(
                             commentActions = commentActions,
                             configuration = configuration,
                             isVerticalVideo = isVerticalVideo,
-                            sleepTimerMinutes = sleepTimerMinutes,
                             viewPoints = playerHandlesAndQueue.viewPointsHandle.value,
                             pbpProgressData = playerHandlesAndQueue.pbpProgressDataHandle.value.takeIf { playerHandlesAndQueue.progressPeakDanmakuEnabledHandle.value },
                             bvid = bvid,
@@ -3384,11 +3327,6 @@ internal fun VideoDetailScreenStateHolder(
                             coverUrl = coverUrl,
                             onBack = handlePlayerBack,
                             onUpClick = navigateToUserSpaceFromVideo,
-                            onNavigateToAudioMode = {
-                                viewModel.setAudioMode(true)
-                                presentationState.markNavigatingToAudioMode()
-                                onNavigateToAudioMode()
-                            },
                             onToggleFullscreen = { toggleFullscreen() },
                             onPortraitFullscreen = {
                                 if (allowStandalonePortraitExperience) {
@@ -3964,7 +3902,6 @@ private fun VideoDetailRelatedCardLayoutProvider(
 @Composable
 private fun VideoDetailAutoPortraitEntryEffect(
     autoEnterPortraitFromRoute: Boolean,
-    startAudioFromRoute: Boolean,
     portraitExperienceEnabled: Boolean,
     useOfficialInlinePortraitDetailExperience: Boolean,
     widthSizeClass: com.android.purebilibili.core.util.WindowWidthSizeClass,
@@ -3981,7 +3918,6 @@ private fun VideoDetailAutoPortraitEntryEffect(
     val directPortraitEntryEnabled = directPortraitEntryEnabledState.value
     LaunchedEffect(
         autoEnterPortraitFromRoute,
-        startAudioFromRoute,
         portraitExperienceEnabled,
         useOfficialInlinePortraitDetailExperience,
         widthSizeClass,
@@ -3997,7 +3933,6 @@ private fun VideoDetailAutoPortraitEntryEffect(
         if (
             shouldAutoEnterPortraitFullscreenFromRoute(
                 autoEnterPortraitFromRoute = autoEnterPortraitFromRoute,
-                startAudioFromRoute = startAudioFromRoute,
                 portraitExperienceEnabled = portraitExperienceEnabled,
                 useOfficialInlinePortraitDetailExperience = useOfficialInlinePortraitDetailExperience,
                 allowStandalonePortraitAutoEnter = !suppressPortraitAutoEnter &&
@@ -4024,7 +3959,6 @@ private fun VideoDetailDisposeCleanupEffect(
     miniPlayerManager: MiniPlayerManager?,
     entryRequestedOrientation: Int,
     restoreStatusBar: () -> Unit,
-    isNavigatingToAudioModeProvider: () -> Boolean,
     isNavigatingToMiniModeProvider: () -> Boolean,
     isNavigatingToVideoProvider: () -> Boolean,
     preserveLandscapeOnNavigationBackProvider: () -> Boolean,
@@ -4040,10 +3974,8 @@ private fun VideoDetailDisposeCleanupEffect(
         onDispose {
             onClearPendingTopBarAction()
 
-            val isNavigatingToAudioMode = isNavigatingToAudioModeProvider()
             val isNavigatingToVideo = isNavigatingToVideoProvider()
             val shouldHandleAsNavigationExit = shouldHandleVideoDetailDisposeAsNavigationExit(
-                isNavigatingToAudioMode = isNavigatingToAudioMode,
                 isNavigatingToMiniMode = isNavigatingToMiniModeProvider(),
                 isMiniModeActive = miniPlayerManager?.isMiniMode == true,
                 isChangingConfigurations = activity?.isChangingConfigurations == true,
@@ -4064,7 +3996,6 @@ private fun VideoDetailDisposeCleanupEffect(
             val deferredShouldHandleAsNavExit = shouldHandleAsNavigationExit
             val deferredShouldRestoreOrientation = !preserveLandscapeOnNavigationBackProvider() &&
                 shouldRestoreVideoDetailOrientationOnDispose(
-                    isNavigatingToAudioMode = isNavigatingToAudioMode,
                     isChangingConfigurations = activity?.isChangingConfigurations == true,
                     isNavigatingToVideo = resolveIsNavigatingToVideoDuringDispose(
                         localNavigatingToVideo = isNavigatingToVideo,
@@ -4332,63 +4263,6 @@ private fun VideoDetailCommentInitEffect(
                     )
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun VideoDetailNearbyControlsEffect(
-    player: androidx.media3.exoplayer.ExoPlayer,
-    uiState: VideoPlaybackUiState,
-    currentBvid: String,
-    isVisible: Boolean,
-    viewModel: VideoPlaybackViewModel,
-) {
-    val nearbyVideoSuccess = uiState as? VideoPlaybackUiState.Success
-    val nearbyVideoCid = nearbyVideoSuccess?.info?.cid ?: 0L
-    val nearbySwitchableQualities = remember(
-        nearbyVideoSuccess?.switchableQualityIds,
-        nearbyVideoSuccess?.qualityIds,
-    ) {
-        nearbyVideoSuccess?.let { state ->
-            state.switchableQualityIds.ifEmpty { state.qualityIds }
-        }.orEmpty()
-    }
-    val nearbyAvailableAudioQualities = remember(nearbyVideoSuccess?.availableAudioQualities) {
-        nearbyVideoSuccess?.availableAudioQualities
-            ?.map { it.preferenceId }
-            ?.filter { it > 0 }
-            .orEmpty()
-    }
-    val nearbyAvailableAudioLangs = remember(nearbyVideoSuccess?.aiAudio) {
-        nearbyVideoSuccess?.aiAudio?.items
-            ?.mapNotNull { it.langCode.takeIf { code -> code.isNotBlank() } }
-            .orEmpty()
-    }
-    DisposableEffect(
-        player,
-        currentBvid,
-        nearbyVideoCid,
-        nearbySwitchableQualities,
-        nearbyAvailableAudioQualities,
-        nearbyAvailableAudioLangs,
-        isVisible,
-    ) {
-        if (isVisible && currentBvid.isNotBlank() && nearbyVideoCid > 0L) {
-            com.android.purebilibili.feature.nearby.NearbyPlaybackBridge.bindVideoControls(
-                bvid = currentBvid,
-                cid = nearbyVideoCid,
-                availableQualityIds = nearbySwitchableQualities,
-                player = player,
-                onChangeQuality = viewModel::changeQuality,
-                availableAudioQualityIds = nearbyAvailableAudioQualities,
-                availableAudioLangs = nearbyAvailableAudioLangs,
-                onChangeAudioQuality = viewModel::setAudioQuality,
-                onChangeAudioLang = viewModel::changeAudioLanguage,
-            )
-        }
-        onDispose {
-            com.android.purebilibili.feature.nearby.NearbyPlaybackBridge.unbindVideoControls(player)
         }
     }
 }
@@ -5398,8 +5272,6 @@ private fun createVideoDetailPlaybackActions(
     switchCdn = viewModel::switchCdn,
     switchCdnTo = viewModel::switchCdnTo,
     probeCdnCandidates = viewModel::probeCurrentCdnCandidates,
-    setAudioMode = viewModel::setAudioMode,
-    setSleepTimer = viewModel::setSleepTimer,
     switchPage = { pageIndex ->
         val successInfo = (viewModel.uiState.value as? VideoPlaybackUiState.Success)?.info
         val targetPageCid = successInfo?.pages?.getOrNull(pageIndex)?.cid ?: 0L
@@ -5771,7 +5643,6 @@ private fun VideoDetailPhoneAutoRotateEffectsHost(
 
 @Stable
 private class VideoDetailPlayerHandlesAndQueueState(
-    val sleepTimerMinutesHandle: State<Int?>,
     val viewPointsHandle: State<List<com.android.purebilibili.data.model.response.ViewPoint>>,
     val pbpProgressDataHandle: State<com.android.purebilibili.feature.video.progress.PbpProgressData?>,
     val progressPeakDanmakuEnabledHandle: State<Boolean>,
@@ -5816,7 +5687,6 @@ private fun rememberVideoDetailPlayerHandlesAndQueueState(
     viewModel: VideoPlaybackViewModel,
     currentBvid: String,
 ): VideoDetailPlayerHandlesAndQueueState {
-    val sleepTimerMinutesHandle = viewModel.sleepTimerMinutes.collectAsStateWithLifecycle()
     val viewPointsHandle = viewModel.viewPoints.collectAsStateWithLifecycle()
     val pbpProgressDataHandle = viewModel.pbpProgressData.collectAsStateWithLifecycle()
     val progressPeakDanmakuEnabledHandle = remember(context) {
@@ -5836,7 +5706,6 @@ private fun rememberVideoDetailPlayerHandlesAndQueueState(
         lifecycle = lifecycle,
     )
     return remember(
-        sleepTimerMinutesHandle,
         viewPointsHandle,
         pbpProgressDataHandle,
         progressPeakDanmakuEnabledHandle,
@@ -5852,7 +5721,6 @@ private fun rememberVideoDetailPlayerHandlesAndQueueState(
         playlistUiStateHandle,
     ) {
         VideoDetailPlayerHandlesAndQueueState(
-            sleepTimerMinutesHandle = sleepTimerMinutesHandle,
             viewPointsHandle = viewPointsHandle,
             pbpProgressDataHandle = pbpProgressDataHandle,
             progressPeakDanmakuEnabledHandle = progressPeakDanmakuEnabledHandle,

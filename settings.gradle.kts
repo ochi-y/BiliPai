@@ -98,8 +98,6 @@ dependencyResolutionManagement {
 rootProject.name = "BiliPai"
 include(":app")
 include(":system-animation-stubs")
-include(":app-tv")
-include(":app-wear")
 include(":core-data")
 include(":core-player")
 include(":baselineprofile")

@@ -172,7 +172,6 @@ sealed class LivePlayerState {
         val anchorInfo: AnchorInfo = AnchorInfo(),
         val isFollowing: Boolean = false,
         val isDanmakuEnabled: Boolean = true, // [新增] 弹幕开关状态
-        val isAudioOnly: Boolean = false,
         val redPocketInfo: LiveRedPocketInfo? = null,
         val danmakuPermission: LiveDanmakuPermission = LiveDanmakuPermission(),
         val playbackRevision: Long = 0
@@ -222,8 +221,6 @@ class LivePlayerViewModel : ViewModel() {
     val uiState = _uiState.asStateFlow()
     private val _liveRoomStats = MutableStateFlow(LiveRoomDynamicStats())
     val liveRoomStats = _liveRoomStats.asStateFlow()
-    private val _switchingAudioOnly = MutableStateFlow(false)
-    val switchingAudioOnly = _switchingAudioOnly.asStateFlow()
     private val _liveSourceProbes = MutableStateFlow<Map<String, LiveHostProbeResult>>(emptyMap())
     internal val liveSourceProbes = _liveSourceProbes.asStateFlow()
     private val _isProbingLiveSources = MutableStateFlow(false)
@@ -297,7 +294,6 @@ class LivePlayerViewModel : ViewModel() {
     private var currentRoomId: Long = 0
     private var currentUid: Long = 0
     private var currentRequestedQuality: Int = 10000
-    private var currentAudioOnly: Boolean = false
     // 清晰度记忆：仅首次加载读取一次用户上次选择的清晰度
     private var initialPreferencesLoaded = false
     private var preferredStream: String? = null
@@ -368,13 +364,10 @@ class LivePlayerViewModel : ViewModel() {
         showLoading: Boolean,
         reconnectDanmaku: Boolean,
         refreshEmoticons: Boolean,
-        audioOnly: Boolean = currentAudioOnly,
     ): Job {
-        val changingAudioMode = audioOnly != currentAudioOnly
-        if (!changingAudioMode) pauseLiveHeartbeat()
+        pauseLiveHeartbeat()
         fun handleLoadFailure(message: String) {
-            if (changingAudioMode) _events.tryEmit(LivePlayerEvent.Toast(message))
-            else _uiState.value = LivePlayerState.Error(message)
+            _uiState.value = LivePlayerState.Error(message)
         }
         if (currentRoomId != roomId) {
             shieldRoomGeneration++
@@ -407,7 +400,7 @@ class LivePlayerViewModel : ViewModel() {
         CrashReporter.markLivePlaybackStage("load_stream_request")
         
         liveStreamLoadJob?.cancel()
-        if (!changingAudioMode) liveRoomInfoJob?.cancel()
+        liveRoomInfoJob?.cancel()
         val loadJob = viewModelScope.launch {
             val startedAtMs = android.os.SystemClock.elapsedRealtime()
             if (showLoading) {
@@ -433,7 +426,6 @@ class LivePlayerViewModel : ViewModel() {
             val playUrlResult = LiveRepository.getLivePlayUrlWithQuality(
                 roomId = roomId,
                 qn = effectiveQn,
-                onlyAudio = audioOnly
             )
             currentCoroutineContext().ensureActive()
             val playData = playUrlResult.getOrElse { error ->
@@ -461,7 +453,6 @@ class LivePlayerViewModel : ViewModel() {
                     isFollowing = previous?.isFollowing ?: false,
                     redPocketInfo = previous?.redPocketInfo,
                     danmakuPermission = previous?.danmakuPermission ?: LiveDanmakuPermission(),
-                    audioOnly = audioOnly,
                 )
             ) {
                 handleLoadFailure(localizedString(R.string.w12_live_stream_url_unavailable, "无法获取直播流地址"))
@@ -475,7 +466,6 @@ class LivePlayerViewModel : ViewModel() {
             if (reconnectDanmaku) startLiveDanmaku(realRoomId)
             val followingVersion = followingMutationVersion
             // 房间资料任务独立于切画质取流，避免首播后马上切画质永久丢失详情。
-            if (changingAudioMode) liveRoomInfoJob?.cancel()
             liveRoomInfoJob = viewModelScope.launch {
                 if (refreshEmoticons) {
                     launch(Dispatchers.IO) {
@@ -759,12 +749,10 @@ class LivePlayerViewModel : ViewModel() {
         
         liveStreamLoadJob?.cancel()
         val roomId = currentRoomId
-        val audioOnly = currentAudioOnly
         liveStreamLoadJob = viewModelScope.launch {
             val result = LiveRepository.getLivePlayUrlWithQuality(
                 roomId = roomId,
                 qn = qn,
-                onlyAudio = audioOnly
             )
             
             result.onSuccess { data ->
@@ -834,24 +822,6 @@ class LivePlayerViewModel : ViewModel() {
         }
     }
 
-    /**
-     * BiliPai 直播控制栏同款“仅播放音频”：切换后保留当前画质并重新请求播放地址。
-     */
-    fun toggleAudioOnly() {
-        val currentState = _uiState.value as? LivePlayerState.Success ?: return
-        if (_switchingAudioOnly.value) return
-        resetPlaybackReloadBudget()
-        _switchingAudioOnly.value = true
-        loadLiveStreamInternal(
-            roomId = currentRoomId,
-            qn = currentRequestedQuality,
-            showLoading = false,
-            reconnectDanmaku = false,
-            refreshEmoticons = false,
-            audioOnly = !currentState.isAudioOnly,
-        ).invokeOnCompletion { _switchingAudioOnly.value = false }
-    }
-    
     fun hasAlternativeLiveSource(): Boolean {
         val currentState = _uiState.value as? LivePlayerState.Success ?: return false
         return hasAlternativeLivePlaybackSource(
@@ -1045,7 +1015,6 @@ class LivePlayerViewModel : ViewModel() {
         isFollowing: Boolean,
         redPocketInfo: LiveRedPocketInfo?,
         danmakuPermission: LiveDanmakuPermission,
-        audioOnly: Boolean = currentAudioOnly,
     ): Boolean {
         val resolved = resolveLivePlayback(data, requestedQn)?.let { playback ->
             val plugin = PluginManager.getEnabledPlugins(PlaybackCdnPlugin::class).firstOrNull()
@@ -1069,7 +1038,6 @@ class LivePlayerViewModel : ViewModel() {
         val selected = resolved?.candidates?.getOrNull(preferredIndex)
         val primaryUrl = selected?.urls?.firstOrNull()
         if (resolved != null && selected != null && primaryUrl != null) {
-            currentAudioOnly = audioOnly
             resolvedPlayback = resolved
             activeCandidateIndex = preferredIndex
             activeUrlIndex = 0
@@ -1089,7 +1057,6 @@ class LivePlayerViewModel : ViewModel() {
                     anchorInfo = latest?.anchorInfo?.takeIf { it.uid > 0L } ?: anchorInfo,
                     isFollowing = latest?.isFollowing ?: isFollowing,
                     isDanmakuEnabled = latest?.isDanmakuEnabled ?: true,
-                    isAudioOnly = currentAudioOnly,
                     redPocketInfo = latest?.redPocketInfo ?: redPocketInfo,
                     danmakuPermission = latest?.danmakuPermission ?: danmakuPermission,
                     playbackRevision = revision

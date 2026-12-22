@@ -109,7 +109,6 @@ internal object PlaybackHandoffCodec {
             bvid = payload.bvid,
             cid = payload.cid,
             encodedCover = "",
-            startAudio = payload.startAudio,
             autoPortrait = true,
             fullscreen = false,
             resumePositionMs = payload.resumePositionMs

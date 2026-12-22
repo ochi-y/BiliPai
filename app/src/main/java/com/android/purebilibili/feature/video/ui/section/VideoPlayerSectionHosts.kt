@@ -12,7 +12,6 @@ import android.content.Context
 import android.media.AudioManager
 import android.os.Bundle
 import android.provider.Settings
-import android.view.Surface
 import android.view.View
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,7 +38,6 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.ui.PlayerView
@@ -56,14 +54,10 @@ import com.android.purebilibili.feature.video.playback.policy.createDanmakuBrigh
 import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.core.util.IdUtils
-import com.android.purebilibili.core.util.Logger
 import com.android.purebilibili.core.util.toUserFriendlyMessage
 import com.android.purebilibili.data.model.response.SponsorSegment
 import com.android.purebilibili.data.repository.DanmakuRepository
 import com.android.purebilibili.data.repository.DynamicVoteRepository
-import com.android.purebilibili.feature.anime4k.gl.Anime4KDisplayScaleMode
-import com.android.purebilibili.feature.anime4k.gl.Anime4KGLSurfaceView
-import com.android.purebilibili.feature.audio.player.SleepTimerFinishedEvent
 import com.android.purebilibili.feature.video.danmaku.CommandDanmakuItem
 import com.android.purebilibili.feature.video.ambient.LocalAmbientPresentation
 import com.android.purebilibili.feature.video.danmaku.DanmakuManager
@@ -71,14 +65,12 @@ import com.android.purebilibili.feature.video.danmaku.VoteDanmakuKind
 import com.android.purebilibili.feature.video.danmaku.rememberPlayerDanmakuTargetFrameRateHz
 import com.android.purebilibili.feature.video.danmaku.resolveHotDanmakuSlotHeightPx
 import com.android.purebilibili.feature.video.danmaku.shouldUseIndependentDanmakuSurface
-import com.android.purebilibili.feature.video.player.MiniPlayerManager
 import com.android.purebilibili.feature.video.player.PlayerKeyAction
 import com.android.purebilibili.feature.video.player.calculateSeekTargetPositionMs
 import com.android.purebilibili.feature.video.player.resolvePlayerKeyAction
 import com.android.purebilibili.feature.video.postcard.VideoPostcardDraft
 import com.android.purebilibili.feature.video.screen.TabletTheaterModeController
 import com.android.purebilibili.feature.video.state.VideoPlayerState
-import com.android.purebilibili.feature.video.ui.components.SleepTimerGoodnightOverlay
 import com.android.purebilibili.feature.video.ui.components.SponsorContributionOverlay
 import com.android.purebilibili.feature.video.ui.components.SponsorSkipButton
 import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
@@ -98,7 +90,6 @@ import com.android.purebilibili.feature.video.viewmodel.SponsorContributionUiSta
 import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackUiState
 import com.android.purebilibili.danmaku.parser.AdvancedDanmakuData
 import com.android.purebilibili.danmaku.parser.bas.BasDanmaku
-import com.android.purebilibili.plugin.sdk.Anime4KConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -107,7 +98,7 @@ import kotlinx.coroutines.launch
 import com.android.purebilibili.core.ui.AppDialogAction
 
 /**
- * 拆出手柄/键盘事件分发、Anime4K 独立渲染面、弹幕复合层与尾部浮层宿主，
+ * 拆出手柄/键盘事件分发、弹幕复合层与尾部浮层宿主，
  * 降低 VideoPlayerSectionContent 单方法 DEX 指令规模以稳定落在 ART 16,384 上限内。
  */
 @Composable
@@ -469,118 +460,6 @@ internal fun handleVideoPlayerKeyEvent(
 }
 
 @Composable
-internal fun VideoPlayerAnime4kSurfaceHost(
-    playerState: VideoPlayerState,
-    anime4kConfig: Anime4KConfig,
-    videoSizeState: Pair<Int, Int>,
-    effectiveFlippedHorizontal: Boolean,
-    effectiveFlippedVertical: Boolean,
-    displayScaleMode: Anime4KDisplayScaleMode,
-    sharedSurfaceVisible: Boolean,
-    viewportWidthPx: Int,
-    viewportHeightPx: Int,
-    scaleProvider: () -> Float,
-    panXProvider: () -> Float,
-    panYProvider: () -> Float,
-    currentSurfaceViewRef: () -> Anime4KGLSurfaceView?,
-    onSurfaceViewRefChange: (Anime4KGLSurfaceView?) -> Unit,
-    onInputSurfaceChanged: (Surface?) -> Unit,
-    onFirstFrameRendered: () -> Unit,
-    onPipelineFailed: () -> Unit,
-    onReleaseSurfaceView: (Anime4KGLSurfaceView) -> Unit,
-) {
-    val density = LocalDensity.current
-    val lastAnime4kDisplayState = remember(playerState.player) {
-        arrayOfNulls<Any>(6)
-    }
-    AndroidView(
-        factory = { ctx ->
-            Anime4KGLSurfaceView(ctx, initialConfig = anime4kConfig).apply {
-                onSurfaceViewRefChange(this)
-                this.onInputSurfaceChanged = { surface ->
-                    if (currentSurfaceViewRef() === this) {
-                        onInputSurfaceChanged(surface)
-                    }
-                }
-                this.onFirstFrameRendered = {
-                    if (currentSurfaceViewRef() === this) onFirstFrameRendered()
-                }
-                this.onPipelineError = { error ->
-                    if (currentSurfaceViewRef() === this) {
-                        Logger.e("VideoPlayerSection", "Anime4K 管线不可用，已回退原始视频输出", error)
-                        onPipelineFailed()
-                    }
-                }
-                updateConfig(anime4kConfig)
-                updateInputSize(videoSizeState.first, videoSizeState.second)
-                updateFlip(effectiveFlippedHorizontal, effectiveFlippedVertical)
-                updateDisplayScaleMode(displayScaleMode)
-                lastAnime4kDisplayState[0] = anime4kConfig
-                lastAnime4kDisplayState[1] = videoSizeState.first
-                lastAnime4kDisplayState[2] = videoSizeState.second
-                lastAnime4kDisplayState[3] = effectiveFlippedHorizontal
-                lastAnime4kDisplayState[4] = effectiveFlippedVertical
-                lastAnime4kDisplayState[5] = displayScaleMode
-                visibility = View.VISIBLE
-            }
-        },
-        update = { surfaceView ->
-            onSurfaceViewRefChange(surfaceView)
-            if (lastAnime4kDisplayState[0] != anime4kConfig) {
-                surfaceView.updateConfig(anime4kConfig)
-                lastAnime4kDisplayState[0] = anime4kConfig
-            }
-            if (lastAnime4kDisplayState[1] != videoSizeState.first ||
-                lastAnime4kDisplayState[2] != videoSizeState.second
-            ) {
-                surfaceView.updateInputSize(videoSizeState.first, videoSizeState.second)
-                lastAnime4kDisplayState[1] = videoSizeState.first
-                lastAnime4kDisplayState[2] = videoSizeState.second
-            }
-            if (lastAnime4kDisplayState[3] != effectiveFlippedHorizontal ||
-                lastAnime4kDisplayState[4] != effectiveFlippedVertical
-            ) {
-                surfaceView.updateFlip(effectiveFlippedHorizontal, effectiveFlippedVertical)
-                lastAnime4kDisplayState[3] = effectiveFlippedHorizontal
-                lastAnime4kDisplayState[4] = effectiveFlippedVertical
-            }
-            if (lastAnime4kDisplayState[5] != displayScaleMode) {
-                surfaceView.updateDisplayScaleMode(displayScaleMode)
-                lastAnime4kDisplayState[5] = displayScaleMode
-            }
-            val targetVisibility = if (sharedSurfaceVisible) View.VISIBLE else View.INVISIBLE
-            if (surfaceView.visibility != targetVisibility) {
-                surfaceView.visibility = targetVisibility
-            }
-            val targetAlpha = if (sharedSurfaceVisible) 1f else 0f
-            if (surfaceView.alpha != targetAlpha) {
-                surfaceView.alpha = targetAlpha
-            }
-        },
-        onRelease = { surfaceView ->
-            surfaceView.onInputSurfaceChanged = {}
-            surfaceView.onFirstFrameRendered = {}
-            surfaceView.onPipelineError = {}
-            onReleaseSurfaceView(surfaceView)
-        },
-        modifier = with(density) {
-            Modifier
-                .requiredSize(
-                    width = viewportWidthPx.toDp(),
-                    height = viewportHeightPx.toDp(),
-                )
-                .graphicsLayer {
-                    val currentScale = scaleProvider()
-                    scaleX = currentScale
-                    scaleY = currentScale
-                    translationX = panXProvider()
-                    translationY = panYProvider()
-                }
-        },
-    )
-}
-
-@Composable
 internal fun VideoPlayerDanmakuLayerHost(
     bvid: String,
     uiState: VideoPlaybackUiState,
@@ -592,7 +471,6 @@ internal fun VideoPlayerDanmakuLayerHost(
     observedIsPlaying: Boolean,
     videoSurfaceView: View? = null,
     useTextureVideoSurface: Boolean,
-    anime4kActive: Boolean,
     currentAspectRatio: VideoAspectRatio,
     videoSizeState: Pair<Int, Int>,
     playerContentModifier: Modifier,
@@ -642,7 +520,6 @@ internal fun VideoPlayerDanmakuLayerHost(
         LocalAmbientPresentation.current?.layoutEnabled == true
     val useIndependentSurface = shouldUseIndependentDanmakuSurface(
         useTextureVideoSurface = useTextureVideoSurface,
-        anime4kActive = anime4kActive,
         isInPipMode = isInPipMode,
         fullscreenAmbientGlowEnabled = fullscreenAmbientGlowEnabled,
     )
@@ -962,8 +839,6 @@ internal fun BoxScope.VideoPlayerSuccessPostOverlayHost(
     onClearPendingPostcardHint: () -> Unit,
     onSavePostcardToNote: ((String, String, Long) -> Unit)?,
     showPlayerFeedback: (String) -> Unit,
-    sleepTimerFinishedEvent: SleepTimerFinishedEvent?,
-    miniPlayerManagerForOverlay: MiniPlayerManager,
     showDanmakuPoolSheet: Boolean,
     likedDanmakuIdsFlow: StateFlow<Set<Long>>,
     onSeekTo: (Long) -> Unit,
@@ -1002,17 +877,6 @@ internal fun BoxScope.VideoPlayerSuccessPostOverlayHost(
         onClearPendingHint = onClearPendingPostcardHint,
         onSavePostcardToNote = onSavePostcardToNote,
         showPlayerFeedback = showPlayerFeedback,
-    )
-    SleepTimerGoodnightOverlay(
-        event = sleepTimerFinishedEvent,
-        onExtend15Minutes = { miniPlayerManagerForOverlay.extendAfterSleepTimer() },
-        onDismiss = {
-            sleepTimerFinishedEvent?.let { miniPlayerManagerForOverlay.consumeSleepTimerFinishedEvent(it.id) }
-        },
-        extendLabel = stringResource(R.string.w10v_extend_watch_15m),
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .padding(bottom = 14.dp),
     )
     if (showDanmakuPoolSheet) {
         VideoPlayerDanmakuPoolHost(

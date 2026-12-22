@@ -101,7 +101,6 @@ internal fun LargeScreenVideoLayout(
     @Suppress("UNUSED_PARAMETER")
     configuration: Configuration,
     isVerticalVideo: Boolean,
-    sleepTimerMinutes: Int?,
     viewPoints: List<ViewPoint>,
     pbpProgressData: PbpProgressData? = null,
     bvid: String,
@@ -111,7 +110,6 @@ internal fun LargeScreenVideoLayout(
     onBack: () -> Unit,
     onUpClick: (Long) -> Unit,
     onBgmClick: (BgmInfo) -> Unit = {},
-    onNavigateToAudioMode: () -> Unit,
     onToggleFullscreen: () -> Unit,
     onPortraitFullscreen: () -> Unit,
     isInPipMode: Boolean,
@@ -278,7 +276,6 @@ internal fun LargeScreenVideoLayout(
                 isVerticalVideo = isVerticalVideo,
                 isInPipMode = isInPipMode,
                 isPortraitFullscreen = isPortraitFullscreen,
-                sleepTimerMinutes = sleepTimerMinutes,
                 viewPoints = viewPoints,
                 pbpProgressData = pbpProgressData,
                 currentCodec = currentCodec,
@@ -297,7 +294,6 @@ internal fun LargeScreenVideoLayout(
                 onToggleFullscreen = onToggleFullscreen,
                 onPortraitFullscreen = onPortraitFullscreen,
                 onPipClick = onPipClick,
-                onNavigateToAudioMode = onNavigateToAudioMode,
                 onCodecChange = onCodecChange,
                 onSecondCodecChange = onSecondCodecChange,
                 onAudioQualityChange = onAudioQualityChange,
@@ -818,7 +814,6 @@ private fun LargeScreenPlayerHost(
     isVerticalVideo: Boolean,
     isInPipMode: Boolean,
     isPortraitFullscreen: Boolean,
-    sleepTimerMinutes: Int?,
     viewPoints: List<ViewPoint>,
     pbpProgressData: PbpProgressData? = null,
     currentCodec: String,
@@ -837,7 +832,6 @@ private fun LargeScreenPlayerHost(
     onToggleFullscreen: () -> Unit,
     onPortraitFullscreen: () -> Unit,
     onPipClick: () -> Unit,
-    onNavigateToAudioMode: () -> Unit,
     onCodecChange: (String) -> Unit,
     onSecondCodecChange: (String) -> Unit,
     onAudioQualityChange: (Int) -> Unit,
@@ -883,8 +877,6 @@ private fun LargeScreenPlayerHost(
                     cdnLineDiagnostics = (uiState as? VideoPlaybackUiState.Success)
                         ?.cdnLineDiagnostics.orEmpty(),
                     isCdnProbing = (uiState as? VideoPlaybackUiState.Success)?.isCdnProbing ?: false,
-                    isAudioOnly = false,
-                    sleepTimerMinutes = sleepTimerMinutes,
                     videoshotData = (uiState as? VideoPlaybackUiState.Success)?.videoshotData,
                     viewPoints = viewPoints,
                     pbpProgressData = pbpProgressData,
@@ -922,11 +914,6 @@ private fun LargeScreenPlayerHost(
                     onSwitchCdn = playbackActions.switchCdn,
                     onSwitchCdnTo = playbackActions.switchCdnTo,
                     onProbeCdnCandidates = playbackActions.probeCdnCandidates,
-                    onAudioOnlyToggle = {
-                        playbackActions.setAudioMode(true)
-                        onNavigateToAudioMode()
-                    },
-                    onSleepTimerChange = playbackActions.setSleepTimer,
                     onPortraitFullscreen = onPortraitFullscreen,
                     onPipClick = onPipClick,
                     onCodecChange = onCodecChange,

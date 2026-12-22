@@ -1407,9 +1407,7 @@ internal fun canRevealFreeDragOutput(
 internal fun shouldPrepareFreeDragTexture(
     freeDragDestination: Boolean,
     isPortraitFullscreen: Boolean,
-    isAudioOnly: Boolean,
-    anime4k: Boolean,
-): Boolean = freeDragDestination && !isPortraitFullscreen && !isAudioOnly && !anime4k
+): Boolean = freeDragDestination && !isPortraitFullscreen
 
 /**
  * Live player sharedElement is only useful when TextureView can own the frame.

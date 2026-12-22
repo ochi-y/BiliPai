@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 
 import com.android.purebilibili.core.ui.components.AppDurationPicker
 import com.android.purebilibili.core.ui.components.AppFilterChip
-import com.android.purebilibili.feature.video.ui.components.resolvePlayerSleepTimerPresets
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -90,7 +89,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.common.TrackSelectionParameters
 import com.android.purebilibili.feature.video.danmaku.rememberPlayerDanmakuTargetFrameRateHz
 import com.android.purebilibili.feature.video.danmaku.shouldUseIndependentDanmakuSurface
 import com.android.purebilibili.core.ui.LocalVisualWorkAllowed
@@ -313,10 +311,6 @@ private fun LiveRoomScreen(
     var resumePlaybackOnForeground by resumePlaybackOnForegroundState
     val playerViewRefState = remember { mutableStateOf<PlayerView?>(null) }
     var playerViewRef by playerViewRefState
-    var trackSelectionBeforeAudioOnly by remember { mutableStateOf<TrackSelectionParameters?>(null) }
-    var shutdownAtMillis by rememberSaveable(roomId, siteId) { mutableStateOf<Long?>(null) }
-    var shutdownMinutes by rememberSaveable(roomId, siteId) { mutableStateOf<Int?>(null) }
-    var shutdownExitsApp by rememberSaveable(roomId, siteId) { mutableStateOf(false) }
     val showLivePipButton = remember(activity) {
         shouldShowLivePipButton(android.os.Build.VERSION.SDK_INT) &&
             activity?.packageManager?.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE) == true
@@ -333,9 +327,7 @@ private fun LiveRoomScreen(
     }
     val pipPresentation = isInSystemPip || isPipRequested
     val successState = uiState as? LivePlayerState.Success
-    val isLiveAudioOnly = successState?.isAudioOnly == true
-    val switchingAudioOnly by viewModel.switchingAudioOnly.collectAsStateWithLifecycle()
-    val canEnterLivePip = successState != null && !isLiveAudioOnly && !switchingAudioOnly
+    val canEnterLivePip = successState != null
     val roomInfo = successState?.roomInfo ?: RoomInfo()
     val anchorInfo = successState?.anchorInfo ?: AnchorInfo()
     val medalContent = key(roomId, siteId, roomAccount, anchorInfo.uid) {
@@ -582,7 +574,7 @@ private fun LiveRoomScreen(
     // 横竖屏播放器共用玻璃采样；关闭玻璃后不改变原生控件布局。
     val liveGlassRuntimeSupported =
         com.android.purebilibili.core.ui.blur.shouldAllowHomeChromeLiquidGlass(android.os.Build.VERSION.SDK_INT) &&
-            !liveHdrSurfaceRequired && !isLiveAudioOnly && !pipPresentation
+            !liveHdrSurfaceRequired && !pipPresentation
     val livePageGlassSupported =
         com.android.purebilibili.core.ui.LocalAppThemeConfig.current.liquidGlassEnabled &&
             liveGlassRuntimeSupported
@@ -657,15 +649,13 @@ private fun LiveRoomScreen(
         com.android.purebilibili.navigation3.resolveEffectiveSharedSurfaceVisible(
             sharedSurfaceVisible = sharedSurfaceVisible,
             sharedTextureSurfaceVisible = sharedTextureSurfaceVisible,
-            useTextureSurface = useTextureSurfaceForLivePlayer && !isLiveAudioOnly,
-            anime4kActive = false,
+            useTextureSurface = useTextureSurfaceForLivePlayer,
             firstFrameReady = playback.firstFrameReady,
         )
     val sharedLiveTextureState =
         com.android.purebilibili.navigation3.LocalNavigationSharedLiveTextureState.current
     val liveTextureMorphReady = !isFullscreen &&
         !pipPresentation &&
-        !isLiveAudioOnly &&
         useTextureSurfaceForLivePlayer &&
         effectiveSharedSurfaceVisible &&
         playback.firstFrameReady
@@ -693,32 +683,13 @@ private fun LiveRoomScreen(
 
     val liveCover = liveCoverForUi
     val liveTitle = liveRoomTitle
-    LiveRoomAudioTimerAndNearbyEffects(
-        context = context,
-        activity = activity,
+    LiveRoomPlaybackInfoEffects(
         exoPlayer = exoPlayer,
-        viewModel = viewModel,
         miniPlayerManager = miniPlayerManager,
-        playerViewRefProvider = { playerViewRef },
-        isLiveAudioOnly = isLiveAudioOnly,
-        trackSelectionBeforeAudioOnlyProvider = { trackSelectionBeforeAudioOnly },
-        onTrackSelectionBeforeAudioOnlyChange = { trackSelectionBeforeAudioOnly = it },
-        shutdownAtMillis = shutdownAtMillis,
-        shutdownExitsApp = shutdownExitsApp,
-        onShutdownTimerFired = {
-            shutdownAtMillis = null
-            shutdownMinutes = null
-            resumePlaybackOnForeground = false
-        },
-        showLiveFeedback = showLiveFeedback,
         bilibiliRoomId = bilibiliRoomId,
         liveTitle = liveTitle,
         liveCover = liveCover,
         uname = uname,
-        siteId = siteId,
-        successState = successState,
-        liveDanmakuEnabledPreference = preferences.enabled,
-        currentQualityDesc = currentQualityDesc,
     )
 
     LiveRoomPlaybackEffects(
@@ -733,7 +704,6 @@ private fun LiveRoomScreen(
         exoPlayer = exoPlayer,
         miniPlayerManager = miniPlayerManager,
         viewModel = viewModel,
-        isLiveAudioOnly = isLiveAudioOnly,
         bilibiliRoomId = bilibiliRoomId,
         fullscreenRequested = { fullscreenRequested },
         isPipRequestedState = isPipRequestedState,
@@ -835,14 +805,14 @@ private fun LiveRoomScreen(
         ) {
             LiveRoomViewport(
                 controls, playback, livePlayerBackdrop, exoPlayer, playerViewRefState,
-                useTextureSurfaceForLivePlayer, isLiveAudioOnly, effectiveSharedSurfaceVisible,
+                useTextureSurfaceForLivePlayer, effectiveSharedSurfaceVisible,
                 isFullscreen, pipPresentation, liveLayoutMode, liveCover,
             )
 
             LiveRoomDanmakuLayer(
                 preferences, controls, playback, viewModel, exoPlayer, playerViewRefState,
                 livePlayerBackdrop, "$siteId:$roomId", successState?.isDanmakuEnabled == true,
-                isLiveAudioOnly, effectiveSharedSurfaceVisible, liveLayoutMode, isFullscreen, pipPresentation,
+                effectiveSharedSurfaceVisible, liveLayoutMode, isFullscreen, pipPresentation,
                 liveDanmakuVisualWorkActive, liveVisualWorkActive, miniPlayerManager,
                 useTextureSurfaceForLivePlayer, onUserClick,
                 onReport = { item ->
@@ -872,7 +842,6 @@ private fun LiveRoomScreen(
                 liveInteractionWindowSource = liveInteractionWindowSource,
                 landscapeInteractionAvailable = landscapeInteractionAvailable,
                 landscapeInteractionVisible = landscapeInteractionVisible,
-                switchingAudioOnly = switchingAudioOnly,
                 backgroundSession = backgroundSession,
                 showLiveFeedback = showLiveFeedback,
                 roomScope = coroutineScope,
@@ -1149,23 +1118,6 @@ private fun LiveRoomScreen(
         liveRoomTitle = liveRoomTitle,
         currentQualityDesc = currentQualityDesc,
         controls = controls,
-        shutdownAtMillis = shutdownAtMillis,
-        shutdownMinutes = shutdownMinutes,
-        shutdownExitsApp = shutdownExitsApp,
-        onShutdownExitsAppChange = { shutdownExitsApp = it },
-        onApplyShutdownMinutes = { minutes ->
-            shutdownMinutes = minutes.takeIf { it > 0 }
-            shutdownAtMillis = shutdownMinutes?.let { SystemClock.elapsedRealtime() + it * 60_000L }
-            panels.showShutdownTimerDialog = false
-            val message = if (minutes == 0) {
-                context.getString(R.string.sm_live_timer_cancelled)
-            } else if (shutdownExitsApp) {
-                context.getString(R.string.sm_live_timer_exit_app_in, minutes)
-            } else {
-                context.getString(R.string.sm_live_timer_pause_in, minutes)
-            }
-            showLiveFeedback(message)
-        },
         anchorInfo = anchorInfo,
         roomInfo = roomInfo,
         onUserClick = onUserClick,
@@ -1201,66 +1153,14 @@ private fun LiveRoomScreen(
 }
 
 @Composable
-private fun LiveRoomAudioTimerAndNearbyEffects(
-    context: android.content.Context,
-    activity: android.app.Activity?,
+private fun LiveRoomPlaybackInfoEffects(
     exoPlayer: ExoPlayer,
-    viewModel: LivePlayerViewModel,
     miniPlayerManager: MiniPlayerManager,
-    playerViewRefProvider: () -> PlayerView?,
-    isLiveAudioOnly: Boolean,
-    trackSelectionBeforeAudioOnlyProvider: () -> androidx.media3.common.TrackSelectionParameters?,
-    onTrackSelectionBeforeAudioOnlyChange: (androidx.media3.common.TrackSelectionParameters?) -> Unit,
-    shutdownAtMillis: Long?,
-    shutdownExitsApp: Boolean,
-    onShutdownTimerFired: () -> Unit,
-    showLiveFeedback: (String) -> Unit,
     bilibiliRoomId: Long,
     liveTitle: String,
     liveCover: String,
     uname: String,
-    siteId: String,
-    successState: LivePlayerState.Success?,
-    liveDanmakuEnabledPreference: Boolean,
-    currentQualityDesc: String,
 ) {
-    LaunchedEffect(exoPlayer, isLiveAudioOnly) {
-        if (isLiveAudioOnly) {
-            if (trackSelectionBeforeAudioOnlyProvider() == null) {
-                onTrackSelectionBeforeAudioOnlyChange(exoPlayer.trackSelectionParameters)
-            }
-            exoPlayer.trackSelectionParameters = resolveLiveTrackSelectionParametersForAudioOnly(
-                currentTrackSelectionParameters = exoPlayer.trackSelectionParameters,
-                isAudioOnly = true,
-            )
-            exoPlayer.clearVideoSurface()
-            playerViewRefProvider()?.player = null
-            CrashReporter.markLivePlaybackStage("audio_only_video_disabled")
-        } else {
-            trackSelectionBeforeAudioOnlyProvider()?.let { originalParams ->
-                exoPlayer.trackSelectionParameters = originalParams
-                onTrackSelectionBeforeAudioOnlyChange(null)
-                CrashReporter.markLivePlaybackStage("audio_only_video_restored")
-            }
-            playerViewRefProvider()?.player = exoPlayer
-        }
-    }
-
-    LaunchedEffect(shutdownAtMillis, exoPlayer) {
-        val target = shutdownAtMillis ?: return@LaunchedEffect
-        delay((target - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
-        if (shutdownAtMillis != target) return@LaunchedEffect
-        onShutdownTimerFired()
-        exoPlayer.pause()
-        viewModel.setLivePlaybackRequested(false)
-        if (shutdownExitsApp) {
-            miniPlayerManager.markLeavingByNavigation(forceStop = true)
-            activity?.finishAffinity()
-        } else {
-            showLiveFeedback(context.getString(R.string.sm_live_timer_paused_toast))
-        }
-    }
-
     LaunchedEffect(exoPlayer, liveCover, liveTitle, uname) {
         miniPlayerManager.setLiveInfo(
             roomId = bilibiliRoomId,
@@ -1269,42 +1169,6 @@ private fun LiveRoomAudioTimerAndNearbyEffects(
             uname = uname,
             externalPlayer = exoPlayer,
         )
-    }
-
-    val nearbyLiveQualityId = successState?.currentQuality ?: 0
-    val nearbyLiveDanmakuEnabled = successState?.isDanmakuEnabled ?: liveDanmakuEnabledPreference
-    val nearbyLiveAvailableQualities = remember(successState?.qualityList) {
-        successState?.qualityList?.map { it.qn }.orEmpty()
-    }
-    DisposableEffect(
-        exoPlayer,
-        bilibiliRoomId,
-        liveTitle,
-        uname,
-        liveCover,
-        siteId,
-        nearbyLiveQualityId,
-        currentQualityDesc,
-        nearbyLiveDanmakuEnabled,
-        nearbyLiveAvailableQualities,
-    ) {
-        if (siteId == "bilibili" && bilibiliRoomId > 0L) {
-            com.android.purebilibili.feature.nearby.NearbyPlaybackBridge.bindLive(
-                roomId = bilibiliRoomId,
-                title = liveTitle,
-                uname = uname,
-                cover = liveCover,
-                player = exoPlayer,
-                qualityId = nearbyLiveQualityId,
-                qualityLabel = currentQualityDesc.takeUnless { it == context.getString(R.string.sm_live_quality_auto) }.orEmpty(),
-                danmakuEnabled = nearbyLiveDanmakuEnabled,
-                availableQualityIds = nearbyLiveAvailableQualities,
-                onChangeQuality = { viewModel.changeQuality(it) },
-            )
-        }
-        onDispose {
-            com.android.purebilibili.feature.nearby.NearbyPlaybackBridge.unbindLive(exoPlayer)
-        }
     }
 }
 
@@ -1431,11 +1295,6 @@ private fun LiveRoomSheetDialogs(
     liveRoomTitle: String,
     currentQualityDesc: String,
     controls: LiveRoomControlState,
-    shutdownAtMillis: Long?,
-    shutdownMinutes: Int?,
-    shutdownExitsApp: Boolean,
-    onShutdownExitsAppChange: (Boolean) -> Unit,
-    onApplyShutdownMinutes: (Int) -> Unit,
     anchorInfo: AnchorInfo,
     roomInfo: RoomInfo,
     onUserClick: (Long) -> Unit,
@@ -1447,21 +1306,9 @@ private fun LiveRoomSheetDialogs(
             roomTitle = liveRoomTitle,
             currentQuality = currentQualityDesc,
             videoFit = localizedVideoAspectRatioLabel(controls.aspectRatio),
-            isAudioOnly = successState?.isAudioOnly ?: false,
             isPlaying = playback.playing,
             playUrl = successState?.playUrl.orEmpty(),
             onDismiss = { panels.showPlayerInfoDialog = false },
-        )
-    }
-
-    if (panels.showShutdownTimerDialog) {
-        LiveShutdownTimerDialog(
-            activeTargetMillis = shutdownAtMillis,
-            selectedMinutes = shutdownMinutes,
-            exitApp = shutdownExitsApp,
-            onExitAppChange = onShutdownExitsAppChange,
-            onSetMinutes = onApplyShutdownMinutes,
-            onDismiss = { panels.showShutdownTimerDialog = false },
         )
     }
 
@@ -1609,7 +1456,6 @@ private fun LivePortraitOverlayAppBar(
             glass = glass,
             modifier = if (glass) Modifier.appGlassMenuSource(moreSource) else Modifier,
         ) {
-            val nearbyHandoff = com.android.purebilibili.feature.nearby.LocalNearbyHandoff.current
             AppWindowActionMenu(
                 compact = glass,
                 source = moreSource.takeIf { glass },
@@ -1618,13 +1464,6 @@ private fun LivePortraitOverlayAppBar(
                 modifier = Modifier.size(if (glass) 34.dp else 48.dp),
                 groups = listOf(
                     buildList {
-                        if (nearbyHandoff != null && com.android.purebilibili.feature.nearby.NEARBY_HANDOFF_ENABLED) {
-                            add(AppWindowAction(
-                                label = com.android.purebilibili.feature.nearby.NEARBY_TITLE,
-                                icon = Icons.Outlined.Devices,
-                                onClick = nearbyHandoff.openDevices,
-                            ))
-                        }
                         if (onOpenFansPanel != null) add(AppWindowAction(
                             label = stringResource(R.string.sm_live_fans_club),
                             icon = Icons.Outlined.Groups,
@@ -2007,7 +1846,6 @@ private fun LivePlayerInfoDialog(
     roomTitle: String,
     currentQuality: String,
     videoFit: String,
-    isAudioOnly: Boolean,
     isPlaying: Boolean,
     playUrl: String,
     onDismiss: () -> Unit
@@ -2021,7 +1859,6 @@ private fun LivePlayerInfoDialog(
                 LiveInfoLine(stringResource(R.string.sm_live_info_title_field), roomTitle.ifBlank { "-" })
                 LiveInfoLine(stringResource(R.string.sm_live_info_quality), currentQuality)
                 LiveInfoLine(stringResource(R.string.sm_live_info_ratio), videoFit)
-                LiveInfoLine(stringResource(R.string.sm_live_info_mode), stringResource(if (isAudioOnly) R.string.sm_live_info_mode_audio else R.string.sm_live_info_mode_video))
                 LiveInfoLine(stringResource(R.string.sm_live_info_state), stringResource(if (isPlaying) R.string.sm_live_info_state_playing else R.string.sm_live_info_state_paused))
                 LiveInfoLine(stringResource(R.string.sm_live_info_url), playUrl.take(96).ifBlank { "-" })
             }
@@ -2054,88 +1891,6 @@ private fun LiveInfoLine(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun LiveShutdownTimerDialog(
-    activeTargetMillis: Long?,
-    selectedMinutes: Int?,
-    exitApp: Boolean,
-    onExitAppChange: (Boolean) -> Unit,
-    onSetMinutes: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var customMinutes by rememberSaveable(selectedMinutes) { mutableIntStateOf(selectedMinutes ?: 30) }
-    var editingCustomTime by rememberSaveable { mutableStateOf(false) }
-    val remainingSeconds by produceState<Long?>(null, activeTargetMillis) {
-        val target = activeTargetMillis
-        if (target == null) {
-            value = null
-            return@produceState
-        }
-        while (true) {
-            val remaining = (target - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
-            value = (remaining + 999L) / 1_000L
-            if (remaining == 0L) break
-            delay(minOf(1_000L, remaining))
-        }
-    }
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { AppText(stringResource(R.string.sm_live_timer_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(AppSpacingTokens.Small),
-            ) {
-                remainingSeconds?.let { seconds ->
-                    val minutes = seconds / 60
-                    val secondsWithinMinute = (seconds % 60).toString().padStart(2, '0')
-                    AppText(stringResource(R.string.sm_live_timer_remaining, minutes, secondsWithinMinute), color = AppContentColors.accent())
-                }
-                resolvePlayerSleepTimerPresets(selectedMinutes).forEach { minutes ->
-                    val selected = (selectedMinutes ?: 0) == minutes
-                    AppSurface(
-                        onClick = { onSetMinutes(minutes) },
-                        shape = AppShapes.container(ContainerLevel.Card),
-                        color = if (selected) MaterialTheme.colorScheme.secondaryContainer
-                            else AppSurfaceTokens.surfaceContainerHigh().copy(alpha = 0.72f),
-                        modifier = Modifier.fillMaxWidth().semantics { this.selected = selected },
-                    ) {
-                        AppText(
-                            text = if (minutes == 0) stringResource(R.string.sm_live_timer_disabled) else stringResource(R.string.sm_live_timer_minutes, minutes),
-                            modifier = Modifier.padding(
-                                horizontal = AppSpacingTokens.Medium,
-                                vertical = AppSpacingTokens.Medium,
-                            ),
-                        )
-                    }
-                }
-                AppTextButton(onClick = { editingCustomTime = !editingCustomTime }) { AppText(stringResource(R.string.common_custom)) }
-                if (editingCustomTime) {
-                    AppDurationPicker(
-                        minutes = customMinutes,
-                        onMinutesChange = { customMinutes = it },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                AppText(stringResource(R.string.sm_live_timer_end_action))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacingTokens.Small)) {
-                    AppFilterChip(selected = !exitApp, onClick = { onExitAppChange(false) }, label = { AppText(stringResource(R.string.sm_live_timer_pause_live)) })
-                    AppFilterChip(selected = exitApp, onClick = { onExitAppChange(true) }, label = { AppText(stringResource(R.string.sm_live_timer_exit_app)) })
-                }
-            }
-        },
-        confirmButton = {
-            if (editingCustomTime) {
-                AppDialogAction(enabled = customMinutes > 0, onClick = { onSetMinutes(customMinutes) }) {
-                    AppText(stringResource(R.string.sm_live_apply))
-                }
-            }
-        },
-        dismissButton = { AppDialogAction(onClick = onDismiss) { AppText(stringResource(R.string.common_close)) } },
-    )
-}
-
 
 @Composable
 internal fun localizedVideoAspectRatioLabel(
@@ -2158,7 +1913,6 @@ private fun LivePlaybackWindowLifecycleEffect(
     exoPlayer: ExoPlayer,
     miniPlayerManager: MiniPlayerManager,
     viewModel: LivePlayerViewModel,
-    isLiveAudioOnly: Boolean,
     bilibiliRoomId: Long,
     fullscreenRequested: () -> Boolean,
     isPipRequestedState: MutableState<Boolean>,
@@ -2170,7 +1924,6 @@ private fun LivePlaybackWindowLifecycleEffect(
     var playerViewRef by playerViewRefState
 
     // 生命周期管理
-    val currentIsLiveAudioOnly by rememberUpdatedState(isLiveAudioOnly)
     DisposableEffect(exoPlayer, miniPlayerManager) {
         miniPlayerManager.retainPlayerForPage(exoPlayer)
         onDispose {
@@ -2230,7 +1983,7 @@ private fun LivePlaybackWindowLifecycleEffect(
                     resumePlaybackOnForeground = false
                     Logger.d(TAG, "ON_RESUME live policy: shouldResume=$shouldResumePlayback")
                     val view = playerViewRef
-                    if (!currentIsLiveAudioOnly && shouldRebindFullscreenSurfaceOnResume(
+                    if (shouldRebindFullscreenSurfaceOnResume(
                             hasPlayerView = view != null,
                             hasPlayer = true
                         )
@@ -2556,7 +2309,6 @@ private fun LiveRoomOrientationEffects(
 private fun LivePlayerSurface(
     exoPlayer: ExoPlayer,
     useTextureSurfaceForLivePlayer: Boolean,
-    isLiveAudioOnly: Boolean,
     sharedSurfaceVisible: Boolean,
     resizeModeValue: Int,
     playerViewRefState: MutableState<PlayerView?>,
@@ -2568,7 +2320,7 @@ private fun LivePlayerSurface(
             factory = { ctx ->
                 createVideoPlayerView(ctx, useTextureSurfaceForLivePlayer).apply {
                     if (!useTextureSurfaceForLivePlayer) setEnableComposeSurfaceSyncWorkaround(true)
-                    player = if (shouldBindLivePlayerViewForAudioOnly(isLiveAudioOnly)) exoPlayer else null
+                    player = exoPlayer
                     useController = false
                     setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                     resizeMode = resizeModeValue
@@ -2579,7 +2331,7 @@ private fun LivePlayerSurface(
                 }
             },
             update = { playerView ->
-                playerView.player = if (shouldBindLivePlayerViewForAudioOnly(isLiveAudioOnly)) exoPlayer else null
+                playerView.player = exoPlayer
                 if (playerView.resizeMode != resizeModeValue) {
                     playerView.resizeMode = resizeModeValue
                 }
@@ -2766,7 +2518,6 @@ private fun LiveRoomPlaybackEffects(
         enabled = false,
         firstFrameReady = hasPlaybackReadyForCurrentSource,
         hdr = liveHdrSurfaceRequired,
-        anime4k = false,
         glassFrame = livePlayerBackdrop.surfaceFrame,
     )
 
@@ -2958,7 +2709,6 @@ private fun LiveRoomViewport(
     exoPlayer: ExoPlayer,
     playerViewRefState: MutableState<PlayerView?>,
     useTextureSurfaceForLivePlayer: Boolean,
-    isLiveAudioOnly: Boolean,
     sharedSurfaceVisible: Boolean,
     isFullscreen: Boolean,
     pipPresentation: Boolean,
@@ -3002,7 +2752,7 @@ private fun LiveRoomViewport(
             active = !useTextureSurfaceForLivePlayer,
         )
         LivePlayerSurface(
-            exoPlayer, useTextureSurfaceForLivePlayer, isLiveAudioOnly, sharedSurfaceVisible,
+            exoPlayer, useTextureSurfaceForLivePlayer, sharedSurfaceVisible,
             viewportAspectRatio.playerResizeMode, playerViewRefState, viewportModifier,
         )
         // 封面常驻就绪，避免侧滑或点击返回隐藏 PlayerView 首帧才异步挂载封面造成闪黑。
@@ -3032,7 +2782,6 @@ private fun LiveRoomDanmakuLayer(
     livePlayerBackdrop: PlayerPageBackdropCapture,
     sessionKey: String,
     enabled: Boolean,
-    isLiveAudioOnly: Boolean,
     sharedSurfaceVisible: Boolean,
     liveLayoutMode: LiveRoomLayoutMode,
     isFullscreen: Boolean,
@@ -3046,10 +2795,7 @@ private fun LiveRoomDanmakuLayer(
 ) {
     val liveDanmakuLayerEnabled =
         !(pipPresentation && preferences.hideInPip) &&
-        shouldRenderLiveDanmakuOverlayForAudioOnly(
-            isDanmakuEnabled = enabled,
-            isAudioOnly = isLiveAudioOnly,
-        )
+        enabled
     val showLiveDanmakuOverlay = sharedSurfaceVisible &&
         (liveLayoutMode != LiveRoomLayoutMode.PortraitVerticalOverlay || isFullscreen || pipPresentation)
     val liveDanmakuInPip = pipPresentation
@@ -3060,7 +2806,6 @@ private fun LiveRoomDanmakuLayer(
             )
         val useIndependentLiveDanmakuSurface = shouldUseIndependentDanmakuSurface(
             useTextureVideoSurface = useTextureSurfaceForLivePlayer,
-            anime4kActive = false,
             isInPipMode = liveDanmakuInPip,
         )
         // 隐藏时保留渲染器并暂停，恢复后跟随直播时间；画中画沿用弹幕显示偏好。
@@ -3141,25 +2886,6 @@ private fun BoxScope.LivePlaybackStatus(
     retry: () -> Unit,
 ) {
     val successState = uiState as? LivePlayerState.Success
-    if (successState?.isAudioOnly == true) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .clip(AppShapes.container(ContainerLevel.Pill))
-                .background(roomColorTokens.baseBackgroundColor.copy(alpha = 0.46f))
-                .padding(
-                    horizontal = AppSpacingTokens.Large,
-                    vertical = AppSpacingTokens.Medium
-                )
-        ) {
-            AppText(
-                text = stringResource(R.string.sm_live_audio_only),
-                color = roomColorTokens.inputOverlayColor,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-    }
 
     // Loading/Error Indicator
     if (uiState is LivePlayerState.Loading) {

@@ -8,7 +8,6 @@ import com.android.purebilibili.core.store.ContentFilterReason
 import android.content.Context
 import com.android.purebilibili.core.util.Logger
 import com.android.purebilibili.data.model.response.VideoItem
-import com.android.purebilibili.plugin.sdk.CastPluginApi
 import com.android.purebilibili.plugin.sdk.DanmakuPluginApi
 import com.android.purebilibili.plugin.sdk.PlayerPluginApi
 import com.android.purebilibili.plugin.sdk.FeedKind
@@ -142,11 +141,6 @@ object PluginManager {
     fun getEnabledRecommendationPlugins(): List<RecommendationPluginApi<VideoItem>> =
         getEnabledPlugins(RecommendationPluginApi::class) as List<RecommendationPluginApi<VideoItem>>
 
-    /**
-     * 获取所有已启用的 CastPluginApi 插件
-     */
-    fun getEnabledCastPlugins(): List<CastPluginApi> = getEnabledPlugins(CastPluginApi::class)
-    
     /**
      *  使用所有启用的 FeedPlugin 过滤视频列表
      * 用于首页推荐和搜索结果

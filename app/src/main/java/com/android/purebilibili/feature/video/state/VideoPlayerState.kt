@@ -80,7 +80,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.android.purebilibili.core.ui.AppStatusPillBus
 
 
 private const val NOTIFICATION_ID = 1001
@@ -411,11 +410,10 @@ internal fun shouldReuseMiniPlayerAtEntry(
 internal fun shouldSuspendLocalPlaybackWhenSessionInactive(
     playbackSessionActive: Boolean,
     isOwnedByPlaybackHandoff: Boolean = false,
-    isOwnedByAudioMode: Boolean = false,
 ): Boolean {
-    // Mini/audio handoff keeps the same ExoPlayer after the detail session ends.
+    // Mini-player handoff keeps the same ExoPlayer after the detail session ends.
     // Muting/pausing here would also clear the transferred session's playback intent.
-    if (isOwnedByPlaybackHandoff || isOwnedByAudioMode) return false
+    if (isOwnedByPlaybackHandoff) return false
     return !playbackSessionActive
 }
 
@@ -423,10 +421,8 @@ internal fun shouldTreatPlayerAsOwnedByPlaybackHandoff(
     isMiniPlayerActive: Boolean,
     isPlayerManaged: Boolean,
     isMiniMode: Boolean,
-    isLeavingByNavigation: Boolean = false,
-    isAudioNowPlayingActive: Boolean = false,
 ): Boolean = isMiniPlayerActive && isPlayerManaged &&
-    (isMiniMode || (isLeavingByNavigation && isAudioNowPlayingActive))
+    isMiniMode
 
 /**
  * 进入新详情时，若全局小窗/外部 player 仍在播「另一支」视频，应立即静音停播，
@@ -1315,8 +1311,7 @@ class VideoPlayerState(
 
 private fun MiniPlayerManager.hasDetailPlayerOwner(player: ExoPlayer): Boolean =
     isPlayerRetainedByPage(player) ||
-        (isPlayerManaged(player) &&
-            (isActive || com.android.purebilibili.feature.audio.player.AudioNowPlayingSession.active.value))
+        (isPlayerManaged(player) && isActive)
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
@@ -1412,11 +1407,8 @@ fun rememberVideoPlayerState(
         .getPlaybackCompletionBehavior(context)
         .collectAsStateWithLifecycle(initialValue = PlaybackCompletionBehavior.CONTINUE_CURRENT_LOGIC
         )
-    val isInAudioMode by viewModel.isInAudioMode.collectAsStateWithLifecycle()
-    val sleepAfterCurrent by viewModel.sleepAfterCurrent.collectAsStateWithLifecycle()
-    LaunchedEffect(player, playbackCompletionBehavior, isInAudioMode, sleepAfterCurrent) {
-        // 听视频使用自己的队列模式处理播完，不能让全局单曲循环提前截获结束事件。
-        player.repeatMode = resolvePlaybackCompletionRepeatMode(playbackCompletionBehavior, isInAudioMode || sleepAfterCurrent)
+    LaunchedEffect(player, playbackCompletionBehavior) {
+        player.repeatMode = resolvePlaybackCompletionRepeatMode(playbackCompletionBehavior)
     }
 
     val scope = rememberCoroutineScope()
@@ -1540,7 +1532,6 @@ fun rememberVideoPlayerState(
                     val pauseDecision = resolvePlaybackPauseDecision(
                         isMiniMode = isMiniMode,
                         isPip = isPip,
-                        isInAudioMode = viewModel.isInAudioMode.value,
                         isBackgroundAudio = isBackgroundAudio,
                         wasPlaybackActive = wasPlaying,
                         hasRecentUserLeaveHint = hasRecentUserLeaveHint,
@@ -1794,24 +1785,16 @@ fun rememberVideoPlayerState(
     // 合集列表 / 详情压详情：本页不再是栈顶可见会话时立刻挂起本地 player。
     // 仅「skip attach/load」不够——上一级 ExoPlayer 会继续出声，新详情像卡封面。
     var suspendedByInactiveSession by remember(player) { mutableStateOf(false) }
-    val audioNowPlayingActive by com.android.purebilibili.feature.audio.player.AudioNowPlayingSession
-        .active.collectAsStateWithLifecycle()
     val ownedByPlaybackHandoff = shouldTreatPlayerAsOwnedByPlaybackHandoff(
         isMiniPlayerActive = miniPlayerManager.isActive,
         isPlayerManaged = miniPlayerManager.isPlayerManaged(player),
         isMiniMode = miniPlayerManager.isMiniMode,
-        isLeavingByNavigation = miniPlayerManager.isLeavingByNavigation,
-        isAudioNowPlayingActive = audioNowPlayingActive,
     )
-    // 听视频接管同一个播放器时，退场详情不能暂停它或清空播放意图。
-    val ownedByAudioMode = isInAudioMode && viewModel.currentPlayer === player
-    LaunchedEffect(playbackSessionActive, player, ownedByPlaybackHandoff, ownedByAudioMode, entryTransitionFinished) {
-        val audioModeOwnsPlayer = viewModel.isInAudioMode.value && viewModel.currentPlayer === player
+    LaunchedEffect(playbackSessionActive, player, ownedByPlaybackHandoff, entryTransitionFinished) {
         if (
             shouldSuspendLocalPlaybackWhenSessionInactive(
                 playbackSessionActive = playbackSessionActive,
                 isOwnedByPlaybackHandoff = ownedByPlaybackHandoff,
-                isOwnedByAudioMode = audioModeOwnsPlayer,
             )
         ) {
             val likelyActive = player.isPlaying ||
@@ -1843,7 +1826,7 @@ fun rememberVideoPlayerState(
             PlayerVolumeController.applyPreferredVolume(player)
             holder.recordDiagnosticEvent("playbackHandoffOwnsSession -> restoreVolume")
         }
-        val playbackCanResume = audioModeOwnsPlayer || (playbackSessionActive && entryTransitionFinished)
+        val playbackCanResume = playbackSessionActive && entryTransitionFinished
         if (playbackCanResume) {
             playbackReturnState.resume(PlaybackPauseOwner.NAVIGATION)
         }
@@ -1864,19 +1847,19 @@ fun rememberVideoPlayerState(
     }
 
     // 先绑定当前播放器，再让活跃会话暂停准备媒体。
-    DisposableEffect(viewModel, player, playbackSessionActive, ownedByAudioMode) {
+    DisposableEffect(viewModel, player, playbackSessionActive) {
         if (playbackSessionActive) {
             viewModel.attachPlayer(player)
         }
-        viewModel.setPlaybackPreparationAllowed(playbackSessionActive || ownedByAudioMode)
-        if (!playbackSessionActive && !ownedByAudioMode && !miniPlayerManager.isPlayerManaged(player)) {
+        viewModel.setPlaybackPreparationAllowed(playbackSessionActive)
+        if (!playbackSessionActive && !miniPlayerManager.isPlayerManaged(player)) {
             viewModel.cancelPendingVideoLoad()
         }
         onDispose { }
     }
     SideEffect {
         viewModel.setRelatedPublicationAllowed(relatedPublicationAllowed)
-        viewModel.setPlaybackStartAllowed(ownedByAudioMode || (playbackSessionActive && entryTransitionFinished))
+        viewModel.setPlaybackStartAllowed(playbackSessionActive && entryTransitionFinished)
     }
     DisposableEffect(viewModel) {
         onDispose { viewModel.setRelatedPublicationAllowed(true) }
@@ -1899,26 +1882,8 @@ fun rememberVideoPlayerState(
             return@LaunchedEffect
         }
 
-        // Wait for the remote audio owner to pause and acknowledge before local playback starts.
-        val remoteResume = try {
-            miniPlayerManager.reclaimRemoteAudioForVideo()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Logger.w("VideoPlayerState", "Remote audio return was not acknowledged", e)
-            AppStatusPillBus.showOrToast(context, context.getString(com.android.purebilibili.R.string.w10b_bg_audio_not_handed_back))
-            return@LaunchedEffect
-        }
-        val resumeSameRemoteItem = remoteResume?.current?.let {
-            it.bvid == bvid && (cid <= 0L || it.cid == cid)
-        } == true
-        if (resumeSameRemoteItem && remoteResume != null) player.setPlaybackSpeed(remoteResume.speed)
-
         // 当前会话可在进场期间绑定和暂停准备；正式播放仍等待入场许可。
         viewModel.attachPlayer(player)
-        if (resumeSameRemoteItem && remoteResume?.sleepTimer != null) {
-            miniPlayerManager.setSleepTimer(player, remoteResume.sleepTimer)
-        }
         Logger.d(
             "VideoPlayerState",
             "SUB_DBG attach player + decide restore/load: request=$bvid/$cid, reuse=$reuseFromMiniPlayerAtEntry"
@@ -1963,12 +1928,11 @@ fun rememberVideoPlayerState(
             bvid = bvid,
             cid = cid,
             entryClickNs = detailEntryCover?.takeIf { it.bvid == bvid }?.takeLoadClickNs(),
-            fallbackResumePositionMs = if (resumeSameRemoteItem) remoteResume?.positionMs ?: fallbackResumePositionMs else fallbackResumePositionMs,
+            fallbackResumePositionMs = fallbackResumePositionMs,
             linkStartPositionMs = linkStartPositionMs,
-            autoPlay = if (resumeSameRemoteItem) remoteResume?.playing
-                else playbackReturnState.resolveAutoPlay(
-                    bvid, cid, entryPlayIntent
-                ),
+            autoPlay = playbackReturnState.resolveAutoPlay(
+                bvid, cid, entryPlayIntent
+            ),
         )
     }
 

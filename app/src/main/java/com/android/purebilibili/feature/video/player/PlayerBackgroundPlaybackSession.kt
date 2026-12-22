@@ -1,7 +1,6 @@
 package com.android.purebilibili.feature.video.player
 
 import android.content.Context
-import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -58,12 +57,6 @@ internal object PlayerBackgroundPlaybackSessions {
 
     fun timerPauseVersion(player: ExoPlayer): Long = timerPauseVersions[player] ?: 0L
 
-    fun pauseForSleepTimer(player: ExoPlayer) {
-        timerPauseVersions[player] = timerPauseVersion(player) + 1
-        // An already background-paused player emits no second playWhenReady event.
-        player.pause()
-    }
-
     @Synchronized
     fun forContent(owner: Any, key: String): PlayerBackgroundPlaybackSession {
         val entries = owners.getOrPut(owner) { LinkedHashMap() }
@@ -96,7 +89,6 @@ internal fun PlayerBackgroundPlaybackLifecycleEffect(
     player: ExoPlayer,
     key: String,
     isInPipMode: Boolean,
-    sleepDeadlineMs: () -> Long?,
 ) {
     val context = LocalContext.current
     val activity = context.findActivity()
@@ -104,7 +96,6 @@ internal fun PlayerBackgroundPlaybackLifecycleEffect(
     val scope = rememberCoroutineScope()
     val latestKey by rememberUpdatedState(key)
     val latestPip by rememberUpdatedState(isInPipMode)
-    val latestSleepDeadline by rememberUpdatedState(sleepDeadlineMs)
     DisposableEffect(player, lifecycleOwner, activity, context) {
         var savedBackgroundPlaybackEnabled: Boolean? = null
         var resumeItem: MediaItem? = null
@@ -179,8 +170,7 @@ internal fun PlayerBackgroundPlaybackLifecycleEffect(
                     prepareReleasedItem()
                     val shouldResume = resumeItem != null && resumeItem == player.currentMediaItem
                     resumeItem = null
-                    val sleepDue = latestSleepDeadline()?.let { it <= SystemClock.elapsedRealtime() } == true
-                    if (shouldResume && !sleepDue &&
+                    if (shouldResume &&
                         player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
                         timerVersionAtPause == PlayerBackgroundPlaybackSessions.timerPauseVersion(player)
                     ) {

@@ -8,24 +8,18 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.android.purebilibili.core.store.FullscreenActionCountSettings
 import com.android.purebilibili.core.store.FullscreenTopBarSettings
-import com.android.purebilibili.feature.nearby.NEARBY_HANDOFF_ENABLED
-import com.android.purebilibili.feature.nearby.NEARBY_TITLE
-import com.android.purebilibili.feature.audio.screen.localizedTitle as localizedMusicMenuTitle
 import com.android.purebilibili.feature.settings.playbackSettingTitle
 
 internal enum class FullscreenMoreMenuEntry(override val id: String, override val title: String) : PlayerMenuEntry {
-    NEARBY_HANDOFF("nearby_handoff", NEARBY_TITLE),
     WATCH_LATER("watch_later", "稍后再看（添加 / 移出）"),
     NOTES("notes", "查看笔记"),
     DOWNLOAD("download", "离线缓存"),
     SAVE_COVER("save_cover", "保存封面"),
-    SLEEP_TIMER("sleep_timer", "定时关闭"),
     AB_LOOP("ab_loop", "A-B 区间循环"),
     PLAY_URL("play_url", "播放地址"),
     CHAPTERS("chapters", playbackSettingTitle("playback.chapter_display_mode")),
     CENTER_PLAYBACK("center_playback", playbackSettingTitle("playback.show_center_playback_button")),
     RELOAD("reload", "重载视频"),
-    ENHANCEMENT("enhancement", "画质增强"),
     VOLUME("volume", "播放器音量"),
     CDN("cdn", "CDN 设置"),
     TRANSFORM("transform", "画面变换"),
@@ -47,15 +41,12 @@ internal enum class FullscreenMoreMenuEntry(override val id: String, override va
     SPEED("speed", "播放倍速"),
 }
 
-internal val fullscreenMoreMenuEntries = FullscreenMoreMenuEntry.entries.filter {
-    it != FullscreenMoreMenuEntry.NEARBY_HANDOFF || NEARBY_HANDOFF_ENABLED
-}
+internal val fullscreenMoreMenuEntries = FullscreenMoreMenuEntry.entries
 
 internal const val PLAYER_PLAYBACK_SETTINGS_TITLE = "播放设置"
 
 internal val fullscreenPlaybackSettingsEntries = setOf(
     FullscreenMoreMenuEntry.AB_LOOP,
-    FullscreenMoreMenuEntry.ENHANCEMENT,
     FullscreenMoreMenuEntry.VOLUME,
     FullscreenMoreMenuEntry.CDN,
     FullscreenMoreMenuEntry.TRANSFORM,
@@ -103,9 +94,7 @@ internal enum class PortraitMoreMenuEntry(override val id: String, override val 
     RELATED("related", "相关推荐"),
     AI_SUMMARY("ai_summary", "AI 总结"),
     LANDSCAPE("landscape", "横屏播放"),
-    CAST("cast", "投屏"),
     PIP("pip", "画中画"),
-    AUDIO_ONLY("audio_only", "听音频"),
     LOCK("lock", "锁定屏幕"),
     SCREENSHOT("screenshot", "截图"),
     SPONSOR_CONTRIBUTE("sponsor_contribute", "提交片段"),
@@ -143,7 +132,6 @@ internal fun PlayerMenuEntry.localizedTitle(): String {
                 PortraitMoreMenuEntry.RELATED -> com.android.purebilibili.R.string.w9v_entry_related
                 PortraitMoreMenuEntry.AI_SUMMARY -> com.android.purebilibili.R.string.w9v_entry_ai_summary
                 PortraitMoreMenuEntry.LANDSCAPE -> com.android.purebilibili.R.string.w9v_entry_landscape
-                PortraitMoreMenuEntry.CAST -> com.android.purebilibili.R.string.w9v_entry_cast
                 PortraitMoreMenuEntry.PIP -> if (
                     LocalPlayerPipEntryAction.current == PlayerPipEntryAction.SystemPip
                 ) {
@@ -151,7 +139,6 @@ internal fun PlayerMenuEntry.localizedTitle(): String {
                 } else {
                     com.android.purebilibili.R.string.w9v_entry_mini_player
                 }
-                PortraitMoreMenuEntry.AUDIO_ONLY -> com.android.purebilibili.R.string.w9v_entry_audio_only
                 PortraitMoreMenuEntry.LOCK -> com.android.purebilibili.R.string.w9v_entry_lock
                 PortraitMoreMenuEntry.SCREENSHOT -> com.android.purebilibili.R.string.w9v_entry_screenshot
                 PortraitMoreMenuEntry.SPONSOR_CONTRIBUTE -> com.android.purebilibili.R.string.w9v_entry_sponsor_contribute
@@ -160,7 +147,6 @@ internal fun PlayerMenuEntry.localizedTitle(): String {
                 PortraitMoreMenuEntry.HOME -> com.android.purebilibili.R.string.w9v_home
             }
         )
-        is com.android.purebilibili.feature.audio.screen.MusicMoreMenuEntry -> this.localizedMusicMenuTitle()
         else -> title
     }
 }
@@ -169,18 +155,15 @@ internal fun PlayerMenuEntry.localizedTitle(): String {
 internal fun FullscreenMoreMenuEntry.localizedTitle(
     context: android.content.Context = androidx.compose.ui.platform.LocalContext.current,
 ): String = when (this) {
-    FullscreenMoreMenuEntry.NEARBY_HANDOFF -> context.getString(com.android.purebilibili.R.string.w9v_nearby_handoff_title)
     FullscreenMoreMenuEntry.WATCH_LATER -> context.getString(com.android.purebilibili.R.string.w9v_entry_watch_later)
     FullscreenMoreMenuEntry.NOTES -> context.getString(com.android.purebilibili.R.string.w9v_entry_notes)
     FullscreenMoreMenuEntry.DOWNLOAD -> context.getString(com.android.purebilibili.R.string.w9v_entry_download)
     FullscreenMoreMenuEntry.SAVE_COVER -> context.getString(com.android.purebilibili.R.string.w9v_entry_save_cover)
-    FullscreenMoreMenuEntry.SLEEP_TIMER -> context.getString(com.android.purebilibili.R.string.w9v_entry_sleep_timer)
     FullscreenMoreMenuEntry.AB_LOOP -> context.getString(com.android.purebilibili.R.string.w9v_entry_ab_loop)
     FullscreenMoreMenuEntry.PLAY_URL -> context.getString(com.android.purebilibili.R.string.w9v_entry_play_url)
     FullscreenMoreMenuEntry.CHAPTERS -> playbackSettingTitle("playback.chapter_display_mode", context)
     FullscreenMoreMenuEntry.CENTER_PLAYBACK -> playbackSettingTitle("playback.show_center_playback_button", context)
     FullscreenMoreMenuEntry.RELOAD -> context.getString(com.android.purebilibili.R.string.w9v_entry_reload)
-    FullscreenMoreMenuEntry.ENHANCEMENT -> context.getString(com.android.purebilibili.R.string.w9v_entry_enhancement)
     FullscreenMoreMenuEntry.VOLUME -> context.getString(com.android.purebilibili.R.string.w9v_entry_volume)
     FullscreenMoreMenuEntry.CDN -> context.getString(com.android.purebilibili.R.string.w9v_entry_cdn)
     FullscreenMoreMenuEntry.TRANSFORM -> context.getString(com.android.purebilibili.R.string.w9v_entry_transform)

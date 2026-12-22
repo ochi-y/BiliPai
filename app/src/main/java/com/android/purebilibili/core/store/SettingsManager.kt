@@ -1,6 +1,7 @@
 // 文件路径: core/store/SettingsManager.kt
 package com.android.purebilibili.core.store
 
+
 import com.android.purebilibili.core.store.home.HomeWallpaperSelection
 import com.android.purebilibili.core.ui.wallpaper.WallpaperTransform
 import com.android.purebilibili.core.ui.wallpaper.sanitizeWallpaperTransform
@@ -107,6 +108,9 @@ import java.io.IOException
 import kotlin.math.abs
 import com.android.purebilibili.R
 import com.android.purebilibili.core.util.localizedString
+
+internal fun normalizeSleepTimerFadeDurationSec(value: Int): Int = value.coerceIn(3, 120)
+internal const val SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC = 12
 
 // 声明 DataStore 扩展属性
 internal val Context.settingsDataStore by preferencesDataStore(
@@ -6490,12 +6494,12 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     fun getSleepTimerFadeDurationSec(context: Context): Flow<Int> =
         context.settingsDataStore.data.map { preferences ->
             val raw = preferences[KEY_SLEEP_TIMER_FADE_DURATION_SEC]
-                ?: com.android.purebilibili.feature.audio.player.SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC
-            com.android.purebilibili.feature.audio.player.normalizeSleepTimerFadeDurationSec(raw)
+                ?: SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC
+            normalizeSleepTimerFadeDurationSec(raw)
         }.distinctUntilChanged()
 
     suspend fun setSleepTimerFadeDurationSec(context: Context, seconds: Int) {
-        val safe = com.android.purebilibili.feature.audio.player.normalizeSleepTimerFadeDurationSec(seconds)
+        val safe = normalizeSleepTimerFadeDurationSec(seconds)
         context.settingsDataStore.edit { preferences ->
             preferences[KEY_SLEEP_TIMER_FADE_DURATION_SEC] = safe
         }
@@ -6507,9 +6511,9 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         val raw = context.getSharedPreferences("mini_player", Context.MODE_PRIVATE)
             .getInt(
                 "sleep_timer_fade_duration_sec",
-                com.android.purebilibili.feature.audio.player.SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC,
+                SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC,
             )
-        return com.android.purebilibili.feature.audio.player.normalizeSleepTimerFadeDurationSec(raw)
+        return normalizeSleepTimerFadeDurationSec(raw)
     }
 
     /** 首页深夜睡眠提醒配置。 */

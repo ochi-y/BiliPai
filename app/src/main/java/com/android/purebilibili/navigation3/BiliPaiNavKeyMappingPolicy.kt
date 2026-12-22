@@ -61,7 +61,6 @@ internal fun BiliPaiNavKey.toLegacyRoute(): String {
 private fun BiliPaiNavKey.toCoreLegacyRoute(): String? = when (this) {
     BiliPaiNavKey.MainHost -> "main_host"
     BiliPaiNavKey.Home -> ScreenRoutes.Home.route
-    BiliPaiNavKey.ListenVideo -> ScreenRoutes.ListenVideo.route
     BiliPaiNavKey.Dynamic -> ScreenRoutes.Dynamic.route
     is BiliPaiNavKey.Search -> {
         if (keyword.isNotEmpty()) {
@@ -111,7 +110,6 @@ private fun BiliPaiNavKey.toSettingsLegacyRoute(): String? = when (this) {
     is BiliPaiNavKey.ExternalMedia -> ScreenRoutes.ExternalMedia.createRoute(launchId)
     BiliPaiNavKey.BottomBarSettings -> ScreenRoutes.BottomBarSettings.route
     BiliPaiNavKey.SettingsShare -> ScreenRoutes.SettingsShare.route
-    BiliPaiNavKey.WebDavBackup -> ScreenRoutes.WebDavBackup.route
     BiliPaiNavKey.TipsSettings -> ScreenRoutes.TipsSettings.route
     BiliPaiNavKey.KeyboardShortcutsSettings -> ScreenRoutes.KeyboardShortcutsSettings.route
     BiliPaiNavKey.GamepadControlSettings -> ScreenRoutes.GamepadControlSettings.route
@@ -171,9 +169,6 @@ private fun BiliPaiNavKey.toMediaLegacyRoute(): String? = when (this) {
         cover = seedCover,
         title = seedTitle
     )
-    is BiliPaiNavKey.AudioMode -> if (collectionMediaId > 0L || collectionSeasonId > 0L) {
-        "audio_mode?mediaId=$collectionMediaId&seasonId=$collectionSeasonId&title=${encodeRouteValue(collectionTitle)}"
-    } else ScreenRoutes.AudioMode.createRoute(sourceBvid, sourceCid)
     is BiliPaiNavKey.SeasonSeriesDetail -> ScreenRoutes.SeasonSeriesDetail.createRoute(
         type = type,
         id = id,
@@ -190,15 +185,11 @@ private fun BiliPaiNavKey.toMediaLegacyRoute(): String? = when (this) {
         isCourse
     )
     is BiliPaiNavKey.WeeklySeries -> ScreenRoutes.WeeklySeries.createRoute(number)
-    is BiliPaiNavKey.BgmDetail -> ScreenRoutes.BgmDetail.createRoute(musicId, aid, cid, showVideos)
-    is BiliPaiNavKey.MusicDetail -> ScreenRoutes.MusicDetail.createRoute(sid)
-    is BiliPaiNavKey.NativeMusic -> ScreenRoutes.NativeMusic.createRoute(title, bvid, cid)
     is BiliPaiNavKey.VideoDetail -> VideoRoute.createRoute(
         bvid = bvid,
         title = title,
         cid = cid,
         coverUrl = coverUrl,
-        startAudio = startAudio,
         autoPortrait = autoPortrait,
         fullscreen = fullscreen,
         resumePositionMs = resumePositionMs,
@@ -236,7 +227,6 @@ internal fun legacyRouteToBiliPaiNavKey(route: String?): BiliPaiNavKey {
     return when {
         normalized == "main_host" -> BiliPaiNavKey.MainHost
         normalized == ScreenRoutes.Home.route -> BiliPaiNavKey.Home
-        normalized == ScreenRoutes.ListenVideo.route -> BiliPaiNavKey.ListenVideo
         normalized == ScreenRoutes.Dynamic.route -> BiliPaiNavKey.Dynamic
         routeBase == ScreenRoutes.Search.route -> BiliPaiNavKey.Search(keyword = query["keyword"].orEmpty())
         normalized == ScreenRoutes.SearchTrending.route -> BiliPaiNavKey.SearchTrending
@@ -282,7 +272,6 @@ internal fun legacyRouteToBiliPaiNavKey(route: String?): BiliPaiNavKey {
         }
         normalized == ScreenRoutes.BottomBarSettings.route -> BiliPaiNavKey.BottomBarSettings
         normalized == ScreenRoutes.SettingsShare.route -> BiliPaiNavKey.SettingsShare
-        normalized == ScreenRoutes.WebDavBackup.route -> BiliPaiNavKey.WebDavBackup
         normalized == ScreenRoutes.TipsSettings.route -> BiliPaiNavKey.TipsSettings
         normalized == ScreenRoutes.KeyboardShortcutsSettings.route -> BiliPaiNavKey.KeyboardShortcutsSettings
         normalized == ScreenRoutes.GamepadControlSettings.route -> BiliPaiNavKey.GamepadControlSettings
@@ -389,14 +378,6 @@ internal fun legacyRouteToBiliPaiNavKey(route: String?): BiliPaiNavKey {
                 seedTitle = decodeRouteValue(query["title"].orEmpty())
             )
         }
-        routeBase == "audio_mode" -> BiliPaiNavKey.AudioMode(
-            sourceBvid = decodeRouteValue(query["bvid"].orEmpty()),
-            sourceCid = query["cid"]?.toLongOrNull() ?: 0L,
-            sourceResumePositionMs = query["resumePositionMs"]?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
-            collectionMediaId = query["mediaId"]?.toLongOrNull() ?: 0L,
-            collectionSeasonId = query["seasonId"]?.toLongOrNull() ?: 0L,
-            collectionTitle = query["title"].orEmpty(),
-        )
         segments.firstOrNull() == "season_series_detail" && segments.size >= 3 -> {
             BiliPaiNavKey.SeasonSeriesDetail(
                 type = decodeRouteValue(segments[1]),
@@ -418,23 +399,9 @@ internal fun legacyRouteToBiliPaiNavKey(route: String?): BiliPaiNavKey {
         routeBase == "bangumi" -> {
             BiliPaiNavKey.Bangumi(initialType = query["type"]?.toIntOrNull() ?: 1)
         }
-        segments.firstOrNull() == "music" && segments.size >= 2 -> {
-            BiliPaiNavKey.MusicDetail(sid = segments[1].toLongOrNull() ?: 0L)
-        }
-        routeBase == "bgm_detail" -> BiliPaiNavKey.BgmDetail(
-            musicId = query["musicId"].orEmpty(), aid = query["aid"]?.toLongOrNull() ?: 0,
-            cid = query["cid"]?.toLongOrNull() ?: 0, showVideos = query["showVideos"]?.toBooleanStrictOrNull() ?: false
-        )
         routeBase == "weekly_series" -> BiliPaiNavKey.WeeklySeries(
             query["number"]?.toIntOrNull()?.takeIf { it > 0 }
         )
-        routeBase == "native_music" -> {
-            BiliPaiNavKey.NativeMusic(
-                title = query["title"].orEmpty(),
-                bvid = query["bvid"].orEmpty(),
-                cid = query["cid"]?.toLongOrNull() ?: 0L
-            )
-        }
         segments.firstOrNull() == VideoRoute.base && segments.size >= 2 -> {
             BiliPaiNavKey.VideoDetail(
                 bvid = decodeRouteValue(segments[1]),
@@ -443,7 +410,6 @@ internal fun legacyRouteToBiliPaiNavKey(route: String?): BiliPaiNavKey {
                 coverUrl = query["cover"].orEmpty(),
                 linkStartPositionMs = query["linkStartPositionMs"]?.toLongOrNull()?.takeIf { it >= 0L },
                 suppressPortraitAutoEnter = query["suppressPortraitAutoEnter"]?.toBooleanStrictOrNull() ?: false,
-                startAudio = query["startAudio"]?.toBooleanStrictOrNull() ?: false,
                 autoPortrait = query["autoPortrait"]?.toBooleanStrictOrNull() ?: false,
                 fullscreen = query["fullscreen"]?.toBooleanStrictOrNull() ?: false,
                 resumePositionMs = query["resumePositionMs"]?.toLongOrNull() ?: 0L,

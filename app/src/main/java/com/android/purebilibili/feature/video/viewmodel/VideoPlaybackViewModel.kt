@@ -132,7 +132,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.android.purebilibili.feature.audio.player.PlaybackSleepTimer
 import com.android.purebilibili.feature.video.player.PlayerBackgroundPlaybackSessions
 import com.android.purebilibili.feature.video.player.MiniPlayerManager
 import com.android.purebilibili.feature.video.player.ExternalPlaylistSource
@@ -960,7 +959,7 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
         val context = appContext ?: return
         val player = exoPlayer ?: return
         val current = _uiState.value as? VideoPlaybackUiState.Success ?: return
-        if (!player.isPlaying || _isInAudioMode.value || isPortraitPlaybackSessionActive) return
+        if (!player.isPlaying || isPortraitPlaybackSessionActive) return
         val suggestion = resolveNextWatchSuggestion() ?: return
         if (!com.android.purebilibili.feature.video.playback.policy.isExplicitContinuationSuggestion(suggestion)) return
         val durationMs = player.duration.takeIf { it > 0L } ?: current.videoDurationMs
@@ -1083,85 +1082,12 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
     val currentPlayer: Player?
         get() = exoPlayer
         
-    /**
-     *  UI 仅音频模式状态
-     * 
-     * 注意：这与 SettingsManager.MiniPlayerMode.BACKGROUND 是两个不同的概念：
-     * - isInAudioMode: UI 层的仅音频显示模式，用户主动切换，显示音频播放界面
-     * - MiniPlayerMode.BACKGROUND: 设置层的后台音频模式，应用退到后台时的行为
-     * 
-     * isInAudioMode 控制 UI 显示，MiniPlayerMode.BACKGROUND 控制后台行为
-     */
-    private val _isInAudioMode = MutableStateFlow(false)
-    val isInAudioMode = _isInAudioMode.asStateFlow()
-    
-    private var audioProgressJob: Job? = null
-
-    fun setAudioMode(enabled: Boolean) {
-        if (_isInAudioMode.value && !enabled) saveCurrentPosition()
-        if (enabled && audioProgressJob?.isActive != true) {
-            audioProgressJob = viewModelScope.launch {
-                while (kotlinx.coroutines.currentCoroutineContext().isActive) {
-                    delay(5_000L)
-                    if (exoPlayer?.isPlaying == true) saveCurrentPosition()
-                }
-            }
-        } else if (!enabled) {
-            audioProgressJob?.cancel()
-            audioProgressJob = null
-        }
-        _isInAudioMode.value = enabled
-        if (enabled) {
-            val current = _uiState.value as? VideoPlaybackUiState.Success ?: return
-            updatePlaylist(current.info, current.related)
-        }
-    }
-
     fun setPortraitPlaybackSessionActive(active: Boolean) {
         isPortraitPlaybackSessionActive = active
     }
 
     fun setCommentInteractionActive(active: Boolean) {
         isCommentInteractionActive = active
-    }
-
-    private val sleepTimerManager = MiniPlayerManager.getInstance(application)
-    private val sleepTimerPlayer = MutableStateFlow<ExoPlayer?>(null)
-    private val playerSleepTimer = combine(sleepTimerManager.sleepTimer, sleepTimerPlayer) { timer, player ->
-        timer?.takeIf { it.player === player }?.timer
-    }
-    val sleepTimerMinutes = playerSleepTimer
-        .map { (it as? PlaybackSleepTimer.Countdown)?.minutes }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val sleepAfterCurrent = playerSleepTimer
-        .map { it is PlaybackSleepTimer.AfterCurrent }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
-    fun setSleepTimer(minutes: Int?) {
-        val player = exoPlayer ?: return
-        val timer = minutes?.let {
-            PlaybackSleepTimer.Countdown(it, android.os.SystemClock.elapsedRealtime() + it * 60_000L)
-        }
-        sleepTimerManager.setSleepTimer(player, timer)
-        toast(if (minutes == null) w10bStr(R.string.w10b_sleep_timer_cancelled, "定时关闭已取消") else w10bStr(R.string.w10b_sleep_timer_minutes_fmt, "将在 ${minutes} 分钟后停止播放", minutes))
-    }
-
-    fun setSleepAfterCurrent(enabled: Boolean) {
-        val player = exoPlayer ?: return
-        val timer = currentBvid.takeIf { enabled && it.isNotBlank() }
-            ?.let { PlaybackSleepTimer.AfterCurrent(it, currentCid) }
-        sleepTimerManager.setSleepTimer(player, timer)
-        toast(if (timer != null) w10bStr(R.string.w10b_sleep_timer_after_current, "播完当前内容后暂停") else w10bStr(R.string.w10b_sleep_timer_cancelled, "定时关闭已取消"))
-    }
-
-    private fun cancelSleepAfterCurrentForSwitch(bvid: String, cid: Long) {
-        exoPlayer?.let { sleepTimerManager.cancelSleepAfterCurrentForSwitch(it, bvid, cid) }
-    }
-
-    private fun finishSleepAfterCurrent(): Boolean {
-        val player = exoPlayer ?: return false
-        if (!sleepTimerManager.finishSleepAfterCurrent(player, currentBvid, currentCid)) return false
-        return true
     }
 
     // ========== 收藏夹相关状态 ==========
@@ -1577,15 +1503,12 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
             playbackStallRecoveryFirstFrameRendered = false
             flushPlaybackHeartbeatSnapshot(reason = "replace_player")
             saveCurrentPosition()
-            // 切换播放器时立即停止旧实例，避免转场期间双播
-            sleepTimerManager.setSleepTimer(previousPlayer, null)
             previousPlayer.removeListener(playbackEndListener)
             previousPlayer.playWhenReady = false
             previousPlayer.pause()
         }
 
         exoPlayer = player
-        sleepTimerPlayer.value = player
         playbackAudioSessionId.value = player.audioSessionId
         playbackUseCase.attachPlayer(player)
         PlayerHistorySessions.forPlayer(player)
@@ -1665,10 +1588,6 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                 }
                 samplePlaybackAnalytics(ended = true)
                 val endedIdentity = currentBvid to currentCid
-                if (finishSleepAfterCurrent()) {
-                    _playbackEnds.tryEmit(PlaybackEndResult(endedIdentity, false))
-                    return
-                }
                 if (shouldSuppressPlaybackCompletionForCommentInteraction(isCommentInteractionActive)) {
                     _playbackEnds.tryEmit(PlaybackEndResult(endedIdentity, false))
                     Logger.d("PlayerVM", "评论交互进行中，保持当前视频结束态")
@@ -1694,12 +1613,6 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                 if (isPortraitPlaybackSessionActive) {
                     _playbackEnds.tryEmit(PlaybackEndResult(endedIdentity, false))
                     Logger.d("PlayerVM", "📱 STATE_ENDED in portrait session, handled by portrait pager")
-                    return
-                }
-
-                if (_isInAudioMode.value) {
-                    _playbackEnds.tryEmit(PlaybackEndResult(endedIdentity, false))
-                    handleAudioModePlaybackEnded(ignoreSavedProgress = true)
                     return
                 }
 
@@ -1784,7 +1697,6 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
         }
         
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (!isPlaying && _isInAudioMode.value) saveCurrentPosition()
             samplePlaybackAnalytics()
             syncHeartbeatPlaybackTracking(
                 isActivelyPlaying = isPlaying && !BackgroundManager.isInBackground
@@ -1831,13 +1743,11 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
             newPosition: Player.PositionInfo,
             reason: Int
         ) {
-            if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION && finishSleepAfterCurrent()) return
             if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION &&
                 exoPlayer?.repeatMode == Player.REPEAT_MODE_ONE
             ) {
                 samplePlaybackAnalytics(ended = true, positionMs = oldPosition.positionMs)
             }
-            if (reason == Player.DISCONTINUITY_REASON_SEEK && _isInAudioMode.value) saveCurrentPosition()
             // seek 后即使位移小于常规采样阈值，也立即让插件检查新的位置。
             lastPluginDispatchPositionMs = null
             // Rebase on every position jump, including source replacement and plugin skips.
@@ -2211,7 +2121,7 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
     internal fun resolveNextWatchSuggestion(): NextWatchSuggestion? {
         val current = _uiState.value as? VideoPlaybackUiState.Success ?: return null
         val context = appContext ?: return null
-        if (isPortraitPlaybackSessionActive || _isInAudioMode.value || exoPlayer?.let(sleepTimerManager::sleepTimerFor) != null) return null
+        if (isPortraitPlaybackSessionActive) return null
         val behavior = SettingsManager.getPlaybackCompletionBehaviorSync(context)
         if (behavior == com.android.purebilibili.core.store.PlaybackCompletionBehavior.REPEAT_ONE) return null
         val info = current.info
@@ -2685,76 +2595,6 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
         return playPreviousPageOrRecommended(ignoreSavedProgress = ignoreSavedProgress)
     }
 
-    fun playNextAudioModeTrack(ignoreSavedProgress: Boolean = false): Boolean =
-        stepAudioModeTrack(forward = true, ignoreSavedProgress = ignoreSavedProgress)
-
-    fun playPreviousAudioModeTrack(ignoreSavedProgress: Boolean = false): Boolean =
-        stepAudioModeTrack(forward = false, ignoreSavedProgress = ignoreSavedProgress)
-
-    private fun stepAudioModeTrack(
-        forward: Boolean,
-        ignoreSavedProgress: Boolean
-    ): Boolean {
-        val currentInfo = (_uiState.value as? VideoPlaybackUiState.Success)?.info
-        val shouldCheckPartFirst = currentInfo != null &&
-            !(forward && PlaylistManager.hasQueuedNext) &&
-            PlaylistManager.playMode.value != PlayMode.REPEAT_ONE &&
-            PlaylistManager.playMode.value != PlayMode.SHUFFLE &&
-            !PlaylistManager.shuffleEnabled.value
-        if (shouldCheckPartFirst && currentInfo != null) {
-            val pageTarget = resolvePageWatchTarget(currentInfo, forward = forward)
-            if (pageTarget?.pageIndex != null) {
-                switchPage(pageTarget.pageIndex, ignoreSavedProgress = ignoreSavedProgress, autoPlay = true)
-                return true
-            }
-        }
-        return playAudioModePlaylistItem(
-            item = if (forward) PlaylistManager.playNext() else PlaylistManager.playPrevious(),
-            emptyMessage = if (forward) w10bStr(R.string.w10b_playlist_ended, "播放列表结束") else w10bStr(R.string.w10b_no_prev_video, "没有上一个视频"),
-            ignoreSavedProgress = ignoreSavedProgress
-        )
-    }
-
-    private fun handleAudioModePlaybackEnded(ignoreSavedProgress: Boolean): Boolean {
-        if (PlaylistManager.playMode.value == PlayMode.REPEAT_ONE && !PlaylistManager.hasQueuedNext) {
-            exoPlayer?.seekTo(0)
-            exoPlayer?.playWhenReady = true
-            exoPlayer?.play()
-            return exoPlayer != null
-        }
-        return playNextAudioModeTrack(ignoreSavedProgress = ignoreSavedProgress)
-    }
-
-    private fun playAudioModePlaylistItem(
-        item: PlaylistItem?,
-        emptyMessage: String,
-        ignoreSavedProgress: Boolean
-    ): Boolean {
-        if (item == null) {
-            toast(emptyMessage)
-            return false
-        }
-        val currentInfo = (_uiState.value as? VideoPlaybackUiState.Success)?.info
-        if (currentInfo != null && item.bvid == currentInfo.bvid && item.cid > 0L && item.cid != currentInfo.cid) {
-            val pageIndex = currentInfo.pages.indexOfFirst { it.cid == item.cid }
-            if (pageIndex >= 0) {
-                switchPage(pageIndex, ignoreSavedProgress = ignoreSavedProgress, autoPlay = true)
-                return true
-            }
-        }
-        viewModelScope.launch {
-            toast(w10bStr(R.string.w10b_now_playing_fmt, "正在播放: ${item.title}", item.title))
-        }
-        markInPageInitiatedPlayback(item.bvid, item.cid)
-        loadVideo(
-            bvid = item.bvid,
-            cid = item.cid,
-            autoPlay = true,
-            ignoreSavedProgress = ignoreSavedProgress
-        )
-        return true
-    }
-
     private fun playPreviousFromRecommendedQueue(ignoreSavedProgress: Boolean = false): Boolean {
         val prevItem = PlaylistManager.playPrevious()
 
@@ -2829,7 +2669,6 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
         if (bvid.isBlank()) return
         // 详情恢复和转场解锁可能再次加载同一媒体，链接定位只消费一次。
         val explicitStartPosition = linkStartPositionMs.takeUnless { hasAppliedLinkStartPosition }
-        cancelSleepAfterCurrentForSwitch(bvid, cid)
         if (bvid != currentBvid || (cid > 0L && cid != currentCid)) {
             cancelPlaybackStallRecovery()
             playbackStallRecoveryFirstFrameRendered = false
@@ -3264,11 +3103,11 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                     videoInfoLoader = { videoInfoDeferred.await() },
                     onPlaybackSelectionReady = { preparedCid, selection ->
                         // 仅当前请求可暂停准备，等待入场期间仍可能离页、切片或切账号。
-                        if (!shouldSkipPlayerPrepare && !_isInAudioMode.value && preparedCid > 0L) {
+                        if (!shouldSkipPlayerPrepare && preparedCid > 0L) {
                             withContext(Dispatchers.Main.immediate) provisional@{
                                 playbackPreparationAllowed.first { it }
                                 if (!playbackPreparationAllowed.value || shouldSkipPlayerPrepare ||
-                                    _isInAudioMode.value || currentLoadRequestToken != requestToken ||
+                                    currentLoadRequestToken != requestToken ||
                                     preparationAccount != com.android.purebilibili.data.repository.videoPlaybackAccountScope()
                                 ) return@provisional
                                 val player = exoPlayer ?: return@provisional
@@ -3305,27 +3144,7 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                     )
                 }
 
-                val loadResult = if (initialLoadResult is PlaybackLoadResult.Success &&
-                    _isInAudioMode.value && fallbackResumePositionMs <= 0L && !playbackRequest.ignoreSavedProgress &&
-                    initialLoadResult.payload.serverPositionMs == null
-                ) {
-                    val info = initialLoadResult.payload.info
-                    val checkpoint = appContext?.let { context ->
-                        try {
-                            com.android.purebilibili.core.store.AudioPlaybackProgressStore.read(
-                                context, com.android.purebilibili.core.store.TokenManager.midCache ?: 0L,
-                                info.bvid, info.cid,
-                            )
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                            throw cancelled
-                        } catch (error: Exception) {
-                            Logger.w("PlayerVM", "Audio resume checkpoint unavailable", error)
-                            null
-                        }
-                    }
-                    if (checkpoint != null) initialLoadResult.copy(cachedPositionMs = checkpoint.positionMs)
-                    else initialLoadResult
-                } else initialLoadResult
+                val loadResult = initialLoadResult
                 when (loadResult) {
                     is PlaybackLoadResult.Success -> {
                         val result = loadResult.payload
@@ -3352,7 +3171,6 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                                         playbackStartAllowed = playbackStartAllowed.value,
                                         isDataSaverActive = com.android.purebilibili.core.store.SettingsManager
                                             .isDataSaverActive(context),
-                                        isAudioOnlyMode = _isInAudioMode.value,
                                     )
                             }.orEmpty()
                             val entryHeadPrefetchJob = if (prefetchTargets.isNotEmpty()) {
@@ -4073,32 +3891,14 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
      */
     private fun updatePlaylist(currentInfo: com.android.purebilibili.data.model.response.ViewInfo, related: List<com.android.purebilibili.data.model.response.RelatedVideo>) {
         val currentPlaylist = PlaylistManager.playlist.value
-        if (_isInAudioMode.value && PlaylistManager.userEdited) {
-            val selected = PlaylistManager.currentIndex.value.takeIf { index ->
-                currentPlaylist.getOrNull(index)?.let { item ->
-                    item.bvid == currentInfo.bvid && (item.cid <= 0L || item.cid == currentInfo.cid)
-                } == true
-            } ?: currentPlaylist.indexOfFirst { item ->
-                item.bvid == currentInfo.bvid && (item.cid <= 0L || item.cid == currentInfo.cid)
-            }
-            if (selected in currentPlaylist.indices) {
-                if (PlaylistManager.currentIndex.value != selected) PlaylistManager.playAt(selected)
-                return
-            }
-        }
         val externalDecision = resolveExternalPlaylistSyncDecision(
             isExternalPlaylist = PlaylistManager.isExternalPlaylist.value,
             playlist = currentPlaylist,
             currentBvid = currentInfo.bvid
         )
-        val yieldSpaceToAudioCollection = shouldYieldSpaceQueueToAudioModeCollection(
-            isInAudioMode = _isInAudioMode.value,
-            externalPlaylistSource = PlaylistManager.externalPlaylistSource.value,
-            info = currentInfo
-        )
-        val keepExternalPlaylist = externalDecision.keepExternalPlaylist && !yieldSpaceToAudioCollection
+        val keepExternalPlaylist = externalDecision.keepExternalPlaylist
 
-        // 🔒 收藏夹、稍后再看等外部队列优先；来自 UP 主空间的视频在听视频且含分P/合集时优先播分P与合集。
+        // 🔒 收藏夹、稍后再看等外部队列优先。
         if (keepExternalPlaylist) {
             val matchIndex = externalDecision.matchedIndex
             if (matchIndex in currentPlaylist.indices) {
@@ -4106,65 +3906,6 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                 Logger.d("PlayerVM", "🔒 外部播放列表模式: 更新索引到 $matchIndex/${currentPlaylist.size}")
             }
             return
-        }
-
-        if (shouldApplyAudioModeCollectionPlaylist(
-                isInAudioMode = _isInAudioMode.value,
-                keepExternalPlaylist = false
-            )
-        ) {
-            val seasonEpisodes = currentInfo.ugc_season?.sections?.flatMap { it.episodes }.orEmpty()
-            val audioPlaylist = buildAudioModeCollectionAndPagePlaylist(
-                episodes = seasonEpisodes,
-                pages = currentInfo.pages,
-                currentBvid = currentInfo.bvid,
-                currentCid = currentInfo.cid,
-                videoTitle = currentInfo.title,
-                cover = currentInfo.pic,
-                owner = currentInfo.owner.name
-            )
-            if (audioPlaylist != null) {
-                val includeRemainingSpaceUploads = yieldSpaceToAudioCollection &&
-                    appContext?.let { SettingsManager.getSpaceCollectionContinueToUploadsSync(it) } == true
-                val resolvedItems = appendRemainingSpaceItemsAfterAudioCollection(
-                    collectionItems = audioPlaylist.items,
-                    spacePlaylist = currentPlaylist,
-                    currentBvid = currentInfo.bvid,
-                    includeRemainingSpaceUploads = includeRemainingSpaceUploads,
-                )
-                val keepAsSpaceExternal = includeRemainingSpaceUploads &&
-                    resolvedItems.size > audioPlaylist.items.size
-                if (keepAsSpaceExternal) {
-                    PlaylistManager.setExternalPlaylist(
-                        items = resolvedItems,
-                        startIndex = audioPlaylist.startIndex,
-                        source = ExternalPlaylistSource.SPACE,
-                    )
-                } else if (!PlaylistManager.isExternalPlaylist.value && currentPlaylist == resolvedItems) {
-                    if (PlaylistManager.currentIndex.value != audioPlaylist.startIndex) {
-                        PlaylistManager.playAt(audioPlaylist.startIndex)
-                    }
-                } else {
-                    PlaylistManager.setPlaylist(
-                        items = resolvedItems,
-                        startIndex = audioPlaylist.startIndex
-                    )
-                }
-                Logger.d(
-                    "PlayerVM",
-                    "🎵 听视频分集队列: ${resolvedItems.size} 项, 当前=${audioPlaylist.startIndex}"
-                )
-                return
-            }
-
-            val currentQueuedItem = currentPlaylist.getOrNull(PlaylistManager.currentIndex.value)
-            if (
-                currentQueuedItem != null &&
-                currentQueuedItem.bvid == currentInfo.bvid &&
-                (currentQueuedItem.cid <= 0L || currentQueuedItem.cid == currentInfo.cid)
-            ) {
-                return
-            }
         }
 
         if (PlaylistManager.isExternalPlaylist.value) {
@@ -8471,7 +8212,6 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
     ) {
         val current = _uiState.value as? VideoPlaybackUiState.Success ?: return
         val page = current.info.pages.getOrNull(pageIndex) ?: return
-        cancelSleepAfterCurrentForSwitch(current.info.bvid, page.cid)
         // The playurl API identifies a part by the bvid/cid pair. Keep both values from the
         // same detail snapshot so a stale mutable session field cannot request another video's
         // stream while the UI is already showing the newly loaded detail.
@@ -8572,23 +8312,8 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                             .getOrNull()
                     } else null
                     val serverPosition = serverHistory?.resumePositionMs(page.cid)
-                    val sharedAudioPosition = if (_isInAudioMode.value && !ignoreSavedProgress && serverPosition == null) {
-                        appContext?.let { context ->
-                            try {
-                                com.android.purebilibili.core.store.AudioPlaybackProgressStore.read(
-                                    context, com.android.purebilibili.core.store.TokenManager.midCache ?: 0L,
-                                    targetBvid, page.cid,
-                                )?.positionMs
-                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                                throw cancelled
-                            } catch (error: Exception) {
-                                Logger.w("PlayerVM", "Audio part checkpoint unavailable", error)
-                                null
-                            }
-                        }
-                    } else null
                     val restoredPosition = resolvePageSwitchStartPositionMs(
-                        cachedPositionMs = serverPosition ?: sharedAudioPosition ?: playbackUseCase.getCachedPosition(targetBvid, page.cid),
+                        cachedPositionMs = serverPosition ?: playbackUseCase.getCachedPosition(targetBvid, page.cid),
                         pageDurationSeconds = page.duration,
                         ignoreSavedProgress = ignoreSavedProgress
                     )
@@ -9998,33 +9723,6 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
     fun saveCurrentPosition() {
         if (!hasPlaybackHistoryStarted()) return
         playbackUseCase.savePosition(currentBvid, currentCid)
-        // 普通视频的离场保存也更新共享断点，避免再次听视频时恢复更早的音频记录。
-        val context = appContext ?: return
-        val player = exoPlayer ?: return
-        val info = (_uiState.value as? VideoPlaybackUiState.Success)?.info ?: return
-        if (info.bvid != currentBvid || info.cid != currentCid ||
-            relatedPlaybackPreparedToken != currentLoadRequestToken || pendingPageSwitchCid != null ||
-            player.playbackState == Player.STATE_IDLE
-        ) return
-        // 在挂起前采样身份和位置，切歌后不再读取新播放器状态写回旧内容。
-        val checkpoint = com.android.purebilibili.core.store.AudioPlaybackCheckpoint(
-            accountMid = com.android.purebilibili.core.store.TokenManager.midCache ?: 0L,
-            bvid = info.bvid, cid = info.cid,
-            positionMs = if (player.playbackState == Player.STATE_ENDED) 0L else player.currentPosition.coerceAtLeast(0L),
-        )
-        com.android.purebilibili.core.store.AudioPlaybackProgressStore.capture(checkpoint)
-        viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
-            try {
-                // 有界的本地写入在页面销毁后也完成；不在此执行网络操作。
-                withContext(kotlinx.coroutines.NonCancellable) {
-                    com.android.purebilibili.core.store.AudioPlaybackProgressStore.save(context, checkpoint)
-                }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Logger.w("PlayerVM", "Audio checkpoint save failed", error)
-            }
-        }
     }
     fun flushPlaybackHeartbeatSnapshot(reason: String = "manual") {
         if (!hasPlaybackHistoryStarted()) return

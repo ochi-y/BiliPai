@@ -110,8 +110,6 @@ fun TopControlBar(
     onCoinClick: (() -> Unit)? = null,
     shareMenuSource: com.android.purebilibili.core.ui.components.AppGlassMenuSource? = null,
     onShareClick: (() -> Unit)? = null,
-    onCastClick: (() -> Unit)? = null,
-    showCastButton: Boolean = true,
     onMoreClick: (() -> Unit)? = null,
     isFavorited: Boolean = false,
     onFavoriteClick: (() -> Unit)? = null,
@@ -123,8 +121,6 @@ fun TopControlBar(
     onHomeClick: (() -> Unit)? = null,
     moreMenuSource: com.android.purebilibili.core.ui.components.AppGlassMenuSource? = null,
     danmakuMenuSource: com.android.purebilibili.core.ui.components.AppGlassMenuSource? = null,
-    onAudioClick: (() -> Unit)? = null,
-    isAudioOnly: Boolean = false,
     onSendDanmakuClick: (() -> Unit)? = null,
     danmakuEnabled: Boolean = true,
     onDanmakuToggle: (() -> Unit)? = null,
@@ -385,40 +381,6 @@ fun TopControlBar(
                                 Spacer(Modifier.width(10.dp))
                             }
                             if (clockVisible) HeaderStatusText(currentTime)
-                        }
-                        val showAudioButton = onAudioClick != null && (
-                            simplifiedPortrait ||
-                                (policy.showAudio &&
-                                    showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.AUDIO))
-                        )
-                        if (showAudioButton) {
-                            HeaderIcon(
-                                icon = Icons.Outlined.Headphones,
-                                description = stringResource(if (isAudioOnly) R.string.w9v_entry_exit_listen_video else R.string.w9v_entry_listen_video),
-                                onClick = onAudioClick!!,
-                                active = isAudioOnly,
-                            )
-                        }
-                        if (!simplifiedPortrait && policy.showCast && showCastButton && onCastClick != null &&
-                            showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.CAST)
-                        ) {
-                            HeaderIcon(Icons.Outlined.Cast, stringResource(R.string.w9v_entry_cast), onCastClick)
-                        }
-                        val nearbyHandoff = if (com.android.purebilibili.feature.nearby.NEARBY_HANDOFF_ENABLED) {
-                            com.android.purebilibili.feature.nearby.LocalNearbyHandoff.current
-                        } else null
-                        if (nearbyHandoff != null &&
-                            showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.NEARBY_HANDOFF)
-                        ) {
-                            HeaderButton(
-                                description = com.android.purebilibili.feature.nearby.NEARBY_TITLE,
-                                onClick = nearbyHandoff.openDevices,
-                            ) {
-                                com.android.purebilibili.feature.nearby.NearbyTopBarIconContent(
-                                    tint = Color.White,
-                                    iconSize = 20.dp,
-                                )
-                            }
                         }
                         if (!simplifiedPortrait && !isFileSource && showSponsorSubmitButton && onSponsorSubmitClick != null &&
                             showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.SPONSOR)

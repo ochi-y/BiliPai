@@ -1006,14 +1006,10 @@ internal fun VideoDescriptionAndTags(
                         visibleVideoTags.forEach { tag ->
                             val bgm = remember(tag) { resolveBgmTagInfo(tag) }
                             val tagControl = com.android.purebilibili.navigation3.rememberSystemWindowNavigationControl(
-                                target = if (bgm != null) {
-                                    com.android.purebilibili.navigation3.BiliPaiNavKey.BgmDetail(bgm.musicId)
-                                } else {
-                                    com.android.purebilibili.navigation3.BiliPaiNavKey.Search(tag.tag_name)
-                                },
+                                target = com.android.purebilibili.navigation3.BiliPaiNavKey.Search(tag.tag_name),
                                 shape = RoundedCornerShape(50),
                                 onClick = {
-                                    if (bgm != null) onBgmClick(bgm) else onTagClick(tag.tag_name)
+                                    onTagClick(tag.tag_name)
                                 },
                             )
                             com.android.purebilibili.core.ui.components.AppTagChip(

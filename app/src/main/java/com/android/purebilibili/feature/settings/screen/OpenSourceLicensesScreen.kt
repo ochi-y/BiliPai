@@ -274,24 +274,6 @@ val openSourceLibraries: List<OpenSourceLibrary>
         description = localizedString(R.string.w16b_oss_tinypinyin, "中文拼音转换（替代含损坏 jar 的 com.belerweb:pinyin4j）")
     ),
     OpenSourceLibrary(
-        name = "Google Cast SDK",
-        license = "Google APIs Terms",
-        url = "https://github.com/googlecast/CastVideos-android",
-        description = localizedString(R.string.w16b_oss_cast, "Google Cast 投屏能力")
-    ),
-    OpenSourceLibrary(
-        name = "AndroidX MediaRouter",
-        license = "Apache 2.0",
-        url = "https://github.com/androidx/androidx",
-        description = localizedString(R.string.w16b_oss_mediarouter, "媒体路由与投屏设备发现")
-    ),
-    OpenSourceLibrary(
-        name = "NanoHTTPD",
-        license = "BSD-3-Clause",
-        url = "https://github.com/NanoHttpd/nanohttpd",
-        description = localizedString(R.string.w16b_oss_nanohttpd, "轻量级嵌入式 HTTP 服务")
-    ),
-    OpenSourceLibrary(
         name = "Firebase Crashlytics / Analytics",
         license = "Firebase Terms",
         url = "https://github.com/firebase/firebase-android-sdk",
