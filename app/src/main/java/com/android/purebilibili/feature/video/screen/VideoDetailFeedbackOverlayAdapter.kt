@@ -66,7 +66,6 @@ import com.android.purebilibili.feature.video.viewmodel.PlayerToastPresentation
 import com.android.purebilibili.feature.video.viewmodel.VideoEngagementUiState
 import com.android.purebilibili.feature.video.viewmodel.VideoEngagementViewModel
 import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackViewModel
-import dev.chrisbanes.haze.HazeState
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -81,7 +80,6 @@ internal fun BoxScope.VideoDetailFeedbackOverlayAdapter(
     engagementState: VideoEngagementUiState,
     playbackEventState: VideoDetailPlaybackEventState,
     snackbarHostState: androidx.compose.material3.SnackbarHostState,
-    hazeState: HazeState,
     isFullscreenMode: Boolean,
     isLandscape: Boolean,
     reducedMotion: Boolean,
@@ -249,7 +247,6 @@ internal fun BoxScope.VideoDetailFeedbackOverlayAdapter(
         message = popupMessage?.message,
         visible = popupMessage != null,
         placement = activeFeedbackPlacement,
-        hazeState = hazeState,
         scale = feedbackHintScale,
         backgroundAlphaOverride = feedbackHintAlpha,
     )

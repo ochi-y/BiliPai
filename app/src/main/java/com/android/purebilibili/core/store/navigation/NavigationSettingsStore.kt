@@ -9,15 +9,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.android.purebilibili.core.store.AppNavigationSettings
 import com.android.purebilibili.core.store.mapAppNavigationSettingsFromPreferences
-import com.android.purebilibili.core.store.resolveListenVideoBottomTabMigration
 import com.android.purebilibili.core.store.settingsDataStore
-import com.android.purebilibili.core.util.isLargeScreenOrFoldableConfiguration
+import com.android.purebilibili.core.util.isLargeScreenConfiguration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 
-internal val bottomBarItemLabelsPreferencesKey = stringPreferencesKey("bottom_bar_item_labels")
 internal val phoneDockPlacementPreferencesKey = stringPreferencesKey("phone_dock_placement")
 internal val sidebarPlacementPreferencesKey = stringPreferencesKey("tablet_sidebar_placement")
 internal val startupBottomTabIdPreferencesKey = stringPreferencesKey("startup_bottom_tab_id")
@@ -67,30 +65,6 @@ private fun normalizeBottomBarLabelItemId(rawId: String): String {
     }
 }
 
-internal fun normalizeBottomBarCustomLabel(rawLabel: String): String = rawLabel
-    .trim()
-    .replace(Regex("\\s+"), " ")
-    .take(12)
-
-internal fun parseBottomBarItemLabels(raw: String): Map<String, String> {
-    if (raw.isBlank()) return emptyMap()
-    return raw.split(',').mapNotNull { entry ->
-        val separator = entry.indexOf('=')
-        if (separator <= 0) return@mapNotNull null
-        val itemId = normalizeBottomBarLabelItemId(entry.substring(0, separator))
-        if (itemId.isBlank()) return@mapNotNull null
-        val decoded = runCatching {
-            java.net.URLDecoder.decode(
-                entry.substring(separator + 1),
-                java.nio.charset.StandardCharsets.UTF_8.name()
-            )
-        }.getOrNull() ?: return@mapNotNull null
-        normalizeBottomBarCustomLabel(decoded)
-            .takeIf(String::isNotBlank)
-            ?.let { itemId to it }
-    }.toMap()
-}
-
 object NavigationSettingsStore {
     private val returnHomeFromVideoChainKey = booleanPreferencesKey("return_home_from_video_chain")
 
@@ -124,9 +98,7 @@ object NavigationSettingsStore {
     private val keyVideoCompanionEnabled = booleanPreferencesKey("video_companion_enabled")
     private val keyVideoCompanionSplitFraction = floatPreferencesKey("video_companion_split_fraction")
 
-    fun getVideoCompanionEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { it[keyVideoCompanionEnabled] ?: true }
-        .distinctUntilChanged()
+    fun getVideoCompanionEnabled(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 
     suspend fun setVideoCompanionEnabled(context: Context, enabled: Boolean) {
         context.settingsDataStore.edit { it[keyVideoCompanionEnabled] = enabled }
@@ -158,9 +130,6 @@ object NavigationSettingsStore {
         booleanPreferencesKey("full_screen_swipe_back_enabled")
     private val keyVideoFreeDragReturnEnabled =
         booleanPreferencesKey("video_free_drag_return_enabled")
-    private val keyBottomBarOrder = stringPreferencesKey("bottom_bar_order")
-    private val keyBottomBarVisibleTabs = stringPreferencesKey("bottom_bar_visible_tabs")
-    private val keyListenVideoMigrationComplete = booleanPreferencesKey("listen_video_bottom_tab_migration_complete")
 
     internal fun mapFromPreferences(
         preferences: Preferences,
@@ -174,7 +143,7 @@ object NavigationSettingsStore {
 
     fun observe(context: Context): Flow<AppNavigationSettings> {
         val defaultTabletUseSidebar =
-            context.isLargeScreenOrFoldableConfiguration()
+            context.isLargeScreenConfiguration()
         return context.settingsDataStore.data
             .map { preferences ->
                 mapFromPreferences(
@@ -183,71 +152,6 @@ object NavigationSettingsStore {
                 )
             }
             .distinctUntilChanged()
-    }
-
-    fun observeBottomBarItemLabels(context: Context): Flow<Map<String, String>> =
-        context.settingsDataStore.data
-            .map { preferences ->
-                parseBottomBarItemLabels(preferences[bottomBarItemLabelsPreferencesKey].orEmpty())
-            }
-            .distinctUntilChanged()
-
-    suspend fun setBottomBarItemLabel(context: Context, itemId: String, label: String) {
-        context.settingsDataStore.edit { preferences ->
-            val labels = parseBottomBarItemLabels(
-                preferences[bottomBarItemLabelsPreferencesKey].orEmpty()
-            ).toMutableMap()
-            val normalizedItemId = normalizeBottomBarLabelItemId(itemId)
-            if (normalizedItemId.isBlank()) return@edit
-            val normalizedLabel = normalizeBottomBarCustomLabel(label)
-            if (normalizedLabel.isBlank()) {
-                labels.remove(normalizedItemId)
-            } else {
-                labels[normalizedItemId] = normalizedLabel
-            }
-            preferences[bottomBarItemLabelsPreferencesKey] = labels.entries
-                .joinToString(",") { (id, value) ->
-                    val encoded = java.net.URLEncoder.encode(
-                        value,
-                        java.nio.charset.StandardCharsets.UTF_8.name()
-                    )
-                    "$id=$encoded"
-                }
-        }
-    }
-
-    suspend fun clearBottomBarItemLabels(context: Context) {
-        context.settingsDataStore.edit { preferences ->
-            preferences.remove(bottomBarItemLabelsPreferencesKey)
-        }
-    }
-
-    suspend fun ensureListenVideoBottomTabMigration(context: Context) {
-        context.settingsDataStore.edit { preferences ->
-            val order = (preferences[keyBottomBarOrder]
-                ?: "HOME,DYNAMIC,HISTORY,LISTEN_VIDEO,PROFILE")
-                .split(',')
-                .filter(String::isNotBlank)
-            val visible = (preferences[keyBottomBarVisibleTabs]
-                ?: "HOME,DYNAMIC,HISTORY,LISTEN_VIDEO,PROFILE")
-                .split(',')
-                .filter(String::isNotBlank)
-                .toSet()
-            val migration = resolveListenVideoBottomTabMigration(
-                order = order,
-                visible = visible,
-                migrationComplete = preferences[keyListenVideoMigrationComplete] ?: false
-            )
-            if (migration.order != order) {
-                preferences[keyBottomBarOrder] = migration.order.joinToString(",")
-            }
-            if (migration.visible != visible) {
-                preferences[keyBottomBarVisibleTabs] = migration.visible.joinToString(",")
-            }
-            if (migration.markComplete) {
-                preferences[keyListenVideoMigrationComplete] = true
-            }
-        }
     }
 
     suspend fun setTabletUseSidebar(context: Context, useSidebar: Boolean) {

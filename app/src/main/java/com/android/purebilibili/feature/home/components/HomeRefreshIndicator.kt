@@ -34,10 +34,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.AppPullRefreshLoadingIndicator
 import com.android.purebilibili.core.ui.AdaptiveLoadingIndicator
-import com.android.purebilibili.core.plugin.skin.LocalUiSkinState
-import com.android.purebilibili.core.plugin.skin.UiSkinAnimatedAsset
-import com.android.purebilibili.core.plugin.skin.UiSkinSurface
-import com.android.purebilibili.core.plugin.skin.assetPath
 import com.android.purebilibili.feature.home.resolvePullRefreshHintText
 import androidx.compose.ui.layout.ContentScale
 import java.io.File
@@ -95,29 +91,11 @@ fun Md3ScreenshotRefreshIndicator(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            val uiSkinState = LocalUiSkinState.current
-            val skinLoadingAnim = uiSkinState.assetPath(UiSkinSurface.LOADING_INDICATOR) { it.loadingAnimation ?: it.loadingFrame }
-            val skinLoadingFrame = uiSkinState.assetPath(UiSkinSurface.LOADING_INDICATOR) { it.loadingFrame ?: it.loadingAnimation }
             if (isRefreshing) {
-                if (skinLoadingAnim != null) {
-                    UiSkinAnimatedAsset(
-                        path = skinLoadingAnim,
-                        size = 42.dp,
-                        contentDescription = stringResource(R.string.home_refreshing),
-                    )
-                } else {
                     // Official M3 morphing LoadingIndicator (dynamic primary).
                     AdaptiveLoadingIndicator(
                         color = AppContentColors.accent(),
                     )
-                }
-            } else if (skinLoadingFrame != null && !skinLoadingFrame.endsWith(".json", ignoreCase = true)) {
-                PageAwareAsyncImage(
-                    model = File(skinLoadingFrame),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(38.dp),
-                )
             } else {
                 Box(
                     modifier = Modifier
@@ -222,28 +200,9 @@ fun HomeRefreshIndicator(
                 .fillMaxWidth()
                 .padding(vertical = AppSpacingTokens.Medium)
         ) {
-            val uiSkinState = LocalUiSkinState.current
-            val skinLoadingAnim = uiSkinState.assetPath(UiSkinSurface.LOADING_INDICATOR) { it.loadingAnimation ?: it.loadingFrame }
-            val skinLoadingFrame = uiSkinState.assetPath(UiSkinSurface.LOADING_INDICATOR) { it.loadingFrame ?: it.loadingAnimation }
             if (isRefreshing) {
-                if (skinLoadingAnim != null) {
-                    UiSkinAnimatedAsset(
-                        path = skinLoadingAnim,
-                        size = 34.dp,
-                        contentDescription = stringResource(R.string.home_refreshing),
-                    )
-                } else {
                     AppPullRefreshLoadingIndicator()
-                }
             } else if (progress > 0.1f) {
-                if (skinLoadingFrame != null && !skinLoadingFrame.endsWith(".json", ignoreCase = true)) {
-                    PageAwareAsyncImage(
-                        model = File(skinLoadingFrame),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(30.dp),
-                    )
-                } else {
                     //  箭头图标（旋转表示状态变化）
                     AppText(
                         text = "↓",
@@ -252,7 +211,6 @@ fun HomeRefreshIndicator(
                         color = AppContentColors.accent(),
                         modifier = Modifier.graphicsLayer { rotationZ = arrowRotationState.value }
                     )
-                }
             }
 
             if (hintText.isNotEmpty()) {

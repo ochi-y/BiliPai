@@ -43,22 +43,6 @@ internal fun HomeVideoReturnEffects(
             val sharedTransitionReady = cardTransitionEnabled &&
                 CardPositionManager.lastClickedCardBounds != null && CardPositionManager.isCardFullyVisible
             latestOnConsumed()
-            com.android.purebilibili.core.util.AnalyticsHelper.logHomeReturnAnimationPerformance(
-                actualDurationMs = actualDurationMs,
-                plannedSuppressionMs = returnAnimationSuppressionDurationMs,
-                sharedTransitionEnabled = cardTransitionEnabled,
-                sharedTransitionReady = sharedTransitionReady,
-                isQuickReturn = isQuickReturn,
-                isTabletLayout = isTabletLayout,
-                cardAnimationEnabled = cardAnimationEnabled,
-                builtinPluginEnabledCount = 0,
-                playerPluginEnabledCount = 0,
-                feedPluginEnabledCount = 0,
-                danmakuPluginEnabledCount = 0,
-                jsonPluginEnabledCount = 0,
-                jsonFeedPluginEnabledCount = 0,
-                jsonDanmakuPluginEnabledCount = 0,
-            )
         }
     }
 }

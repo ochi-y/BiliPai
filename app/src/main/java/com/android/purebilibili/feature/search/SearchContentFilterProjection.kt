@@ -19,7 +19,7 @@ internal fun StateFlow<SearchUiState>.filteredSearchContent(scope: CoroutineScop
     return contentFiltered(scope) { state, rules ->
         fun filter(type: SearchType, page: SearchResultPageUiState): SearchResultPageUiState {
             val filtered = videos.getOrPut(type) { ContentListProjection() }.filter(page.searchResults, rules) {
-                rules.keepsVideo(it, com.android.purebilibili.plugin.sdk.FeedKind.SEARCH)
+                rules.keepsVideo(it, com.android.purebilibili.core.contracts.FeedKind.SEARCH)
             }
             val users = usersCache.getOrPut(type) { ContentListProjection() }.project(page.upResults, rules) { up ->
                 if (rules.blocksUser(up.mid)) null else {

@@ -9,9 +9,7 @@ import androidx.compose.ui.unit.Dp
 import com.android.purebilibili.core.ui.AppThemeRenderer
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.ui.rememberAppThemeRenderer
-import com.android.purebilibili.core.ui.renderer.glass.AppGlassCard
 import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3Card
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixCard
 
 @Immutable
 sealed interface AppCardShape {
@@ -57,8 +55,7 @@ fun AppCard(
         containerColor = com.android.purebilibili.core.ui.AppSurfaceTokens.cardContainer(),
         contentColor = com.android.purebilibili.core.ui.AppContentColors.primaryText(),
     )
-    when (rememberAppThemeRenderer()) {
-        AppThemeRenderer.MATERIAL3 -> AppMaterial3Card(
+    AppMaterial3Card(
             modifier = modifier,
             shape = shape,
             colors = resolvedColors,
@@ -67,22 +64,4 @@ fun AppCard(
             onLongClick = onLongClick,
             content = content,
         )
-        AppThemeRenderer.MIUIX -> AppMiuixCard(
-            // Miuix exposes one native Card variant; both app variants map to that component.
-            modifier = modifier,
-            shape = shape,
-            colors = resolvedColors,
-            onClick = onClick,
-            onLongClick = onLongClick,
-            content = content,
-        )
-        AppThemeRenderer.LIQUID_GLASS -> AppGlassCard(
-            modifier = modifier,
-            shape = shape,
-            colors = resolvedColors,
-            onClick = onClick,
-            onLongClick = onLongClick,
-            content = content,
-        )
-    }
 }

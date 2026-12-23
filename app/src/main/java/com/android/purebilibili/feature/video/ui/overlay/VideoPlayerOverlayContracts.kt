@@ -8,14 +8,11 @@ import com.android.purebilibili.core.store.DanmakuSettingsScope
 import com.android.purebilibili.core.store.DanmakuPanelWidthMode
 import com.android.purebilibili.core.store.PortraitDanmakuDisplayAreaMode
 import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
-import com.android.purebilibili.data.model.response.SponsorProgressMarker
 import com.android.purebilibili.data.model.response.ViewPoint
-import com.android.purebilibili.plugin.sdk.CdnLineDiagnostic
+import com.android.purebilibili.core.contracts.CdnLineDiagnostic
 import com.android.purebilibili.feature.video.playback.audio.AudioQualityOption
 import com.android.purebilibili.feature.video.progress.PbpRidgeSample
 import com.android.purebilibili.core.store.player.PlayerSettingsStore
-import com.android.purebilibili.feature.video.playback.session.PendingPlaybackUserAction
-import dev.chrisbanes.haze.HazeState
 
 /**
  * Keep the Compose entry point small: the previous 220-parameter API consumed 257 DEX
@@ -49,14 +46,10 @@ data class VideoPlayerOverlayState(
     val currentVideoUrl: String = "",
     val currentAudioUrl: String = "",
     val isScreenLocked: Boolean = false,
-    val insightMode: PlayerSettingsStore.PlayerInsightMode = PlayerSettingsStore.PlayerInsightMode.OFF,
     val debugInfo: PlaybackDebugInfo = PlaybackDebugInfo(),
     val playerViewportSize: IntSize = IntSize.Zero,
     val viewportWidthDpOverride: Int? = null,
-    val diagnosticEvents: List<String> = emptyList(),
-    val pendingUserAction: PendingPlaybackUserAction? = null,
     val hasPendingSeekResume: Boolean = false,
-    val playerDiagnosticLoggingEnabled: Boolean = true,
     val realResolution: String = "",
     val isQualitySwitching: Boolean = false,
     val isBuffering: Boolean = false,
@@ -67,7 +60,6 @@ data class VideoPlayerOverlayState(
     /** 转场/返回动画期间抑制瞬时 overlay（缓冲圈等），与 section 的门控同语义。 */
     val suppressTransientOverlaysForTransition: Boolean = false,
     val isVip: Boolean = false,
-    val sponsorContributionAvailable: Boolean = false,
     val danmakuEnabled: Boolean = true,
     val danmakuComposerVisible: Boolean = false,
     val isSendingDanmakuComposer: Boolean = false,
@@ -127,8 +119,6 @@ data class VideoPlayerOverlayState(
     val isCdnProbing: Boolean = false,
     val videoshotData: com.android.purebilibili.data.model.response.VideoshotData? = null,
     val viewPoints: List<ViewPoint> = emptyList(),
-    val sponsorMarkers: List<SponsorProgressMarker> = emptyList(),
-    val sponsorSegmentInfo: List<SponsorProgressMarker> = emptyList(),
     val pbpRidgeSamples: List<PbpRidgeSample> = emptyList(),
     val isVerticalVideo: Boolean = false,
     val singleVideoFullscreen: Boolean = false,
@@ -156,8 +146,6 @@ data class VideoPlayerOverlayState(
     val endDrawerReservedWidthProvider: () -> androidx.compose.ui.unit.Dp = { endDrawerReservedWidth },
     val relatedVideos: List<com.android.purebilibili.data.model.response.RelatedVideo> = emptyList(),
     val ugcSeason: com.android.purebilibili.data.model.response.UgcSeason? = null,
-    val aiSummary: com.android.purebilibili.data.model.response.AiSummaryData? = null,
-    val aiSummaryPrompt: com.android.purebilibili.feature.video.viewmodel.AiSummaryPromptState? = null,
     val isFollowed: Boolean = false,
     val followStatusKnown: Boolean = false,
     val isLiked: Boolean = false,
@@ -175,7 +163,6 @@ data class VideoPlayerOverlayState(
     val pages: List<com.android.purebilibili.data.model.response.Page> = emptyList(),
     val currentPageIndex: Int = 0,
     val hasExternalPlaylist: Boolean = false,
-    val drawerHazeState: HazeState? = null,
     val statusBarBackdropHeight: androidx.compose.ui.unit.Dp = 0.dp,
     val moreMenuRequested: Boolean = false,
 )
@@ -191,9 +178,6 @@ data class VideoPlayerOverlayActions(
     val onLockToggle: () -> Unit = {},
     val onBottomControlsSizeChanged: (Int) -> Unit = {},
     val onPersistentChapterBarHeightChanged: (Int) -> Unit = {},
-    val onOpenSponsorContributionEditor: () -> Unit = {},
-    val onSponsorSegmentSkip: ((String) -> Unit)? = null,
-    val onSponsorContributionMarkWholeVideo: () -> Unit = {},
     val onDanmakuToggle: () -> Unit = {},
     val onDanmakuInputClick: () -> Unit = {},
     val onDismissDanmakuComposer: () -> Unit = {},

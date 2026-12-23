@@ -9,10 +9,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.clipPath
 import com.android.purebilibili.core.ui.motion.AppMotionEasing
 import kotlin.math.hypot
-import top.yukonga.miuix.kmp.nav.transition.NavMotion
-import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
+import com.android.purebilibili.navigation.runtimehost.transition.NavMotion
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettleSpec
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransition
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitionScope
 
 /** 以当前导航容器中心为圆心，最大半径覆盖四角，兼容窄分屏和横向页面。 */
 internal fun circularRevealRadius(width: Float, height: Float, progress: Float): Float =

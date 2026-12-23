@@ -2,9 +2,9 @@ package com.android.purebilibili.navigation3
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
-import top.yukonga.miuix.kmp.nav.transition.NavGesture
-import top.yukonga.miuix.kmp.nav.transition.NavSettle
-import top.yukonga.miuix.kmp.nav.transition.NavSettlePhase
+import com.android.purebilibili.navigation.runtimehost.transition.NavGesture
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettle
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettlePhase
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.cos

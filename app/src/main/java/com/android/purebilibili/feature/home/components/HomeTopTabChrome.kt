@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -53,9 +52,7 @@ import com.android.purebilibili.core.store.LiquidGlassStyle
 import com.android.purebilibili.core.ui.adaptive.MotionTier
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.ContainerLevel
-import dev.chrisbanes.haze.HazeState
 import java.io.File
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 
 @Composable
 internal fun HomeTopTabChrome(
@@ -71,8 +68,7 @@ internal fun HomeTopTabChrome(
     tabShape: Shape,
     tabChromeRenderMode: HomeTopChromeRenderMode,
     tabSurfaceColor: Color,
-    hazeState: HazeState?,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     liquidStyle: LiquidGlassStyle,
     liquidGlassTuning: LiquidGlassTuning? = null,
     liquidGlassPreset: BottomBarLiquidGlassPreset = BottomBarLiquidGlassPreset.BILIPAI_TUNED,
@@ -245,7 +241,6 @@ internal fun HomeTopTabChrome(
                                     Modifier.homeTopBottomBarMatchedSurface(
                                         renderMode = tabChromeRenderMode,
                                         shape = tabShape,
-                                        hazeState = hazeState,
                                         miuixBackdrop = miuixBackdrop,
                                         liquidGlassStyle = liquidStyle,
                                         liquidGlassTuning = liquidGlassTuning,
@@ -262,7 +257,6 @@ internal fun HomeTopTabChrome(
                                         renderMode = tabChromeRenderMode,
                                         shape = tabShape,
                                         surfaceColor = tabSurfaceColor,
-                                        hazeState = hazeState,
                                         miuixBackdrop = miuixBackdrop,
                                         liquidStyle = liquidStyle,
                                         liquidGlassTuning = liquidGlassTuning,

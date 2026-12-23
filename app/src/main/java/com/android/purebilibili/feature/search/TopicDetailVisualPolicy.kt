@@ -18,7 +18,6 @@ internal fun resolveTopicParticipateChrome(
     liquidGlassEnabled: Boolean,
 ): TopicParticipateChrome = when {
     liquidGlassEnabled -> TopicParticipateChrome.LIQUID_GLASS_DOCK
-    uiStyle == AppUiStyle.MIUIX -> TopicParticipateChrome.MIUIX_COMPACT_BUTTON
     else -> TopicParticipateChrome.MATERIAL_EXTENDED_FAB
 }
 

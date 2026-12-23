@@ -52,28 +52,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.hazeSource
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.theme.resolveAndroidNativeChromeTokens
 import com.android.purebilibili.core.ui.transition.navBackButtonTransitionAnchor
-import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior as rememberMiuixTopAppBarScrollBehavior
-import top.yukonga.miuix.kmp.basic.ScrollBehavior as MiuixTopAppBarScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar as MiuixSmallTopAppBar
-import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
-import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
-
-fun isNativeMiuixEnabled(
-    uiStyle: AppUiStyle
-): Boolean = uiStyle == AppUiStyle.MIUIX
 
 @Composable
-fun rememberIsNativeMiuixEnabled(): Boolean {
-    return isNativeMiuixEnabled(
-        uiStyle = LocalAppUiStyle.current
-    )
-}
+fun rememberIsNativeMiuixEnabled(): Boolean { return false }
 
 enum class AdaptiveTopAppBarStyle {
     SMALL,
@@ -81,27 +66,14 @@ enum class AdaptiveTopAppBarStyle {
     LARGE
 }
 
-/** Neutral app-owned handle that keeps Miuix scroll types out of feature code. */
 @Stable
-class AppTopBarCollapseBehavior internal constructor(
-    internal val miuixScrollBehavior: MiuixTopAppBarScrollBehavior,
-)
+class AppTopBarCollapseBehavior internal constructor(internal val scroll: TopAppBarScrollBehavior)
 
 @Composable
-fun rememberAppTopBarCollapseBehavior(): AppTopBarCollapseBehavior {
-    val miuixScrollBehavior = rememberMiuixTopAppBarScrollBehavior()
-    return remember(miuixScrollBehavior) {
-        AppTopBarCollapseBehavior(miuixScrollBehavior)
-    }
-}
+fun rememberAppTopBarCollapseBehavior() = AppTopBarCollapseBehavior(TopAppBarDefaults.enterAlwaysScrollBehavior())
 
-fun Modifier.appTopBarNestedScroll(
-    behavior: AppTopBarCollapseBehavior?,
-): Modifier = if (behavior != null) {
-    nestedScroll(behavior.miuixScrollBehavior.nestedScrollConnection)
-} else {
-    this
-}
+fun Modifier.appTopBarNestedScroll(behavior: AppTopBarCollapseBehavior?): Modifier =
+    if (behavior == null) this else nestedScroll(behavior.scroll.nestedScrollConnection)
 
 data class AdaptiveTopAppBarChromeSpec(
     val containerCornerRadiusDp: Int,
@@ -254,59 +226,26 @@ fun AdaptiveScaffold(
         topBarIconBackdropSource ?: localIconBackdropSource
     } else null
     // 顶栏毛玻璃：由统一的「顶部模糊」开关控制；句柄为 null 时 chrome 保持原生容器色。
-    val scaffoldHaze = rememberAdaptiveScaffoldHaze(
-        userEnabled = contentBackdropEnabled && !topBarBlurHandledExternally &&
-            LocalAppThemeConfig.current.headerBlurEnabled
-    )
     val decoratedTopBar: @Composable () -> Unit = {
         CompositionLocalProvider(
-            LocalAdaptiveScaffoldHaze provides scaffoldHaze,
             com.android.purebilibili.core.ui.components.LocalAppTopBarIconBackdrop provides
                 iconBackdropSource?.takeIf { it.isReady }?.backdrop,
         ) { topBar() }
     }
     val recordedContent: @Composable (PaddingValues) -> Unit = { padding ->
-        val hazeSourceModifier = if (scaffoldHaze != null &&
-            com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current
-        ) {
-            Modifier.hazeSource(scaffoldHaze.state)
-        } else {
-            Modifier
-        }
         if (localIconBackdropSource != null || sharedWallpaper) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .then(hazeSourceModifier)
                     .then(localIconBackdropSource?.modifier ?: Modifier)
                     .then(
                         if (sharedWallpaper) Modifier.sharedGlobalWallpaperBackground(containerColor)
                         else Modifier
                     ),
             ) { content(padding) }
-        } else if (scaffoldHaze != null) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .then(hazeSourceModifier),
-            ) { content(padding) }
         } else content(padding)
     }
-    when (scaffoldRenderer) {
-        AdaptiveScaffoldRenderer.MIUIX_SCAFFOLD_WITH_POPUP_HOST -> {
-        MiuixScaffold(
-            modifier = modifier,
-            topBar = decoratedTopBar,
-            bottomBar = bottomBar,
-            floatingActionButton = floatingActionButton,
-            snackbarHost = snackbarHost,
-            popupHost = { MiuixPopupUtils.MiuixPopupHost() },
-            containerColor = effectiveContainerColor,
-            contentWindowInsets = contentWindowInsets,
-            content = recordedContent
-        )
-        }
-        AdaptiveScaffoldRenderer.MATERIAL3_SCAFFOLD -> {
+    run {
         Scaffold(
             modifier = modifier,
             topBar = decoratedTopBar,
@@ -318,7 +257,6 @@ fun AdaptiveScaffold(
             content = recordedContent
         )
         }
-    }
 }
 
 internal fun resolveGlassTopBarEdgeInsetDp(
@@ -380,18 +318,12 @@ fun AdaptiveTopAppBar(
     collapseBehavior: AppTopBarCollapseBehavior? = null,
     smallTitleColor: Color = Color.Unspecified,
 ) {
-    val scaffoldHaze = LocalAdaptiveScaffoldHaze.current
-    val hazeModifier = if (scaffoldHaze != null) {
-        Modifier.adaptiveTopBarHazeBlur(scaffoldHaze)
-    } else {
-        Modifier
-    }
     val hasScrollTrack = scrollBehavior != null || collapseBehavior != null
     val scrollHairlineModifier = if (hasScrollTrack) {
         Modifier.appScrollDrivenBottomHairline(
             scrollOffsetPxProvider = {
                 val md3Offset = -(scrollBehavior?.state?.contentOffset ?: 0f)
-                val miuixOffset = -(collapseBehavior?.miuixScrollBehavior?.state?.contentOffset ?: 0f)
+                val miuixOffset = -(collapseBehavior?.scroll?.state?.contentOffset ?: 0f)
                 maxOf(md3Offset, miuixOffset)
             },
             progressiveBlurActive = LocalProgressiveTopChromeActive.current,
@@ -405,18 +337,17 @@ fun AdaptiveTopAppBar(
         hasGlassActionSurface = hasGlassActionSurface,
         isNativeMiuix = rememberIsNativeMiuixEnabled(),
     ).dp
-    AppChromeOverflowHost(modifier = modifier.then(hazeModifier).then(scrollHairlineModifier)) {
+    AppChromeOverflowHost(modifier = modifier.then(scrollHairlineModifier)) {
         NativeAdaptiveTopAppBar(
             title = title,
             subtitle = subtitle,
             largeTitle = largeTitle,
-            scaffoldHaze = scaffoldHaze,
             navigationIcon = {
                 CompositionLocalProvider(
                     com.android.purebilibili.core.ui.components.LocalAppTopBarIconDecorationEnabled provides true,
                     com.android.purebilibili.core.ui.components.LocalAppTopBarNavBackAutoCapsuleActive provides true,
                     com.android.purebilibili.core.ui.components.LocalAppActionContentColor provides LocalContentColor.current,
-                    top.yukonga.miuix.kmp.theme.LocalContentColor provides LocalContentColor.current,
+
                 ) {
                     AppChromeOverflowSlot {
                         Box(
@@ -433,7 +364,7 @@ fun AdaptiveTopAppBar(
                     CompositionLocalProvider(
                         com.android.purebilibili.core.ui.components.LocalAppTopBarIconDecorationEnabled provides true,
                         com.android.purebilibili.core.ui.components.LocalAppActionContentColor provides LocalContentColor.current,
-                        top.yukonga.miuix.kmp.theme.LocalContentColor provides LocalContentColor.current,
+
                     ) {
                         Row(
                             modifier = Modifier.nonEmptyHorizontalEdgeInset(end = glassEdgeInset)
@@ -493,7 +424,6 @@ private fun NativeAdaptiveTopAppBar(
     subtitle: String? = null,
     largeTitle: String = title,
     /** 脚手架注入的顶栏模糊句柄；存在时容器色置透明，由模糊样式提供材质。 */
-    scaffoldHaze: AdaptiveScaffoldHazeHandle? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(
@@ -541,10 +471,6 @@ private fun NativeAdaptiveTopAppBar(
             scrolledContainerColor = Color.Transparent,
         )
         // 模糊接管材质：容器色透明，避免实色盖住 haze 背景。
-        scaffoldHaze != null -> effectiveColors.copy(
-            containerColor = Color.Transparent,
-            scrolledContainerColor = Color.Transparent,
-        )
         else -> effectiveColors
     }
 
@@ -563,81 +489,6 @@ private fun NativeAdaptiveTopAppBar(
         ) { actions() }
     }
 
-    if (rememberIsNativeMiuixEnabled()) {
-        SideEffect {
-            // Native Miuix bars do not consume the caller's Material scroll state. Leaving its
-            // default unbounded limit lets enterAlways swallow every vertical drag indefinitely.
-            // Match the native bar's fixed height, including state restored from another theme.
-            if (collapseBehavior == null) scrollBehavior?.state?.let { state ->
-                state.heightOffsetLimit = 0f
-                state.heightOffset = 0f
-            }
-        }
-        val navigationContent =
-            @Composable {
-                CompositionLocalProvider(
-                    LocalContentColor provides topAppBarColors.navigationIconContentColor
-                ) {
-                    decoratedNavigationIcon()
-                }
-            }
-        val actionsContent: @Composable RowScope.() -> Unit = {
-            CompositionLocalProvider(
-                LocalContentColor provides topAppBarColors.actionIconContentColor
-            ) {
-                decoratedActions()
-            }
-        }
-        when (style) {
-            AdaptiveTopAppBarStyle.LARGE -> {
-                MiuixTopAppBar(
-                    title = displayTitle,
-                    largeTitle = displayLargeTitle,
-                    subtitle = subtitle.orEmpty(),
-                    modifier = modifier,
-                    color = topAppBarColors.containerColor,
-                    navigationIcon = navigationContent,
-                    actions = actionsContent,
-                    scrollBehavior = collapseBehavior?.miuixScrollBehavior,
-                    // Large titles share titlePadding with the collapsed title. Keep upstream
-                    // insets so the expanded heading does not touch the window edge.
-                )
-            }
-
-            AdaptiveTopAppBarStyle.SMALL -> {
-                // 玻璃仅由外层提供材质，标题、操作槽与关闭玻璃时共用原生布局。
-                MiuixSmallTopAppBar(
-                    title = displayTitle,
-                    titleColor = if (smallTitleColor == Color.Unspecified) {
-                        top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface
-                    } else smallTitleColor,
-                    subtitle = subtitle.orEmpty(),
-                    modifier = modifier,
-                    color = topAppBarColors.containerColor,
-                    navigationIcon = navigationContent,
-                    actions = actionsContent,
-                    titlePadding = 0.dp,
-                    navigationIconPadding = 0.dp,
-                    actionIconPadding = 0.dp,
-                )
-            }
-
-            AdaptiveTopAppBarStyle.CENTERED -> {
-                MiuixSmallTopAppBar(
-                    title = displayTitle,
-                    subtitle = subtitle.orEmpty(),
-                    modifier = modifier,
-                    color = topAppBarColors.containerColor,
-                    navigationIcon = navigationContent,
-                    actions = actionsContent,
-                    titlePadding = 0.dp,
-                    navigationIconPadding = 0.dp,
-                    actionIconPadding = 0.dp,
-                )
-            }
-        }
-        return
-    }
 
     val topBarWindowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
     when (style) {
@@ -715,22 +566,12 @@ data class AppTopChromePolicy(
 fun resolveAppTopChromePolicy(
     uiStyle: AppUiStyle,
     iconStyle: AppIconStyle = AppIconStyle.AUTO,
-): AppTopChromePolicy = when (uiStyle) {
-    AppUiStyle.MIUIX -> AppTopChromePolicy(
-        // Miuix liquid glass uses the same moving dock indicator contract as the
-        // Material renderer. TONAL_CAPSULE is the retired per-item filled capsule.
+): AppTopChromePolicy = AppTopChromePolicy(
         tabPresentation = AppTopTabPresentation.MATERIAL_UNDERLINE,
         iconFamily = AppSemanticIconFamily.MATERIAL,
         iconStyle = iconStyle,
         compactChromeSpec = resolveCompactCapsuleChromeSpec(uiStyle),
     )
-    AppUiStyle.MATERIAL3 -> AppTopChromePolicy(
-        tabPresentation = AppTopTabPresentation.MATERIAL_UNDERLINE,
-        iconFamily = AppSemanticIconFamily.MATERIAL,
-        iconStyle = iconStyle,
-        compactChromeSpec = resolveCompactCapsuleChromeSpec(uiStyle),
-    )
-}
 
 @Composable
 fun rememberAppTopChromePolicy(): AppTopChromePolicy {

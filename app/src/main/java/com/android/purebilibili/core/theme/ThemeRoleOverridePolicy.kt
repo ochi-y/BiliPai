@@ -25,10 +25,7 @@ internal fun themeRoleOverridesFromSchemes(
     @Suppress("UNUSED_PARAMETER") liquidGlassEnabled: Boolean = true,
 ): ThemeRoleOverrides {
     fun ColorScheme.nativeStartingScheme(dark: Boolean): ColorScheme =
-        if (shouldUseNativeMiuixPalette(uiStyle)) {
-            val colors = resolveNativeMiuixColors(this, dark, amoledDarkTheme)
-            alignMaterialSurfacesWithMiuix(this, colors)
-        } else this
+        this
 
     fun ColorScheme.toRoles(): ThemeModeRoleOverrides {
         return ThemeModeRoleOverrides(
@@ -230,7 +227,7 @@ internal fun resolveConfiguredMaterialScheme(
     // regardless of whether liquid glass is enabled or which ColorSpec/PaletteStyle/Contrast
     // is selected for surfaces. Advanced role overrides keep generated role pairs unless
     // liquid glass aligns Material 3 controls to the edited control color.
-    if (overrides.enabled && !(liquidGlassEnabled && uiStyle != AppUiStyle.MIUIX)) {
+    if (overrides.enabled && !(liquidGlassEnabled && true)) {
         return overridden
     }
     val accent = resolveLiquidControlAccentColor(

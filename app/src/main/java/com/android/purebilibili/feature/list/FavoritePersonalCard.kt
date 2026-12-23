@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -59,7 +58,6 @@ import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.core.util.LocalizedFormatUtils
 import com.android.purebilibili.data.model.response.VideoItem
 import com.android.purebilibili.feature.personal.PersonalCardSelectMask
-import com.android.purebilibili.feature.plugin.rememberSponsorFeedBadgeLabel
 import com.android.purebilibili.feature.personal.rememberPersonalCardVideoTransition
 import com.android.purebilibili.feature.personal.PersonalMediaCardFrame
 import com.android.purebilibili.feature.home.components.cards.HorizontalVideoStatRow
@@ -95,7 +93,6 @@ internal fun FavoritePersonalCard(
 ) {
     val lfmtContext = androidx.compose.ui.platform.LocalContext.current
     val context = LocalContext.current
-    val sponsorStatusLabel = rememberSponsorFeedBadgeLabel(item.bvid)
     val cardShape = AppShapes.container(ContainerLevel.Card)
     val transition = rememberPersonalCardVideoTransition(
         bvid = item.bvid,
@@ -236,7 +233,7 @@ internal fun FavoritePersonalCard(
         },
         coverOverlayContent = {
             VideoStatusBadges(
-                labels = item.statusLabels + listOfNotNull(sponsorStatusLabel),
+                labels = item.statusLabels,
                 modifier = Modifier.align(Alignment.TopEnd).padding(AppSpacingTokens.ExtraSmall),
             )
             PersonalVideoCardCoverMetadata(

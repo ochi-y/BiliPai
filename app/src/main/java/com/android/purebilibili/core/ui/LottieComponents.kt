@@ -16,10 +16,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.airbnb.lottie.compose.*
-import com.android.purebilibili.core.plugin.skin.LocalUiSkinState
-import com.android.purebilibili.core.plugin.skin.UiSkinAnimatedAsset
-import com.android.purebilibili.core.plugin.skin.UiSkinSurface
-import com.android.purebilibili.core.plugin.skin.assetPath
 
 /**
  *  Lottie 动画加载器
@@ -72,26 +68,14 @@ fun LoadingAnimation(
     size: Dp = 80.dp,
     text: String? = null
 ) {
-    val uiSkinState = LocalUiSkinState.current
-    val skinLoadingPath = uiSkinState.assetPath(UiSkinSurface.LOADING_INDICATOR) {
-        it.loadingAnimation ?: it.loadingFrame
-    }
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (skinLoadingPath != null) {
-            UiSkinAnimatedAsset(
-                path = skinLoadingPath,
-                size = size,
-                contentDescription = stringResource(R.string.w8s_loading),
-            )
-        } else {
             AdaptiveLoadingIndicator(
                 size = size,
                 strokeWidth = 2.4.dp,
             )
-        }
         if (text != null) {
             Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
             AppText(
@@ -120,19 +104,6 @@ fun CutePersonLoadingIndicator(
     strokeWidth: Dp = 2.dp,
     size: Dp? = null,
 ) {
-    val uiSkinState = LocalUiSkinState.current
-    val skinLoadingPath = uiSkinState.assetPath(UiSkinSurface.LOADING_INDICATOR) {
-        it.loadingAnimation ?: it.loadingFrame
-    }
-    if (skinLoadingPath != null && (size == null || size >= 28.dp)) {
-        UiSkinAnimatedAsset(
-            path = skinLoadingPath,
-            size = size ?: 36.dp,
-            contentDescription = stringResource(R.string.w8s_loading),
-            modifier = modifier,
-        )
-        return
-    }
     AdaptiveLoadingIndicator(
         modifier = modifier,
         size = size,

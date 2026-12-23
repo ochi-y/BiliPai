@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.android.purebilibili.core.ui.components.AppIcon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
@@ -56,20 +55,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
-import com.android.purebilibili.core.ui.blur.recoverableBlurEnabled
-import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
 import com.android.purebilibili.core.ui.AppScaffold
 import com.android.purebilibili.core.ui.AppTopBar
 import com.android.purebilibili.core.ui.AppTopBarStyle
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.AdaptivePlainTooltipBox
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.LocalBottomBarContentPadding
 import com.android.purebilibili.core.ui.LocalSetBottomBarVisible
 import com.android.purebilibili.core.ui.appTopBarNestedScroll
@@ -92,7 +83,6 @@ import com.android.purebilibili.feature.settings.SettingsBottomBarScrollTracker
 import com.android.purebilibili.feature.settings.SettingsPageScrollHost
 import com.android.purebilibili.feature.settings.reduceSettingsBottomBarScroll
 import kotlinx.coroutines.flow.distinctUntilChanged
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 internal val LocalSettingsTopContentPadding = staticCompositionLocalOf { 0.dp }
 internal val LocalSettingsBottomContentPadding = staticCompositionLocalOf { 0.dp }
@@ -192,7 +182,7 @@ internal fun SettingsPageScaffold(
     backLabel: NavBackButtonLabelSpec? = null,
     actions: @Composable RowScope.() -> Unit = {},
     header: (@Composable () -> Unit)? = null,
-    glassSearchHeader: (@Composable (Backdrop?) -> Unit)? = null,
+    glassSearchHeader: (@Composable (androidx.compose.ui.graphics.layer.GraphicsLayer?) -> Unit)? = null,
     lazyListContent: (LazyListScope.() -> Unit)? = null,
     content: @Composable () -> Unit = {},
 ) {
@@ -207,7 +197,7 @@ internal fun SettingsPageScaffold(
     // 设置页导航槽补足窗口边距；大标题沿用顶栏自身的原生边距。
     val navigationStartInset = when {
         topBarStyle == AppTopBarStyle.LARGE -> 0.dp
-        LocalAppUiStyle.current == AppUiStyle.MIUIX -> 12.dp
+        false -> 12.dp
         else -> 8.dp
     }
     val headerBlurEnabled = topBarBlurEnabled ?: appThemeConfig.headerBlurEnabled
@@ -245,29 +235,14 @@ internal fun SettingsPageScaffold(
         )
     } else null
     val backdrop = chromeSource?.takeIf { it.isReady }?.backdrop
-    val hazeState = if (
-        headerBlurEnabled && !lowBlurBudget &&
-        shouldAllowRenderEffectBackedHazeEffect(android.os.Build.VERSION.SDK_INT)
-    ) rememberRecoverableHazeState().takeIf { recoverableBlurEnabled(it) } else null
-    val hazeReady = hazeState != null
+    val hazeReady = false
     val topBarBlurActive = progressiveBlurEnabled || hazeReady || fadeActive
-    val pageContainerColor = when (LocalAppUiStyle.current) {
-        // Miuix page canvas is `background` / chromeBackground so the top bar, split
-        // pane, and list share one tone. Cards stay on surfaceContainer.
-        AppUiStyle.MIUIX -> AppSurfaceTokens.chromeBackground()
-        AppUiStyle.MATERIAL3 -> AppSurfaceTokens.groupedListContainer()
-    }
+    val pageContainerColor = AppSurfaceTokens.groupedListContainer()
     val wallpaperPage = LocalGlobalWallpaperBackdropVisible.current && pageBackgroundModifier == null
-    val miuixWallpaperPage = LocalAppUiStyle.current == AppUiStyle.MIUIX && wallpaperPage
+    val miuixWallpaperPage = false && wallpaperPage
     val showsRootMovingWallpaper = LocalGlobalWallpaperBackdropVisible.current && LocalRootOwnsMovingWallpaper.current
     val usesTransparentChrome = pageBackgroundModifier != null || wallpaperPage
-    val headerMaterial = if (hazeState != null) {
-        Modifier
-            .unifiedBlur(hazeState = hazeState, surfaceType = BlurSurfaceType.HEADER)
-            .background(if (pageBackgroundModifier == null) {
-                pageContainerColor.copy(alpha = AppSurfaceTokens.FrostedScrimAlpha)
-            } else Color.Transparent)
-    } else Modifier
+    val headerMaterial = Modifier
 
     CompositionLocalProvider(
         LocalAppPreferenceIconTreatment provides AppPreferenceIconTreatment.FILLED,
@@ -275,7 +250,7 @@ internal fun SettingsPageScaffold(
         // Settings-only Miuix icons; shared defaults and MD3 remain unchanged in both glass states.
         com.android.purebilibili.core.ui.components.LocalAppPreferenceIconColors provides
             com.android.purebilibili.feature.settings.settingsIconColors(),
-        LocalAppPreferenceGroupPresentation provides if (LocalAppUiStyle.current == AppUiStyle.MIUIX || wallpaperPage) {
+        LocalAppPreferenceGroupPresentation provides if (false || wallpaperPage) {
             AppPreferenceGroupPresentation.CARD
         } else {
             AppPreferenceGroupPresentation.FLAT
@@ -360,9 +335,7 @@ internal fun SettingsPageScaffold(
                 .fillMaxSize()
                 .then(chromeSource?.modifier ?: Modifier)
                 .then(
-                    if (hazeState != null &&
-                        LocalChromeBackdropRecordingAllowed.current
-                    ) Modifier.hazeSourceCompat(hazeState) else Modifier
+                    Modifier
                 )
                 .then(
                     pageBackgroundModifier ?: if (showsRootMovingWallpaper) {
@@ -372,7 +345,7 @@ internal fun SettingsPageScaffold(
                     }
                 )
 
-            // 液态玻璃开启后的单选弹窗宿主：玻璃卡片与页面内容同窗渲染（Backdrop
+            // 液态玻璃开启后的单选弹窗宿主：玻璃卡片与页面内容同窗渲染（androidx.compose.ui.graphics.layer.GraphicsLayer
             // 采样不跨平台窗口），关闭玻璃或设备不支持时不装配，条目回落原生弹窗。
             val glassPopupAvailable = appThemeConfig.popupGlassEnabled &&
                 com.android.purebilibili.core.ui.blur.shouldAllowHomeChromeLiquidGlass(

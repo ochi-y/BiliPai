@@ -91,8 +91,6 @@ import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.core.ui.components.AppDropdownMenu
 import com.android.purebilibili.core.ui.components.AppDropdownMenuItem
 import com.android.purebilibili.core.store.LiveBlockField
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppChromeSizeTokens
 import com.android.purebilibili.core.ui.components.AppSegmentOption
 import com.android.purebilibili.core.ui.components.AppThemeAdaptiveTabRow
@@ -103,7 +101,6 @@ import com.android.purebilibili.core.util.animateScrollWhileActive
 import com.android.purebilibili.core.util.responsiveContentWidth
 import com.android.purebilibili.data.model.response.LiveAreaParent
 import com.android.purebilibili.data.repository.LiveRepository
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -626,7 +623,6 @@ internal fun LiveListScreen(
     scrollToTopRequestId: Int = 0,
     scrollToTopChannel: Channel<Unit>? = null,
     viewModel: LiveListViewModel = viewModel(),
-    globalHazeState: HazeState? = null
 ) {
     val collectedState by viewModel.uiState.collectAsStateWithLifecycle()
     val accountIdentity by com.android.purebilibili.core.store.TokenManager.accountIdentity.collectAsStateWithLifecycle()
@@ -1128,7 +1124,7 @@ private fun LiveListHeader(
     onBack: () -> Unit,
     onSearchClick: () -> Unit,
     onAreaListClick: () -> Unit,
-    searchBackdrop: top.yukonga.miuix.kmp.blur.Backdrop? = null,
+    searchBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ) = NavigationControlMotionGroup {
     val palette = rememberLiveChromePalette()
     val compactChrome = rememberAppTopChromePolicy().compactChromeSpec

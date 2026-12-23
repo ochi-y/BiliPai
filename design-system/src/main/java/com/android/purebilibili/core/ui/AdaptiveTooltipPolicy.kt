@@ -10,7 +10,4 @@ enum class AdaptiveTooltipRenderer {
 
 fun resolveAdaptiveTooltipRenderer(
     uiStyle: AppUiStyle
-): AdaptiveTooltipRenderer = when (uiStyle) {
-    AppUiStyle.MIUIX -> AdaptiveTooltipRenderer.MIUIX_TOOLTIP_BOX
-    AppUiStyle.MATERIAL3 -> AdaptiveTooltipRenderer.MATERIAL3_TOOLTIP_BOX
-}
+): AdaptiveTooltipRenderer = AdaptiveTooltipRenderer.MATERIAL3_TOOLTIP_BOX

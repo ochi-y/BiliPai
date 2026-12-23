@@ -127,9 +127,7 @@ import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.ui.adaptive.MotionTier
 import com.android.purebilibili.core.ui.blur.currentUnifiedBlurIntensity
 import com.android.purebilibili.feature.home.components.liquid.rememberCombinedBackdrop as rememberMiuixCombinedBackdrop
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 import com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource
-import dev.chrisbanes.haze.HazeState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -214,8 +212,7 @@ internal fun resolveTopTabIndicatorShape(
     showIcon: Boolean,
     showText: Boolean,
     isMiuixNonGlass: Boolean = false,
-): Shape = if (isMiuixNonGlass) androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
-    else resolveSharedBottomBarCapsuleShape()
+): Shape = resolveSharedBottomBarCapsuleShape()
 
 /**
  * Resolves the vertical center offset (in Dp) of the MD3 native underline indicator
@@ -652,19 +649,12 @@ internal fun resolveTopTabCategoryIcon(
 ): ImageVector {
     val normalizedKey = categoryKey.trim()
     if (normalizedKey.equals("SUBSCRIPTIONS", ignoreCase = true)) {
-        return when (iconFamily) {
-            AppSemanticIconFamily.MATERIAL -> ImageVector.vectorResource(
+        return ImageVector.vectorResource(
                 com.android.purebilibili.R.drawable.ms_rss_feed_24
             )
-            AppSemanticIconFamily.MIUIX -> resolveMiuixPreferredHomeNavigationIcon(
-                tabId = "SUBSCRIPTIONS",
-                selected = selected,
-            )
-        }
     }
     val category = resolveTopTabCategoryForIcon(categoryKey)
-    return when (iconFamily) {
-        AppSemanticIconFamily.MATERIAL -> when (category) {
+    return when (category) {
             HomeCategory.RECOMMEND -> if (selected) Icons.Filled.Home else Icons.Outlined.Home
             HomeCategory.FOLLOW -> if (selected) Icons.Filled.Person else Icons.Outlined.Person
             HomeCategory.POPULAR -> if (selected) {
@@ -679,11 +669,6 @@ internal fun resolveTopTabCategoryIcon(
             HomeCategory.TECH -> if (selected) Icons.Filled.SmartToy else Icons.Outlined.SmartToy
             else -> Icons.AutoMirrored.Outlined.MenuOpen
         }
-        AppSemanticIconFamily.MIUIX -> resolveMiuixPreferredHomeNavigationIcon(
-            tabId = category?.name ?: "PARTITION",
-            selected = selected,
-        )
-    }
 }
 
 @Composable
@@ -748,8 +733,6 @@ internal fun resolveIconOnlyTopTabIndicatorWidth(): Dp = AppSpacingTokens.ExtraL
 internal fun resolveHomeSkinTopTabActionButtonSize(): Dp = AppSpacingTokens.DoubleExtraLarge + AppSpacingTokens.Medium
 
 internal fun resolveHomeSkinTopTabActionIconSize(): Dp = AppSpacingTokens.ExtraLarge
-
-internal fun resolveHomeSkinTopTabIndicatorBottomPadding(): Dp = AppSpacingTokens.ExtraSmall
 
 internal fun resolveTopTabSkinStickerIconSize(showText: Boolean): Dp =
     if (showText) AppSpacingTokens.DoubleExtraLarge else AppSpacingTokens.DoubleExtraLarge + AppSpacingTokens.ExtraSmall
@@ -992,7 +975,7 @@ internal fun resolveTopTabUnselectedColor(isLightMode: Boolean): Color {
 
 internal fun resolveIosTopTabSelectedContentColor(
     colorScheme: ColorScheme,
-    uiStyle: AppUiStyle = AppUiStyle.MIUIX
+    uiStyle: AppUiStyle = AppUiStyle.MATERIAL3
 ): Color = colorScheme.primary
 
 internal fun resolveIosTopTabCapsuleContainerColor(
@@ -1011,8 +994,7 @@ internal const val TOP_DOCK_SHELL_LENS_INTENSITY = 1f
 internal fun Modifier.homeTopBottomBarMatchedSurface(
     renderMode: HomeTopChromeRenderMode,
     shape: Shape,
-    hazeState: HazeState?,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     liquidGlassStyle: LiquidGlassStyle,
     liquidGlassTuning: LiquidGlassTuning?,
     liquidGlassPreset: BottomBarLiquidGlassPreset = BottomBarLiquidGlassPreset.BILIPAI_TUNED,
@@ -1070,7 +1052,6 @@ internal fun Modifier.homeTopBottomBarMatchedSurface(
             drawShellLens = false,
             shellLensIntensity = shellLensIntensity,
             blurRadius = tuning.shellBlurRadiusDp.dp,
-            hazeState = hazeState,
             motionTier = motionTier,
             isTransitionRunning = isTransitionRunning,
             forceLowBlurBudget = forceLowBlurBudget,
@@ -1109,7 +1090,7 @@ private fun LightweightHomeTopTabs(
     liquidGlassStyle: LiquidGlassStyle = LiquidGlassStyle.CLASSIC,
     liquidGlassTuning: LiquidGlassTuning? = null,
     liquidGlassPreset: BottomBarLiquidGlassPreset = BottomBarLiquidGlassPreset.BILIPAI_TUNED,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     topTabSkinIconPaths: Map<String, TopTabSkinIconPaths> = emptyMap(),
     partitionSkinIconPath: String? = null,
     hasOuterChromeSurface: Boolean = false,
@@ -1883,7 +1864,7 @@ private fun LightweightHomeTopTabs(
                 pagerDrivesIndicator = pagerState != null && !isLiquidGlassEnabled &&
                     LocalAppUiStyle.current == AppUiStyle.MATERIAL3,
             )
-        val isMiuixUnderline = LocalAppUiStyle.current == AppUiStyle.MIUIX
+        val isMiuixUnderline = false
         val leftAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> = if (shouldAnimateMd3Tap) {
             if (isMiuixUnderline) {
                 spring(
@@ -2257,7 +2238,7 @@ private fun LightweightTopTabFloatingDockBranch(
     effectiveMaxDockWidth: Float,
     dockHorizontalPadding: Dp,
     hingeAlignment: Alignment,
-    miuixBackdrop: MiuixBackdrop?,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidGlassPreset: BottomBarLiquidGlassPreset,
     resolvedLiquidGlassTuning: LiquidGlassTuning,
     currentPositionProvider: () -> Float,
@@ -2289,7 +2270,7 @@ private fun LightweightTopTabFloatingDockBranch(
     // MD3 原生纯文字顶栏在未开玻璃时略小，仅对非 Miuix 保留 +2sp 补偿；Miuix 直接使用原生 headline2 字阶。
     val resolvedFloatingLabelFontSize = if (
         !isLiquidGlassEnabled &&
-        activeUiStyle != com.android.purebilibili.core.theme.AppUiStyle.MIUIX &&
+        true &&
         showText &&
         !showIcon
     ) {
@@ -2379,7 +2360,7 @@ private fun androidx.compose.foundation.layout.BoxScope.LightweightTopTabGlassCa
     topTabCaptureHeight: Dp,
     topTabCaptureSource: com.android.purebilibili.core.ui.blur.ChromeBackdropSource?,
     captureShellBackdrop: Boolean,
-    miuixBackdrop: MiuixBackdrop?,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     topTabHorizontalPaddingPx: Float,
     topTabListScrollOffsetPxProvider: () -> Float,
     topTabIndicatorCaptureSurfaceColor: Color,
@@ -2691,7 +2672,7 @@ private fun BoxScope.LightweightTopTabIndicatorOverlay(
     shouldUseLiquidGlassIndicator: Boolean,
     tapSelectionActive: Boolean,
     tapMotion: com.android.purebilibili.feature.home.components.miuix.DampedDragAnimation,
-    indicatorCombinedBackdrop: MiuixBackdrop?,
+    indicatorCombinedBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     isDarkTheme: Boolean,
     liquidGlassTuning: LiquidGlassTuning,
     topTabMotionSpec: com.android.purebilibili.core.ui.motion.BottomBarMotionSpec,
@@ -3078,8 +3059,7 @@ private fun LightweightTopTabItem(
     )
     val selectedColor = when {
         skinPlainStyle -> skinPlainContentColor ?: colorScheme.onSurface
-        com.android.purebilibili.core.ui.isMiuixNonGlassEnabled() -> top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onBackground
-        uiStyle == AppUiStyle.MIUIX -> colorScheme.onSurface
+        com.android.purebilibili.core.ui.isMiuixNonGlassEnabled() -> androidx.compose.material3.MaterialTheme.colorScheme.onBackground
         presentation == AppTopTabPresentation.MOVING_CAPSULE ->
             resolveIosTopTabSelectedContentColor(colorScheme, uiStyle)
         presentation == AppTopTabPresentation.MATERIAL_UNDERLINE ->
@@ -3108,7 +3088,7 @@ private fun LightweightTopTabItem(
         com.android.purebilibili.core.ui.isMiuixNonGlassEnabled() &&
             presentation == AppTopTabPresentation.MOVING_CAPSULE &&
             colorMode == TopTabLiquidColorMode.NORMAL ->
-            top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer.let { selectionColor ->
+            androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer.let { selectionColor ->
                 selectionColor.copy(alpha = selectionColor.alpha * selectionFraction.coerceIn(0f, 1f))
             }
         presentation == AppTopTabPresentation.MOVING_CAPSULE && colorMode == TopTabLiquidColorMode.NORMAL ->
@@ -3276,8 +3256,7 @@ fun CategoryTabRow(
     liquidGlassStyle: LiquidGlassStyle = LiquidGlassStyle.CLASSIC,
     liquidGlassTuning: LiquidGlassTuning? = null,
     liquidGlassPreset: BottomBarLiquidGlassPreset = BottomBarLiquidGlassPreset.BILIPAI_TUNED,
-    hazeState: HazeState? = null,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     isFloatingStyle: Boolean = false,
     edgeToEdge: Boolean = false,
     hasOuterChromeSurface: Boolean = false,

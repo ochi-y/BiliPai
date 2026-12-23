@@ -58,7 +58,6 @@ import com.android.purebilibili.core.ui.blur.shouldAllowHomeChromeLiquidGlass
 import com.android.purebilibili.core.ui.wallpaper.LocalGlobalWallpaperBackdropSource
 import com.android.purebilibili.feature.home.components.BottomBarMatchedReusableLiquidDock
 import com.android.purebilibili.feature.home.components.liquid.rememberCombinedBackdrop
-import top.yukonga.miuix.kmp.blur.Backdrop
 import com.android.purebilibili.core.util.localizedString
 
 @Composable
@@ -67,7 +66,7 @@ internal fun useSettingsSearchContentBackdrop(): Boolean =
         shouldAllowHomeChromeLiquidGlass(Build.VERSION.SDK_INT)
 
 @Composable
-private fun settingsSearchBackdrop(contentBackdrop: Backdrop?): Backdrop? {
+private fun settingsSearchBackdrop(contentBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?): androidx.compose.ui.graphics.layer.GraphicsLayer? {
     if (!LocalAppThemeConfig.current.liquidGlassEnabled) return null
     val wallpaper = if (LocalGlobalWallpaperBackdropVisible.current) {
         LocalGlobalWallpaperBackdropSource.current?.takeIf { it.isReady }?.backdrop
@@ -82,7 +81,7 @@ internal fun SettingsSearchBarSection(
     state: TextFieldState,
     onSearch: () -> Unit = {},
     autoFocusEnabled: Boolean = true,
-    contentBackdrop: Backdrop? = null,
+    contentBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ) {
     val placeholder = stringResource(R.string.settings_search_placeholder)
     AppLiquidAwareSearchTopBarField(
@@ -99,7 +98,7 @@ internal fun SettingsSearchBarSection(
 internal fun SettingsHomeSearchEntry(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    contentBackdrop: Backdrop? = null,
+    contentBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ) {
     val visualSpec = resolveSettingsVisualSpec()
     val placeholder = stringResource(R.string.settings_search_placeholder)
@@ -366,7 +365,6 @@ private fun localizeSettingsSearchPath(
             "网络与画质", localizedString(R.string.pb_section_network_quality, "网络与画质") -> context.getString(R.string.pb_section_network_quality)
             "省流量", localizedString(R.string.pb_jump_data_saver, "省流量") -> context.getString(R.string.pb_section_data_saver)
             "视频解码", localizedString(R.string.pb_page_decoder, "视频解码") -> context.getString(R.string.pb_section_decoder)
-            "播放器诊断", localizedString(R.string.pb_page_diagnostics, "播放器诊断") -> context.getString(R.string.pb_page_diagnostics)
             "全屏与手势", localizedString(R.string.pb_page_fullscreen, "全屏与手势") -> context.getString(R.string.pb_page_fullscreen)
             "互动与评论", localizedString(R.string.pb_jump_comments, "互动与评论") -> context.getString(R.string.pb_section_interaction_comments)
             "字幕与连播", localizedString(R.string.pb_jump_interaction, "字幕与连播") -> context.getString(R.string.pb_section_subtitles_autoplay)

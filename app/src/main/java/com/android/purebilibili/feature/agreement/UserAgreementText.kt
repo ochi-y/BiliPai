@@ -27,8 +27,6 @@ object UserAgreementText {
                 R.string.user_agreement_privacy_2,
                 R.string.user_agreement_privacy_3,
                 R.string.user_agreement_privacy_4,
-                R.string.user_agreement_privacy_5,
-                R.string.user_agreement_privacy_6,
             ),
         ),
         UserAgreementSection(

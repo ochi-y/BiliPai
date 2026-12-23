@@ -92,12 +92,10 @@ import com.android.purebilibili.feature.video.danmaku.DanmakuManager
 import com.android.purebilibili.feature.video.danmaku.rememberPlayerDanmakuTargetFrameRateHz
 import com.android.purebilibili.feature.video.danmaku.shouldUseIndependentDanmakuSurface
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
-import com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed
 import com.android.purebilibili.core.ui.rememberVisualWorkActive
 import com.android.purebilibili.core.ui.rememberAppPlayerChromeProfile
 import com.android.purebilibili.core.ui.components.AppSurface
 import com.android.purebilibili.feature.video.ui.components.AnimatedGesturePercentText
-import com.android.purebilibili.feature.video.ui.components.SponsorSkipButton
 import com.android.purebilibili.feature.video.ui.components.TwoFingerSpeedFeedbackOverlay
 import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
 import com.android.purebilibili.feature.video.ui.components.resolveVideoViewportLayout
@@ -144,7 +142,6 @@ import com.android.purebilibili.feature.video.ui.section.shouldIgnoreVideoPlayer
 import com.android.purebilibili.feature.video.ui.section.shouldTriggerFullscreenBySwipe
 import com.android.purebilibili.feature.video.ui.section.resolveSystemStreamVolumeFromGesture
 import com.android.purebilibili.feature.video.util.captureAndSaveVideoScreenshot
-import com.android.purebilibili.data.model.response.SponsorSegment
 import com.android.purebilibili.feature.bangumi.resolveBangumiDanmakuTopInsetDp
 import com.android.purebilibili.feature.bangumi.resolveBangumiPlayerTopControlsPaddingTopDp
 import com.android.purebilibili.core.store.DEFAULT_LONG_PRESS_SPEED
@@ -207,10 +204,6 @@ internal fun BangumiPlayerView(
     onBack: () -> Unit,
     onToggleFullscreen: () -> Unit,
     onScreenLockChanged: (Boolean) -> Unit = {},
-    sponsorSegment: SponsorSegment? = null,
-    showSponsorSkipButton: Boolean = false,
-    onSponsorSkip: () -> Unit = {},
-    onSponsorDismiss: () -> Unit = {},
     //  新增：倍速控制
     currentSpeed: Float = 1.0f,
     onSpeedChange: (Float) -> Unit = {},
@@ -759,9 +752,7 @@ internal fun BangumiPlayerView(
                     )
                 }
             }
-            com.android.purebilibili.core.ui.foldable.ReportActiveFoldableSurfaceView(
-                active = !useTextureSurface,
-            )
+
             // 镜像直出使用 TextureView；HDR 保留 SurfaceView 输出。
             key(useTextureSurface) {
                 AndroidView(
@@ -1218,16 +1209,6 @@ internal fun BangumiPlayerView(
         }
 
         }
-        // 空降助手跳过按钮 (位置调整到进度条上方)
-        SponsorSkipButton(
-            segment = sponsorSegment,
-            visible = showSponsorSkipButton,
-            onSkip = onSponsorSkip,
-            onDismiss = onSponsorDismiss,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = 60.dp, end = 16.dp)  //  向上偏移避免与进度条重叠
-        )
     }
 }
 

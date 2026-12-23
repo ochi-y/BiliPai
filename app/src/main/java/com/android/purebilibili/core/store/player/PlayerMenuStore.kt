@@ -43,41 +43,6 @@ internal enum class PlayerMenuStore(
     PORTRAIT("portrait_more_menu", DEFAULT_PORTRAIT_HIDDEN_MENU_IDS),
     LISTEN_VIDEO("listen_video_more_menu");
 
-    private val orderKey = stringPreferencesKey("${prefix}_order")
-    private val hiddenKey = stringSetPreferencesKey("${prefix}_hidden")
-    private val topShortcutKey = stringPreferencesKey("${prefix}_top_shortcut")
-    private val bottomControlPlacementsKey = stringSetPreferencesKey("${prefix}_bottom_control_placements")
-
-    fun configuration(context: Context) = context.settingsDataStore.data.map(::readConfiguration)
-
-    internal fun readConfiguration(preferences: Preferences): PlayerMenuConfiguration =
-        PlayerMenuConfiguration(
-            order = preferences[orderKey]?.split(',').orEmpty(),
-            hidden = preferences[hiddenKey] ?: defaultHidden,
-            topShortcutId = preferences[topShortcutKey],
-            bottomControlPlacements = preferences[bottomControlPlacementsKey].orEmpty().mapNotNull { value ->
-                val id = value.substringBefore(':')
-                val placement = value.substringAfter(':', "")
-                PlayerBottomControlPlacement.entries.firstOrNull { it.storageValue == placement }?.let { id to it }
-            }.toMap(),
-        )
-
-    suspend fun save(context: Context, configuration: PlayerMenuConfiguration) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[orderKey] = configuration.order.joinToString(",")
-            preferences[hiddenKey] = configuration.hidden
-            if (configuration.topShortcutId != null) {
-                preferences[topShortcutKey] = configuration.topShortcutId
-            } else {
-                preferences.remove(topShortcutKey)
-            }
-            if (configuration.bottomControlPlacements.isEmpty()) {
-                preferences.remove(bottomControlPlacementsKey)
-            } else {
-                preferences[bottomControlPlacementsKey] = configuration.bottomControlPlacements.mapTo(mutableSetOf()) {
-                    (id, placement) -> "$id:${placement.storageValue}"
-                }
-            }
-        }
-    }
+    fun configuration(context: Context) = kotlinx.coroutines.flow.flowOf(PlayerMenuConfiguration(hidden = defaultHidden))
+    internal fun readConfiguration(preferences: Preferences) = PlayerMenuConfiguration(hidden = defaultHidden)
 }

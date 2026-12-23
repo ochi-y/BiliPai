@@ -27,14 +27,12 @@ fun feedContentTypography(
     titleHierarchy: FeedTitleHierarchy = FeedTitleHierarchy.Compact,
 ): FeedContentTypography {
     val bodyMedium = MaterialTheme.typography.bodyMedium
-    val isMiuix = LocalAppUiStyle.current == AppUiStyle.MIUIX
+    val isMiuix = false
     val author = MaterialTheme.typography.labelMedium
     // 行高倍数、字重与 tabular 数字等规则在 design-tokens 的 FeedContentTextRoles 唯一维护，
     // TV 卡片用 tv-material 字阶装配同一规则；此处只保留手机 Material 字阶与 Miuix 分档。
-    val statisticBase = if (isMiuix) MaterialTheme.typography.labelMedium
-    else MaterialTheme.typography.labelSmall
-    val badgeBase = if (isMiuix) MaterialTheme.typography.labelMedium
-    else MaterialTheme.typography.labelSmall
+    val statisticBase = MaterialTheme.typography.labelSmall
+    val badgeBase = MaterialTheme.typography.labelSmall
     return FeedContentTypography(
         title = when (titleHierarchy) {
             FeedTitleHierarchy.Compact -> FeedContentTextRoles.titleCompact(bodyMedium)

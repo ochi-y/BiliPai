@@ -152,15 +152,8 @@ import kotlinx.coroutines.launch
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.ui.MediaContrastPalette
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
 import com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
-import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.android.purebilibili.core.ui.AppDialogAction
 
 private const val MESSAGE_LARGE_VIDEO_COVER_ASPECT_RATIO = 4f / 3f
@@ -294,16 +287,6 @@ fun ChatScreen(
     } else {
         null
     }
-    val chatHazeState = if (
-        chatThemeConfig.headerBlurEnabled &&
-            !chatThemeConfig.progressiveTopBlurEnabled &&
-            !lowBlurBudget &&
-            shouldAllowRenderEffectBackedHazeEffect(Build.VERSION.SDK_INT)
-    ) {
-        rememberRecoverableHazeState(initialBlurEnabled = true)
-    } else {
-        null
-    }
 
     val chatWallpaperBackdropSource = if (chatThemeConfig.liquidGlassEnabled) {
         com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource(
@@ -398,7 +381,6 @@ fun ChatScreen(
         topBarSurfaceColor = AppSurfaceTokens.chromeBackground(),
         preferProgressiveTopBlur = chatThemeConfig.progressiveTopBlurEnabled,
         chromeBackdropSource = chatChromeSource,
-        externalHazeState = chatHazeState,
         blurContentReady = !uiState.isLoading,
         topBar = {
             AppTopBar(
@@ -530,7 +512,7 @@ fun ChatScreen(
         Box(
             Modifier.fillMaxSize()
                 .then(chatChromeSource?.modifier ?: Modifier)
-                .then(chatHazeState?.let { Modifier.hazeSourceCompat(it) } ?: Modifier)
+                .then(Modifier)
         ) {
             wallpaperContent()
 
@@ -949,7 +931,7 @@ fun ChatInputBar(
     onPickImage: () -> Unit,
     isSending: Boolean,
     isUploadingImage: Boolean,
-    backdrop: Backdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     modifier: Modifier = Modifier,
     showEmotes: Boolean = false,
     emotePanelHeight: Dp = 260.dp,

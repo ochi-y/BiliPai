@@ -36,8 +36,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.android.purebilibili.core.plugin.BuiltinPluginIds
-import com.android.purebilibili.core.plugin.PluginManager
 import com.android.purebilibili.core.store.ContentFilterRules
 import com.android.purebilibili.core.store.ContentFilterScope
 import com.android.purebilibili.core.store.home.DynamicSettingsStore

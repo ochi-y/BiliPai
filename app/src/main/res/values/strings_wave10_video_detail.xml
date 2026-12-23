@@ -85,7 +85,6 @@
     <string name="w10v_collapse_comment_drawer">收起评论侧栏</string>
     <string name="w10v_expand_comment_drawer">展开评论侧栏</string>
     <string name="w10v_exit_theater">退出影院</string>
-    <string name="w10v_share_video_note">分享视频笔记</string>
     <string name="w10v_toggle_sidebar">切换侧栏</string>
     <string name="w10v_comments">评论</string>
     <string name="w10v_comments_count_fmt">评论 %1$s</string>
@@ -112,7 +111,6 @@
     <string name="w10v_playing_short">播放中</string>
     <string name="w10v_current_playing_cd">当前播放</string>
     <string name="w10v_video_description">视频简介</string>
-    <string name="w10v_ai_video_summary">AI 视频总结</string>
     <string name="w10v_view_details">查看详情</string>
     <string name="w10v_more_recommendations">更多推荐</string>
     <string name="w10v_skeleton_title">推荐视频标题占位\n第二行标题占位</string>
@@ -154,8 +152,6 @@
     <string name="w10v_follow_group_title">设置关注分组</string>
     <string name="w10v_follow_group_empty">暂无可用分组（不勾选即为默认分组）</string>
     <string name="w10v_follow_group_hint">可多选，确定后覆盖原分组设置。</string>
-    <string name="w10v_disable_diag_log">关闭诊断日志</string>
-    <string name="w10v_enable_diag_log">开启诊断日志</string>
     <string name="w10v_prompt_once_only">仅提示一次</string>
     <string name="w10v_export_logs">导出日志</string>
     <string name="w10v_video_switched_reselect_danmaku">视频已切换，请重新选择弹幕</string>
@@ -274,7 +270,6 @@
     <string name="w10v_emote_kaomoji">颜文字</string>
     <string name="w10v_emote_tv">小电视</string>
     <string name="w10v_emote_hotwords">热词系列</string>
-    <string name="w10v_emote_skins">皮肤</string>
     <string name="w10v_no_emote_packages">暂无表情包</string>
     <string name="w10v_collapse_input">收起输入区</string>
     <string name="w10v_expand_input">展开输入区</string>
@@ -411,11 +406,6 @@
     <string name="w10v_bvid_label">BV号</string>
     <string name="w10v_copied_item_fmt">已复制 %1$s</string>
     <string name="w10v_watch_later">稍后再看</string>
-    <string name="w10v_ai_summary_nospace">AI总结</string>
-    <string name="w10v_ai_summary">AI 总结</string>
-    <string name="w10v_ai_summary_none">该视频暂无 AI 总结</string>
-    <string name="w10v_ai_summary_failed">获取 AI 总结失败</string>
-    <string name="w10v_loading_ai_summary">正在获取 AI 总结…</string>
     <string name="w10v_visit_owner_fmt">访问：%1$s</string>
     <string name="w10v_likes_compact_fmt">%1$d赞</string>
     <string name="w10v_unknown_user">未知用户</string>
@@ -555,22 +545,9 @@
     <string name="w10v_video_not_loaded">视频未加载</string>
     <string name="w10v_send_success">发送成功</string>
     <string name="w10v_send_failed">发送失败</string>
-    <string name="w10v_ai_summary_fallback">查看分段总结和时间点</string>
     <string name="w10v_gen_note_draft">生成笔记草稿</string>
     <string name="w10v_expanded_state">已展开</string>
     <string name="w10v_collapsed_state">已收起</string>
-    <string name="w10v_collapse_ai_summary">收起 AI 总结</string>
-    <string name="w10v_expand_ai_summary">展开 AI 总结</string>
-    <string name="w10v_close_ai_summary">关闭 AI 总结</string>
-    <string name="w10v_sponsor_sync_title">同步社区片段</string>
-    <string name="w10v_sponsor_yt_submitted">已提交 YouTube 视频绑定</string>
-    <string name="w10v_sponsor_yt_submitting">正在提交绑定…</string>
-    <string name="w10v_sponsor_yt_querying">正在查询当前分 P 的绑定…</string>
-    <string name="w10v_sponsor_yt_already">当前分 P 已绑定此 YouTube 视频</string>
-    <string name="w10v_sponsor_yt_lookup_fail">无法查询当前绑定</string>
-    <string name="w10v_sponsor_yt_bound_confirm_fmt">当前绑定 %1$s。确认后将向社区提交新的匹配视频。</string>
-    <string name="w10v_sponsor_yt_confirm_hint">确认两段视频是同一剪辑版本后提交，以免跳过位置错位。</string>
-    <string name="w10v_sponsor_community_changed">社区设置已改变，请关闭后重新打开链接</string>
     <string name="w10v_confirm_bind">确认绑定</string>
     <string name="w10v_open_link">打开链接</string>
     <string name="w10v_dislike">点踩</string>
@@ -627,9 +604,6 @@
     <string name="w10v_enable_lock">开启锁定</string>
     <string name="w10v_dont_remind">不再提示</string>
     <string name="w10v_cdn_line_unavail">播放线路暂不可用</string>
-    <string name="w10v_copy_diag">复制诊断</string>
-    <string name="w10v_playback_diag">播放诊断</string>
-    <string name="w10v_playback_diag_copied">播放诊断已复制</string>
     <string name="w10v_audio_speed_reduced">当前音源已降低长按倍速，以降低失真</string>
     <string name="w10v_speed_unlocked">已解除倍速锁定</string>
     <string name="w10v_screen_locked">屏幕已锁定</string>
@@ -675,7 +649,6 @@
     <string name="w10v_no_more_replies">没有更多了</string>
     <string name="w10v_send_danmaku_title">发送弹幕</string>
     <string name="w10v_confirm_btn">确认</string>
-    <string name="w10v_ai_summary_none_current">当前视频暂无 AI 总结</string>
     <string name="w10v_extend_watch_15m">再看 15 分钟</string>
     <string name="w10v_skeleton_stats">▷ 000.0万</string>
 </resources>

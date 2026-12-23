@@ -30,7 +30,6 @@ import com.android.purebilibili.core.ui.AppChromeSizeTokens
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3IconButton
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixIconButton
 import com.android.purebilibili.core.ui.transition.AppBackCapsuleLabelChip
 import com.android.purebilibili.core.ui.transition.LocalNavBackButtonAnchorRegistry
 import com.android.purebilibili.core.ui.transition.LocalNavBackButtonAutoLabel
@@ -212,8 +211,7 @@ private fun AppIconButtonImpl(
         com.android.purebilibili.core.ui.AppChromeSizeTokens.MiuixNativeCompactCornerRadiusDp.dp,
     )
     ProvideAppElasticFeedback(enabled = elasticFeedbackEnabled) {
-        when (LocalAppUiStyle.current) {
-            AppUiStyle.MATERIAL3 -> AppMaterial3IconButton(
+        AppMaterial3IconButton(
                 onClick = feedbackClick,
                 modifier = if (glassDecision.useGlassSurface && !LocalAppIconButtonGlassSurfaceProvided.current) {
                     modifier.appElasticPress(
@@ -229,18 +227,5 @@ private fun AppIconButtonImpl(
                 variant = variant,
                 content = content,
             )
-            AppUiStyle.MIUIX -> AppMiuixIconButton(
-                onClick = feedbackClick,
-                modifier = modifier.appElasticPress(
-                    enabled = elasticFeedbackEnabled,
-                    highlightShape = glassHighlightShape,
-                ),
-                enabled = enabled,
-                colors = colors,
-                interactionSource = interactionSource,
-                variant = variant,
-                content = content,
-            )
-        }
     }
 }

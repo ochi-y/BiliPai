@@ -134,8 +134,8 @@ data class TodayWatchCardUiConfig(
     val queuePreviewLimit: Int = 6,
     val enableWaterfallAnimation: Boolean = true,
     val waterfallExponent: Float = 1.38f,
-    val strategy: com.android.purebilibili.plugin.sdk.RecommendationStrategy =
-        com.android.purebilibili.plugin.sdk.RecommendationStrategy.BALANCED,
+    val strategy: com.android.purebilibili.core.contracts.RecommendationStrategy =
+        com.android.purebilibili.core.contracts.RecommendationStrategy.BALANCED,
 )
 
 /**

@@ -65,7 +65,6 @@ internal fun describeProcessEvent(event: String): String = when (event) {
 
 internal fun compactProcessStageId(raw: String): String {
     val mapped = when (raw) {
-        "plugin_manager_context_init" -> "plugin_ctx_init"
         "player_settings_cache_init" -> "player_cfg_cache"
         "notification_channel_init" -> "notify_channel_init"
         "message_notification_sync" -> "msg_notify_sync"
@@ -77,7 +76,6 @@ internal fun compactProcessStageId(raw: String): String {
 }
 
 private fun expandProcessStageLabel(compactStage: String): String = when (compactStage) {
-    "plugin_ctx_init" -> describeStartupStage("plugin_manager_context_init")
     "player_cfg_cache" -> describeStartupStage("player_settings_cache_init")
     "notify_channel_init" -> describeStartupStage("notification_channel_init")
     "msg_notify_sync" -> describeStartupStage("message_notification_sync")

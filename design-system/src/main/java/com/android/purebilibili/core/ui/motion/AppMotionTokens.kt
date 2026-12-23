@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.IntOffset
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.theme.resolveAndroidNativeChromeTokens
-import top.yukonga.miuix.kmp.anim.folmeSpring
 import kotlin.math.PI
 
 const val ELASTIC_PULL_DRAG_MULTIPLIER = RUBBER_BAND_COEFFICIENT
@@ -94,42 +93,30 @@ object AppMotionTokens {
         uiStyle: AppUiStyle
     ): FiniteAnimationSpec<T> {
         val tokens = resolveAndroidNativeChromeTokens(uiStyle)
-        return when (uiStyle) {
-            AppUiStyle.MIUIX -> continuityTween(tokens.motionStandardMillis)
-            AppUiStyle.MATERIAL3 -> tween(
+        return tween(
                 durationMillis = tokens.motionStandardMillis,
                 easing = AppMotionEasing.Md3Standard
             )
-        }
     }
 
     fun <T> resolveEmphasizedSpec(
         uiStyle: AppUiStyle
     ): FiniteAnimationSpec<T> {
         val tokens = resolveAndroidNativeChromeTokens(uiStyle)
-        return when (uiStyle) {
-            AppUiStyle.MIUIX -> emphasizedEnterTween(tokens.motionEmphasizedMillis)
-            AppUiStyle.MATERIAL3 -> tween(
+        return tween(
                 durationMillis = tokens.motionEmphasizedMillis,
                 easing = AppMotionEasing.Md3EmphasizedDecelerate
             )
-        }
     }
 
     fun <T> resolveExpressiveSpec(
         uiStyle: AppUiStyle
     ): FiniteAnimationSpec<T> {
         val tokens = resolveAndroidNativeChromeTokens(uiStyle)
-        return when (uiStyle) {
-            AppUiStyle.MIUIX -> tween(
-                durationMillis = tokens.expressiveMotionDurationMillis,
-                easing = AppMotionEasing.EmphasizedExit
-            )
-            AppUiStyle.MATERIAL3 -> tween(
+        return tween(
                 durationMillis = tokens.expressiveMotionDurationMillis,
                 easing = AppMotionEasing.Md3EmphasizedAccelerate
             )
-        }
     }
 
     fun <T> resolveSpatialSpec(): FiniteAnimationSpec<T> = spring(
@@ -148,35 +135,21 @@ object AppMotionTokens {
     fun <T> resolveSpatialStandardSpec(
         uiStyle: AppUiStyle,
         visibilityThreshold: T? = null,
-    ): SpringSpec<T> = when (uiStyle) {
-        AppUiStyle.MIUIX -> spring(
-            dampingRatio = 0.92f,
-            stiffness = folmeStiffness(0.32f),
-            visibilityThreshold = visibilityThreshold,
-        )
-        AppUiStyle.MATERIAL3 -> spring(
+    ): SpringSpec<T> = spring(
             dampingRatio = 0.88f,
             stiffness = 440f,
             visibilityThreshold = visibilityThreshold,
         )
-    }
 
     /** 大行程面板、容器展开与焦点切换的强调空间弹簧。 */
     fun <T> resolveSpatialEmphasizedSpec(
         uiStyle: AppUiStyle,
         visibilityThreshold: T? = null,
-    ): SpringSpec<T> = when (uiStyle) {
-        AppUiStyle.MIUIX -> spring(
-            dampingRatio = 0.88f,
-            stiffness = folmeStiffness(0.38f),
-            visibilityThreshold = visibilityThreshold,
-        )
-        AppUiStyle.MATERIAL3 -> spring(
+    ): SpringSpec<T> = spring(
             dampingRatio = 0.84f,
             stiffness = 340f,
             visibilityThreshold = visibilityThreshold,
         )
-    }
 
     /**
      * 透明度、颜色与模糊半径等非空间视觉属性通道：
@@ -185,43 +158,30 @@ object AppMotionTokens {
      */
     fun <T> resolveEffectsSpec(
         uiStyle: AppUiStyle,
-    ): SpringSpec<T> = when (uiStyle) {
-        AppUiStyle.MIUIX -> spring(
-            dampingRatio = 1f,
-            stiffness = 1_800f,
-        )
-        AppUiStyle.MATERIAL3 -> spring(
+    ): SpringSpec<T> = spring(
             dampingRatio = 1f,
             stiffness = 1_600f,
         )
-    }
 
     /** 可手势打断的输入/设置面板滑入与归位弹簧（高阻尼防底边弹跳，保留速度接管）。 */
     fun resolveInteractivePanelSpring(
         uiStyle: AppUiStyle,
-    ): SpringSpec<Float> = when (uiStyle) {
-        AppUiStyle.MIUIX -> spring(
-            dampingRatio = 0.92f,
-            stiffness = folmeStiffness(0.32f),
-            visibilityThreshold = 0.001f,
-        )
-        AppUiStyle.MATERIAL3 -> spring(
+    ): SpringSpec<Float> = spring(
             dampingRatio = 0.90f,
             stiffness = 460f,
             visibilityThreshold = 0.001f,
         )
-    }
 
     // ═══ Miuix / Xiaomi HyperOS 官方 Folme 物理弹簧阻尼体系 ═══
 
     /** Miuix 默认交互弹簧 (damping=0.95, response=0.35s) */
-    fun <T> folmeDefaultSpring(): SpringSpec<T> = folmeSpring(damping = 0.95f, response = 0.35f)
+    fun <T> folmeDefaultSpring(): SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = 0.95f, stiffness = 400f)
 
     /** Miuix 弹窗窗口弹簧 (damping=0.90, response=0.30s) */
-    fun <T> folmeDialogSpring(): SpringSpec<T> = folmeSpring(damping = 0.90f, response = 0.30f)
+    fun <T> folmeDialogSpring(): SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = 0.90f, stiffness = 400f)
 
     /** Miuix 底部抽屉回弹弹簧 (damping=0.85, response=0.40s) */
-    fun <T> folmeBottomSheetSpring(): SpringSpec<T> = folmeSpring(damping = 0.85f, response = 0.40f)
+    fun <T> folmeBottomSheetSpring(): SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 400f)
 
     /** Miuix 按压下沉回弹弹簧 (dampingRatio=0.80, stiffness=600) */
     fun <T> folmePressSpring(): SpringSpec<T> = spring(dampingRatio = 0.80f, stiffness = 600f)
@@ -230,7 +190,7 @@ object AppMotionTokens {
     fun <T> folmeSpringSpec(
         damping: Float = 0.95f,
         response: Float = 0.35f,
-    ): SpringSpec<T> = folmeSpring(damping = damping, response = response)
+    ): SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = damping, stiffness = 400f)
 
     @Composable
     fun <T> standardSpec(): FiniteAnimationSpec<T> = resolveStandardSpec(

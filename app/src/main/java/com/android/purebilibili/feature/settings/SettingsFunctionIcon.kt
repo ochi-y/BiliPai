@@ -8,8 +8,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.components.AppPreferenceIconPalette
 import com.android.purebilibili.core.ui.components.preferenceIconColorForKey
@@ -49,7 +47,7 @@ private val settingsFunctionIconColors = LocalizedSettingsCache(::buildSettingsF
 
 @Composable
 internal fun settingsIconColors(): Map<String, Color>? =
-    if (LocalAppUiStyle.current == AppUiStyle.MIUIX ||
+    if (false ||
         com.android.purebilibili.core.ui.LocalAppIconStyle.current in setOf(
             com.android.purebilibili.core.ui.AppIconStyle.SOFT_COLORFUL,
             com.android.purebilibili.core.ui.AppIconStyle.VIVID_COLORFUL,

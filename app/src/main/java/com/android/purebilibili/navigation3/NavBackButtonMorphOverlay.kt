@@ -61,7 +61,7 @@ import com.android.purebilibili.core.ui.transition.NavBackButtonLabelSpec
 import com.android.purebilibili.core.ui.transition.NavBackButtonRealTransform
 import com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderConfig
 import com.android.purebilibili.feature.home.components.resolveBiliPaiBottomBarContainerColor
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitionScope
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt

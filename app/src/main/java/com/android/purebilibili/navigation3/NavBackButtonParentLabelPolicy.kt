@@ -46,7 +46,6 @@ private fun isSettingsBackCapsuleKey(key: BiliPaiNavKey): Boolean = when (key) {
     is BiliPaiNavKey.SettingsCategory,
     is BiliPaiNavKey.SettingsSection,
     BiliPaiNavKey.SettingsSearch,
-    BiliPaiNavKey.SettingsAssistant,
     BiliPaiNavKey.AppearanceSettings,
     BiliPaiNavKey.HomeSettings,
     BiliPaiNavKey.IconSettings,
@@ -62,8 +61,6 @@ private fun isSettingsBackCapsuleKey(key: BiliPaiNavKey): Boolean = when (key) {
     is BiliPaiNavKey.JsonPluginEditor,
     BiliPaiNavKey.PluginSkinCatalog,
     BiliPaiNavKey.ContentFilterHistory,
-    BiliPaiNavKey.BottomBarSettings,
-    BiliPaiNavKey.SettingsShare,
     BiliPaiNavKey.TipsSettings,
     BiliPaiNavKey.KeyboardShortcutsSettings,
     BiliPaiNavKey.GamepadControlSettings,
@@ -84,7 +81,6 @@ internal fun resolveLocalizedParentBackLabelText(
     is BiliPaiNavKey.SettingsCategory,
     BiliPaiNavKey.SettingsSearch,
     -> context.getString(R.string.settings_title)
-    BiliPaiNavKey.SettingsAssistant -> context.getString(R.string.settings_ai_assistant_title)
     BiliPaiNavKey.AppearanceSettings -> context.getString(R.string.nav_back_label_appearance)
     BiliPaiNavKey.PlaybackSettings -> context.getString(R.string.nav_back_label_playback)
     is BiliPaiNavKey.PluginsSettings -> context.getString(R.string.nav_back_label_plugins)
@@ -94,7 +90,6 @@ internal fun resolveLocalizedParentBackLabelText(
     is BiliPaiNavKey.Chat -> context.getString(R.string.nav_back_label_chat)
     BiliPaiNavKey.Profile -> context.getString(R.string.nav_back_label_profile)
     BiliPaiNavKey.History -> context.getString(R.string.nav_back_label_history)
-    BiliPaiNavKey.PersonalRecap -> context.getString(R.string.nav_back_label_recap)
     BiliPaiNavKey.Favorite,
     is BiliPaiNavKey.FavoritePgc,
     BiliPaiNavKey.FavoriteSubscribed,

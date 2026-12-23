@@ -98,7 +98,6 @@ import com.android.purebilibili.core.ui.LocalDetailedCommentTimeEnabled
 
 import com.android.purebilibili.core.theme.LocalDisplayMetricsSnapshot
 import com.android.purebilibili.core.theme.PureBiliBiliTheme
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
 import com.android.purebilibili.core.ui.motion.emphasizedEnterTween
 import com.android.purebilibili.core.ui.performance.AppRuntimeVisualGuardTracker
 import com.android.purebilibili.core.ui.performance.applyPreferredDisplayMode
@@ -111,26 +110,19 @@ import com.android.purebilibili.core.util.BilibiliNavigationTargetParser
 import com.android.purebilibili.core.util.WindowWidthSizeClass
 import com.android.purebilibili.core.util.Logger
 import com.android.purebilibili.feature.home.components.cards.LocalVideoStatTextMeasurer
-import com.android.purebilibili.feature.plugin.LocalSponsorFeedBadgeGate
-import com.android.purebilibili.feature.plugin.rememberSponsorFeedBadgeGate
-import com.android.purebilibili.feature.plugin.EyeProtectionOverlay
 import com.android.purebilibili.app.StartupRecovery
 import com.android.purebilibili.feature.settings.diagnostics.StartupRecoveryActivity
-import com.android.purebilibili.feature.settings.AppLanguage
-import com.android.purebilibili.feature.settings.applyStoredAppLanguageOnStartup
 import com.android.purebilibili.core.theme.resolveEffectiveDynamicColorEnabled
 import com.android.purebilibili.core.theme.buildDisplayMetricsSnapshot
 import com.android.purebilibili.core.theme.withDensityScale
 import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.AppDialogAction
-import com.android.purebilibili.core.ui.AppThemeConfig
 import com.android.purebilibili.core.ui.BrandSuccessFeedbackHost
 import com.android.purebilibili.core.ui.AppWindowSystemUiController
 import com.android.purebilibili.core.ui.ProvideAppThemeConfig
 import com.android.purebilibili.core.ui.components.AppCard
 import com.android.purebilibili.core.ui.components.AppCardShape
 import com.android.purebilibili.core.ui.components.LocalAppSingleChoicePresentation
-import com.android.purebilibili.core.ui.blur.BlurIntensity
 import com.android.purebilibili.core.ui.blur.ProvideUnifiedBlurIntensity
 import com.android.purebilibili.core.ui.performance.ProvideRuntimeVisualGuard
 import com.android.purebilibili.core.util.BilibiliUrlParser
@@ -193,7 +185,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
-import com.android.purebilibili.core.util.AnalyticsHelper
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -222,7 +213,6 @@ internal fun resolveShortcutRoute(host: String): String? {
         "dynamic" -> ScreenRoutes.Dynamic.route
         "favorite" -> ScreenRoutes.Favorite.route
         "history" -> ScreenRoutes.History.route
-        "personal_recap", "recap", "keepsake" -> ScreenRoutes.PersonalRecap.route
         "watch_later" -> ScreenRoutes.WatchLater.route
         "login" -> ScreenRoutes.Login.route
         "settings" -> ScreenRoutes.Settings.route
@@ -858,7 +848,6 @@ class MainActivity : AppCompatActivity() {
             return
         }
         Logger.recordStartupStage("main_create")
-        applyStoredAppLanguageOnStartup(SettingsManager.getAppLanguageSync(this))
         val launcherInfo = resolveForwardedLauncherActivityInfo(this, intent)
         resolveSplashThemeResIdForActivityClassName(launcherInfo?.targetActivity ?: launcherInfo?.name)
             .takeIf { it != 0 }
@@ -1009,7 +998,6 @@ class MainActivity : AppCompatActivity() {
                 )
             val themeMode = appThemeSettings.themeMode
             val darkThemeStyle = appThemeSettings.darkThemeStyle
-            val appLanguage = appThemeSettings.appLanguage
 
             //  检查并请求所有文件访问权限 (Android 11+)
             //  检查并请求所有文件访问权限 (已移除启动时强制检查，改为按需申请)
@@ -1105,7 +1093,6 @@ class MainActivity : AppCompatActivity() {
 
             //  全局 Haze 状态，用于实现毛玻璃效果
             // 强制启用 blur，避免部分设备（如 Android 12）默认降级为仅半透明遮罩
-            val mainHazeState = rememberRecoverableHazeState(initialBlurEnabled = true)
             val configuration = LocalConfiguration.current
             val systemDensity = LocalDensity.current
             val displayMetricsSnapshot = remember(
@@ -1198,8 +1185,6 @@ class MainActivity : AppCompatActivity() {
                         com.android.purebilibili.feature.settings.LocalSettingsThemeConfiguration provides appThemeSettings,
                         com.android.purebilibili.core.ui.LocalAppPhosphorDrawableResolver provides
                             com.android.purebilibili.core.ui.resolveGlobalPhosphorDrawableResolver(appThemeSettings.settingsIconGlyphs),
-                        com.android.purebilibili.core.ui.LocalAdaptiveScaffoldHazeFactory provides
-                            { userEnabled -> com.android.purebilibili.core.ui.blur.rememberAppScaffoldHazeHandle(userEnabled) },
                         com.android.purebilibili.core.ui.LocalHideGlobalStatusBar provides hideGlobalStatusBar,
                         com.android.purebilibili.core.util.LocalAppOrientationPolicy provides appOrientationPolicy,
                         com.android.purebilibili.feature.video.ui.overlay.LocalPlayerControlsTimeoutSeconds provides playerControlsTimeout,
@@ -1207,7 +1192,6 @@ class MainActivity : AppCompatActivity() {
                         com.android.purebilibili.core.ui.components.LocalContentImageSettings provides contentImages,
                         com.android.purebilibili.core.ui.components.LocalScrollFeedbackPreset provides scrollFeedbackPreset,
                         LocalDensity provides effectiveDensity,
-                        LocalSponsorFeedBadgeGate provides rememberSponsorFeedBadgeGate(),
                         LocalVideoStatTextMeasurer provides androidx.compose.ui.text.rememberTextMeasurer(),
                         com.android.purebilibili.feature.video.viewmodel.LocalReplyPreviewReactions provides replyPreviewReactions,
                         LocalWindowSizeClass provides windowSizeClass,
@@ -1291,7 +1275,6 @@ class MainActivity : AppCompatActivity() {
                             globalScreenshotPromptBitmap = captured
                             globalScreenshotPromptContext = capturedContext
                             globalScreenshotPromptStatusBarHeightPx = capturedStatusBarHeightPx
-                            AnalyticsHelper.logFeatureAction("screenshot_watermark", "prompt_shown")
                         }
                     }
                     var brandFeedbackBottomInset by remember { mutableStateOf(0.dp) }
@@ -1558,7 +1541,7 @@ class MainActivity : AppCompatActivity() {
                                     isInSurfaceViewPlaybackRoute = active
                                 },
                                 onPrivacyAuthenticationRequired = this@MainActivity::authenticatePrivacyAccess,
-                                mainHazeState = mainHazeState, //  传递全局 Haze 状态
+ //  传递全局 Haze 状态
                                 onBrandFeedbackBottomInsetChanged = { brandFeedbackBottomInset = it }
                                 )
                                 }
@@ -1713,13 +1696,6 @@ class MainActivity : AppCompatActivity() {
                             com.android.purebilibili.core.ui.rememberVisualWorkActive(),
                     )
 
-                    //  护眼模式覆盖层（最顶层，应用于所有内容）
-                    EyeProtectionOverlay(
-                        playbackActive = isInVideoDetail ||
-                            showFullscreen ||
-                            miniPlayerManager.isPlaying ||
-                            isPipRenderingActive
-                    )
 
                     // [New] Custom Splash Wallpaper Overlay
                     val readCustomSplashPrefs = remember { shouldReadCustomSplashPreferences() }
@@ -1951,7 +1927,6 @@ class MainActivity : AppCompatActivity() {
                                         watermarked.recycle()
                                     }
                                     if (shareUri != null) {
-                                        AnalyticsHelper.logFeatureAction("screenshot_watermark", "share")
                                         globalScreenshotPromptBitmap?.recycle()
                                         globalScreenshotPromptBitmap = null
                                         globalScreenshotPromptContext = null
@@ -1988,7 +1963,6 @@ class MainActivity : AppCompatActivity() {
                                         watermarked.recycle()
                                     }
                                     if (savedUri != null) {
-                                        AnalyticsHelper.logFeatureAction("screenshot_watermark", "save")
                                         globalScreenshotPromptBitmap?.recycle()
                                         globalScreenshotPromptBitmap = null
                                         globalScreenshotPromptContext = null

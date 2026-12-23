@@ -30,7 +30,6 @@ enum class FullscreenTopBarItem(
     AUDIO("听音频", FullscreenTopBarItemGroup.PRIMARY, "show_fs_top_audio"),
     CAST("投屏", FullscreenTopBarItemGroup.PRIMARY, "show_fs_top_cast"),
     NEARBY_HANDOFF("设备接力", FullscreenTopBarItemGroup.PRIMARY, "show_fs_top_nearby_handoff"),
-    SPONSOR("空降助手", FullscreenTopBarItemGroup.PRIMARY, "show_fs_top_sponsor"),
     SEND_DANMAKU("发弹幕", FullscreenTopBarItemGroup.PRIMARY, "show_fs_top_send_danmaku"),
     DANMAKU_TOGGLE("弹幕开关", FullscreenTopBarItemGroup.PRIMARY, "show_fs_top_danmaku_toggle"),
     DANMAKU_SETTINGS("弹幕设置", FullscreenTopBarItemGroup.PRIMARY, "show_fs_top_danmaku_settings"),
@@ -49,7 +48,6 @@ enum class FullscreenTopBarItem(
             AUDIO -> R.string.w9v_entry_audio_only
             CAST -> R.string.vp_ov_cast
             NEARBY_HANDOFF -> R.string.w15_nb_title
-            SPONSOR -> R.string.w15_ch_sb_name
             SEND_DANMAKU -> R.string.w10v_send_danmaku
             DANMAKU_TOGGLE -> R.string.w9v_entry_danmaku_toggle
             DANMAKU_SETTINGS -> R.string.vp_dm_title_basic

@@ -77,9 +77,6 @@ internal fun resolveInitialFirstLaunchSetupDraft(
 internal fun shouldOfferDynamicColorOption(sdkInt: Int): Boolean =
     sdkInt >= Build.VERSION_CODES.S
 
-internal fun shouldPersistLiquidGlassChoice(sdkInt: Int): Boolean =
-    shouldAllowHomeChromeLiquidGlass(sdkInt)
-
 internal fun resolveFirstLaunchSetupDarkTheme(
     themeMode: AppThemeMode,
     systemInDarkTheme: Boolean,
@@ -97,18 +94,8 @@ internal fun resolveFirstLaunchBackgroundUsesMiuixAmbient(
     uiStyle: AppUiStyle,
     currentStep: FirstLaunchSetupStep,
     liquidGlassEnabled: Boolean,
-): Boolean = uiStyle == AppUiStyle.MIUIX ||
+): Boolean = false ||
     (currentStep == FirstLaunchSetupStep.LIQUID_GLASS && liquidGlassEnabled)
-
-/**
- * Only the selected Miuix device mockup runs the continuous ambient gradient loop; the full-screen
- * backdrop behind Haze stays static so Haze does not re-blur every frame.
- */
-internal fun resolveFirstLaunchMockupAmbientMotion(
-    style: AppUiStyle,
-    selected: Boolean,
-    reduceMotion: Boolean,
-): Boolean = style == AppUiStyle.MIUIX && selected && !reduceMotion
 
 /**
  * Runs a single, interruptible tab showcase on the Liquid Glass stage when motion is allowed

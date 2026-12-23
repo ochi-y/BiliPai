@@ -44,11 +44,6 @@ import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.ui.currentAppSemanticIconFamily
 import com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull
-import com.android.purebilibili.core.ui.toCachedImageVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.CallOutMenu
-import top.yukonga.miuix.kmp.icon.symbol.Ok as NativeCheck
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import kotlin.math.roundToInt
 import com.android.purebilibili.core.ui.AppDialogAction
 
@@ -119,7 +114,7 @@ fun LongPressSpeedPreferenceControl(
             }
             if (useGlassAnchorMenu) {
                 val valueTextStyle = if (
-                    com.android.purebilibili.core.theme.LocalAppUiStyle.current == com.android.purebilibili.core.theme.AppUiStyle.MIUIX ||
+                    false ||
                     com.android.purebilibili.core.ui.rememberResolvedAppListItemStyle() == com.android.purebilibili.core.ui.AppListItemStyle.NATIVE
                 ) {
                     MaterialTheme.typography.bodySmall
@@ -151,10 +146,10 @@ fun LongPressSpeedPreferenceControl(
                         val useMiuixIcons = phosphorUnfold == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
                         Icon(
                             imageVector = phosphorUnfold
-                                ?: if (useMiuixIcons) MiuixIcons.Symbol.CallOutMenu.toCachedImageVector(SymbolWeights.Light) else Icons.Default.UnfoldMore,
+                                ?: Icons.Default.UnfoldMore,
                             contentDescription = null,
                             tint = valueTint,
-                            modifier = if (useMiuixIcons) Modifier.size(width = 10.dp, height = 16.dp) else Modifier.size(16.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                     AppGlassMenu(
@@ -175,7 +170,7 @@ fun LongPressSpeedPreferenceControl(
                                             val useMiuixIcons = phosphorCheck == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
                                             Icon(
                                                 imageVector = phosphorCheck
-                                                    ?: if (useMiuixIcons) MiuixIcons.Symbol.NativeCheck.toCachedImageVector() else Icons.Default.Check,
+                                                    ?: Icons.Default.Check,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(18.dp),
                                             )
@@ -200,7 +195,7 @@ fun LongPressSpeedPreferenceControl(
                                         val useMiuixIcons = phosphorCheck == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
                                         Icon(
                                             imageVector = phosphorCheck
-                                                ?: if (useMiuixIcons) MiuixIcons.Symbol.NativeCheck.toCachedImageVector() else Icons.Default.Check,
+                                                ?: Icons.Default.Check,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp),
                                         )

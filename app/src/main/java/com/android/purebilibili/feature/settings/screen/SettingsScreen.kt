@@ -3,7 +3,6 @@ package com.android.purebilibili.feature.settings
 import com.android.purebilibili.core.util.toUserFriendlyMessage
 
 import com.android.purebilibili.core.ui.AppContentColors
-import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppText
 
 import android.content.Intent
@@ -11,62 +10,33 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
-import com.android.purebilibili.core.ui.components.AppLazyColumn as LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
 import com.android.purebilibili.R
-import com.android.purebilibili.core.util.CacheClearTarget
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.android.purebilibili.core.store.DEFAULT_ANALYTICS_ENABLED
-import com.android.purebilibili.core.store.DEFAULT_CRASH_TRACKING_ENABLED
 import com.android.purebilibili.core.theme.LocalSettingsLiquidGlassEnabled
 import com.android.purebilibili.core.ui.LocalBottomBarVisible
 import com.android.purebilibili.core.ui.animation.LocalAppNavigationEntranceReady
 import com.android.purebilibili.core.store.SettingsManager
-import com.android.purebilibili.core.store.AppNavigationSettings
-import com.android.purebilibili.core.util.AnalyticsHelper
 import com.android.purebilibili.core.util.CacheUtils
-import com.android.purebilibili.core.util.CrashReporter
 import com.android.purebilibili.core.util.EasterEggs
 import com.android.purebilibili.core.util.LocalWindowSizeClass
 import com.android.purebilibili.core.util.LogCollector
 import com.android.purebilibili.core.util.Logger
-import com.android.purebilibili.core.ui.AdaptiveScaffold
-import com.android.purebilibili.core.ui.AdaptiveTopAppBar
-import com.android.purebilibili.core.ui.AppShapes
-import com.android.purebilibili.core.ui.AppSurfaceTokens
-import com.android.purebilibili.core.ui.ContainerLevel
-import com.android.purebilibili.core.ui.TopReadabilityChrome
-import com.android.purebilibili.core.ui.rememberAppBackIcon
-import com.android.purebilibili.core.ui.components.AppIconButton
-import com.android.purebilibili.core.plugin.PluginManager
 
 import kotlinx.coroutines.launch
 
-import com.android.purebilibili.core.ui.components.AppPreferenceSectionTitle
 import com.android.purebilibili.core.ui.animation.EntranceGroup
 import com.android.purebilibili.core.ui.animation.entrance
-import com.android.purebilibili.core.ui.motion.rememberSystemReduceMotion
 import com.android.purebilibili.feature.download.DownloadManager
 import com.android.purebilibili.feature.dynamic.defaultDynamicTabVisibleIds
 import com.android.purebilibili.feature.dynamic.resolveDynamicVisibleTabIdsAfterToggle
@@ -95,8 +65,6 @@ fun SettingsScreen(
     onLoginActivityClick: () -> Unit = {},
     onMessageNotificationClick: () -> Unit = {},
     onPluginsClick: () -> Unit = {},
-    onSettingsShareClick: () -> Unit = {},
-    onNavigateToBottomBarSettings: () -> Unit = {},
     onTipsClick: () -> Unit = {},
     onKeyboardShortcutsClick: () -> Unit = {},
     onBlockedListClick: () -> Unit = {},
@@ -129,10 +97,6 @@ fun SettingsScreen(
     val searchSuggestionsEnabled by remember(context) { SettingsManager.getSearchSuggestionsEnabled(context) }.collectAsStateWithLifecycle(initialValue = true)
     val privacyContentAuthenticationEnabled by remember(context) { SettingsManager.getPrivacyContentAuthenticationEnabled(context) }
         .collectAsStateWithLifecycle(initialValue = false)
-    val crashTrackingEnabled by remember(context) { SettingsManager.getCrashTrackingEnabled(context) }
-        .collectAsStateWithLifecycle(initialValue = DEFAULT_CRASH_TRACKING_ENABLED)
-    val analyticsEnabled by remember(context) { SettingsManager.getAnalyticsEnabled(context) }
-        .collectAsStateWithLifecycle(initialValue = DEFAULT_ANALYTICS_ENABLED)
     val enhancedDiagnosticLoggingEnabled by remember(context) { SettingsManager.getEnhancedDiagnosticLoggingEnabled(context) }
         .collectAsStateWithLifecycle(initialValue = false)
     val easterEggEnabled by remember(context) { SettingsManager.getEasterEggEnabled(context) }.collectAsStateWithLifecycle(initialValue = true)
@@ -233,19 +197,6 @@ fun SettingsScreen(
         scope.launch { SettingsManager.setPrivacyModeEnabled(context, enabled) }
     }
     val onPrivacyContentAuthenticationChange = rememberPrivacyLockChange()
-    val onCrashTrackingChange: (Boolean) -> Unit = { enabled ->
-        scope.launch {
-            SettingsManager.setCrashTrackingEnabled(context, enabled)
-            CrashReporter.setEnabled(enabled)
-            com.android.purebilibili.core.performance.Android17Diagnostics.updateEnabled(context, enabled)
-        }
-    }
-    val onAnalyticsChange: (Boolean) -> Unit = { enabled ->
-        scope.launch {
-            SettingsManager.setAnalyticsEnabled(context, enabled)
-            AnalyticsHelper.setEnabled(enabled)
-        }
-    }
     val onEnhancedDiagnosticLoggingChange: (Boolean) -> Unit = { enabled ->
         scope.launch {
             SettingsManager.setEnhancedDiagnosticLoggingEnabled(context, enabled)
@@ -353,7 +304,6 @@ fun SettingsScreen(
         viewModel.ensureDiagnosticsLoaded()
     }
     LaunchedEffect(Unit) {
-        AnalyticsHelper.logScreenView("SettingsScreen")
     }
 
     // Dialogs
@@ -640,7 +590,6 @@ fun SettingsScreen(
                     onSpacePrivacyClick = onSpacePrivacyClick,
                     onLoginActivityClick = onLoginActivityClick,
                     onMessageNotificationClick = onMessageNotificationClick,
-                    onNavigateToBottomBarSettings = onNavigateToBottomBarSettings,
                     onTipsClick = onTipsClick,
                     onKeyboardShortcutsClick = onKeyboardShortcutsClick,
                     onProcessMemoryClick = onProcessMemoryClick,
@@ -657,7 +606,6 @@ fun SettingsScreen(
                     onTelegramClick = onTelegramClick,
                     onTelegramGroupClick = onTelegramGroupClick,
                     onTwitterClick = onTwitterClick,
-                    onSettingsShareClick = onSettingsShareClick,
                     onDownloadPathClick = onDownloadPathAction,
                     onImageSavePathClick = onImageSavePathAction,
                     onClearCacheClick = onClearCacheAction,
@@ -676,8 +624,6 @@ fun SettingsScreen(
                     onPrivacyModeChange = onPrivacyModeChange,
                     onSearchSuggestionsChange = onSearchSuggestionsChange,
                     onPrivacyContentAuthenticationChange = onPrivacyContentAuthenticationChange,
-                    onCrashTrackingChange = onCrashTrackingChange,
-                    onAnalyticsChange = onAnalyticsChange,
                     onEnhancedDiagnosticLoggingChange = onEnhancedDiagnosticLoggingChange,
                     onEasterEggChange = onEasterEggChange,
                     privacyModeEnabled = privacyModeEnabled,
@@ -687,10 +633,8 @@ fun SettingsScreen(
                     cacheSize = state.cacheSize,
                     autoCacheClearInterval = autoCacheClearInterval,
                     autoCacheClearThresholdGb = autoCacheClearThresholdGb,
-                    crashTrackingEnabled = crashTrackingEnabled,
-                    analyticsEnabled = analyticsEnabled,
                     enhancedDiagnosticLoggingEnabled = enhancedDiagnosticLoggingEnabled,
-                    pluginCount = PluginManager.getEnabledCount(),
+                    pluginCount = 0,
                     versionName = com.android.purebilibili.BuildConfig.VERSION_NAME,
                     appIcon = state.appIcon,
                     versionClickCount = versionClickCount,
@@ -813,7 +757,6 @@ private fun MobileSettingsNavLayout(
     onSpacePrivacyClick: () -> Unit,
     onLoginActivityClick: () -> Unit,
     onMessageNotificationClick: () -> Unit,
-    onNavigateToBottomBarSettings: () -> Unit,
     onTipsClick: () -> Unit,
     onKeyboardShortcutsClick: () -> Unit,
     onProcessMemoryClick: () -> Unit,
@@ -830,7 +773,6 @@ private fun MobileSettingsNavLayout(
     onTelegramClick: () -> Unit,
     onTelegramGroupClick: () -> Unit = {},
     onTwitterClick: () -> Unit,
-    onSettingsShareClick: () -> Unit,
     onDownloadPathClick: () -> Unit,
     onImageSavePathClick: () -> Unit,
     onClearCacheClick: () -> Unit,
@@ -843,8 +785,6 @@ private fun MobileSettingsNavLayout(
     onPrivacyModeChange: (Boolean) -> Unit,
     onSearchSuggestionsChange: (Boolean) -> Unit,
     onPrivacyContentAuthenticationChange: (Boolean) -> Unit,
-    onCrashTrackingChange: (Boolean) -> Unit,
-    onAnalyticsChange: (Boolean) -> Unit,
     onEnhancedDiagnosticLoggingChange: (Boolean) -> Unit,
     onEasterEggChange: (Boolean) -> Unit,
     privacyModeEnabled: Boolean,
@@ -855,8 +795,6 @@ private fun MobileSettingsNavLayout(
     cacheSize: String,
     autoCacheClearInterval: SettingsManager.AutoCacheClearInterval,
     autoCacheClearThresholdGb: Int,
-    crashTrackingEnabled: Boolean,
-    analyticsEnabled: Boolean,
     enhancedDiagnosticLoggingEnabled: Boolean,
     pluginCount: Int,
     versionName: String,
@@ -907,7 +845,6 @@ private fun MobileSettingsNavLayout(
         onAppearanceClick = onAppearanceClick,
         onHomeClick = onHomeClick,
         onPlaybackClick = onPlaybackClick,
-        onBottomBarClick = onNavigateToBottomBarSettings,
         onPermissionClick = onPermissionClick,
         onSpacePrivacyClick = onSpacePrivacyClick,
         onLoginActivityClick = onLoginActivityClick,
@@ -916,7 +853,6 @@ private fun MobileSettingsNavLayout(
         onCommentFraudHistoryClick = onCommentFraudHistoryClick,
         onPluginsClick = onPluginsClick,
         onExportLogsClick = onExportLogsClick,
-        onSettingsShareClick = onSettingsShareClick,
         onDownloadPathClick = onDownloadPathClick,
         onImageSavePathClick = onImageSavePathClick,
         onClearCacheClick = onClearCacheClick,
@@ -941,8 +877,6 @@ private fun MobileSettingsNavLayout(
         onPrivacyModeChange = onPrivacyModeChange,
         onSearchSuggestionsChange = onSearchSuggestionsChange,
         onPrivacyContentAuthenticationChange = onPrivacyContentAuthenticationChange,
-        onCrashTrackingChange = onCrashTrackingChange,
-        onAnalyticsChange = onAnalyticsChange,
         onEnhancedDiagnosticLoggingChange = onEnhancedDiagnosticLoggingChange,
         onEasterEggChange = onEasterEggChange,
         onFeedSourcesChange = onFeedSourcesChange,
@@ -959,8 +893,6 @@ private fun MobileSettingsNavLayout(
         privacyModeEnabled = privacyModeEnabled,
         searchSuggestionsEnabled = searchSuggestionsEnabled,
         privacyContentAuthenticationEnabled = privacyContentAuthenticationEnabled,
-        crashTrackingEnabled = crashTrackingEnabled,
-        analyticsEnabled = analyticsEnabled,
         enhancedDiagnosticLoggingEnabled = enhancedDiagnosticLoggingEnabled,
         pluginCount = pluginCount,
         customDownloadPath = customDownloadPath,
@@ -1044,7 +976,6 @@ private fun MobileSettingsNavLayout(
             backContentDescription = backLabel,
             bottomContentPadding = bottomInset,
             actions = {
-                if (destination == SettingsNavDestination.Home) SettingsAssistantAction()
             },
             glassSearchHeader = if (pinGlassSearch) {
                 { backdrop -> SettingsHomeSearchEntry(onClick = onSearchOpen, contentBackdrop = backdrop) }
@@ -1071,35 +1002,7 @@ private fun MobileSettingsNavLayout(
             }
         }
     }
-    val miuixAbout = com.android.purebilibili.core.theme.LocalAppUiStyle.current ==
-        com.android.purebilibili.core.theme.AppUiStyle.MIUIX &&
-        destination is SettingsNavDestination.Category &&
-        canonicalSettingsRootCategory(destination.category) == SettingsRootCategory.SYSTEM_ABOUT
-    if (miuixAbout) {
-        var aboutHeroHeightPx by remember { mutableIntStateOf(0) }
-        MiuixAboutAppearanceHost { backgroundSettings, editorVisible, onCustomizeBackground ->
-            SettingsPage(
-                pageBackgroundModifier = miuixAboutBackground(
-                    settings = backgroundSettings,
-                    fieldHeight = miuixAboutHeroHeight() + 368.dp,
-                    motionAllowed = !editorVisible,
-                    scrollOffset = {
-                        aboutListState.firstVisibleItemScrollOffset.toFloat()
-                    },
-                    scrollProgress = {
-                        when {
-                            aboutListState.firstVisibleItemIndex > 0 -> 1f
-                            aboutHeroHeightPx == 0 -> 0f
-                            else -> (aboutListState.firstVisibleItemScrollOffset.toFloat() / aboutHeroHeightPx)
-                                .coerceIn(0f, 1f)
-                        }
-                    },
-                ),
-                onAboutHeaderAppearanceClick = onCustomizeBackground,
-                onAboutHeroHeightChanged = { aboutHeroHeightPx = it },
-            )
-        }
-    } else if (
+        if (
         destination is SettingsNavDestination.Category &&
         canonicalSettingsRootCategory(destination.category) == SettingsRootCategory.SYSTEM_ABOUT
     ) {

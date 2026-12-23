@@ -129,10 +129,6 @@ import com.android.purebilibili.feature.video.ui.section.VideoGestureMode
 import com.android.purebilibili.feature.video.ui.section.playerBackdropRecordingAllowed
 import com.android.purebilibili.feature.video.ui.section.resolveVideoGestureMotionSpec
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.blur.Backdrop
 import com.android.purebilibili.core.ui.popup.gestureGlassPopupSurface
 import com.android.purebilibili.core.ui.liquidglass.policy.LocalGlassQualityTier
 import androidx.compose.ui.res.stringResource
@@ -149,7 +145,7 @@ fun BoxScope.GestureLevelOverlayHost(
     mode: VideoGestureMode,
     percent: Float,
     modifier: Modifier = Modifier,
-    glassBackdrop: Backdrop? = null,
+    glassBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     compact: Boolean = false,
     // 调用方可在采样尚未就绪时维持玻璃布局；默认保留其他播放器的现有行为。
     glassEnabled: Boolean = glassBackdrop != null,
@@ -180,7 +176,7 @@ fun BoxScope.GestureLevelOverlayHost(
     mode: VideoGestureMode,
     percentProvider: () -> Float,
     modifier: Modifier = Modifier,
-    glassBackdrop: Backdrop? = null,
+    glassBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     compact: Boolean = false,
     glassEnabled: Boolean = glassBackdrop != null,
     glassTopInset: androidx.compose.ui.unit.Dp = 16.dp,
@@ -226,7 +222,7 @@ fun BoxScope.GestureLevelOverlayHost(
         (glass && !com.android.purebilibili.core.ui.LocalComponentMotionEnabled.current)
     val brightnessColor = colorResource(R.color.player_brightness_accent)
     val colorScheme = MaterialTheme.colorScheme
-    val miuixColorScheme = MiuixTheme.colorScheme
+    val miuixColorScheme = androidx.compose.material3.MaterialTheme.colorScheme
     val spec = remember(style, kind, quantizedPercent, colorScheme, miuixColorScheme, brightnessColor) {
         resolveGestureLevelOverlaySpec(
             style = style,
@@ -452,7 +448,7 @@ private fun GlassGestureLevelCapsule(
     percentInt: Int,
     compact: Boolean,
     reduceMotion: Boolean,
-    glassBackdrop: Backdrop?,
+    glassBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
 ) {
     // 直播间有独立的深色配色，提示仍跟随宿主应用的有效主题。
     val darkTheme = LocalContentImageDarkTheme.current
@@ -483,7 +479,7 @@ private fun GlassGestureLevelCapsule(
 
 @Composable
 private fun BoxScope.GlassGestureBackground(
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     darkTheme: Boolean,
     fallbackColor: Color,
     contentColor: Color,
@@ -1360,51 +1356,7 @@ private fun MiuixGestureLevelSlider(
     progress: Float,
     modifier: Modifier = Modifier
 ) {
-    val colors = MiuixTheme.colorScheme
-    // This is feedback for the player's gesture, so disable slider input while
-    // retaining a readable active appearance over video.
-    val sliderColors = SliderDefaults.sliderColors(
-        disabledForegroundColor = if (spec.kind == GestureLevelKind.Brightness) spec.fillColor
-            else androidx.compose.ui.graphics.lerp(colors.primary, Color.White, 0.30f),
-        disabledBackgroundColor = Color.White.copy(alpha = 0.14f),
-        disabledThumbColor = Color.White
-    )
-    top.yukonga.miuix.kmp.basic.Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(50),
-        color = Color(0xFF16181D).copy(alpha = 0.72f),
-        contentColor = Color.White,
-        shadowElevation = 0.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            top.yukonga.miuix.kmp.basic.Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(20.dp)
-            )
-            val miuixGestureLabel = localizedGestureLevelLabel(spec.kind)
-            Slider(
-                value = progress,
-                onValueChange = {},
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics {
-                        contentDescription = miuixGestureLabel
-                        stateDescription = "${(progress * 100).roundToInt()}%"
-                    },
-                enabled = false,
-                height = 20.dp,
-                colors = sliderColors
-            )
-        }
-    }
+    Md3GestureLevelIndicator(spec, icon, { progress }, (progress * 100).toInt(), modifier)
 }
 
 @Composable
@@ -1513,7 +1465,7 @@ fun GestureLevelOverlayContent(
     val motionSpec = remember { resolveVideoGestureMotionSpec() }
     val brightnessColor = colorResource(R.color.player_brightness_accent)
     val colorScheme = MaterialTheme.colorScheme
-    val miuixColorScheme = MiuixTheme.colorScheme
+    val miuixColorScheme = androidx.compose.material3.MaterialTheme.colorScheme
     val spec = remember(style, kind, percent, colorScheme, miuixColorScheme, brightnessColor) {
         resolveGestureLevelOverlaySpec(
             style = style,

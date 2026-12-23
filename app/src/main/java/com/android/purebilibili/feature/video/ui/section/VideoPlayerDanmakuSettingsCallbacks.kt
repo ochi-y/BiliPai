@@ -28,7 +28,6 @@ internal fun VideoPlayerOverlayActions.withPlayerDanmakuSettingsCallbacks(
             )
         }
         //  记录弹幕开关事件
-        com.android.purebilibili.core.util.AnalyticsHelper.logDanmakuToggle(newState)
     },
     onDanmakuSliderPreview = { parameter, value ->
         com.android.purebilibili.feature.video.ui.components.applyDanmakuSliderPreview(danmakuManager, parameter, value)

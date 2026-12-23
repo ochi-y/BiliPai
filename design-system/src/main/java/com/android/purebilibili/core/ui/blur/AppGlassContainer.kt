@@ -5,14 +5,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 /**
  * 最近一层玻璃外壳的材质与形变归属。背景只能记录外壳，不能包含消费它的子控件。
  * 子外壳继承已处理的材质，不重复磨砂与边缘折射；标签指示器、滑块等独立交互不受限。
  */
 class AppGlassContainer internal constructor(
-    val backdrop: Backdrop?,
+    val backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     val ownsDeformation: Boolean,
 )
 
@@ -26,7 +25,7 @@ val LocalAppGlassContainer = compositionLocalOf<AppGlassContainer?> { null }
 @Composable
 fun AppGlassContainerContent(
     enabled: Boolean,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     ownsDeformation: Boolean,
     materialEnabled: Boolean = LocalAppThemeConfig.current.liquidGlassEnabled,
     content: @Composable () -> Unit,

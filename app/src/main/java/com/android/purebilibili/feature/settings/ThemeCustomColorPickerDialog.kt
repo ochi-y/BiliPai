@@ -44,8 +44,6 @@ import kotlin.math.roundToInt
 import com.materialkolor.Contrast
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
 import com.android.purebilibili.R
 import com.android.purebilibili.core.util.localizedString
 
@@ -102,17 +100,6 @@ internal fun ThemeCustomColorPickerDialog(
     }
     val previewScheme = previewPalette.material
     val previewIssues = remember(previewScheme) { assessThemeContrast(previewScheme).filterNot { it.passes } }
-    val previewMiuixController = remember(previewPalette, previewDark) {
-        ThemeController(
-            colorSchemeMode = resolveMiuixColorSchemeMode(
-                if (previewDark) AppThemeMode.DARK else AppThemeMode.LIGHT,
-                dynamicColorEnabled = false,
-            ),
-            lightColors = previewPalette.miuix,
-            darkColors = previewPalette.miuix,
-            isDark = previewDark,
-        )
-    }
     val previewConfig = hostConfig.copy(liquidControlsUseThemeColor = true)
     val previewUsesLiquidControls = previewConfig.liquidGlassEnabled && Build.VERSION.SDK_INT >= 33
     val previewTrackColor = if (previewUsesLiquidControls) previewPalette.liquidAccent else previewScheme.primary
@@ -209,7 +196,6 @@ internal fun ThemeCustomColorPickerDialog(
                                 LocalLiquidControlThemeColor provides previewPalette.liquidAccent,
                                 LocalAppThemeConfig provides previewConfig,
                             ) {
-                                MiuixTheme(controller = previewMiuixController) {
                                     MaterialTheme(colorScheme = previewScheme) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                             AppSwitch(checked = previewChecked, onCheckedChange = { previewChecked = it },
@@ -218,7 +204,6 @@ internal fun ThemeCustomColorPickerDialog(
                                                 modifier = Modifier.weight(1f).semantics { contentDescription = localizedString(R.string.w16b_clr_prev_slider, "预览滑块") })
                                         }
                                     }
-                                }
                             }
                         } else {
                             AppSurface(

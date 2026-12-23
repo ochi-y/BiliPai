@@ -7,14 +7,11 @@ import com.android.purebilibili.core.ui.AppSpacingTokens
 
 import com.android.purebilibili.core.ui.OpticalContrastPalette
 
-
-
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,15 +29,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
-import com.android.purebilibili.feature.home.components.liquid.lens
 import com.android.purebilibili.core.store.LiquidGlassMode
 import com.android.purebilibili.core.store.LiquidGlassStyle
 import com.android.purebilibili.core.ui.motion.AppMotionTokens
 import com.android.purebilibili.core.ui.motion.BottomBarMotionSpec
 import com.android.purebilibili.core.ui.motion.resolveBottomBarMotionSpec
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.drawBackdrop
 
 /**
  * 🌊 液态玻璃选中指示器
@@ -86,7 +79,7 @@ internal fun LiquidIndicator(
     liquidGlassStyle: LiquidGlassStyle = LiquidGlassStyle.CLASSIC, // [New]
     liquidGlassTuning: LiquidGlassTuning? = null,
     motionSpec: BottomBarMotionSpec = resolveBottomBarMotionSpec(),
-    backdrop: Backdrop? = null // [New] Backdrop for refraction
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null // [New] androidx.compose.ui.graphics.layer.GraphicsLayer for refraction
 ) {
     val glassQualityTier = com.android.purebilibili.core.ui.liquidglass.policy.LocalGlassQualityTier.current
     val homeFeedScrolling = com.android.purebilibili.feature.home.LocalHomeFeedScrollInProgress.current
@@ -186,48 +179,7 @@ internal fun LiquidIndicator(
                 .clip(shape)
                 .run {
                     if (isLiquidGlassEnabled && backdrop != null) {
-                        this.drawBackdrop(
-                            backdrop = backdrop,
-                            shape = { shape },
-                            effects = {
-                                val blurRadius = styleTuning.idleBlurRadius *
-                                    (0.06f + resolvedTuning.progress * 0.94f)
-                                blur(blurRadius, blurRadius)
-                                if (lensProfile.shouldRefract && resolvedTuning.refractionAmount > 0.5f) {
-                                    lens(
-                                        refractionHeight = lensProfile.refractionHeight *
-                                            lensHeightScale.coerceIn(0.1f, 1f) *
-                                            blendFloat(1f, 0.35f, resolvedTuning.progress) *
-                                            resolvedTuning.contentDistortionScale,
-                                        refractionAmount = lensProfile.refractionAmount *
-                                            lensAmountScale.coerceIn(0.1f, 1f) *
-                                            blendFloat(1f, 0.18f, resolvedTuning.progress) *
-                                            resolvedTuning.contentDistortionScale,
-                                        depthEffect = styleTuning.depthEffectEnabled,
-                                        chromaticAberration = if (
-                                            forceChromaticAberration ||
-                                            (styleTuning.allowChromaticAberration &&
-                                                lensProfile.aberrationStrength > 0.01f)
-                                        ) {
-                                            resolveLiquidGlassIndicatorChromaticAberration(
-                                                resolvedTuning
-                                            )
-                                        } else {
-                                            0f
-                                        },
-                                        qualityTier = glassQualityTier.value,
-                                        preferFastDispersion = homeFeedScrolling.value,
-                                    )
-                                }
-                            },
-                            onDrawSurface = {
-                                drawLiquidSphereSurface(
-                                    baseColor = color,
-                                    lensProfile = lensProfile,
-                                    tuning = resolvedTuning
-                                )
-                            }
-                        )
+                        this
                     } else {
                         // Fallback
                          this.background(color)
@@ -239,7 +191,7 @@ internal fun LiquidIndicator(
 
 
 /**
- * 简化版液态指示器（不依赖 Backdrop）
+ * 简化版液态指示器（不依赖 androidx.compose.ui.graphics.layer.GraphicsLayer）
  *
  * 使用标准 Compose 动画实现类似效果
  */
@@ -257,7 +209,7 @@ fun SimpleLiquidIndicator(
     isLiquidGlassEnabled: Boolean = false,
     liquidGlassStyle: LiquidGlassStyle = LiquidGlassStyle.CLASSIC,
     liquidGlassTuning: LiquidGlassTuning? = null,
-    backdrop: Backdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     indicatorColor: Color = AppContentColors.accent().copy(alpha = 0.12f),
     indicatorHeight: Dp = AppSpacingTokens.DoubleExtraLarge + AppSpacingTokens.Micro,
     cornerRadius: Dp = AppSpacingTokens.Large,
@@ -332,45 +284,7 @@ fun SimpleLiquidIndicator(
                 .clip(indicatorShape)
                 .run {
                     if (isLiquidGlassEnabled && backdrop != null) {
-                        this.drawBackdrop(
-                            backdrop = backdrop,
-                            shape = { indicatorShape },
-                            effects = {
-                                val blurRadius = styleTuning.idleBlurRadius *
-                                    (0.06f + resolvedTuning.progress * 0.94f)
-                                blur(blurRadius, blurRadius)
-                                if (lensProfile.shouldRefract && resolvedTuning.refractionAmount > 0.5f) {
-                                    lens(
-                                        refractionHeight = lensProfile.refractionHeight *
-                                            blendFloat(1f, 0.35f, resolvedTuning.progress) *
-                                            resolvedTuning.contentDistortionScale,
-                                        refractionAmount = lensProfile.refractionAmount *
-                                            blendFloat(1f, 0.18f, resolvedTuning.progress) *
-                                            resolvedTuning.contentDistortionScale,
-                                        depthEffect = styleTuning.depthEffectEnabled,
-                                        chromaticAberration = if (
-                                            styleTuning.allowChromaticAberration &&
-                                            lensProfile.aberrationStrength > 0.01f
-                                        ) {
-                                            resolveLiquidGlassIndicatorChromaticAberration(
-                                                resolvedTuning
-                                            )
-                                        } else {
-                                            0f
-                                        },
-                                        qualityTier = glassQualityTier.value,
-                                        preferFastDispersion = homeFeedScrolling.value,
-                                    )
-                                }
-                            },
-                            onDrawSurface = {
-                                drawLiquidSphereSurface(
-                                    baseColor = resolvedIndicatorColor,
-                                    lensProfile = lensProfile,
-                                    tuning = resolvedTuning
-                                )
-                            }
-                        )
+                        this
                     } else {
                         this.background(resolvedIndicatorColor)
                     }

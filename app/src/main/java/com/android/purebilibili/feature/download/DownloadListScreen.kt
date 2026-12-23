@@ -119,7 +119,6 @@ fun DownloadListScreen(
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
-        com.android.purebilibili.core.util.AnalyticsHelper.logScreenView("DownloadListScreen")
     }
     val actionScope = rememberCoroutineScope()
     val deleteDialogExitDelayMs = if (com.android.purebilibili.core.ui.LocalAppThemeConfig.current.liquidGlassEnabled) {
@@ -740,7 +739,7 @@ fun DownloadListScreen(
         }
     ) { padding ->
         // 遮挡铰链时整页内容落入最大安全区，软折痕允许跨越（与首页/动态/搜索一致）。
-        com.android.purebilibili.core.ui.adaptive.AppHingeSafeContent(
+        androidx.compose.foundation.layout.BoxWithConstraints(
             modifier = Modifier.fillMaxSize(),
         ) {
         if (!downloadsInitialized) {

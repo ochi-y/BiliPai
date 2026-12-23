@@ -58,8 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.android.purebilibili.core.theme.resolveAdaptivePrimaryAccentColors
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.AppHapticScene
 import com.android.purebilibili.core.ui.AppInteractionColors
@@ -100,7 +98,6 @@ import com.android.purebilibili.navigation3.BiliPaiNavKey
 import com.android.purebilibili.navigation3.NavigationControlMotionGroup
 import com.android.purebilibili.navigation3.rememberSystemWindowControlNeighborModifier
 import com.android.purebilibili.navigation3.rememberSystemWindowNavigationControl
-import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import com.android.purebilibili.core.ui.AppDialogAction
 
 /**
@@ -263,9 +260,7 @@ private fun BangumiDetailActionRow(
     content: @Composable FlowRowScope.(hasReview: Boolean) -> Unit,
 ) = NavigationControlMotionGroup {
     val review = if (canReviewBangumi(detail.mediaId, detail.rights)) {
-        val shape = if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-            RoundedCornerShape(MiuixButtonDefaults.CornerRadius)
-        } else {
+        val shape = run {
             ButtonDefaults.outlinedShape
         }
         rememberSystemWindowNavigationControl(BiliPaiNavKey.BangumiReview(detail.mediaId, detail.title), shape) {

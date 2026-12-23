@@ -32,8 +32,6 @@ import com.android.purebilibili.navigation.animatePagerSelection
 import com.android.purebilibili.navigation.tabSelectedPage
 import com.android.purebilibili.navigation.tabIndicatorPosition
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.android.purebilibili.R
 import androidx.compose.ui.res.stringResource
 

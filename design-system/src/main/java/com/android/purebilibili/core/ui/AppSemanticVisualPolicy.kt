@@ -19,11 +19,7 @@ enum class AppSemanticIconFamily {
 fun resolveAppSemanticIconFamily(
     uiStyle: AppUiStyle,
     iconStyle: AppIconStyle = AppIconStyle.AUTO,
-): AppSemanticIconFamily = when {
-    uiStyle != AppUiStyle.MIUIX -> AppSemanticIconFamily.MATERIAL
-    iconStyle == AppIconStyle.MD3_STANDARD -> AppSemanticIconFamily.MATERIAL
-    else -> AppSemanticIconFamily.MIUIX
-}
+): AppSemanticIconFamily = AppSemanticIconFamily.MATERIAL
 
 @Composable
 @ReadOnlyComposable
@@ -37,10 +33,7 @@ fun currentAppSemanticIconFamily(): AppSemanticIconFamily =
  * Miuix 的 Search 字形几乎占满矢量视口，Material Outlined.Search 自带约 27% 视口边距，
  * 同一 dp 框内 Miuix 搜索字形视觉偏大约 25%；按字形家族提供统一光学缩放补偿。
  */
-fun resolveAppSearchGlyphOpticalScale(family: AppSemanticIconFamily): Float = when (family) {
-    AppSemanticIconFamily.MIUIX -> 0.8f
-    AppSemanticIconFamily.MATERIAL -> 1f
-}
+fun resolveAppSearchGlyphOpticalScale(family: AppSemanticIconFamily): Float = 1f
 
 /**
  * 全局图标呈现样式(用户可切换的两套方案)。
@@ -66,10 +59,7 @@ fun resolveAppIconStyle(
     iconStyle: AppIconStyle,
     uiStyle: AppUiStyle,
 ): AppIconStyle = when (iconStyle) {
-    AppIconStyle.AUTO -> when (uiStyle) {
-        AppUiStyle.MATERIAL3 -> AppIconStyle.MD3_STANDARD
-        AppUiStyle.MIUIX -> AppIconStyle.AUTO
-    }
+    AppIconStyle.AUTO -> AppIconStyle.MD3_STANDARD
     else -> iconStyle
 }
 
@@ -167,14 +157,7 @@ fun resolveAppSemanticVisualPolicy(
     uiStyle: AppUiStyle,
     materialPalette: AppSemanticAccentPalette,
     iconStyle: AppIconStyle = AppIconStyle.AUTO,
-): AppSemanticVisualPolicy = when (uiStyle) {
-    AppUiStyle.MATERIAL3 -> AppSemanticVisualPolicy.material(materialPalette).copy(iconStyle = iconStyle)
-    AppUiStyle.MIUIX -> AppSemanticVisualPolicy.material(materialPalette).copy(
-        iconFamily = AppSemanticIconFamily.MIUIX,
-        prefersGroupedListCards = true,
-        iconStyle = iconStyle,
-    )
-}
+): AppSemanticVisualPolicy = AppSemanticVisualPolicy.material(materialPalette).copy(iconStyle = iconStyle)
 
 @Composable
 fun rememberAppSemanticVisualPolicy(): AppSemanticVisualPolicy {

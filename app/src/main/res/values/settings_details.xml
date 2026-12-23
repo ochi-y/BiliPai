@@ -22,8 +22,6 @@
     <string name="settings_card_time">2小时前</string>
     <string name="settings_card_views">12.3万播放</string>
     <string name="settings_recipe_md3">切换到 Material 3，开启壁纸取色并关闭液态玻璃。</string>
-    <string name="settings_recipe_miuix">切换到 Miuix 并关闭液态玻璃，保留当前取色方式。</string>
-    <string name="settings_recipe_glass">保留界面风格，开启液态玻璃和壁纸取色。顶栏和底栏模糊将关闭。</string>
     <string name="settings_recipe_black">切换到纯黑深色模式并关闭定时深色。已设定的时段会保留。</string>
     <string name="settings_basics">常用设置</string>
     <string name="recipe_current">当前外观</string>
@@ -35,11 +33,6 @@
     <string name="recipe_undo_conflict">相关设置已有变化，已保留当前设置</string>
     <string name="recipe_cache_warning">外观已保存，启动时的配色可能稍后更新</string>
     <string name="recipe_save_failed">外观设置保存失败，请重试</string>
-    <string name="settings_try_glass">试用液态玻璃</string>
-    <string name="settings_try_blur">对比渐进模糊</string>
-    <string name="glass_sample_hint">左右滑动切换背景，上下拖动查看折射。这里的调节不会保存。</string>
-    <string name="glass_sample_strength">玻璃效果</string>
-    <string name="blur_sample_strength">预览强度 · 不影响当前设置</string>
     <string name="settings_preview_paused">预览已暂停，恢复显示条件后将自动继续</string>
     <string name="home_sample_current">当前窗口</string>
     <string name="home_sample_compact">窄屏</string>

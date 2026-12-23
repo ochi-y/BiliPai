@@ -111,8 +111,6 @@ internal object VideoCardTransitionDiagnostics {
 
     fun onSourceLayerDrawn() = increment("bili.video_card.source_layer_draws", sourceLayerDraws)
 
-    fun onNavBackdropDrawn() = increment("bili.video_card.nav_backdrop_draws", navBackdropDraws)
-
     fun onExposureChanged(exposure: VideoCardTransitionExposure) {
         setCounter("bili.video_card.exposure", exposure.ordinal.toLong())
     }

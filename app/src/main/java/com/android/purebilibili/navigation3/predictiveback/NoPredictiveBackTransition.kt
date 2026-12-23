@@ -4,17 +4,17 @@ package com.android.purebilibili.navigation3.predictiveback
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastRoundToInt
-import top.yukonga.miuix.kmp.nav.runtime.NavProgrammaticEasing
-import top.yukonga.miuix.kmp.nav.transition.NavMotion
-import top.yukonga.miuix.kmp.nav.transition.NavRole
-import top.yukonga.miuix.kmp.nav.transition.NavSettle
-import top.yukonga.miuix.kmp.nav.transition.NavSettlePhase
-import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
-import top.yukonga.miuix.kmp.nav.transition.NavTransitions
-import top.yukonga.miuix.kmp.nav.transition.navDirectionalTransition
-import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
+import com.android.purebilibili.navigation.runtimehost.runtime.NavProgrammaticEasing
+import com.android.purebilibili.navigation.runtimehost.transition.NavMotion
+import com.android.purebilibili.navigation.runtimehost.transition.NavRole
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettle
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettlePhase
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettleSpec
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransition
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitionScope
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitions
+import com.android.purebilibili.navigation.runtimehost.transition.navDirectionalTransition
+import com.android.purebilibili.navigation.runtimehost.transition.navGraphicsTransition
 
 private const val NO_PREDICTIVE_POP_DURATION_MILLIS = 450
 
@@ -41,8 +41,8 @@ private val NoPredictivePop: NavTransition = navGraphicsTransition(
 }
 
 internal val NoPredictiveBackTransition: NavTransition = navDirectionalTransition(
-    push = NavTransitions.MiuixDefault,
-    pop = NavTransitions.MiuixDefault,
+    push = NavTransitions.Default,
+    pop = NavTransitions.Default,
     predictivePop = NoPredictivePop,
 )
 

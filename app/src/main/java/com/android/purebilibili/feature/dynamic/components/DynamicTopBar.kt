@@ -57,11 +57,6 @@ import java.io.File
 import com.android.purebilibili.core.ui.components.LocalAppTopBarIconDecorationEnabled
 import com.android.purebilibili.core.ui.components.LocalAppTopBarIconBackdrop
 import com.android.purebilibili.feature.home.components.BiliPaiImmersiveTopBar
-import top.yukonga.miuix.kmp.blur.Backdrop
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
-import com.android.purebilibili.core.ui.blur.unifiedBlur
-import com.android.purebilibili.core.ui.blur.recoverableBlurEnabled
-import dev.chrisbanes.haze.HazeState
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
 
@@ -114,8 +109,7 @@ fun DynamicTopBarWithTabs(
     actionDockCollapsed: Boolean = false,
     onActionDockCollapsedChange: (Boolean) -> Unit = {},
     publishSkinDecoration: DynamicPublishSkinDecoration? = null,
-    dockBackdrop: Backdrop? = null,
-    hazeState: HazeState? = null,
+    dockBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     indicatorPositionProvider: (() -> Float)? = null,
     isScrollInProgressProvider: () -> Boolean = { false },
     /** True when the horizontal UP user list is visible directly below the bar. */
@@ -145,14 +139,14 @@ fun DynamicTopBarWithTabs(
     // Shared layout request: both materials put the toggle beside the tabs and expand
     // actions downward. Glass controls decoration only, not the header structure.
 
-    val headerBlurActive = headerBlurEnabled && hazeState?.let { recoverableBlurEnabled(it) } == true
+    val headerBlurActive = headerBlurEnabled && false
     BiliPaiImmersiveTopBar(
         backdrop = dockBackdrop,
         enabled = isProgressiveBlurActive,
         headerBlurActive = headerBlurActive,
         wallpaperBackgroundFallback = LocalGlobalWallpaperBackdropVisible.current,
         fadeEnabled = isProgressiveFadeActive,
-        iconSurfaceColor = if (headerBlurActive && hazeState != null) {
+        iconSurfaceColor = if (headerBlurActive && false) {
             AppSurfaceTokens.cardContainer().copy(alpha = AppSurfaceTokens.FrostedScrimAlpha)
         } else Color.Transparent,
         surfaceColor = globalWallpaperAwareChromeColor(MaterialTheme.colorScheme.background),
@@ -160,9 +154,9 @@ fun DynamicTopBarWithTabs(
         // 顶栏自身渐进模糊效果保持不变，仅收敛其向下延伸。
         extendBelowBounds = false,
         modifier = modifier.then(
-            if (headerBlurActive && hazeState != null) {
+            if (headerBlurActive && false) {
                 Modifier
-                    .unifiedBlur(hazeState = hazeState, surfaceType = BlurSurfaceType.HEADER)
+
                     .background(AppSurfaceTokens.cardContainer().copy(alpha = AppSurfaceTokens.FrostedScrimAlpha))
             } else Modifier
         ),
@@ -353,4 +347,3 @@ fun DynamicTopBarWithTabs(
     }
     }
 }
-

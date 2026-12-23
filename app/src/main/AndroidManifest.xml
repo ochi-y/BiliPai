@@ -80,14 +80,6 @@
             tools:ignore="MissingClass">
             <meta-data android:name="android.net.http.ReadHttpFlags" android:value="false" />
         </service>
-        <!-- Collection starts only after the stored app preference is applied.
-             FirebaseInitProvider is removed below so Firebase/GMS stay off the cold-start critical path. -->
-        <meta-data
-            android:name="firebase_analytics_collection_enabled"
-            android:value="false" />
-        <meta-data
-            android:name="firebase_crashlytics_collection_enabled"
-            android:value="false" />
         <activity
             android:name=".feature.settings.diagnostics.StartupRecoveryActivity"
             android:exported="false"
@@ -1295,11 +1287,6 @@
             android:name=".core.notification.liveupdate.LiveUpdateActionReceiver"
             android:exported="false" />
 
-        <!-- 延后至首帧可交互后的遥测路径再按需初始化 FirebaseApp，避免冷启动前加载 Firebase/GMS。 -->
-        <provider
-            android:name="com.google.firebase.provider.FirebaseInitProvider"
-            android:authorities="${applicationId}.firebaseinitprovider"
-            tools:node="remove" />
 
         <!-- Baseline Profile 写入由 PureApplication 统一延后到后台低优先级执行，
              禁用 androidx.startup 自动注册的 ProfileInstallerInitializer，避免更新后首启双重触发。 -->

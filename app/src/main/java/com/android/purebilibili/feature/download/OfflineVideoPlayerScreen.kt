@@ -4,11 +4,6 @@ import com.android.purebilibili.feature.video.ui.components.PlayerFeedbackNumber
 import com.android.purebilibili.feature.video.ui.components.playerFeedbackSurface
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.app.StatusBarScrollableContent
-import com.android.purebilibili.data.model.response.SponsorProgressMarker
-import com.android.purebilibili.feature.plugin.LocalSponsorStore
-import com.android.purebilibili.feature.plugin.sponsorBlockPlaybackConfigFlow
-import com.android.purebilibili.feature.video.ui.components.SponsorSkipButton
-import com.android.purebilibili.feature.video.ui.overlay.PlayerSponsorSegmentsPanel
 import com.android.purebilibili.core.player.withAppVideoDecoderDiagnostics
 import com.android.purebilibili.core.player.withAppVideoDecoderPreference
 import com.android.purebilibili.feature.video.state.applyAppPlaybackDefaults
@@ -521,28 +516,6 @@ fun OfflineVideoPlayerScreen(
             .withAppVideoDecoderDiagnostics(context)
         com.android.purebilibili.core.lifecycle.AbandonableResource(created) { it.release() }
     }.value
-    val sponsorConfig by remember(context) { sponsorBlockPlaybackConfigFlow(context) }
-        .collectAsStateWithLifecycle(initialValue = null)
-    val sponsorLibraryRevision by LocalSponsorStore.revision.collectAsStateWithLifecycle()
-    val offlineSponsor = remember(player) { OfflineSponsorPlayback(player) }
-    var showSponsorSegments by remember(task.id) { mutableStateOf(false) }
-    LaunchedEffect(task.id, task.createdAt, task.sponsorSnapshot, task.viewPoints, sponsorConfig, sponsorLibraryRevision) {
-        val config = sponsorConfig
-        if (config == null) {
-            offlineSponsor.clear()
-            showSponsorSegments = false
-            return@LaunchedEffect
-        }
-        val segments = withContext(Dispatchers.IO) { resolveOfflineSponsorSegments(context, task, config) }
-        offlineSponsor.configure(task.id, config, segments)
-    }
-    val sponsorServer = sponsorConfig?.takeIf { task.canDownloadSponsorSnapshot(it) }?.serverBaseUrl
-    LaunchedEffect(task.id, task.createdAt, sponsorServer) {
-        val config = sponsorConfig ?: return@LaunchedEffect
-        if (sponsorServer != null && withContext(Dispatchers.IO) { NetworkUtils.isNetworkAvailable(context) }) {
-            DownloadManager.cacheOfflineSponsorSegments(task, config)
-        }
-    }
     val useTextureSurface = rememberCompatibleVideoTextureSurface(player, task.quality)
     val zoomScope = rememberCoroutineScope()
     var playerView by remember(player) { mutableStateOf<PlayerView?>(null) }
@@ -696,7 +669,6 @@ fun OfflineVideoPlayerScreen(
                 buffered = player.bufferedPosition
             )
             isPlaying = player.isPlaying
-            offlineSponsor.onPosition(context, value.current)
             if (player.playbackState == Player.STATE_READY && player.playerError == null) {
                 lastKnownPlaybackPosition = player.currentPosition.coerceAtLeast(0L)
             }
@@ -809,7 +781,6 @@ fun OfflineVideoPlayerScreen(
             targetPositionMs = safeTarget,
             durationMs = duration
         )
-        offlineSponsor.onUserSeek(safeTarget)
         player.seekTo(safeTarget)
         if (shouldResume) {
             player.play()
@@ -818,7 +789,6 @@ fun OfflineVideoPlayerScreen(
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     fun prepareEpisode(episode: DownloadTask, episodeFile: File, positionMs: Long, play: Boolean) {
-        offlineSponsor.onMediaChanging(episode.id)
         playbackFailure = null
         lastKnownPlaybackPosition = positionMs
         val splitAudioFile = episode.localAudioTrackPath?.let(::File)
@@ -1219,7 +1189,6 @@ fun OfflineVideoPlayerScreen(
             }
         }
         onDispose {
-            offlineSponsor.clear()
             miniPlayerManager.setOfflinePlaybackEndHandler(player, null)
             player.removeListener(listener)
             episodeSwitchJob?.cancel()
@@ -1762,9 +1731,7 @@ fun OfflineVideoPlayerScreen(
                     }
                 }
                 val sharedSurfaceVisible = com.android.purebilibili.navigation3.LocalNavigationSharedSurfaceVisible.current
-                com.android.purebilibili.core.ui.foldable.ReportActiveFoldableSurfaceView(
-                    active = !useTextureSurface,
-                )
+
                 key(useTextureSurface) {
                     AndroidView(
                         factory = { ctx ->
@@ -2197,19 +2164,6 @@ fun OfflineVideoPlayerScreen(
                     .padding(bottom = uiLayoutPolicy.restoreButtonBottomOffsetDp.dp),
             )
 
-            SponsorSkipButton(
-                segment = offlineSponsor.manualSegment,
-                visible = offlineSponsor.manualSegment != null && !isScreenLocked,
-                onSkip = { offlineSponsor.manualSegment?.UUID?.let(offlineSponsor::skip) },
-                onDismiss = offlineSponsor::dismissPrompt,
-                onVote = null,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(
-                    bottom = with(LocalDensity.current) {
-                        (if (showControls) bottomControlsHeightPx else 0).toDp()
-                    } + 12.dp,
-                    end = 8.dp,
-                ),
-            )
 
             // 9. 底部控制栏
             AnimatedVisibility(
@@ -2229,7 +2183,6 @@ fun OfflineVideoPlayerScreen(
                     OfflineProgressBar(
                         progress = progressState,
                         viewPoints = task.viewPoints.orEmpty(),
-                        sponsorMarkers = offlineSponsor.markers,
                         scrubbingConfig = VideoProgressScrubbingConfig(
                             fineScrubbingEnabled = playerOverlaySettings.progressFineScrubbingEnabled,
                             snapAndOriginCancelEnabled = playerOverlaySettings.progressSnapAndOriginCancelEnabled,
@@ -2238,9 +2191,6 @@ fun OfflineVideoPlayerScreen(
                         onSeek = ::seekToPosition,
                     )
 
-                    if (offlineSponsor.segmentInfo.isNotEmpty()) {
-                        AppTextButton(onClick = { showSponsorSegments = true }) { AppText(stringResource(R.string.w13_segment_info)) }
-                    }
 
                     Spacer(modifier = Modifier.height(AppSpacingTokens.ExtraSmall))
 
@@ -2560,31 +2510,8 @@ fun OfflineVideoPlayerScreen(
     val offlineOccludingHingePresent = appWindowAdaptiveInfo.foldingFeature
         .layoutHinges()
         .any { it.isOccluding }
-    if (offlineOccludingHingePresent) {
-        com.android.purebilibili.core.ui.adaptive.AppHingePaneLayout(
-            modifier = Modifier.fillMaxSize().background(Color.Black),
-            primaryContent = movableOfflinePlayerSurface,
-        )
-    } else {
-        movableOfflinePlayerSurface()
-    }
 
-    sponsorConfig?.let { config ->
-        if (showSponsorSegments && offlineSponsor.segmentInfo.isNotEmpty()) {
-            PlayerSponsorSegmentsPanel(
-                markers = offlineSponsor.segmentInfo,
-                behaviorForCategory = config::behaviorFor,
-                minimumSegmentDurationSeconds = config.minimumSegmentDurationSeconds,
-                categoryColors = config.categoryColorHex,
-                onSeek = ::seekToPosition,
-                onSkip = offlineSponsor::skip,
-                onVote = { _, _ -> },
-                onChangeCategory = { _, _ -> },
-                onDismiss = { showSponsorSegments = false },
-                allowVoting = false,
-            )
-        }
-    }
+        movableOfflinePlayerSurface()
 
     if (showSubtitleSheet && !task.isAudioOnly) {
         OfflineSubtitleControlSheet(
@@ -3088,7 +3015,6 @@ private data class ProgressInfo(
 private fun OfflineProgressBar(
     progress: ProgressInfo,
     viewPoints: List<ViewPoint>,
-    sponsorMarkers: List<SponsorProgressMarker>,
     scrubbingConfig: VideoProgressScrubbingConfig,
     onSeek: (Long) -> Unit,
 ) {
@@ -3115,7 +3041,6 @@ private fun OfflineProgressBar(
             isSeekScrubbing = isScrubbing,
             layoutPolicy = layoutPolicy,
             viewPoints = viewPoints,
-            sponsorMarkers = sponsorMarkers,
             onSeek = commitSeek,
             onSeekDragStart = { isScrubbing = true },
             onSeekDragCancel = { isScrubbing = false },

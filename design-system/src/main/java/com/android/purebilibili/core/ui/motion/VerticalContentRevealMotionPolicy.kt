@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.Alignment
-import top.yukonga.miuix.kmp.anim.folmeSpring
 
 enum class VerticalContentRevealMode {
     DefaultExpand,
@@ -67,9 +66,9 @@ fun verticalContentRevealExitTransition(
 }
 
 /** MIUIX Folme 弹性规格（AI 总结卡片展开同款，damping=1 的顺滑收敛）。 */
-fun <T> folmeExpandSpringSpec(): SpringSpec<T> = folmeSpring(damping = 1f, response = 0.35f)
+fun <T> folmeExpandSpringSpec(): SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 400f)
 
-fun <T> folmeExpandFadeSpec(): SpringSpec<T> = folmeSpring(damping = 1f, response = 0.25f)
+fun <T> folmeExpandFadeSpec(): SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 400f)
 
 /** 展开进入：MIUIX 风格走 Folme 弹性，其余走默认规格。 */
 fun folmeExpandEnterTransition(useMiuixSpring: Boolean): EnterTransition {

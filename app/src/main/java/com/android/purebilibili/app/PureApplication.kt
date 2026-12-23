@@ -42,7 +42,6 @@ import com.android.purebilibili.core.ui.components.AppPageImageMemory
 import com.android.purebilibili.core.lifecycle.BackgroundImageCacheBudget
 import com.android.purebilibili.core.network.NetworkModule
 import com.android.purebilibili.core.network.WbiKeyManager
-import com.android.purebilibili.core.plugin.PluginManager
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.store.TokenManager
 import com.android.purebilibili.core.store.allManagedAppIconLauncherAliases
@@ -51,23 +50,12 @@ import com.android.purebilibili.core.store.AppIconAppearance
 import com.android.purebilibili.core.store.normalizeAppIconKey
 import com.android.purebilibili.core.store.resolveAppIconLauncherAlias
 import com.android.purebilibili.core.store.supportsAppIconAppearance
-import com.android.purebilibili.core.util.AnalyticsHelper
 import com.android.purebilibili.core.util.CacheUtils
-import com.android.purebilibili.core.util.CrashReporter
 import com.android.purebilibili.core.util.LogCollector
 import com.android.purebilibili.core.util.Logger
 import com.android.purebilibili.feature.agreement.UserAgreementStore
-import com.android.purebilibili.feature.settings.applyAppLanguage
 import com.android.purebilibili.feature.settings.AppThemeMode
 import com.android.purebilibili.feature.settings.resolveThemeModePreference
-import com.android.purebilibili.feature.plugin.AdFilterPlugin
-import com.android.purebilibili.feature.plugin.CdnRegionPlugin
-import com.android.purebilibili.feature.plugin.DanmakuEnhancePlugin
-import com.android.purebilibili.feature.plugin.EyeProtectionPlugin
-import com.android.purebilibili.feature.plugin.HomeFeedAnonymizerPlugin
-import com.android.purebilibili.feature.plugin.SponsorBlockPlugin
-import com.android.purebilibili.feature.plugin.TodayWatchPlugin
-import com.android.purebilibili.feature.settings.share.SettingsShareService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -107,7 +95,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
     private var deepBackgroundTrimJob: kotlinx.coroutines.Job? = null
     private var fairMemoryTrimReceiver: android.content.BroadcastReceiver? = null
     private var launcherIconUiModeSnapshot: Int? = null
-    private val telemetryInitialized = AtomicBoolean(false)
 
     private val backgroundImageTrimListener = object : BackgroundManager.BackgroundStateListener {
         override fun onEnterBackground() {
@@ -248,9 +235,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         return true
     }
 
-    private val telemetryListener by lazy {
-        PureApplicationRuntimeConfig.createTelemetryBackgroundStateListener()
-    }
 
     private val startupOrchestrator by lazy { AppStartupOrchestrator() }
 
@@ -328,7 +312,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
     @OptIn(
         ExperimentalComposeUiApi::class,
         ExperimentalFoundationApi::class,
-        dev.chrisbanes.haze.ExperimentalHazeApi::class,
     )
     override fun onCreate() {
         instance = this
@@ -356,29 +339,17 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
 
         ComposeUiFlags.isMediaQueryIntegrationEnabled = true
 
-        // 在效果节点挂载前开放官方窗口背景渲染；只有显式选择窗口背景的
-        // 同窗口入口参与，指定源采样和 Miuix 渐进模糊继续使用各自路径。
-        dev.chrisbanes.haze.HazeFeatureFlags.isPlatformBackdropEnabled = true
 
         // Compose 1.13's staggered-grid cache-window prefetch can assign an invalid lane
         // after rapid scroll-to-top and subsequent scrolling. Keep the established prefetcher
         // until the upstream cache-window path is safe for this feed.
         ComposeFoundationFlags.isUsingCacheWindowInStaggeredGrids = false
 
-        // The matching release stack trace resolves to LazyGridKt.keepAroundItems (line 507)
-        // calling LazyGridSpanLayoutProvider.getLineConfiguration with an invalid cache line.
-        // Regular grids need their own fallback: the staggered-grid flag above does not apply.
-        // Retain normal line prefetching while bypassing the default cache-window keepAround path.
-        ComposeFoundationFlags.isPreferDefaultCacheWindowOverPrefetchStrategyLazyGrid = false
 
         // Install the local crash path before theme, StrictMode, or any other startup work. This
         // ensures even an early initialization exception has a private snapshot for feedback.
         LogCollector.init(this)
         com.android.purebilibili.core.performance.ProcessExitContextRecorder.initialize(this)
-        CrashReporter.installGlobalExceptionHandler()
-        // 冷启动期间先关闭收集，等 DataStore 读取已恢复的隐私设置再按需初始化 Firebase。
-        CrashReporter.prepare(this, false)
-        AnalyticsHelper.prepare(this, false)
         StartupRecovery.beginLaunch(this)
         if (StartupRecovery.isRecoveryMode) {
             super.onCreate()
@@ -393,10 +364,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
             com.android.purebilibili.core.ui.observeSystemTouchFeedback(this@PureApplication)
         }
         AppScope.ioScope.launch {
-            com.android.purebilibili.core.plugin.PluginManager.awaitPluginReady(
-                com.android.purebilibili.core.plugin.BuiltinPluginIds.FEED_FILTER,
-                awaitContentRules = false,
-            )
             com.android.purebilibili.core.store.ContentFilterRules.collect(
                 this@PureApplication,
                 com.android.purebilibili.data.repository.BlockedUpRepository.getInstance(this@PureApplication)
@@ -486,15 +453,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         AppScope.ioScope.launch {
             CacheUtils.clearCacheAutomaticallyIfDue(this@PureApplication)
         }
-        // 启动即确保首页视觉默认值生效：底栏悬浮 + 液态玻璃 + 顶部模糊
-        // 冷启动路径不阻塞主线程，迁移改为后台执行。
-        // 首次运行的内置默认 profile 在同一协程内先于该迁移应用（串行），
-        // 保证最终生效的是内置 profile 的取值,与旧的同步路径语义一致。
-        AppScope.ioScope.launch {
-            SettingsShareService(this@PureApplication)
-                .applyBundledDefaultIfNeeded()
-            SettingsManager.ensureHomeVisualDefaults(this@PureApplication)
-        }
         startupOrchestrator.runImmediate(::runStartupTask)
         startupOrchestrator.scheduleDeferred(::runStartupTask)
     }
@@ -543,7 +501,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
     private fun runStartupTask(task: AppStartupTask) {
         Logger.recordStartupStage(task.id)
         when (task.id) {
-            "plugin_manager_context_init" -> PluginManager.initialize(this)
             "network_module_init" -> {
                 com.android.purebilibili.feature.comment.dualengine.DualEngineRuntime.install(this)
                 NetworkModule.init(
@@ -559,9 +516,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
                             }
                         },
                         reportApiError = { endpoint, code, message ->
-                            com.android.purebilibili.core.util.CrashReporter.reportApiError(
-                                endpoint = endpoint, httpCode = code, errorMessage = message,
-                            )
                         },
                         isPrivacyModeEnabled = SettingsManager::isPrivacyModeEnabledSync,
                     ),
@@ -586,8 +540,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
                 }
             }
             "playlist_restore" -> initPlaylistRestoreNow()
-            "telemetry_init" -> initTelemetryNow()
-            "plugin_init" -> initPluginStackNow()
+            "download_preferences_init" -> initDownloadPreferences()
             "dex2oat_profile_install" -> requestDex2OatProfileInstallNow()
         }
     }
@@ -598,45 +551,8 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         }
     }
 
-    private fun initTelemetryNow() {
-        if (!UserAgreementStore.isAccepted(this)) return
-        if (!telemetryInitialized.compareAndSet(false, true)) return
-        AppScope.mainScope.launch {
-            val preferences = try {
-                SettingsManager.readTelemetryPreferences(this@PureApplication)
-            } catch (error: java.io.IOException) {
-                Logger.e("PureApplication", "Unable to read telemetry preferences", error)
-                return@launch
-            }
-            if (preferences.crashTrackingEnabled || preferences.analyticsEnabled) {
-                kotlinx.coroutines.withContext(Dispatchers.IO) {
-                    com.android.purebilibili.core.util.FirebaseRuntime.ensureInitialized(this@PureApplication)
-                }
-            }
-            initCrashlytics(preferences)
-            com.android.purebilibili.core.performance.Android17Diagnostics.initialize(
-                this@PureApplication,
-                preferences.crashTrackingEnabled,
-            )
-            initAnalytics(preferences)
-            attachTelemetryListener()
-        }
-    }
 
-    fun onUserAgreementAccepted(
-        crashTrackingEnabled: Boolean,
-        analyticsEnabled: Boolean,
-    ) {
-        initTelemetryNow()
-        CrashReporter.setEnabled(crashTrackingEnabled)
-        com.android.purebilibili.core.performance.Android17Diagnostics.updateEnabled(
-            this,
-            crashTrackingEnabled,
-        )
-        AnalyticsHelper.setEnabled(analyticsEnabled)
-    }
-
-    private fun initPluginStackNow() {
+    private fun initDownloadPreferences() {
         AppScope.ioScope.launch {
             com.android.purebilibili.feature.download.DownloadManager.init(this@PureApplication)
             com.android.purebilibili.feature.download.DownloadManager.observeDownloadPath(this@PureApplication)
@@ -668,62 +584,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         }
     }
 
-    private fun attachTelemetryListener() {
-        // 监听全局前后台状态，增强会话与崩溃上下文
-        BackgroundManager.addListener(telemetryListener)
-        if (!BackgroundManager.isInBackground) {
-            AnalyticsHelper.onAppForeground()
-            CrashReporter.setAppForegroundState(true)
-        }
-    }
-
-    //  初始化 Firebase Crashlytics
-    private fun initCrashlytics(preferences: SettingsManager.TelemetryPreferences) {
-        try {
-            val enabled = preferences.crashTrackingEnabled
-
-            CrashReporter.setEnabled(enabled)
-            CrashReporter.init(this)
-            CrashReporter.installGlobalExceptionHandler()
-
-            if (enabled) {
-                CrashReporter.syncUserContext(
-                    mid = TokenManager.midCache,
-                    isVip = TokenManager.isVipCache,
-                    privacyModeEnabled = preferences.privacyModeEnabled,
-                )
-            }
-
-            Logger.d(PureApplicationRuntimeConfig.TAG, " Firebase Crashlytics initialized (enabled=$enabled)")
-        } catch (e: Exception) {
-            android.util.Log.e(PureApplicationRuntimeConfig.TAG, "Failed to init Crashlytics", e)
-        }
-    }
-
-    // � 初始化 Firebase Analytics
-    private fun initAnalytics(preferences: SettingsManager.TelemetryPreferences) {
-        try {
-            val enabled = preferences.analyticsEnabled
-
-            //  根据用户设置启用/禁用 Analytics
-            AnalyticsHelper.init(this, enabled)
-
-            if (enabled) {
-                AnalyticsHelper.syncUserContext(
-                    mid = TokenManager.midCache,
-                    isVip = TokenManager.isVipCache,
-                    privacyModeEnabled = preferences.privacyModeEnabled,
-                )
-                // 记录应用打开事件
-                AnalyticsHelper.logAppOpen()
-                AnalyticsHelper.logDailyActive(source = "app_start")
-            }
-
-            Logger.d(PureApplicationRuntimeConfig.TAG, " Firebase Analytics initialized (enabled=$enabled)")
-        } catch (e: Exception) {
-            android.util.Log.e(PureApplicationRuntimeConfig.TAG, "Failed to init Analytics", e)
-        }
-    }
 
     // [后台内存优化] 响应系统内存警告
     //
@@ -845,8 +705,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         com.android.purebilibili.feature.video.ui.components.clearReplyVideoTitleCache()
         com.android.purebilibili.feature.dynamic.components.DynamicEmoteCatalog.clear()
         com.android.purebilibili.data.repository.DynamicRepository.clearDetailSeeds()
-        com.android.purebilibili.data.repository.SponsorBlockRepository.clearCache()
-        com.android.purebilibili.feature.plugin.LocalSponsorDetector.clearCache()
         com.android.purebilibili.feature.home.components.cards.trimVideoCardOnlineCountStoreForBackground()
         com.airbnb.lottie.model.LottieCompositionCache.getInstance().clear()
         LogCollector.trimForBackground()
@@ -918,7 +776,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         // 同步读取保存的主题设置（必须同步，因为 Splash Screen 马上就会显示）
         val prefs = getSharedPreferences("theme_cache", Context.MODE_PRIVATE)
         val themeModeValue = prefs.getInt("theme_mode", 0)  // 0 = FOLLOW_SYSTEM
-        val appLanguage = SettingsManager.getAppLanguageSync(this)
         val themeMode = resolveThemeModePreference(themeModeValue)
 
         val schedule = SettingsManager.getCachedDarkThemeSchedule(this)
@@ -934,11 +791,10 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
             AppThemeMode.DARK -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
         }
 
-        applyAppLanguage(appLanguage)
         androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(nightMode)
         Logger.d(
             PureApplicationRuntimeConfig.TAG,
-            " Applied launch preferences: themeMode=$themeModeValue -> resolvedMode=$themeMode, nightMode=$nightMode, appLanguage=${appLanguage.name}"
+            " Applied launch preferences: themeMode=$themeModeValue -> resolvedMode=$themeMode, nightMode=$nightMode"
         )
     }
 

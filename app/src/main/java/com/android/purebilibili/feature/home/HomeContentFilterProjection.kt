@@ -50,7 +50,7 @@ internal fun StateFlow<HomeUiState>.filteredHomeContent(
         projected.copy(todayWatchPlan = state.todayWatchPlan?.let { plan ->
             plan.copy(
                 videoQueue = todayQueue.filter(plan.videoQueue, rules) {
-                    rules.keepsVideo(it, com.android.purebilibili.plugin.sdk.FeedKind.HOME_RECOMMEND)
+                    rules.keepsVideo(it, com.android.purebilibili.core.contracts.FeedKind.HOME_RECOMMEND)
                 }.toImmutableList(),
                 upRanks = plan.upRanks.filterNot { rules.blocksUser(it.mid) }.toImmutableList(),
             )

@@ -41,15 +41,11 @@ import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.LocalGlobalWallpaperBackdropVisible
 import com.android.purebilibili.core.ui.adaptive.MotionTier
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
 import com.android.purebilibili.core.ui.blur.currentUnifiedBlurIntensity
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.appTextStyleWithLineHeightStyle
 import com.android.purebilibili.core.store.BottomBarLiquidGlassPreset
-import dev.chrisbanes.haze.HazeState
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 internal fun shouldHomeTopTabUseFloatingBottomBarDock(
     skinPlainStyle: Boolean,
@@ -78,7 +74,7 @@ internal fun shouldUseOfficialMd3HomeTopToolbar(
 internal fun shouldUseOfficialMiuixHomeTopTabs(
     uiStyle: AppUiStyle,
     liquidGlassEnabled: Boolean,
-): Boolean = uiStyle == AppUiStyle.MIUIX && !liquidGlassEnabled
+): Boolean = false && !liquidGlassEnabled
 
 /** Glass exports the selected glyph in the exact accent, matching the bottom dock.
  * Its translucent shell alone is not the composited backdrop for contrast checks.
@@ -181,12 +177,11 @@ internal fun HomeTopTabFloatingDock(
     labelFontSize: TextUnit,
     liquidGlassEffectsEnabled: Boolean,
     backdropBlurEnabled: Boolean = liquidGlassEffectsEnabled,
-    hazeState: HazeState? = null,
     motionTier: MotionTier = MotionTier.Normal,
     isTransitionRunning: Boolean = false,
     forceLowBlurBudget: Boolean = false,
     containerChromeVisible: Boolean = true,
-    miuixBackdrop: Backdrop?,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidGlassPreset: BottomBarLiquidGlassPreset,
     liquidGlassTuning: LiquidGlassTuning,
     indicatorPositionProvider: (() -> Float)?,
@@ -219,19 +214,11 @@ internal fun HomeTopTabFloatingDock(
             liquidGlassEnabled = liquidGlassEffectsEnabled,
         )
     ) {
-        val useBlur = backdropBlurEnabled && hazeState != null
+        val useBlur = backdropBlurEnabled && false
         val toolbarShape = MaterialTheme.shapes.extraLarge
         val toolbarContainerColor = if (useBlur) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer
-        val toolbarModifier = if (backdropBlurEnabled && hazeState != null) {
-            Modifier.unifiedBlur(
-                hazeState = hazeState,
-                shape = toolbarShape,
-                surfaceType = BlurSurfaceType.HEADER,
-                motionTier = motionTier,
-                isScrolling = false,
-                isTransitionRunning = isTransitionRunning,
-                forceLowBudget = forceLowBlurBudget,
-            )
+        val toolbarModifier = if (backdropBlurEnabled && false) {
+            Modifier
         } else {
             Modifier
         }
@@ -313,7 +300,7 @@ internal fun HomeTopTabFloatingDock(
     )
     val selectedContentColor = if (shouldUseOfficialMiuixHomeTopTabs(LocalAppUiStyle.current, liquidGlassEffectsEnabled)) {
         com.android.purebilibili.core.ui.AppInteractionColors.nativeNavigation()?.selectedContent
-            ?: top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onBackground
+            ?: androidx.compose.material3.MaterialTheme.colorScheme.onBackground
     } else resolveHomeTopTabSelectedContentColor(
         accent = AppContentColors.selectionAccent(liquidGlassEffectsEnabled),
         shellColor = shellColor,
@@ -362,10 +349,7 @@ internal fun HomeTopTabFloatingDock(
         miuixBackdrop = miuixBackdrop,
         containerColorOverride = shellColor,
         // 图标分类保留自绘布局，非玻璃选中底色遵循原生标签；玻璃与 MD3 独立取色。
-        indicatorIdleSurfaceColorOverride = if (
-            LocalAppUiStyle.current == AppUiStyle.MIUIX && !liquidGlassEffectsEnabled
-        ) com.android.purebilibili.core.ui.AppInteractionColors.nativeNavigation()?.selectedContainer
-            ?: top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer else null,
+        indicatorIdleSurfaceColorOverride = null,
         selectedTextColorOverride = selectedContentColor,
         unselectedTextColorOverride = unselectedContentColor,
         indicatorPositionProvider = indicatorPositionProvider,

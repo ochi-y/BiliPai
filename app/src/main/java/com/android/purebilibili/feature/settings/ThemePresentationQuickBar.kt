@@ -29,20 +29,12 @@ internal enum class AppThemePresentationOption(
 
 internal fun resolveActiveThemePresentation(
     uiStyle: AppUiStyle,
-): AppThemePresentationOption = when (uiStyle) {
-    AppUiStyle.MIUIX -> AppThemePresentationOption.MIUIX
-    AppUiStyle.MATERIAL3 -> AppThemePresentationOption.MATERIAL3
-}
+): AppThemePresentationOption = AppThemePresentationOption.MATERIAL3
 
 internal fun resolveThemePresentationTarget(
     option: AppThemePresentationOption,
     currentLiquidGlassEnabled: Boolean,
-): Pair<AppUiStyle, Boolean> = when (option) {
-    AppThemePresentationOption.MATERIAL3 -> AppUiStyle.MATERIAL3 to currentLiquidGlassEnabled
-    AppThemePresentationOption.MIUIX -> AppUiStyle.MIUIX to currentLiquidGlassEnabled
-}
-
-
+): Pair<AppUiStyle, Boolean> = AppUiStyle.MATERIAL3 to currentLiquidGlassEnabled
 
 /**
  * 外观页「界面风格」入口：

@@ -3,8 +3,6 @@ package com.android.purebilibili.feature.settings
 
 import com.android.purebilibili.app.StatusBarScrollableContent
 
-import com.android.purebilibili.core.theme.LocalAppUiStyle
-import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppText
@@ -44,7 +42,6 @@ import com.android.purebilibili.core.ui.animation.EntranceGroup
 import com.android.purebilibili.core.ui.animation.entrance
 import com.android.purebilibili.feature.settings.ui.LocalSettingsTopContentPadding
 import com.android.purebilibili.feature.settings.ui.SettingsPageScaffold
-import com.android.purebilibili.core.theme.iOSPink  // 存储权限图标色
 import com.android.purebilibili.feature.settings.SettingsPageScrollHost
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -273,7 +270,7 @@ private fun PermissionItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 图标
-        if (LocalAppUiStyle.current == AppUiStyle.MIUIX || com.android.purebilibili.core.ui.components.useColorfulPreferenceIcons()) {
+        if (false || com.android.purebilibili.core.ui.components.useColorfulPreferenceIcons()) {
             SettingsFunctionIcon(
                 title = name,
                 imageVector = permissionIcon,

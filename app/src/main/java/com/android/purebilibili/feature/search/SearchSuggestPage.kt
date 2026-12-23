@@ -72,7 +72,6 @@ import com.android.purebilibili.core.util.responsiveContentWidth
 import com.android.purebilibili.data.model.response.SearchSuggestBadge
 import com.android.purebilibili.feature.home.components.LiquidGlassTuning
 import com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderConfig
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 
 /**
  * 官方客户端形态的全宽覆盖式搜索联想页：
@@ -90,7 +89,7 @@ internal fun SearchSuggestPage(
     onPgcDirectClick: (SearchSuggestionUiModel) -> Unit,
     modifier: Modifier = Modifier,
     glassEnabled: Boolean = false,
-    backdrop: MiuixBackdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     tuning: LiquidGlassTuning? = null,
     darkTheme: Boolean = false,
 ) {

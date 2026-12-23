@@ -2,11 +2,9 @@
 
 package com.android.purebilibili.feature.video.ui.section
 
-import com.android.purebilibili.feature.video.viewmodel.SponsorContributionPhase
 import com.android.purebilibili.core.ui.components.AppSurface
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.ui.AppShapes
-import com.android.purebilibili.feature.video.viewmodel.SponsorContributionEditorAction
 import android.app.Activity
 import android.content.Context
 import android.media.AudioManager
@@ -52,7 +50,6 @@ import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.core.util.IdUtils
 import com.android.purebilibili.core.util.toUserFriendlyMessage
-import com.android.purebilibili.data.model.response.SponsorSegment
 import com.android.purebilibili.data.repository.DanmakuRepository
 import com.android.purebilibili.data.repository.DynamicVoteRepository
 import com.android.purebilibili.feature.video.danmaku.CommandDanmakuItem
@@ -67,8 +64,6 @@ import com.android.purebilibili.feature.video.player.calculateSeekTargetPosition
 import com.android.purebilibili.feature.video.player.resolvePlayerKeyAction
 import com.android.purebilibili.feature.video.screen.TabletTheaterModeController
 import com.android.purebilibili.feature.video.state.VideoPlayerState
-import com.android.purebilibili.feature.video.ui.components.SponsorContributionOverlay
-import com.android.purebilibili.feature.video.ui.components.SponsorSkipButton
 import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
 import com.android.purebilibili.feature.video.ui.components.resolvePlayerViewportAspectRatio
 import com.android.purebilibili.feature.video.ui.components.resolveVideoViewportLayout
@@ -82,7 +77,6 @@ import com.android.purebilibili.feature.video.ui.overlay.hotDanmakuBarMinHeightP
 import com.android.purebilibili.feature.video.ui.overlay.resolveCommandDanmakuBottomInsetPx
 import com.android.purebilibili.feature.video.usecase.seekPlayerFromUserAction
 import com.android.purebilibili.feature.video.usecase.togglePlayerPlaybackFromUserAction
-import com.android.purebilibili.feature.video.viewmodel.SponsorContributionUiState
 import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackUiState
 import com.android.purebilibili.danmaku.parser.AdvancedDanmakuData
 import com.android.purebilibili.danmaku.parser.bas.BasDanmaku
@@ -639,16 +633,7 @@ internal fun BoxScope.VideoPlayerSuccessPostOverlayHost(
     playerState: VideoPlayerState,
     danmakuManager: DanmakuManager,
     activeDanmakuScope: com.android.purebilibili.core.store.DanmakuSettingsScope,
-    sponsorSegment: SponsorSegment?,
-    showSponsorSkipButton: Boolean,
     suppressTransientOverlaysForTransition: Boolean,
-    onSponsorSkip: () -> Unit,
-    onSponsorDismiss: () -> Unit,
-    onSponsorVote: (Int) -> Unit,
-    sponsorContributionState: SponsorContributionUiState,
-    onSponsorContributionEdit: (SponsorContributionEditorAction) -> Unit,
-    onSponsorContributionSubmit: () -> Unit,
-    onSponsorContributionCancel: () -> Unit,
     showPlayerFeedback: (String) -> Unit,
     showDanmakuPoolSheet: Boolean,
     likedDanmakuIdsFlow: StateFlow<Set<Long>>,
@@ -658,30 +643,6 @@ internal fun BoxScope.VideoPlayerSuccessPostOverlayHost(
     onReportDanmaku: (Long, Int) -> Unit,
     onDismissDanmakuPoolSheet: () -> Unit,
 ) {
-    SponsorSkipButton(
-        segment = sponsorSegment,
-        visible = showSponsorSkipButton && !suppressTransientOverlaysForTransition,
-        onSkip = onSponsorSkip,
-        onDismiss = onSponsorDismiss,
-        onVote = onSponsorVote,
-        modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .padding(bottom = 60.dp, end = 16.dp),
-    )
-    if (sponsorContributionState.phase == SponsorContributionPhase.PREVIEWING) {
-        AppSurface(
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
-            shape = AppShapes.container(ContainerLevel.Chip),
-        ) {
-            AppTextButton(onClick = onSponsorContributionCancel) { AppText(stringResource(R.string.w10v_stop_segment_preview)) }
-        }
-    }
-    SponsorContributionOverlay(
-        state = sponsorContributionState,
-        onEdit = onSponsorContributionEdit,
-        onSubmit = onSponsorContributionSubmit,
-        onCancel = onSponsorContributionCancel,
-    )
     if (showDanmakuPoolSheet) {
         VideoPlayerDanmakuPoolHost(
             bvid = uiState.info.bvid,

@@ -108,13 +108,13 @@ import com.android.purebilibili.navigation3.predictiveback.resolveMiuixVideoCard
 import com.android.purebilibili.navigation3.predictiveback.shouldUseMiuixPredictiveBackProgress
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
-import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
-import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
-import top.yukonga.miuix.kmp.nav.core.LocalNavEntryTransition
-import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
-import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
-import top.yukonga.miuix.kmp.nav.transition.NavRole
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
+import com.android.purebilibili.navigation.runtimehost.core.NavCornerClipMode
+import com.android.purebilibili.navigation.runtimehost.core.NavDisplayEffects
+import com.android.purebilibili.navigation.runtimehost.core.LocalNavEntryTransition
+import com.android.purebilibili.navigation.runtimehost.core.LocalNavTransitionScope
+import com.android.purebilibili.navigation.runtimehost.transition.NavSwipeDirection
+import com.android.purebilibili.navigation.runtimehost.transition.NavRole
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransition
 
 internal class BiliPaiProgrammaticBackDispatcher {
     private var callback: (() -> Unit)? = null
@@ -550,7 +550,7 @@ internal fun BiliPaiNavDisplayHost(
         animationStyle = style,
         globalTransition = globalTransition,
         cardEnabledFallback = if (reduceMotion) globalTransition else
-            top.yukonga.miuix.kmp.nav.transition.NavTransitions.MiuixDefault,
+            com.android.purebilibili.navigation.runtimehost.transition.NavTransitions.Default,
     )
     val observedVideoFallbackTransition = remember(
         videoFallbackTransition,
@@ -1369,7 +1369,7 @@ internal fun BiliPaiNavDisplayHost(
                             val entryRootRef = remember(key) { NavBackButtonEntryRootRef() }
                             val sharedLiveTextureState = remember(key) { NavigationSharedLiveTextureState() }
                             val videoFreeDragRegionState = remember(key) { VideoFreeDragRegionState() }
-                            val freeDragDriver = top.yukonga.miuix.kmp.nav.gesture.LocalNavFreeDragDriver.current
+                            val freeDragDriver = com.android.purebilibili.navigation.runtimehost.gesture.LocalNavFreeDragDriver.current
                             val isMediaFreeDragDestination = key is BiliPaiNavKey.VideoDetail ||
                                 key is BiliPaiNavKey.Live ||
                                 key is BiliPaiNavKey.BangumiPlayer
@@ -1533,7 +1533,7 @@ internal fun BiliPaiNavDisplayHost(
                 }
             }
         }
-        val routeMotion: top.yukonga.miuix.kmp.nav.core.NavEntryBuilder.() -> Unit = remember(
+        val routeMotion: com.android.purebilibili.navigation.runtimehost.core.NavEntryBuilder.() -> Unit = remember(
             swipeBackDirection,
             stackSnapshot,
             settingsPersistentPanes,
@@ -1612,7 +1612,7 @@ private fun ProvideBiliPaiMotionEntry(
         onBackCompleted = onBack,
     )
     ObserveNavEntryPerformance()
-    val exposed = top.yukonga.miuix.kmp.nav.core.LocalNavEntryContentVisible.current
+    val exposed = com.android.purebilibili.navigation.runtimehost.core.LocalNavEntryContentVisible.current
     val transitionScope = LocalNavTransitionScope.current
     val gestureActiveState = remember(transitionScope) {
         derivedStateOf(structuralEqualityPolicy()) { transitionScope.gesture != null }
@@ -1661,13 +1661,13 @@ private fun ObserveNavEntryPerformance() {
     val performanceChange = if (performanceGestureActive || performancePhase == "Commit" || performancePhase == "Cancel") {
         "gesture_back"
     } else when (performanceTransition.change) {
-        top.yukonga.miuix.kmp.nav.runtime.NavChange.None -> "none"
-        top.yukonga.miuix.kmp.nav.runtime.NavChange.Push -> "push"
-        top.yukonga.miuix.kmp.nav.runtime.NavChange.Pop -> "pop"
-        is top.yukonga.miuix.kmp.nav.runtime.NavChange.MultiPush -> "multi_push"
-        is top.yukonga.miuix.kmp.nav.runtime.NavChange.MultiPop -> "multi_pop"
-        top.yukonga.miuix.kmp.nav.runtime.NavChange.Replace -> "replace"
-        top.yukonga.miuix.kmp.nav.runtime.NavChange.ReplaceAll -> "replace_all"
+        com.android.purebilibili.navigation.runtimehost.runtime.NavChange.None -> "none"
+        com.android.purebilibili.navigation.runtimehost.runtime.NavChange.Push -> "push"
+        com.android.purebilibili.navigation.runtimehost.runtime.NavChange.Pop -> "pop"
+        is com.android.purebilibili.navigation.runtimehost.runtime.NavChange.MultiPush -> "multi_push"
+        is com.android.purebilibili.navigation.runtimehost.runtime.NavChange.MultiPop -> "multi_pop"
+        com.android.purebilibili.navigation.runtimehost.runtime.NavChange.Replace -> "replace"
+        com.android.purebilibili.navigation.runtimehost.runtime.NavChange.ReplaceAll -> "replace_all"
     }
     SideEffect {
         com.android.purebilibili.core.performance.PerformanceCapture.setTransition(performanceWindow, performanceOwner, navigationTransitionRunning, performanceChange, performancePhase)

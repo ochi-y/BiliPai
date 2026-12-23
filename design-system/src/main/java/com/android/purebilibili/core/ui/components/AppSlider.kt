@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3Slider
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixSlider
 
 @Immutable
 data class AppSliderColors(
@@ -73,13 +72,10 @@ fun AppSlider(
         onValueChange(nextValue)
     }
     val liquidControls = useAppLiquidValueControls() && value.isFinite() && valueRange.endInclusive > valueRange.start
-    val height = if (liquidControls) AppLiquidControlGeometry.controlHeight else appSliderGeometry(LocalAppUiStyle.current).height
+    val height = appSliderGeometry(LocalAppUiStyle.current).height
     val sizedModifier = modifier.height(height)
     AppExactTouchTargets {
-        if (liquidControls) {
-            AppLiquidSlider(value, onSliderValueChange, sizedModifier, valueRange, steps, onValueChangeFinished, colors, enabled, interactionSource)
-        } else when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> AppMaterial3Slider(
+        AppMaterial3Slider(
             value = value,
             onValueChange = onSliderValueChange,
             modifier = sizedModifier,
@@ -90,17 +86,5 @@ fun AppSlider(
             colors = colors,
             interactionSource = interactionSource,
         )
-        AppUiStyle.MIUIX -> AppMiuixSlider(
-            value = value,
-            // 原生滑块自行提供边缘触感，不叠加本地分档触感。
-            onValueChange = onValueChange,
-            modifier = sizedModifier,
-            enabled = enabled,
-            valueRange = valueRange,
-            steps = steps,
-            onValueChangeFinished = onValueChangeFinished,
-            colors = colors,
-        )
-    }
     }
 }

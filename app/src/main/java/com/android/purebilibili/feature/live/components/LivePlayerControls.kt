@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.sp
 import com.android.purebilibili.core.ui.components.AppWindowAction
 import com.android.purebilibili.core.ui.components.appGlassMenuSource
 import com.android.purebilibili.core.ui.components.AppWindowActionMenu
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.PictureInPictureAlt

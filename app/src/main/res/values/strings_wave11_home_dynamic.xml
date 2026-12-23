@@ -19,8 +19,6 @@
     <string name="w11_feedback_already_recommended">推荐过</string>
     <string name="w11_tab_partition">分区</string>
     <string name="w11_tab_subscriptions">订阅</string>
-    <string name="w11_today_watch_plugin_unavail">今日推荐插件不可用</string>
-    <string name="w11_today_watch_expand_fallback">扩充候选失败，已使用本地候选</string>
     <string name="w11_that_creator">该 UP 主</string>
     <string name="w11_today_watch_reduced_creator_fmt">已减少「%1$s」的今日推荐</string>
     <string name="w11_add_failed">添加失败</string>

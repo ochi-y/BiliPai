@@ -1,6 +1,5 @@
 package com.android.purebilibili.feature.video.ui.components
 
-import com.android.purebilibili.feature.plugin.FeedVideoStatusBadges
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
@@ -507,8 +506,7 @@ internal fun FullscreenSwipeUpRelatedDrawer(
                                             )
                                         }
                                     }
-                                    FeedVideoStatusBadges(
-                                        bvid = item.bvid,
+                                    com.android.purebilibili.core.ui.components.VideoStatusBadges(
                                         labels = emptyList(),
                                         modifier = Modifier.align(Alignment.BottomStart).padding(5.dp),
                                     )
@@ -585,8 +583,7 @@ internal fun FullscreenSwipeUpRelatedDrawer(
                                         contentScale = com.android.purebilibili.feature.home.resolveHomeFeedCoverContentScale(coverAspectRatio),
                                         modifier = Modifier.fillMaxSize(),
                                     )
-                                    FeedVideoStatusBadges(
-                                        bvid = video.bvid,
+                                    com.android.purebilibili.core.ui.components.VideoStatusBadges(
                                         labels = video.statusLabels,
                                         modifier = Modifier
                                             .align(Alignment.TopEnd)
@@ -712,8 +709,7 @@ internal fun EndScreenUpNextCountdownCard(
                                 modifier = Modifier.fillMaxSize(),
                             )
                             if (!compact) {
-                                FeedVideoStatusBadges(
-                                    bvid = nextVideo.bvid,
+                                com.android.purebilibili.core.ui.components.VideoStatusBadges(
                                     labels = nextVideo.statusLabels,
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)

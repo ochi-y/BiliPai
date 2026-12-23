@@ -16,14 +16,10 @@ import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.theme.resolveAndroidNativeChromeTokens
 import com.android.purebilibili.core.theme.resolveCornerRadiusScale
-import top.yukonga.miuix.kmp.squircle.addSquircleRect
 
 /** Uses the same upstream path geometry as native Miuix controls. */
 internal data class MiuixContainerShape(val radius: Dp) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Generic(Path().apply {
-            addSquircleRect(size.width, size.height, with(density) { radius.toPx() })
-        })
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = RoundedCornerShape(radius).createOutline(size,layoutDirection,density)
 }
 
 /**
@@ -55,19 +51,6 @@ object AppShapes {
         uiStyle: AppUiStyle,
         liquidGlassEnabled: Boolean = true,
     ): Dp {
-        if (uiStyle == AppUiStyle.MIUIX) {
-            when (level) {
-                ContainerLevel.Card -> return 16.dp
-                ContainerLevel.MediaCover -> return 12.dp
-                ContainerLevel.ProminentCard -> return 20.dp
-                ContainerLevel.Chip -> return 10.dp
-                ContainerLevel.Dialog -> return 32.dp
-                ContainerLevel.Sheet -> if (!liquidGlassEnabled) {
-                    return top.yukonga.miuix.kmp.layout.BottomSheetDefaults.cornerRadius
-                }
-                else -> Unit
-            }
-        }
         if (level == ContainerLevel.Pill) {
             return resolveAndroidNativeChromeTokens(uiStyle).pillCornerRadiusDp.dp
         }
@@ -81,9 +64,7 @@ object AppShapes {
         liquidGlassEnabled: Boolean = true,
     ): Shape {
         val dp = resolveContainerCornerDp(level, uiStyle, liquidGlassEnabled)
-        if (uiStyle == AppUiStyle.MIUIX && !liquidGlassEnabled && level != ContainerLevel.Sheet) {
-            return MiuixContainerShape(dp)
-        }
+
         return if (level == ContainerLevel.Sheet) {
             topRounded(dp)
         } else {
@@ -170,9 +151,7 @@ object AppShapes {
     /** 显式覆盖半径时按当前材质返回连续曲率或圆角形状。 */
     @Composable
     fun customContainer(radius: Dp): Shape =
-        if (LocalAppUiStyle.current == AppUiStyle.MIUIX && !LocalAppThemeConfig.current.liquidGlassEnabled) {
-            MiuixContainerShape(radius)
-        } else {
+        run {
             RoundedCornerShape(radius)
         }
 
@@ -180,27 +159,21 @@ object AppShapes {
     @Composable
     fun mediaCover(
         legacyLevel: ContainerLevel = ContainerLevel.Card,
-    ): Shape = if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        container(ContainerLevel.MediaCover)
-    } else {
+    ): Shape = run {
         container(legacyLevel)
     }
 
     @Composable
     fun borderedMediaCover(
         legacyLevel: ContainerLevel = ContainerLevel.Card,
-    ): Shape = if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        borderedContainer(ContainerLevel.MediaCover)
-    } else {
+    ): Shape = run {
         borderedContainer(legacyLevel)
     }
 
     @Composable
     fun mediaCoverCornerDp(
         legacyLevel: ContainerLevel = ContainerLevel.Card,
-    ): Dp = if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        containerCornerDp(ContainerLevel.MediaCover)
-    } else {
+    ): Dp = run {
         containerCornerDp(legacyLevel)
     }
 
@@ -254,9 +227,7 @@ object AppShapes {
             fallbackLevel = fallbackLevel,
             minCorner = minCorner,
         )
-        return if (uiStyle == AppUiStyle.MIUIX && !liquidGlassEnabled) {
-            MiuixContainerShape(radius)
-        } else {
+        return run {
             RoundedCornerShape(radius)
         }
     }

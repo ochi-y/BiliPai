@@ -69,7 +69,7 @@ internal fun ArticleCollectionScreen(
             )
         },
     ) { padding ->
-        com.android.purebilibili.core.ui.adaptive.AppHingeSafeContent(Modifier.fillMaxSize()) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             ArticleCollectionContent(
                 seed = seed,
                 currentArticleId = currentArticleId,

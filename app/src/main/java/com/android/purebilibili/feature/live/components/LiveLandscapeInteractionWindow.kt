@@ -32,7 +32,6 @@ import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppIconButton
 import com.android.purebilibili.core.ui.components.AppText
-import top.yukonga.miuix.kmp.blur.Backdrop
 import kotlin.math.roundToInt
 import com.android.purebilibili.R
 import androidx.compose.ui.res.stringResource
@@ -42,7 +41,7 @@ import androidx.compose.ui.res.stringResource
 internal fun LiveLandscapeInteractionWindow(
     roomKey: String,
     glass: Boolean,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     source: AppGlassMenuSource?,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,

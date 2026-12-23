@@ -1,7 +1,6 @@
 // File: feature/video/usecase/VideoInteractionUseCase.kt
 package com.android.purebilibili.feature.video.usecase
 
-import com.android.purebilibili.core.util.AnalyticsHelper
 import com.android.purebilibili.core.util.Logger
 import com.android.purebilibili.data.repository.ActionRepository
 import com.android.purebilibili.data.model.response.FavFolder
@@ -39,7 +38,6 @@ class VideoInteractionUseCase {
 
         return ActionRepository.likeVideo(aid, newLiked).also { result ->
             result.onSuccess { liked ->
-                AnalyticsHelper.logLike(bvid, liked)
             }
         }
     }
@@ -57,7 +55,6 @@ class VideoInteractionUseCase {
 
         return ActionRepository.dislikeVideo(aid, newDisliked).also { result ->
             result.onSuccess { disliked ->
-                AnalyticsHelper.logDislike(bvid, disliked)
             }
         }
     }
@@ -76,7 +73,6 @@ class VideoInteractionUseCase {
         
         return ActionRepository.favoriteVideo(aid, newFavorited, folderId).also { result ->
             result.onSuccess { favorited ->
-                AnalyticsHelper.logFavorite(bvid, favorited)
             }
         }
     }
@@ -119,7 +115,6 @@ class VideoInteractionUseCase {
         
         return ActionRepository.followUser(mid, newFollowing).also { result ->
             result.onSuccess { following ->
-                AnalyticsHelper.logFollow(mid.toString(), following)
             }
         }
     }
@@ -137,7 +132,6 @@ class VideoInteractionUseCase {
         
         return ActionRepository.coinVideo(aid, count, alsoLike).also { result ->
             result.onSuccess {
-                AnalyticsHelper.logCoin(bvid, count)
             }
         }
     }

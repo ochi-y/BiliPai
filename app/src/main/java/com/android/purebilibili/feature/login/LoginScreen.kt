@@ -9,13 +9,8 @@ import com.android.purebilibili.core.ui.components.appSearchElasticPress
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.rememberScrollState
-import com.android.purebilibili.core.ui.components.appVerticalScroll as verticalScroll
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -50,7 +45,6 @@ import com.android.purebilibili.core.ui.AppScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppIconButton
-import com.android.purebilibili.core.ui.components.AppLinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.android.purebilibili.core.ui.components.AppOutlinedButton
 import com.android.purebilibili.core.ui.components.AppTextButton
@@ -82,14 +76,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.android.purebilibili.core.store.TokenManager
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.qrcode.QRCodeWriter
 import android.graphics.Bitmap
-import android.graphics.Color
 import kotlinx.coroutines.launch
 import com.android.purebilibili.core.util.localizedString
-import com.android.purebilibili.core.ui.AppDialogAction
 
 enum class LoginMethod {
     /** Official Bilibili TV QR login; the phone confirms on Bilibili's servers. */
@@ -98,17 +87,9 @@ enum class LoginMethod {
     PASSWORD,
     SMS,
     COOKIE_IMPORT,
-    BILIPAI_TRANSFER
 }
 
-// 设备间传输：会话 + 可选的设置/插件内容，纯二维码端到端加密。
-// TV_QR logs this device in; OFFICIAL_TV_SCAN authorizes another device.
-private const val ENABLE_BILIPAI_TRANSFER = true
-
-internal fun resolveAvailableLoginMethods(): List<LoginMethod> =
-    LoginMethod.entries.filter {
-        ENABLE_BILIPAI_TRANSFER || it != LoginMethod.BILIPAI_TRANSFER
-    }
+internal fun resolveAvailableLoginMethods(): List<LoginMethod> = LoginMethod.entries
 
 internal fun resolveQrLoginReason(): String {
     return localizedString(R.string.w14_login_tv_recommended_reason, "推荐使用 TV 扫码登录，可获得更完整的播放登录态并解锁高画质播放能力。")
@@ -128,7 +109,6 @@ fun LoginScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val phoneRegions by viewModel.phoneRegions.collectAsStateWithLifecycle()
     var selectedMethod by rememberSaveable { mutableStateOf(LoginMethod.TV_QR) }
-    var transferVisible by rememberSaveable { mutableStateOf(false) }
     val captchaRequest by viewModel.captchaRequest.collectAsStateWithLifecycle()
     var launchedChallenge by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -138,10 +118,6 @@ fun LoginScreen(
     }
 
     LaunchedEffect(selectedMethod) {
-        if (selectedMethod == LoginMethod.BILIPAI_TRANSFER && !ENABLE_BILIPAI_TRANSFER) {
-            selectedMethod = LoginMethod.TV_QR
-            return@LaunchedEffect
-        }
         if (launchedChallenge != null) return@LaunchedEffect
         viewModel.setCaptchaRequest(null)
         viewModel.stopPolling()
@@ -228,22 +204,12 @@ fun LoginScreen(
             viewModel.beginPasswordLogin(phone, password)
         },
         onImportCookie = viewModel::loginByCookie,
-        onOpenTransfer = { transferVisible = true },
         onContinueWithStandardSession = viewModel::continueWithStandardSession,
         onAuthorizeHighQuality = { selectedMethod = LoginMethod.TV_QR },
         qrAuthorizationContent = { OfficialQrAuthorizationContent(modifier = Modifier.fillMaxWidth().padding(20.dp)) },
         onPrepareRiskSms = viewModel::prepareRiskSmsCaptcha,
         onVerifyRiskSms = viewModel::verifyRiskSmsCode,
     )
-    if (transferVisible) {
-        BiliPaiTransferDialog(
-            onDismiss = { transferVisible = false },
-            onContinueLogin = {
-                transferVisible = false
-                viewModel.completeTransferredLogin()
-            },
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -259,7 +225,6 @@ internal fun LoginPage(
     onSubmitSms: (Int) -> Unit,
     onRequestPassword: (String, String) -> Unit,
     onImportCookie: (String) -> Unit,
-    onOpenTransfer: () -> Unit = {},
     onContinueWithStandardSession: () -> Unit,
     onAuthorizeHighQuality: () -> Unit,
     onPrepareRiskSms: () -> Unit = {},
@@ -345,7 +310,6 @@ internal fun LoginPage(
                                 onSubmitCode = onSubmitSms,
                             )
                             LoginMethod.COOKIE_IMPORT -> CookieImportContent(state, onImportCookie)
-                            LoginMethod.BILIPAI_TRANSFER -> BiliPaiTransferEntry(onOpenTransfer)
                         }
                     }
                     item {
@@ -429,7 +393,6 @@ private fun loginMethodLabel(method: LoginMethod): String = stringResource(
         LoginMethod.PASSWORD -> R.string.login_method_password
         LoginMethod.SMS -> R.string.login_method_sms
         LoginMethod.COOKIE_IMPORT -> R.string.login_method_cookie
-        LoginMethod.BILIPAI_TRANSFER -> R.string.login_method_transfer
     }
 )
 
@@ -447,445 +410,6 @@ private fun LoginStateMessage(state: LoginState, modifier: Modifier = Modifier) 
             modifier = Modifier.padding(16.dp)
         )
     }
-}
-
-@Composable
-private fun BiliPaiTransferEntry(onOpen: () -> Unit) {
-    AppCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AppText(stringResource(R.string.login_transfer_card_title), style = MaterialTheme.typography.titleMedium)
-            AppText(stringResource(R.string.login_transfer_card_subtitle), color = AppContentColors.secondaryText())
-            AppButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
-                AppText(stringResource(R.string.login_transfer_start))
-            }
-        }
-    }
-}
-
-@Composable
-internal fun BiliPaiTransferDialog(
-    onDismiss: () -> Unit,
-    onContinueLogin: () -> Unit,
-    defaultContentOnly: Boolean = false,
-) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val session = remember(context) { BiliPaiTransferSession(context) }
-    var receiving by rememberSaveable { mutableStateOf(true) }
-    var restart by remember { mutableIntStateOf(0) }
-    var requestQr by remember { mutableStateOf<String?>(null) }
-    var qrChunks by remember { mutableStateOf<List<String>>(emptyList()) }
-    var chunkIndex by remember { mutableIntStateOf(0) }
-    var requestAccepted by remember { mutableStateOf(false) }
-    var pendingPayload by remember { mutableStateOf<BiliPaiTransferPayload?>(null) }
-    var importReport by remember { mutableStateOf<BiliPaiTransferImportReport?>(null) }
-    var chunkProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    var missingChunks by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var autoPlayChunks by remember { mutableStateOf(true) }
-    var includeSessionOnSend by rememberSaveable(defaultContentOnly) { mutableStateOf(!defaultContentOnly) }
-    var keepCurrentAccountOnReceive by rememberSaveable(defaultContentOnly) {
-        mutableStateOf(defaultContentOnly || (TokenManager.midCache ?: 0L) > 0L)
-    }
-    var lastImportedSession by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf(context.getString(R.string.login_transfer_choose_direction)) }
-    var busy by remember { mutableStateOf(false) }
-    var inventory by remember {
-        mutableStateOf(
-            BiliPaiTransferContentInventory(
-                settingCount = 0,
-            )
-        )
-    }
-    var selection by remember { mutableStateOf(BiliPaiTransferContentSelection()) }
-
-    fun runAction(fallback: String, action: suspend () -> Unit) {
-        if (busy) return
-        busy = true
-        scope.launch {
-            try {
-                action()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                message = error.message ?: fallback
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    LaunchedEffect(receiving, restart) {
-        busy = true
-        requestQr = null; qrChunks = emptyList(); chunkIndex = 0; requestAccepted = false
-        pendingPayload = null; importReport = null; chunkProgress = null; missingChunks = emptyList()
-        try {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { session.clear() }
-            message = if (receiving) {
-                requestQr = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    BiliPaiTransferCodec.encodeRequest(session.beginReceive())
-                }
-                context.getString(R.string.login_transfer_wait_sender_scan)
-            } else {
-                context.getString(R.string.login_transfer_scan_receiver)
-            }
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            message = error.message ?: context.getString(R.string.login_transfer_create_failed)
-        } finally {
-            busy = false
-        }
-    }
-
-    LaunchedEffect(qrChunks, autoPlayChunks) {
-        if (qrChunks.size <= 1 || !autoPlayChunks) return@LaunchedEffect
-        while (true) {
-            kotlinx.coroutines.delay(900L)
-            chunkIndex = (chunkIndex + 1) % qrChunks.size
-        }
-    }
-
-    com.android.purebilibili.core.ui.AppAlertDialog(
-        onDismissRequest = {
-            if (!busy) {
-                if (importReport != null) onContinueLogin() else onDismiss()
-            }
-        },
-        title = { AppText(stringResource(R.string.login_transfer_dialog_title)) },
-        text = {
-            // Shared adaptive dialog: MD3, Miuix and glass use the same bounded, scrollable content.
-            Column(
-                modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val receiveLabel = stringResource(
-                        if (defaultContentOnly) R.string.login_transfer_receive_backup else R.string.login_transfer_receive_account
-                    )
-                    val sendLabel = stringResource(
-                        if (defaultContentOnly) R.string.login_transfer_send_backup else R.string.login_transfer_send_account
-                    )
-                    if (receiving) {
-                        AppButton(onClick = {}, enabled = !busy && importReport == null) { AppText(receiveLabel) }
-                        AppOutlinedButton(onClick = { busy = true; receiving = false }, enabled = !busy && importReport == null) { AppText(sendLabel) }
-                    } else {
-                        AppOutlinedButton(onClick = { busy = true; receiving = true }, enabled = !busy && importReport == null) { AppText(receiveLabel) }
-                        AppButton(onClick = {}, enabled = !busy && importReport == null) { AppText(sendLabel) }
-                    }
-                }
-                AppText(if (busy) stringResource(R.string.login_transfer_processing) else message, textAlign = TextAlign.Center)
-
-                when {
-                    importReport != null -> {
-                        importReport!!.items.forEach { item ->
-                            AppText(
-                                (if (item.success) "✓ " else "✗ ") + item.name +
-                                    (item.message?.let { "（$it）" } ?: ""),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (item.success) AppContentColors.secondaryText() else AppContentColors.error(),
-                            )
-                        }
-                    }
-                    pendingPayload != null -> {
-                        val payload = pendingPayload!!
-                        val receiverHasAccount = (TokenManager.midCache ?: 0L) > 0L
-                        val canSkipSession = !payload.contentOnly && (defaultContentOnly || receiverHasAccount)
-                        val willImportSession = !payload.contentOnly && !(canSkipSession && keepCurrentAccountOnReceive)
-                        AppText(transferPreviewText(payload, context), textAlign = TextAlign.Center)
-                        if (canSkipSession) {
-                            TransferCheckRow(
-                                label = stringResource(R.string.login_transfer_keep_current_account),
-                                checked = keepCurrentAccountOnReceive,
-                                enabled = !busy,
-                            ) { keepCurrentAccountOnReceive = it }
-                        }
-                        AppButton(onClick = {
-                            runAction(context.getString(R.string.login_transfer_import_failed)) {
-                                if (session.confirmImport(payload, importSession = willImportSession)) {
-                                    lastImportedSession = willImportSession
-                                    importReport = (session.state as? BiliPaiTransferState.Completed)?.importReport
-                                        ?: BiliPaiTransferImportReport(emptyList())
-                                    message = if (willImportSession) {
-                                        context.getString(R.string.login_transfer_account_imported)
-                                    } else {
-                                        context.getString(R.string.login_transfer_backup_imported)
-                                    }
-                                } else {
-                                    message = context.getString(R.string.login_transfer_session_import_failed)
-                                }
-                            }
-                        }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                            AppText(
-                                if (willImportSession) {
-                                    stringResource(R.string.login_transfer_confirm_import_mid, payload.session.mid)
-                                } else {
-                                    stringResource(R.string.login_transfer_confirm_import_backup)
-                                }
-                            )
-                        }
-                    }
-                    qrChunks.isNotEmpty() -> {
-                        val total = qrChunks.size
-                        val index = chunkIndex.coerceIn(0, total - 1)
-                        AppText(
-                            if (total == 1) {
-                                stringResource(R.string.login_transfer_encrypted_qr)
-                            } else {
-                                stringResource(R.string.login_transfer_chunk_index, index + 1, total)
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                        TransferQrImage(qrChunks[index], stringResource(R.string.login_transfer_qr_desc), Modifier.size(240.dp))
-                        if (total > 1) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AppOutlinedButton(
-                                    onClick = {
-                                        autoPlayChunks = false
-                                        chunkIndex = (index - 1).coerceAtLeast(0)
-                                    },
-                                    enabled = index > 0,
-                                ) { AppText(stringResource(R.string.login_transfer_prev_chunk)) }
-                                AppOutlinedButton(
-                                    onClick = { autoPlayChunks = !autoPlayChunks },
-                                ) {
-                                    AppText(
-                                        stringResource(
-                                            if (autoPlayChunks) R.string.login_transfer_pause_autoplay
-                                            else R.string.login_transfer_resume_autoplay
-                                        )
-                                    )
-                                }
-                                AppOutlinedButton(
-                                    onClick = {
-                                        autoPlayChunks = false
-                                        chunkIndex = (index + 1).coerceAtMost(total - 1)
-                                    },
-                                    enabled = index < total - 1,
-                                ) { AppText(stringResource(R.string.login_transfer_next_chunk)) }
-                            }
-                            AppText(stringResource(R.string.login_transfer_autoplay_hint), style = MaterialTheme.typography.labelSmall)
-                        }
-                        AppTextButton(onClick = { qrChunks = emptyList(); chunkIndex = 0 }) {
-                            AppText(stringResource(R.string.login_transfer_reselect_content))
-                        }
-                    }
-                    !receiving && requestAccepted -> {
-                        val hasLocalSession = (TokenManager.midCache ?: 0L) > 0L && !TokenManager.sessDataCache.isNullOrBlank()
-                        TransferCheckRow(
-                            label = stringResource(
-                                if (hasLocalSession) {
-                                    R.string.login_transfer_include_session
-                                } else {
-                                    R.string.login_transfer_include_session_logged_out
-                                }
-                            ),
-                            checked = includeSessionOnSend && hasLocalSession,
-                            enabled = !busy && hasLocalSession,
-                        ) { includeSessionOnSend = it }
-                        TransferContentSelectionUi(inventory, selection) { if (!busy) selection = it }
-                        AppButton(onClick = {
-                            val selected = selection
-                            val sendContentOnly = !includeSessionOnSend || !hasLocalSession
-                            val bundle = BiliPaiSessionBundle(
-                                mid = TokenManager.midCache ?: 0L,
-                                sessData = TokenManager.sessDataCache.orEmpty(),
-                                csrf = TokenManager.csrfCache.orEmpty(),
-                                // Long-lived app credentials remain on the sender.
-                                accessToken = "", refreshToken = "",
-                                accessTokenPlatform = TokenManager.accessTokenPlatformCache,
-                                buvid3 = TokenManager.buvid3Cache.orEmpty(), isVip = TokenManager.isVipCache,
-                            )
-                            runAction(context.getString(R.string.login_transfer_generate_failed)) {
-                                if (!sendContentOnly) {
-                                    require(bundle.mid > 0 && bundle.sessData.isNotBlank()) {
-                                        context.getString(R.string.login_transfer_no_local_session)
-                                    }
-                                }
-                                val chunks = session.createEnvelope(bundle, selected, contentOnly = sendContentOnly)
-                                qrChunks = chunks; chunkIndex = 0
-                                message = if (chunks.size == 1) {
-                                    context.getString(R.string.login_transfer_scan_encrypted_qr)
-                                } else {
-                                    context.getString(R.string.login_transfer_multi_chunk_status, chunks.size)
-                                }
-                            }
-                        }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                            AppText(stringResource(R.string.login_transfer_generate_qr))
-                        }
-                    }
-                    receiving -> {
-                        chunkProgress?.let { (received, total) ->
-                            val missingText = missingChunks.take(5).joinToString("、") { (it + 1).toString() }
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                AppLinearProgressIndicator(
-                                    progress = { received.toFloat() / total.coerceAtLeast(1).toFloat() },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                AppText(
-                                    text = if (missingText.isNotEmpty()) {
-                                        stringResource(R.string.login_transfer_received_missing, received, total, missingText)
-                                    } else {
-                                        stringResource(R.string.login_transfer_received_continue, received, total)
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                        }
-                        requestQr?.let {
-                            TransferQrImage(it, stringResource(R.string.login_transfer_request_qr_desc), Modifier.size(220.dp))
-                        }
-                        TransferScannerOrNothing(onError = { message = it }) { raw ->
-                            runAction(context.getString(R.string.login_transfer_invalid_qr)) {
-                                val payload = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                                    session.acceptEnvelope(raw)
-                                }
-                                if (payload == null) {
-                                    chunkProgress = session.chunkBuffer.receivedCount() to session.chunkBuffer.total
-                                    missingChunks = session.chunkBuffer.missingIndices()
-                                    message = context.getString(R.string.login_transfer_receiving_chunks)
-                                } else {
-                                    pendingPayload = payload; chunkProgress = null; missingChunks = emptyList()
-                                    message = context.getString(R.string.login_transfer_decrypted_confirm)
-                                }
-                            }
-                        }
-                    }
-                    else -> {
-                        TransferScannerOrNothing(onError = { message = it }) { raw ->
-                            runAction(context.getString(R.string.login_transfer_invalid_qr)) {
-                                inventory = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                    session.acceptRequest(raw)
-                                    BiliPaiTransferContent.inventory(context)
-                                }
-                                selection = BiliPaiTransferContentSelection(
-                                    settings = true,
-                                    keepsakes = inventory.keepsakeCount > 0,
-                                )
-                                requestAccepted = true
-                                message = context.getString(R.string.login_transfer_select_content_hint)
-                            }
-                        }
-                    }
-                }
-                if (importReport == null) {
-                    AppTextButton(onClick = { busy = true; restart++ }, enabled = !busy) {
-                        AppText(stringResource(R.string.login_transfer_restart))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (importReport != null) {
-                AppDialogAction(onClick = if (lastImportedSession) onContinueLogin else onDismiss) {
-                    AppText(
-                        stringResource(
-                            if (lastImportedSession) R.string.login_transfer_continue_login else R.string.common_done
-                        )
-                    )
-                }
-            } else {
-                AppDialogAction(onClick = onDismiss, enabled = !busy) { AppText(stringResource(R.string.common_cancel)) }
-            }
-        },
-    )
-}
-
-@Composable
-private fun TransferQrImage(value: String, description: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    var bitmap by remember(value) { mutableStateOf<Bitmap?>(null) }
-    var error by remember(value) { mutableStateOf<String?>(null) }
-    LaunchedEffect(value) {
-        transferCatching {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { transferQrBitmap(value) }
-        }.onSuccess { bitmap = it }.onFailure {
-            error = it.message ?: context.getString(R.string.login_transfer_qr_gen_failed_short)
-        }
-    }
-    when {
-        bitmap != null -> Box(
-            modifier = modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(androidx.compose.ui.graphics.Color.White)
-                .padding(10.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                bitmap = bitmap!!.asImageBitmap(),
-                contentDescription = description,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        error != null -> AppText(
-            stringResource(R.string.login_transfer_qr_gen_failed, error.orEmpty()),
-            modifier = modifier,
-            color = AppContentColors.error(),
-        )
-        else -> AppText(stringResource(R.string.login_transfer_generating_qr), modifier = modifier)
-    }
-}
-
-@Composable
-private fun TransferScannerOrNothing(onError: (String) -> Unit, onCode: (String) -> Unit) {
-    BiliPaiTransferScanner(onCode = onCode, onError = onError, modifier = Modifier.size(180.dp), acceptAnyQr = true)
-}
-
-private fun transferPreviewText(payload: BiliPaiTransferPayload, context: android.content.Context): String = buildString {
-    if (payload.contentOnly) {
-        append(context.getString(R.string.login_transfer_preview_backup))
-    } else {
-        append(context.getString(R.string.login_transfer_preview_mid, payload.session.mid))
-    }
-    val extras = mutableListOf<String>()
-    payload.settingsJson?.let { extras.add(context.getString(R.string.settings_title)) }
-    if (payload.keepsakes.isNotEmpty()) extras.add(context.getString(R.string.login_transfer_item_keepsakes_x, payload.keepsakes.size))
-    if (extras.isNotEmpty()) append(context.getString(R.string.login_transfer_preview_extras_prefix, extras.joinToString("、")))
-}
-
-@Composable
-private fun TransferContentSelectionUi(
-    inventory: BiliPaiTransferContentInventory,
-    selection: BiliPaiTransferContentSelection,
-    onChange: (BiliPaiTransferContentSelection) -> Unit,
-) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TransferCheckRow(stringResource(R.string.login_transfer_shared_settings_count, inventory.settingCount), selection.settings) { checked ->
-            onChange(selection.copy(settings = checked))
-        }
-        if (inventory.keepsakeCount > 0) {
-            TransferCheckRow(stringResource(R.string.login_transfer_keepsakes_count, inventory.keepsakeCount), selection.keepsakes) { checked ->
-                onChange(selection.copy(keepsakes = checked))
-            }
-        }
-    }
-}
-
-@Composable
-private fun TransferCheckRow(label: String, checked: Boolean, enabled: Boolean = true, onChecked: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        com.android.purebilibili.core.ui.components.AppCheckbox(checked = checked, enabled = enabled, onCheckedChange = onChecked)
-        AppText(label, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-
-private fun formatLoginTransferSize(bytes: Long): String = when {
-    bytes >= 1024L * 1024L -> "%.1f MB".format(bytes / 1024.0 / 1024.0)
-    bytes >= 1024L -> "%.1f KB".format(bytes / 1024.0)
-    else -> "$bytes B"
-}
-
-private fun transferQrBitmap(content: String): Bitmap {
-    val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 512, 512)
-    val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.RGB_565)
-    for (x in 0 until 512) for (y in 0 until 512) bitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
-    return bitmap
 }
 
 @Composable

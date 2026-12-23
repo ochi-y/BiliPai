@@ -25,12 +25,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.rememberAppBottomSheetMotion
-import top.yukonga.miuix.kmp.anim.folmeSpring
 
 // Match the cascading menu's near-critically-damped expansion and quicker collapse.
 internal fun <T> commentCascadeSpring(expanding: Boolean): SpringSpec<T> =
-    if (expanding) folmeSpring(damping = 0.99f, response = 0.45f)
-    else folmeSpring(damping = 0.95f, response = 0.2f)
+    if (expanding) androidx.compose.animation.core.spring(dampingRatio = 0.99f, stiffness = 400f)
+    else androidx.compose.animation.core.spring(dampingRatio = 0.95f, stiffness = 400f)
 
 /**
  * One transition owns a comment hierarchy change. Callers supply a stable level key and

@@ -215,13 +215,6 @@ fun resolveDanmakuSettingsPanelLayoutPolicy(
     )
 }
 
-internal fun shouldDismissDanmakuSettingsPanelFromBackdropGesture(
-    maxDragDistancePx: Float,
-    touchSlopPx: Float
-): Boolean {
-    return maxDragDistancePx <= touchSlopPx
-}
-
 /**
  * Danmaku Settings Panel
  *
@@ -1403,7 +1396,7 @@ private fun DanmakuBlockManagerDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        com.android.purebilibili.core.ui.ModalWindowBlurBehindEffect()
+
         AppSurface(
             modifier = Modifier
                 .fillMaxWidth()

@@ -1,6 +1,5 @@
 package com.android.purebilibili.feature.video.ui.components
 
-import com.android.purebilibili.feature.plugin.FeedVideoStatusBadges
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.core.ui.components.rememberContentImageDimFilter
 import com.android.purebilibili.core.ui.transition.NavigationReturnLandingStyle
@@ -368,8 +367,7 @@ fun RelatedVideoItem(
                 )
             },
             coverOverlayContent = {
-                FeedVideoStatusBadges(
-                    bvid = video.bvid,
+                com.android.purebilibili.core.ui.components.VideoStatusBadges(
                     labels = video.statusLabels,
                     modifier = Modifier.align(Alignment.TopEnd).padding(AppSpacingTokens.ExtraSmall),
                 )

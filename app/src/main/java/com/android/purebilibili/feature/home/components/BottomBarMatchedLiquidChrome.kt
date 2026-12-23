@@ -47,8 +47,6 @@ import com.android.purebilibili.core.ui.motion.emphasizedEnterTween
 import com.android.purebilibili.core.ui.motion.emphasizedExitTween
 import com.android.purebilibili.core.ui.LocalSystemReduceMotion
 import com.android.purebilibili.core.ui.motion.softLandingSpring
-import dev.chrisbanes.haze.HazeState
-import top.yukonga.miuix.kmp.blur.Backdrop
 import com.android.purebilibili.core.ui.blur.currentUnifiedBlurIntensity
 
 internal enum class BottomBarLiquidOrientation {
@@ -169,7 +167,7 @@ internal fun rememberBottomBarMatchedLiquidChromeState(
  */
 @Composable
 internal fun BottomBarMatchedLiquidDock(
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     containerColor: Color,
     shape: Shape,
     blurEnabled: Boolean,
@@ -178,7 +176,6 @@ internal fun BottomBarMatchedLiquidDock(
     shellLensIntensity: Float = 1f,
     blurRadius: Dp,
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
     motionTier: MotionTier = MotionTier.Normal,
     isTransitionRunning: Boolean = false,
     forceLowBlurBudget: Boolean = false,
@@ -204,7 +201,6 @@ internal fun BottomBarMatchedLiquidDock(
                     drawShellLens = drawShellLens,
                     shellLensIntensity = shellLensIntensity,
                     blurRadius = blurRadius,
-                    hazeState = hazeState,
                     motionTier = motionTier,
                     isTransitionRunning = isTransitionRunning,
                     forceLowBlurBudget = forceLowBlurBudget,
@@ -223,13 +219,12 @@ internal fun BottomBarMatchedLiquidDock(
 
 @Composable
 internal fun Modifier.bottomBarMatchedLiquidDockSurface(
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     containerColor: Color,
     shape: Shape,
     blurEnabled: Boolean,
     glassEnabled: Boolean,
     blurRadius: Dp,
-    hazeState: HazeState? = null,
     motionTier: MotionTier = MotionTier.Normal,
     isTransitionRunning: Boolean = false,
     forceLowBlurBudget: Boolean = false,
@@ -269,7 +264,6 @@ internal fun Modifier.bottomBarMatchedLiquidDockSurface(
         drawShellLens = drawShellLens,
         shellLensIntensity = shellLensIntensity,
         blurRadius = blurRadius,
-        hazeState = hazeState,
         motionTier = motionTier,
         isTransitionRunning = isTransitionRunning,
         forceLowBlurBudget = forceLowBlurBudget,
@@ -303,7 +297,7 @@ internal fun Modifier.bottomBarMatchedLiquidDockSurface(
 internal fun BottomBarMatchedReusableLiquidDock(
     shape: Shape,
     modifier: Modifier = Modifier,
-    backdrop: Backdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     liquidGlassEffectsEnabled: Boolean = true,
     /**
      * Allowlisted callers only: home search field, comment [BottomInputBar], and dynamic
@@ -476,8 +470,8 @@ internal fun BoxScope.BottomBarMatchedLiquidIndicator(
     indicatorHeight: Dp,
     shellShape: Shape,
     liquidGlassPreset: BottomBarLiquidGlassPreset,
-    contentBackdrop: Backdrop?,
-    backdrop: Backdrop?,
+    contentBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     indicatorLensSpec: BottomBarBackdropPresetLensSpec,
     liquidGlassTuning: LiquidGlassTuning = resolveLiquidGlassTuning(progress = 0.5f),
     effectivePressProgress: Float,

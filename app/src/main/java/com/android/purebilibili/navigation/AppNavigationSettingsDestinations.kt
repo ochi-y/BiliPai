@@ -12,11 +12,8 @@ import com.android.purebilibili.feature.settings.resolveSettingsSearchNavigation
 import com.android.purebilibili.feature.settings.screen.SettingsCategoryScreen
 import com.android.purebilibili.feature.settings.screen.SettingsSearchScreen
 import com.android.purebilibili.feature.settings.screen.SettingsTabletNavEntryShell
-import com.android.purebilibili.feature.settings.share.SettingsShareViewModel
-import com.android.purebilibili.feature.settings.share.SettingsShareViewModelFactory
 import com.android.purebilibili.navigation3.BiliPaiNavEntryContentRole
 import com.android.purebilibili.navigation3.BiliPaiNavKey
-import dev.chrisbanes.haze.HazeState
 
 /**
  * 拆出设置、插件与引导相关路由渲染，避免 AppNavigation 单方法超过 ART 16,384 DEX 指令上限导致 Baseline Profile AOT 退化。
@@ -28,7 +25,6 @@ internal fun RenderAppSettingsNavigationDestination(
     isBottomPagerHosted: Boolean,
     settingsViewModelProvider: () -> SettingsViewModel,
     application: Application,
-    mainHazeState: HazeState?,
     navigation3BackStack: List<BiliPaiNavKey>,
     onReplaceBackStack: (List<BiliPaiNavKey>) -> Unit,
     onSystemBack: () -> Unit,
@@ -60,8 +56,6 @@ internal fun RenderAppSettingsNavigationDestination(
                     onLoginActivityClick = { onPushKey(BiliPaiNavKey.LoginActivitySettings) },
                     onMessageNotificationClick = { onPushKey(BiliPaiNavKey.MessageNotificationSettings) },
                     onPluginsClick = { onPushKey(BiliPaiNavKey.PluginsSettings()) },
-                    onSettingsShareClick = { onPushKey(BiliPaiNavKey.SettingsShare) },
-                    onNavigateToBottomBarSettings = { onPushKey(BiliPaiNavKey.BottomBarSettings) },
                     onTipsClick = { onPushKey(BiliPaiNavKey.TipsSettings) },
                     onKeyboardShortcutsClick = { onPushKey(BiliPaiNavKey.KeyboardShortcutsSettings) },
                     onBlockedListClick = { onPushKey(BiliPaiNavKey.BlockedListSettings) },
@@ -108,8 +102,6 @@ internal fun RenderAppSettingsNavigationDestination(
                     onLoginActivityClick = { onPushKey(BiliPaiNavKey.LoginActivitySettings) },
                     onMessageNotificationClick = { onPushKey(BiliPaiNavKey.MessageNotificationSettings) },
                     onPluginsClick = { onPushKey(BiliPaiNavKey.PluginsSettings()) },
-                    onSettingsShareClick = { onPushKey(BiliPaiNavKey.SettingsShare) },
-                    onNavigateToBottomBarSettings = { onPushKey(BiliPaiNavKey.BottomBarSettings) },
                     onTipsClick = { onPushKey(BiliPaiNavKey.TipsSettings) },
                     onKeyboardShortcutsClick = { onPushKey(BiliPaiNavKey.KeyboardShortcutsSettings) },
                     onBlockedListClick = { onPushKey(BiliPaiNavKey.BlockedListSettings) },
@@ -147,15 +139,6 @@ internal fun RenderAppSettingsNavigationDestination(
                 )
             }
         }
-        BiliPaiNavEntryContentRole.SETTINGS_ASSISTANT -> {
-            SettingsTabletNavEntryShell(key, onSystemBack, onPushKey) {
-                com.android.purebilibili.feature.settings.SettingsAssistantScreen(
-                    settings = settingsViewModelProvider(),
-                    onBack = onSystemBack,
-                    onNavigate = onPushKey,
-                )
-            }
-        }
         BiliPaiNavEntryContentRole.SETTINGS_SEARCH -> {
             SettingsTabletNavEntryShell(
                 key = key,
@@ -171,7 +154,6 @@ internal fun RenderAppSettingsNavigationDestination(
                     onSearchResultClick = { result ->
                         resolveSettingsSearchNavigation(result)?.let(onPushKey)
                     },
-                    mainHazeState = mainHazeState,
                 )
             }
         }
@@ -285,33 +267,6 @@ internal fun RenderAppSettingsNavigationDestination(
                     onBack = onSystemBack,
                     onVideoClick = { bvid -> onNavigateToVideo(bvid, 0L, "") },
                     onDynamicClick = { dynamicId -> onPushKey(BiliPaiNavKey.DynamicDetail(dynamicId)) },
-                )
-            }
-        }
-        BiliPaiNavEntryContentRole.BOTTOM_BAR_SETTINGS -> {
-            SettingsTabletNavEntryShell(
-                key = key,
-                onSystemBack = onSystemBack,
-                onPushKey = onPushKey,
-            ) {
-                com.android.purebilibili.feature.settings.BottomBarSettingsScreen(
-                    viewModel = settingsViewModelProvider(),
-                    onBack = onSystemBack,
-                )
-            }
-        }
-        BiliPaiNavEntryContentRole.SETTINGS_SHARE -> {
-            val settingsShareViewModel: SettingsShareViewModel = viewModel(
-                factory = remember(application) { SettingsShareViewModelFactory(application) },
-            )
-            SettingsTabletNavEntryShell(
-                key = key,
-                onSystemBack = onSystemBack,
-                onPushKey = onPushKey,
-            ) {
-                com.android.purebilibili.feature.settings.share.SettingsShareScreen(
-                    onBack = onSystemBack,
-                    viewModel = settingsShareViewModel,
                 )
             }
         }

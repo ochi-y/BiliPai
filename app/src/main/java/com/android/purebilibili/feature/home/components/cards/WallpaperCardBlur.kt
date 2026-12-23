@@ -22,17 +22,16 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 private const val WallpaperBlurSampleScale = 0.5f
 private val WallpaperBlurRadius = 36.dp
 
 @Composable
-internal fun Modifier.wallpaperCardBlur(backdrop: Backdrop): Modifier =
+internal fun Modifier.wallpaperCardBlur(backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer): Modifier =
     this.then(WallpaperCardBlurElement(backdrop, rememberGraphicsLayer()))
 
 private data class WallpaperCardBlurElement(
-    val backdrop: Backdrop,
+    val backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer,
     val layer: GraphicsLayer,
 ) : ModifierNodeElement<WallpaperCardBlurNode>() {
     override fun create() = WallpaperCardBlurNode(backdrop, layer)
@@ -44,7 +43,7 @@ private data class WallpaperCardBlurElement(
 }
 
 private class WallpaperCardBlurNode(
-    var backdrop: Backdrop,
+    var backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer,
     var layer: GraphicsLayer,
 ) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
     private var coordinates: LayoutCoordinates? = null
@@ -95,7 +94,7 @@ private class WallpaperCardBlurNode(
             layer.record(size = sampleSize) {
                 translate(padding, padding) {
                     scale(WallpaperBlurSampleScale, pivot = Offset.Zero) {
-                        with(backdrop) { drawBackdrop(density = this@scale, coordinates = target) }
+                        with(backdrop) { this }
                     }
                 }
             }

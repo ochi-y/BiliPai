@@ -67,30 +67,3 @@ internal fun resolveBiliPaiVideoCardMorphMode(
     }
     return BiliPaiVideoCardMorphMode.PRIMARY_WHOLE_CARD
 }
-
-/**
- * Whole-card Miuix morph gate — **partition SIDE_BY_SIDE cards are the reference path**.
- *
- * Shared contract for recorded list-card sources (home, partition, search, …):
- * 1. Click freezes cardBounds + coverBounds + layout + chrome snapshot
- * 2. Outer entry morphs host ↔ cardBounds (one opaque flying card)
- * 3. Flying entry draws shell + live media + chrome; list stays alpha 0 until IDLE
- * 4. Inverse scale uses Nav host layout width (same as outer morph)
- * 5. Layout-specific landing only:
- *    - STACKED (双列): live media top, info bottom
- *    - SIDE_BY_SIDE (分区横卡): live media left, info right
- *
- * Kept as the boolean compatibility gate for host call sites; use
- * [resolveBiliPaiVideoCardMorphMode] when first-level and nested visuals need to diverge.
- */
-internal fun shouldUseMiuixVideoCardMorph(
-    cardTransitionEnabled: Boolean,
-    reduceMotion: Boolean,
-    sourceRoute: String?,
-    hasUsableSourceBounds: Boolean,
-): Boolean = resolveBiliPaiVideoCardMorphMode(
-    cardTransitionEnabled = cardTransitionEnabled,
-    reduceMotion = reduceMotion,
-    sourceRoute = sourceRoute,
-    hasUsableSourceBounds = hasUsableSourceBounds,
-) != BiliPaiVideoCardMorphMode.NONE

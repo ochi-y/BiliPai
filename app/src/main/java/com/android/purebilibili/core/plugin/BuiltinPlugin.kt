@@ -1,6 +1,6 @@
 package com.android.purebilibili.core.plugin
 
-import com.android.purebilibili.plugin.sdk.PluginCapabilityManifest
+import com.android.purebilibili.core.contracts.PluginCapabilityManifest
 
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Box
@@ -10,7 +10,7 @@ import com.android.purebilibili.R
 import com.android.purebilibili.core.util.localizedString
 
 /** Host-only presentation and settings for a built-in SDK plugin. */
-interface BuiltinPlugin : com.android.purebilibili.plugin.sdk.Plugin {
+interface BuiltinPlugin : com.android.purebilibili.core.contracts.Plugin {
     /** 唯一标识符，如 "sponsorblock" */
     override val id: String
     

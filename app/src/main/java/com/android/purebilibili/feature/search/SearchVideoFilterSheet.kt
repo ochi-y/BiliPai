@@ -52,7 +52,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.AppChromeSizeTokens
@@ -61,12 +60,9 @@ import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.components.AppSegmentOption
 import com.android.purebilibili.core.ui.components.KeepScrollableTabSelectionVisible
-import com.android.purebilibili.core.ui.components.liquidDockViewport
-import com.android.purebilibili.feature.home.components.BottomBarLiquidSegmentedControl
 import com.android.purebilibili.feature.home.components.BottomBarMatchedReusableLiquidDock
 import com.android.purebilibili.feature.home.components.resolveFloatingDockGeometryScale
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 import com.android.purebilibili.core.ui.components.AppExactTouchTargets
 import com.android.purebilibili.core.ui.components.AppFilterChip
 import com.android.purebilibili.core.ui.components.AppIcon
@@ -92,7 +88,7 @@ fun SearchVideoFilterBar(
     currentOrder: SearchOrder,
     onOrderChange: (SearchOrder) -> Unit,
     modifier: Modifier = Modifier,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ): Unit = AppExactTouchTargets {
     val orderOptions = remember { resolveSearchVideoOrderOptions() }
     val miuixNonGlass = com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()
@@ -160,7 +156,7 @@ fun SearchVideoFilterActions(
     onPubTimeTypeChange: (SearchVideoPubTimeType) -> Unit,
     onCustomPubTimeRange: (Long, Long) -> Unit,
     modifier: Modifier = Modifier,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ) {
     val componentSpacing = resolveSearchComponentSpacingSpec(LocalAppUiStyle.current)
     val chromeSpec = resolveSearchChromeVisualSpec(
@@ -476,90 +472,6 @@ private fun SearchDatePickerDialog(
     onDismiss: () -> Unit,
     onConfirm: (Long) -> Unit
 ) {
-    if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        val utcZone = remember { TimeZone.getTimeZone("UTC") }
-        val initialCalendar = remember(initialEpochMillis) {
-            Calendar.getInstance(utcZone).apply { timeInMillis = initialEpochMillis }
-        }
-        val currentYear = remember { Calendar.getInstance(utcZone).get(Calendar.YEAR) }
-        val minYear = minOf(2009, initialCalendar.get(Calendar.YEAR))
-        val maxYear = maxOf(currentYear, initialCalendar.get(Calendar.YEAR))
-        var selectedYear by remember(initialEpochMillis) { mutableStateOf(initialCalendar.get(Calendar.YEAR)) }
-        var selectedMonth by remember(initialEpochMillis) { mutableStateOf(initialCalendar.get(Calendar.MONTH) + 1) }
-        var selectedDay by remember(initialEpochMillis) { mutableStateOf(initialCalendar.get(Calendar.DAY_OF_MONTH)) }
-        val maxDay = remember(selectedYear, selectedMonth) {
-            Calendar.getInstance(utcZone).apply {
-                clear()
-                set(selectedYear, selectedMonth - 1, 1)
-            }.getActualMaximum(Calendar.DAY_OF_MONTH)
-        }
-        val clampedDay = selectedDay.coerceIn(1, maxDay)
-        AppAlertDialog(
-            onDismissRequest = onDismiss,
-            title = { AppText(stringResource(R.string.w8h_search_pick_date)) },
-            text = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacingTokens.Small),
-                ) {
-                    AppNumberPicker(
-                        value = selectedYear,
-                        onValueChange = { year ->
-                            selectedYear = year
-                            val nextMaxDay = Calendar.getInstance(utcZone).apply {
-                                clear()
-                                set(year, selectedMonth - 1, 1)
-                            }.getActualMaximum(Calendar.DAY_OF_MONTH)
-                            if (selectedDay > nextMaxDay) selectedDay = nextMaxDay
-                        },
-                        range = minYear..maxYear,
-                        label = stringResource(R.string.w8h_date_year),
-                        modifier = Modifier.weight(1.2f),
-                    )
-                    AppNumberPicker(
-                        value = selectedMonth,
-                        onValueChange = { month ->
-                            selectedMonth = month
-                            val nextMaxDay = Calendar.getInstance(utcZone).apply {
-                                clear()
-                                set(selectedYear, month - 1, 1)
-                            }.getActualMaximum(Calendar.DAY_OF_MONTH)
-                            if (selectedDay > nextMaxDay) selectedDay = nextMaxDay
-                        },
-                        range = 1..12,
-                        label = stringResource(R.string.w8h_date_month),
-                        modifier = Modifier.weight(1f),
-                    )
-                    AppNumberPicker(
-                        value = clampedDay,
-                        onValueChange = { selectedDay = it },
-                        range = 1..maxDay,
-                        label = stringResource(R.string.w8h_date_day),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            },
-            confirmButton = {
-                AppDialogAction(
-                    onClick = {
-                        val selectedMillis = Calendar.getInstance(utcZone).apply {
-                            clear()
-                            set(selectedYear, selectedMonth - 1, clampedDay, 0, 0, 0)
-                        }.timeInMillis
-                        onConfirm(selectedMillis)
-                    }
-                ) {
-                    AppText(stringResource(R.string.w8h_ok))
-                }
-            },
-            dismissButton = {
-                AppDialogAction(onClick = onDismiss) {
-                    AppText(stringResource(R.string.w8h_cancel))
-                }
-            },
-        )
-        return
-    }
     val state = rememberDatePickerState(initialSelectedDateMillis = initialEpochMillis)
     DatePickerDialog(
         onDismissRequest = onDismiss,

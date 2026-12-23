@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,8 +57,6 @@ import com.android.purebilibili.feature.home.LocalHomeScrollOffset
 import com.android.purebilibili.feature.home.LocalHomeFeedScrollInProgress
 import com.android.purebilibili.feature.search.BOTTOM_SUGGEST_DIAG_TAG
 import com.android.purebilibili.feature.search.resolveSearchSuggestionSurfaceMode
-import dev.chrisbanes.haze.HazeState
-import top.yukonga.miuix.kmp.blur.Backdrop
 import kotlin.math.roundToInt
 
 @Composable
@@ -73,7 +70,7 @@ internal fun LinkedBottomDock(
     onSearchClick: () -> Unit,
     onSearchKeywordSubmit: (String) -> Unit,
     containerColor: Color,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     glassEnabled: Boolean,
     liquidGlassTuning: LiquidGlassTuning,
     iconStyle: SharedFloatingBottomBarIconStyle,
@@ -91,7 +88,6 @@ internal fun LinkedBottomDock(
     visibleItems: List<BottomNavItem> = emptyList(),
     modifier: Modifier = Modifier,
     blurEnabled: Boolean = false,
-    hazeState: HazeState? = null,
     navigationContent: @Composable (allocatedWidth: Dp, onInlineSearchClick: (() -> Unit)?) -> Unit,
 ) {
     com.android.purebilibili.core.ui.components.ProvideAppElasticFeedback {
@@ -493,7 +489,6 @@ internal fun LinkedBottomDock(
                                 containerColor = containerColor,
                                 glassEnabled = glassEnabled,
                                 blurEnabled = blurEnabled,
-                                hazeState = hazeState,
                                 liquidGlassTuning = liquidGlassTuning,
                                 uiSkinDecoration = uiSkinDecoration,
                                 onExpand = { compactNavigation = false },
@@ -517,7 +512,6 @@ internal fun LinkedBottomDock(
                     glassMorphMotion = glassMorphMotion,
                     blurEnabled = blurEnabled,
                     backdrop = backdrop,
-                    hazeState = hazeState,
                     liquidGlassTuning = liquidGlassTuning,
                     containerColor = containerColor,
                     navigationColor = navigationColor,
@@ -543,7 +537,6 @@ internal fun LinkedBottomDock(
                     glassEnabled = glassEnabled,
                     blurEnabled = blurEnabled,
                     backdrop = backdrop,
-                    hazeState = hazeState,
                     liquidGlassTuning = liquidGlassTuning,
                     containerColor = containerColor,
                     contentColor = contentColor,
@@ -652,8 +645,7 @@ private fun LinkedDockCompactHomeButtonSlot(
     glassEnabled: Boolean,
     glassMorphMotion: Boolean,
     blurEnabled: Boolean,
-    backdrop: Backdrop?,
-    hazeState: HazeState?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidGlassTuning: LiquidGlassTuning,
     containerColor: Color,
     navigationColor: Color,
@@ -786,7 +778,6 @@ private fun LinkedDockCompactHomeButtonSlot(
                         shape = shape,
                         enabled = glassEnabled,
                         blurEnabled = blurEnabled,
-                        hazeState = hazeState,
                         liquidGlassTuning = liquidGlassTuning,
                     )
             )
@@ -822,9 +813,7 @@ private fun LinkedDockCompactHomeButtonSlot(
                     )
                 } else {
                     AppIcon(
-                        imageVector = if (iconStyle == SharedFloatingBottomBarIconStyle.MIUIX) {
-                            resolveHomeNavigationBarIcon(currentItem, selected = true)
-                        } else resolveMaterialBottomBarIcon(currentItem, selected = true),
+                        imageVector = resolveMaterialBottomBarIcon(currentItem, selected = true),
                         contentDescription = expandBarDesc,
                         tint = navigationColor,
                         modifier = if (homeGlassMotion) Modifier.graphicsLayer(homeElasticState.layerBlock) else Modifier,
@@ -847,8 +836,7 @@ private fun LinkedDockSearchCapsuleSlot(
     phase: LinkedDockPhase,
     glassEnabled: Boolean,
     blurEnabled: Boolean,
-    backdrop: Backdrop?,
-    hazeState: HazeState?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidGlassTuning: LiquidGlassTuning,
     containerColor: Color,
     contentColor: Color,
@@ -967,7 +955,6 @@ private fun LinkedDockSearchCapsuleSlot(
                             shape = shape,
                             enabled = glassEnabled,
                             blurEnabled = blurEnabled,
-                            hazeState = hazeState,
                             liquidGlassTuning = liquidGlassTuning,
                         )
                 )

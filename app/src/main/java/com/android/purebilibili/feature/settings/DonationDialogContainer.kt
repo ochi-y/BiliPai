@@ -25,8 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import com.android.purebilibili.core.ui.AppPopupSurface
 import com.android.purebilibili.core.ui.AppPopupSurfaceType
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.LocalComponentMotionEnabled
 import com.android.purebilibili.core.ui.motion.rememberSystemReduceMotion
@@ -70,7 +68,7 @@ internal fun DonationDialogOrigin(content: @Composable () -> Unit) {
     if (origin == null || !motionEnabled) { content(); return }
     val layer = rememberGraphicsLayer()
     val density = LocalDensity.current
-    val nativeGroup = LocalAppUiStyle.current == AppUiStyle.MIUIX
+    val nativeGroup = false
     val radius = rememberAdaptiveListVisualCapabilities().componentSpec.groupCornerRadiusDp
     val color = if (nativeGroup) adaptivePreferenceGroupContainerColor() else AppSurfaceTokens.groupedListContainer()
     SideEffect {

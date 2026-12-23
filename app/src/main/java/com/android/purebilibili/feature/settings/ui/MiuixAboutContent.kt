@@ -82,8 +82,7 @@ import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.motion.AppMotionTokens
 import com.android.purebilibili.core.ui.motion.rememberSystemReduceMotion
 import com.android.purebilibili.core.ui.rememberVisualWorkActive
-import top.yukonga.miuix.kmp.nav.core.LocalNavEntryContentVisible
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.android.purebilibili.navigation.runtimehost.core.LocalNavEntryContentVisible
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -103,7 +102,7 @@ internal fun miuixAboutBackground(
     scrollProgress: () -> Float = { 0f },
     motionAllowed: Boolean = true,
 ): Modifier {
-    val background = MiuixTheme.colorScheme.background
+    val background = androidx.compose.material3.MaterialTheme.colorScheme.background
     val dark = background.luminance() < 0.5f
     val palette = when (settings.mode) {
         AboutBackgroundMode.DEFAULT -> return miuixAmbientGradientBackground(
@@ -230,7 +229,7 @@ internal fun MiuixAboutWordmark(
     modifier: Modifier = Modifier,
 ) {
     val nameColor = lerp(
-        MiuixTheme.colorScheme.onBackground,
+        androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         MaterialTheme.colorScheme.primary,
         0.82f,
     )
@@ -245,72 +244,6 @@ internal fun MiuixAboutWordmark(
         maxLines = 1,
         tapToCopyEnabled = false,
     )
-}
-
-@Composable
-internal fun MiuixAboutOverview(
-    versionName: String,
-    appIconRes: Int,
-    versionHint: String?,
-    onVersionClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onHeroHeightChanged: (Int) -> Unit = {},
-) {
-    val copyVersion = rememberClipboardCopyHandler()
-    Column(modifier = modifier) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = miuixAboutHeroHeight())
-                .onSizeChanged { onHeroHeightChanged(it.height) }
-                .padding(horizontal = 24.dp, vertical = 48.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            val compact = maxWidth < 300.dp
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                // 应用图标可能包含自适应图标的前景与背景层，使用 Drawable 资源加载。
-                PageAwareAsyncImage(
-                    model = appIconRes,
-                    contentDescription = localizedString(R.string.w16b_a11y_bilipai_icon, "BiliPai 图标"),
-                    modifier = Modifier
-                        .size(if (compact) 80.dp else 96.dp)
-                        .clip(RoundedCornerShape(24.dp)),
-                )
-                Spacer(Modifier.height(20.dp))
-                MiuixAboutWordmark(compact = compact)
-                Column(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .appCombinedClickable(
-                            longPressScene = com.android.purebilibili.core.ui.AppHapticScene.TEXT,
-                            role = Role.Button,
-                            onClickLabel = localizedString(R.string.w16b_view_version, "查看版本"),
-                            onLongClickLabel = localizedString(R.string.w16b_copy_version, "复制版本号"),
-                            onClick = onVersionClick,
-                            onLongClick = { copyVersion("v$versionName", localizedString(R.string.w16b_version_lbl, "版本")) },
-                        )
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    AppText(
-                        text = "$versionName (${BuildConfig.VERSION_CODE})",
-                        tapToCopyEnabled = false,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                    versionHint?.let {
-                        AppText(
-                            text = it,
-                            tapToCopyEnabled = false,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                }
-            }
-        }
-        AboutDevelopersSection(modifier = Modifier.fillMaxWidth())
-    }
 }
 
 /** 随机顺序在一次页面访问内保持稳定，避免重组时头像跳位。 */

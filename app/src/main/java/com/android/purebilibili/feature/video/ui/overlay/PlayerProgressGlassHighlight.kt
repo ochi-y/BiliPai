@@ -13,10 +13,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.material.EdgePeak
-import top.yukonga.miuix.kmp.material.EdgeStrokes
-import top.yukonga.miuix.kmp.material.drawEdgeStroke
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
 /** 仅玻璃播放器使用轨道高光；不增加背景采样，也不改变原生轨道尺寸和触摸区域。 */
 @Composable
@@ -32,7 +28,6 @@ internal class PlayerProgressGlassHighlight(
     private val widthPx: Float,
 ) {
     private val shape = RoundedCornerShape(50)
-    private val rim = EdgeStrokes.SmallDark.copy(width = 0.65.dp, bevel = 0.6.dp, peak = EdgePeak.Vertical)
     private val stroke = Stroke(widthPx)
     private var fallbackHeight = -1f
     private var fallbackBrush: Brush? = null
@@ -42,9 +37,7 @@ internal class PlayerProgressGlassHighlight(
         if (height <= 0f || size.width <= 0f) return@with
         val top = (size.height - height) / 2f
         inset(left = 0f, top = top, right = 0f, bottom = top) {
-            if (isRuntimeShaderSupported()) {
-                drawEdgeStroke(shape, rim, alpha = 0.7f)
-            } else {
+            run {
                 if (fallbackHeight != height) {
                     fallbackHeight = height
                     fallbackBrush = Brush.verticalGradient(

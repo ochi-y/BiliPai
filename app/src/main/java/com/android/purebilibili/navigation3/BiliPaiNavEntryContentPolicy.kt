@@ -10,7 +10,6 @@ internal enum class BiliPaiNavEntryContentRole {
     SETTINGS,
     SETTINGS_CATEGORY,
     SETTINGS_SEARCH,
-    SETTINGS_ASSISTANT,
     PROCESS_MEMORY,
     PERFORMANCE_HISTORY,
     OPEN_SOURCE_LICENSES,
@@ -29,8 +28,6 @@ internal enum class BiliPaiNavEntryContentRole {
     CONTENT_FILTER_HISTORY,
     JS_PLUGIN_CONTENT,
     EXTERNAL_MEDIA,
-    BOTTOM_BAR_SETTINGS,
-    SETTINGS_SHARE,
     TIPS_SETTINGS,
     KEYBOARD_SHORTCUTS_SETTINGS,
     GAMEPAD_CONTROL_SETTINGS,
@@ -41,8 +38,6 @@ internal enum class BiliPaiNavEntryContentRole {
     VIDEO_DETAIL,
     AICU_QUERY,
     HISTORY,
-    PERSONAL_RECAP,
-    PERSONAL_RECAP_UPS,
     FAVORITE,
     SUBSCRIPTIONS,
     LIKED_VIDEOS,
@@ -105,7 +100,6 @@ private fun resolveCoreNavEntryContentRole(key: BiliPaiNavKey): BiliPaiNavEntryC
     is BiliPaiNavKey.TopicDetail -> BiliPaiNavEntryContentRole.TOPIC_DETAIL
     BiliPaiNavKey.Settings -> BiliPaiNavEntryContentRole.SETTINGS
     is BiliPaiNavKey.SettingsCategory -> BiliPaiNavEntryContentRole.SETTINGS_CATEGORY
-    BiliPaiNavKey.SettingsAssistant -> BiliPaiNavEntryContentRole.SETTINGS_ASSISTANT
     BiliPaiNavKey.SettingsSearch -> BiliPaiNavEntryContentRole.SETTINGS_SEARCH
     BiliPaiNavKey.ProcessMemory -> BiliPaiNavEntryContentRole.PROCESS_MEMORY
     BiliPaiNavKey.PerformanceHistory -> BiliPaiNavEntryContentRole.PERFORMANCE_HISTORY
@@ -140,8 +134,6 @@ private fun resolveSettingsNavEntryContentRole(key: BiliPaiNavKey): BiliPaiNavEn
     BiliPaiNavKey.ContentFilterHistory -> BiliPaiNavEntryContentRole.CONTENT_FILTER_HISTORY
     is BiliPaiNavKey.JsPluginContent -> BiliPaiNavEntryContentRole.JS_PLUGIN_CONTENT
     is BiliPaiNavKey.ExternalMedia -> BiliPaiNavEntryContentRole.EXTERNAL_MEDIA
-    BiliPaiNavKey.BottomBarSettings -> BiliPaiNavEntryContentRole.BOTTOM_BAR_SETTINGS
-    BiliPaiNavKey.SettingsShare -> BiliPaiNavEntryContentRole.SETTINGS_SHARE
     BiliPaiNavKey.TipsSettings -> BiliPaiNavEntryContentRole.TIPS_SETTINGS
     BiliPaiNavKey.KeyboardShortcutsSettings -> BiliPaiNavEntryContentRole.KEYBOARD_SHORTCUTS_SETTINGS
     BiliPaiNavKey.GamepadControlSettings -> BiliPaiNavEntryContentRole.GAMEPAD_CONTROL_SETTINGS
@@ -156,8 +148,6 @@ private fun resolveAccountNavEntryContentRole(key: BiliPaiNavKey): BiliPaiNavEnt
     BiliPaiNavKey.ProfileAccountEdit -> BiliPaiNavEntryContentRole.PROFILE
     is BiliPaiNavKey.AccountLedger -> BiliPaiNavEntryContentRole.ACCOUNT_LEDGER
     is BiliPaiNavKey.AicuQuery -> BiliPaiNavEntryContentRole.AICU_QUERY
-    BiliPaiNavKey.PersonalRecap -> BiliPaiNavEntryContentRole.PERSONAL_RECAP
-    is BiliPaiNavKey.PersonalRecapUps -> BiliPaiNavEntryContentRole.PERSONAL_RECAP_UPS
     BiliPaiNavKey.History -> BiliPaiNavEntryContentRole.HISTORY
     is BiliPaiNavKey.HistorySearch -> BiliPaiNavEntryContentRole.HISTORY
     BiliPaiNavKey.Favorite,

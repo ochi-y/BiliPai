@@ -287,67 +287,6 @@ internal class VideoCardTransitionSnapshotHandle(
         return rasterScale
     }
 
-    /** 轻散焦中间层（约 32% 最大半径），仅在分辨率变化时重录单条图层引用。 */
-    fun drawSoftBlurAligned(
-        scope: DrawScope,
-        frame: VideoCardTransitionBackgroundFrame,
-        canvasSize: Size,
-        sourceBounds: Rect?,
-        softBlurRadiusPx: Float,
-        alpha: Float,
-    ) {
-        val layer = softBlurLayer ?: return
-        if (alpha <= 0.001f || softBlurRadiusPx <= 0.01f) return
-        val sourceSize = Size(sourceLayer.size.width.toFloat(), sourceLayer.size.height.toFloat())
-        val rasterScale = resolveVideoCardBlurRasterScale(softBlurRadiusPx, sourceSize)
-        val rasterSize = resolveVideoCardBlurRasterSize(sourceSize, rasterScale)
-        if (softEffectRasterScale != rasterScale || layer.size != rasterSize) {
-            layer.record(
-                density = scope,
-                layoutDirection = scope.layoutDirection,
-                size = rasterSize,
-            ) {
-                scale(rasterScale, rasterScale, pivot = Offset.Zero) {
-                    drawLayer(sourceLayer)
-                }
-            }
-            softEffectRasterScale = rasterScale
-            state.lastSoftCornerRadiusPx = Float.NaN
-        }
-        layer.alpha = alpha
-        val pivot = resolveVideoCardTransitionBackgroundScalePivotOffset(
-            sourceBounds = sourceBounds,
-            canvasSize = canvasSize,
-        )
-        layer.pivotOffset = pivot * rasterScale
-        val translation = resolveVideoCardBlurRasterTranslation(pivot, rasterScale)
-        layer.translationX = translation.x
-        layer.translationY = translation.y
-        layer.scaleX = frame.contentScale / rasterScale
-        layer.scaleY = frame.contentScale / rasterScale
-        val cornerRadiusPx = frame.cornerRadiusPx * rasterScale
-        if (cornerRadiusPx != state.lastSoftCornerRadiusPx) {
-            state.lastSoftCornerRadiusPx = cornerRadiusPx
-            if (cornerRadiusPx > 0.01f) {
-                layer.setRoundRectOutline(cornerRadius = cornerRadiusPx)
-                layer.clip = true
-                layer.shadowElevation = frame.shadowElevationPx * rasterScale
-            } else {
-                layer.setRectOutline()
-                layer.clip = false
-                layer.shadowElevation = 0f
-            }
-        } else if (cornerRadiusPx > 0.01f) {
-            layer.shadowElevation = frame.shadowElevationPx * rasterScale
-        }
-        val effectiveRadiusPx = softBlurRadiusPx * rasterScale
-        if (effectiveRadiusPx != state.lastSoftBlurRadiusPx) {
-            state.lastSoftBlurRadiusPx = effectiveRadiusPx
-            layer.renderEffect = state.blurEffect(effectiveRadiusPx)
-        }
-        with(scope) { drawLayer(layer) }
-    }
-
     fun clearRenderEffect() {
         if (!contentLayer.isReleased) {
             contentLayer.renderEffect = null
@@ -511,44 +450,6 @@ internal data class VideoCardTwoStageBlurWeights(
     val softAlpha: Float,
     val heavyAlpha: Float,
 )
-
-/**
- * 两档静态模糊权重（清晰 ↔ 轻散焦 ~3.8dp ↔ 满模糊 12dp）：
- * 无需逐帧重光栅化，同时避免中段直接将 12dp 浓雾叠在锐利文字上产生重影光晕。
- * 当调用方已在下方绘制 live 内容（[skipSharpUnderlay]）时跳过清晰快照层，减少一轮全屏重绘。
- */
-internal fun resolveVideoCardTwoStageBlurWeights(
-    blurAlpha: Float,
-    frozenLayerAlpha: Float,
-    skipSharpUnderlay: Boolean = false,
-): VideoCardTwoStageBlurWeights {
-    val frozen = frozenLayerAlpha.coerceIn(0f, 1f)
-    val blur = blurAlpha.coerceIn(0f, 1f)
-    if (frozen <= 0.001f) return VideoCardTwoStageBlurWeights(0f, 0f, 0f)
-    if (blur <= 0.001f) {
-        return VideoCardTwoStageBlurWeights(
-            sharpAlpha = if (skipSharpUnderlay) 0f else frozen,
-            softAlpha = 0f,
-            heavyAlpha = 0f,
-        )
-    }
-    return if (blur < VIDEO_CARD_TWO_STAGE_BLUR_SPLIT) {
-        val t = (blur / VIDEO_CARD_TWO_STAGE_BLUR_SPLIT).coerceIn(0f, 1f)
-        VideoCardTwoStageBlurWeights(
-            sharpAlpha = if (skipSharpUnderlay) 0f else resolveVideoCardSharpSnapshotAlpha(frozen, t),
-            softAlpha = frozen * t,
-            heavyAlpha = 0f,
-        )
-    } else {
-        val t = ((blur - VIDEO_CARD_TWO_STAGE_BLUR_SPLIT) / (1f - VIDEO_CARD_TWO_STAGE_BLUR_SPLIT))
-            .coerceIn(0f, 1f)
-        VideoCardTwoStageBlurWeights(
-            sharpAlpha = 0f,
-            softAlpha = resolveVideoCardSharpSnapshotAlpha(frozen, t),
-            heavyAlpha = frozen * t,
-        )
-    }
-}
 
 /** 清晰底与模糊层按 SrcOver 合成后，总覆盖率仍为冻结页的覆盖率，避免透出窗口底色。 */
 internal fun resolveVideoCardSharpSnapshotAlpha(frozenAlpha: Float, blurAlpha: Float): Float {

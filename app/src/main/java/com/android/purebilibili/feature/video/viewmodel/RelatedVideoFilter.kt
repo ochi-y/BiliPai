@@ -1,13 +1,11 @@
 package com.android.purebilibili.feature.video.viewmodel
 
-import com.android.purebilibili.core.plugin.BuiltinPluginIds
-import com.android.purebilibili.core.plugin.PluginManager
 import com.android.purebilibili.data.model.response.RelatedVideo
 import com.android.purebilibili.data.model.response.VideoItem
 import com.android.purebilibili.data.model.response.toVideoItem
 import com.android.purebilibili.feature.plugin.filterVideoTagMatchesCachedAndPrefetch
 import com.android.purebilibili.feature.plugin.filterVideoTagMatchesFromCache
-import com.android.purebilibili.plugin.sdk.FeedKind
+import com.android.purebilibili.core.contracts.FeedKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

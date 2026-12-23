@@ -151,67 +151,9 @@ fun resolveTabletVideoLayoutPolicy(
     }
 }
 
-internal fun resolveTabletSecondaryDefaultTabIndex(
-    tabs: List<TabletSecondaryTab>,
-    preferRelated: Boolean,
-): Int {
-    val preferredTab = if (preferRelated) TabletSecondaryTab.RELATED else TabletSecondaryTab.COMMENTS
-    return tabs.indexOf(preferredTab).takeIf { it >= 0 } ?: 0
-}
-
-internal fun resolveTabletCommentTabIndex(tabs: List<TabletSecondaryTab>): Int =
-    tabs.indexOf(TabletSecondaryTab.COMMENTS)
-
-/** 发弹幕 / 弹幕开关跟随设置项；默认开启以对齐手机详情页。 */
 internal fun shouldShowTabletSecondaryDanmakuActions(
     enabled: Boolean = true,
 ): Boolean = enabled
-
-internal data class TabletSecondaryTabLabelSet(
-    val displayLabels: List<String>,
-    val measurementLabels: List<String>,
-)
-
-/**
- * 大屏右栏标签文案与槽位测量基准分离：
- * 开启「视频详情显示评论数」时，评论槽位使用固定宽度模板预留空间，避免异步评论数到达或变化时标签跳动。
- */
-internal fun resolveTabletSecondaryTabLabels(
-    tabs: List<TabletSecondaryTab>,
-    externalQueueTitle: String,
-    showCommentCount: Boolean,
-    formattedCommentCount: String?,
-    commentCountPattern: String,
-    resolveBaseLabel: (TabletSecondaryTab) -> String,
-    formatCommentLabelWithCount: (String) -> String,
-): TabletSecondaryTabLabelSet {
-    val displayLabels = ArrayList<String>(tabs.size)
-    val measurementLabels = ArrayList<String>(tabs.size)
-    for (tab in tabs) {
-        val baseLabel = if (tab == TabletSecondaryTab.QUEUE) {
-            externalQueueTitle
-        } else {
-            resolveBaseLabel(tab)
-        }
-        if (tab == TabletSecondaryTab.COMMENTS && showCommentCount) {
-            displayLabels.add(
-                if (formattedCommentCount != null) {
-                    formatCommentLabelWithCount(formattedCommentCount)
-                } else {
-                    baseLabel
-                }
-            )
-            measurementLabels.add(commentCountPattern)
-        } else {
-            displayLabels.add(baseLabel)
-            measurementLabels.add(baseLabel)
-        }
-    }
-    return TabletSecondaryTabLabelSet(
-        displayLabels = displayLabels,
-        measurementLabels = measurementLabels,
-    )
-}
 
 internal fun TabletCommentPanelWidthPreset.scaleWidth(widthDp: Float): Float = when (this) {
     TabletCommentPanelWidthPreset.COMPACT -> widthDp * 0.85f

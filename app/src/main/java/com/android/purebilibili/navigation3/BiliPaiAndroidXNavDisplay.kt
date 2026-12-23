@@ -18,12 +18,12 @@ import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
-import top.yukonga.miuix.kmp.nav.core.NavBackCompletionPolicy
-import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
-import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
-import top.yukonga.miuix.kmp.nav.core.NavMotionLayout
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
-import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import com.android.purebilibili.navigation.runtimehost.core.NavBackCompletionPolicy
+import com.android.purebilibili.navigation.runtimehost.core.NavDisplayEffects
+import com.android.purebilibili.navigation.runtimehost.core.NavEntryBuilder
+import com.android.purebilibili.navigation.runtimehost.core.NavMotionLayout
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransition
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitions
 
 private val LocalStackSceneContent = compositionLocalOf<@Composable (() -> Unit) -> Unit> {
     error("The main stack scene requires a motion layout")
@@ -48,7 +48,7 @@ internal fun BiliPaiAndroidXNavDisplay(
     backStack: NavBackStack<BiliPaiNavKey>,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    transition: NavTransition = NavTransitions.MiuixDefault,
+    transition: NavTransition = NavTransitions.Default,
     effects: NavDisplayEffects = NavDisplayEffects(),
     backCompletionPolicy: NavBackCompletionPolicy? = null,
     onBackStarted: () -> Unit = {},

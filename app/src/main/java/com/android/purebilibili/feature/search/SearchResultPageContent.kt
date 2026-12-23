@@ -58,7 +58,6 @@ import com.android.purebilibili.core.store.HomeDurationStyle
 import com.android.purebilibili.core.store.HomeFeedCardStyle
 import com.android.purebilibili.core.store.HomeSettings
 import com.android.purebilibili.core.util.responsiveContentWidth
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
 import com.android.purebilibili.core.util.LocalWindowSizeClass
 import com.android.purebilibili.data.model.response.SearchType
 import kotlinx.coroutines.launch
@@ -111,7 +110,6 @@ internal fun SearchResultPageContent(
     scrollToTopSearchType: SearchType?,
     scrollToTopRequestId: Int,
     appearance: SearchResultPageAppearance,
-    hazeState: dev.chrisbanes.haze.HazeState,
     resultChromePadding: PaddingValues,
     resultBottomPadding: androidx.compose.ui.unit.Dp,
     onLoadMore: () -> Unit,
@@ -405,7 +403,7 @@ internal fun SearchResultPageContent(
                 val effectiveSearchGridColumns = if (
                     com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo.current.shouldAvoidHinge
                 ) {
-                    com.android.purebilibili.core.ui.adaptive.resolveHingeSafeFeedColumns(
+                    com.android.purebilibili.core.ui.adaptive.resolveFeedColumnsForWidth(
                         requestedSearchGridColumns, maxWidth.value,
                         homeSettings.homeFeedCardWidthPreset.minCardWidthDp ?: 180,
                     )
@@ -556,7 +554,7 @@ internal fun SearchResultPageContent(
                             }
                         }
                     )
-                    .then(if (searchHazeEnabled) Modifier.hazeSourceCompat(state = hazeState) else Modifier)
+                    .then(if (searchHazeEnabled) Modifier else Modifier)
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(effectiveSearchGridColumns),
                 state = activePageGridState,
@@ -670,10 +668,6 @@ internal fun SearchResultPageContent(
                                                 )
                                             ) {
                                                 is SearchResultNavigationTarget.Video -> {
-                                                    com.android.purebilibili.core.util.AnalyticsHelper.logSearchResultClick(
-                                                        position = relatedIndex,
-                                                        resultSection = "creator_related"
-                                                    )
                                                     onVideoClick(target.bvid, 0L, video.pic, video.resolveIsVerticalForNavigation())
                                                 }
                                                 is SearchResultNavigationTarget.Course -> onCheeseClick?.invoke(target.seasonId, target.epId)
@@ -789,7 +783,6 @@ internal fun SearchResultPageContent(
                                     )
                                 ) {
                                     is SearchResultNavigationTarget.Video -> {
-                                        com.android.purebilibili.core.util.AnalyticsHelper.logSearchResultClick(position = index)
                                         onVideoClick(target.bvid, 0, video.pic, video.resolveIsVerticalForNavigation())
                                     }
                                     is SearchResultNavigationTarget.Course -> {
@@ -919,7 +912,7 @@ internal fun SearchResultPageContent(
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
                     .fillMaxSize()
-                    .then(if (searchHazeEnabled) Modifier.hazeSourceCompat(state = hazeState) else Modifier)
+                    .then(if (searchHazeEnabled) Modifier else Modifier)
             ) {
                 itemsIndexed(
                     pageResultState.upResults,
@@ -994,7 +987,7 @@ internal fun SearchResultPageContent(
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
                     .fillMaxSize()
-                    .then(if (searchHazeEnabled) Modifier.hazeSourceCompat(state = hazeState) else Modifier)
+                    .then(if (searchHazeEnabled) Modifier else Modifier)
             ) {
                 itemsIndexed(
                     pageResultState.bangumiResults,
@@ -1076,7 +1069,7 @@ internal fun SearchResultPageContent(
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
                     .fillMaxSize()
-                    .then(if (searchHazeEnabled) Modifier.hazeSourceCompat(state = hazeState) else Modifier)
+                    .then(if (searchHazeEnabled) Modifier else Modifier)
             ) {
                 itemsIndexed(
                     pageResultState.liveResults,
@@ -1146,7 +1139,7 @@ internal fun SearchResultPageContent(
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
                     .fillMaxSize()
-                    .then(if (searchHazeEnabled) Modifier.hazeSourceCompat(state = hazeState) else Modifier)
+                    .then(if (searchHazeEnabled) Modifier else Modifier)
             ) {
                 itemsIndexed(
                     pageResultState.liveUserResults,
@@ -1204,7 +1197,7 @@ internal fun SearchResultPageContent(
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
                     .fillMaxSize()
-                    .then(if (searchHazeEnabled) Modifier.hazeSourceCompat(state = hazeState) else Modifier)
+                    .then(if (searchHazeEnabled) Modifier else Modifier)
             ) {
                 itemsIndexed(
                     pageResultState.articleResults,
@@ -1272,7 +1265,7 @@ internal fun SearchResultPageContent(
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
                     .fillMaxSize()
-                    .then(if (searchHazeEnabled) Modifier.hazeSourceCompat(state = hazeState) else Modifier)
+                    .then(if (searchHazeEnabled) Modifier else Modifier)
             ) {
                 itemsIndexed(
                     pageResultState.topicResults,
@@ -1317,7 +1310,7 @@ internal fun SearchResultPageContent(
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
                     .fillMaxSize()
-                    .then(if (searchHazeEnabled) Modifier.hazeSourceCompat(state = hazeState) else Modifier)
+                    .then(if (searchHazeEnabled) Modifier else Modifier)
             ) {
                 itemsIndexed(
                     pageResultState.photoResults,

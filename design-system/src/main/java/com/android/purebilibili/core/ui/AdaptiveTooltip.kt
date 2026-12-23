@@ -15,8 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.TooltipAnchorPosition
-import top.yukonga.miuix.kmp.basic.TooltipBox as MiuixTooltipBox
 
 /**
  * Long-press / hover tooltip bridge.
@@ -69,17 +67,7 @@ fun AdaptivePlainTooltipBox(
         )
         return
     }
-    when (rememberPresetPrimitiveRenderer()) {
-        PresetPrimitiveRenderer.MIUIX_BRIDGED -> {
-            MiuixTooltipBox(
-                text = text,
-                modifier = modifier,
-                enabled = enabled && text.isNotBlank(),
-                positioning = TooltipAnchorPosition.Below,
-                content = content
-            )
-        }
-        PresetPrimitiveRenderer.MATERIAL3 -> {
+    run {
             if (text.isNotBlank() && enabled) {
                 val tooltipState = rememberTooltipState()
                 TooltipBox(
@@ -101,5 +89,4 @@ fun AdaptivePlainTooltipBox(
                 }
             }
         }
-    }
 }

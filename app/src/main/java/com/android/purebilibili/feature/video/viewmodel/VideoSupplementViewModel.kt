@@ -3,9 +3,7 @@ package com.android.purebilibili.feature.video.viewmodel
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.purebilibili.data.model.response.AiSummaryData
 import com.android.purebilibili.data.model.response.VideoTag
-import com.android.purebilibili.feature.video.note.VideoNoteUiState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -18,8 +16,6 @@ import kotlinx.coroutines.flow.update
 
 @Immutable
 data class VideoSupplementSeed(
-    val aiSummary: AiSummaryData? = null,
-    val videoNoteState: VideoNoteUiState = VideoNoteUiState(),
     val videoTags: ImmutableList<VideoTag> = persistentListOf(),
     val onlineCount: String = "",
     val ownerFollowerCount: Int? = null,
@@ -30,8 +26,6 @@ data class VideoSupplementSeed(
 data class VideoSupplementUiState(
     val subject: VideoSubjectSnapshot? = null,
     val visible: Boolean = true,
-    val aiSummary: AiSummaryData? = null,
-    val videoNoteState: VideoNoteUiState = VideoNoteUiState(),
     val videoTags: ImmutableList<VideoTag> = persistentListOf(),
     val onlineCount: String = "",
     val ownerFollowerCount: Int? = null,
@@ -62,8 +56,6 @@ class VideoSupplementViewModel(
             VideoSupplementUiState(
                 subject = subject,
                 visible = prev.visible,
-                aiSummary = seed.aiSummary,
-                videoNoteState = seed.videoNoteState,
                 videoTags = seed.videoTags,
                 onlineCount = seed.onlineCount,
                 ownerFollowerCount = seed.ownerFollowerCount,
@@ -76,8 +68,6 @@ class VideoSupplementViewModel(
     fun sync(seed: VideoSupplementSeed) {
         _uiState.update { current ->
             current.copy(
-                aiSummary = seed.aiSummary,
-                videoNoteState = seed.videoNoteState,
                 videoTags = seed.videoTags,
                 onlineCount = seed.onlineCount,
                 ownerFollowerCount = seed.ownerFollowerCount,
@@ -123,8 +113,6 @@ class VideoSupplementViewModel(
 
 internal fun VideoPlaybackUiState.Success.toSupplementSeed(): VideoSupplementSeed =
     VideoSupplementSeed(
-        aiSummary = aiSummary,
-        videoNoteState = videoNoteState,
         videoTags = videoTags.toImmutableList(),
         onlineCount = onlineCount,
         ownerFollowerCount = ownerFollowerCount,

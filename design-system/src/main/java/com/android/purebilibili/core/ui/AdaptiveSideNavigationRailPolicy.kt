@@ -9,10 +9,4 @@ enum class AdaptiveSideNavigationRailRenderer {
 
 fun resolveAdaptiveSideNavigationRailRenderer(
     uiStyle: AppUiStyle,
-): AdaptiveSideNavigationRailRenderer = when (uiStyle) {
-    AppUiStyle.MIUIX -> AdaptiveSideNavigationRailRenderer.MIUIX
-    AppUiStyle.MATERIAL3 -> AdaptiveSideNavigationRailRenderer.MATERIAL3
-}
-
-fun shouldUseExpandableMiuixNavigationRail(isExpandedWidthClass: Boolean): Boolean =
-    isExpandedWidthClass
+): AdaptiveSideNavigationRailRenderer = AdaptiveSideNavigationRailRenderer.MATERIAL3

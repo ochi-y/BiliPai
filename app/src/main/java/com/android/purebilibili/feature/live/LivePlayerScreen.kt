@@ -103,8 +103,6 @@ import com.android.purebilibili.core.util.Logger
 import com.android.purebilibili.core.util.BilibiliNavigationTarget
 import com.android.purebilibili.core.util.BilibiliNavigationTargetParser
 import com.android.purebilibili.core.ui.common.AppSelectedTextAction
-import com.android.purebilibili.core.util.AnalyticsHelper
-import com.android.purebilibili.core.util.CrashReporter
 import com.android.purebilibili.core.store.DanmakuSettings
 import com.android.purebilibili.core.store.DanmakuSettingsScope
 import com.android.purebilibili.core.store.SettingsManager
@@ -556,11 +554,7 @@ private fun LiveRoomScreen(
 
     DisposableEffect(roomId) {
         miniPlayerManager.resetNavigationFlag()
-        CrashReporter.setLastScreen("live_player")
-        CrashReporter.markLiveSessionStart(roomId = bilibiliRoomId, title = title, uname = uname)
-        CrashReporter.markLivePlaybackStage("screen_enter")
         onDispose {
-            CrashReporter.markLiveSessionEnd("screen_dispose")
         }
     }
 
@@ -1537,7 +1531,7 @@ private fun LiveDanmakuSettingsDialog(
     iconStyle: AppIconStyle,
     isFullscreen: Boolean,
     source: com.android.purebilibili.core.ui.components.AppGlassMenuSource?,
-    backdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     danmakuEnabled: Boolean,
     displayArea: Float,
     normalFontScale: Float,
@@ -1964,9 +1958,7 @@ private fun LivePlaybackWindowLifecycleEffect(
                     if (shouldPausePlayback) {
                         exoPlayer.pause()
                         viewModel.setLivePlaybackRequested(false)
-                        CrashReporter.markLivePlaybackStage("lifecycle_pause")
                     } else {
-                        CrashReporter.markLivePlaybackStage("lifecycle_pause_keep_playing")
                     }
                 }
                 Lifecycle.Event.ON_RESUME -> {
@@ -2007,7 +1999,6 @@ private fun LivePlaybackWindowLifecycleEffect(
                         Logger.d(TAG, "▶️ ON_RESUME live playback kicked after surface recovery")
                     }
                     viewModel.setLivePlaybackRequested(exoPlayer.playWhenReady)
-                    CrashReporter.markLivePlaybackStage("lifecycle_resume")
                 }
                 else -> {}
             }
@@ -2534,7 +2525,6 @@ private fun LiveRoomPlaybackEffects(
                     liveReadySourceKey = activeUrl to currentPlaybackRevisionState
                 }
                 viewModel.onFirstFrameRendered()
-                CrashReporter.markLivePlaybackStage("first_frame_rendered")
                 Logger.d("LiveStartup", "room=$bilibiliRoomId stage=first_frame rev=$currentPlaybackRevisionState")
             }
 
@@ -2546,13 +2536,11 @@ private fun LiveRoomPlaybackEffects(
                     ?.responseCode
                 when (resolveLivePlaybackErrorRecovery(error.errorCode, httpResponseCode)) {
                     LivePlaybackErrorRecovery.SEEK_TO_LIVE_EDGE -> {
-                        CrashReporter.markLivePlaybackStage("recover_live_edge")
                         Logger.w(TAG, "直播播放落后于可用窗口，回到直播边缘")
                         exoPlayer.seekToDefaultPosition()
                         exoPlayer.prepare()
                     }
                     LivePlaybackErrorRecovery.TRY_NEXT_SOURCE -> {
-                        CrashReporter.markLivePlaybackStage("recover_next_source")
                         Logger.w(
                             TAG,
                             localizedString(R.string.w12_live_source_failed_switch_fmt, "直播源播放失败，切换备用线路：code=%1\$s", (httpResponseCode ?: error.errorCode).toString())
@@ -2561,13 +2549,6 @@ private fun LiveRoomPlaybackEffects(
                     }
                     LivePlaybackErrorRecovery.NONE -> {
                         Logger.e(TAG, "ExoPlayer Error: ${error.message}")
-                        CrashReporter.markLivePlaybackStage("player_error")
-                        CrashReporter.reportLiveError(
-                            roomId = bilibiliRoomId,
-                            errorType = "exo_player_error",
-                            errorMessage = error.message ?: "unknown",
-                            exception = error
-                        )
                     }
                 }
             }
@@ -2583,7 +2564,6 @@ private fun LiveRoomPlaybackEffects(
                         if (!requested) currentToggleFullscreen()
                     }
                 }
-                CrashReporter.markLivePlaybackStage(if (playing) "playing" else "not_playing")
             }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 playback.playWhenReady = playWhenReady
@@ -2647,7 +2627,6 @@ private fun LiveRoomPlaybackEffects(
             !exoPlayer.isPlaying &&
             viewModel.hasAlternativeLiveSource()
         ) {
-            CrashReporter.markLivePlaybackStage("recover_first_frame_timeout")
             Logger.w(
                 "LiveStartup",
                 "room=$bilibiliRoomId stage=first_frame_timeout_switch rev=$currentPlaybackRevision timeoutMs=$LIVE_FIRST_FRAME_TIMEOUT_MS"
@@ -2669,7 +2648,6 @@ private fun LiveRoomPlaybackEffects(
     LaunchedEffect(exoPlayer, playUrl, successState?.playbackRevision) {
         playback.firstFrameReady = false
         if (!playUrl.isNullOrEmpty()) {
-            CrashReporter.markLivePlaybackStage("prepare_media_source")
             try {
                 // 交给已配置的 DefaultMediaSourceFactory 按 URL/响应识别 HLS、fMP4 或 FLV；
                 // 非 m3u8 地址不再被一律强制标记成 FLV。
@@ -2680,19 +2658,10 @@ private fun LiveRoomPlaybackEffects(
                     artist = uname.ifBlank { context.getString(R.string.sm_live_generic) },
                     coverUrl = liveCover
                 )
-                CrashReporter.markLivePlaybackStage("media_source_prepared")
             } catch (e: Exception) {
                 Logger.e(TAG, "Play failed", e)
-                CrashReporter.markLivePlaybackStage("prepare_media_source_failed")
-                CrashReporter.reportLiveError(
-                    roomId = bilibiliRoomId,
-                    errorType = "media_prepare_failed",
-                    errorMessage = e.message ?: "play failed",
-                    exception = e
-                )
             }
             // 埋点
-            AnalyticsHelper.logLivePlay(bilibiliRoomId, title, uname)
         } else {
             exoPlayer.stop()
             exoPlayer.clearMediaItems()
@@ -2748,9 +2717,7 @@ private fun LiveRoomViewport(
             }
             .playerOutputViewport(viewportAspectRatio, displayVideoSize)
 
-        com.android.purebilibili.core.ui.foldable.ReportActiveFoldableSurfaceView(
-            active = !useTextureSurfaceForLivePlayer,
-        )
+
         LivePlayerSurface(
             exoPlayer, useTextureSurfaceForLivePlayer, sharedSurfaceVisible,
             viewportAspectRatio.playerResizeMode, playerViewRefState, viewportModifier,

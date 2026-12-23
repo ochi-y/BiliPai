@@ -75,9 +75,7 @@ import com.android.purebilibili.core.ui.LocalComponentMotionEnabled
 import com.android.purebilibili.core.ui.LocalSystemReduceMotion
 import com.android.purebilibili.core.ui.isAppInDarkTheme
 import com.android.purebilibili.feature.settings.AppThemeMode
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
 import com.android.purebilibili.core.ui.blur.LocalAppGlassContainer
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.components.AppFilterChip
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppIconButton
@@ -94,10 +92,8 @@ import com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull
 import com.android.purebilibili.feature.home.components.LiquidGlassTuning
 import com.android.purebilibili.feature.home.components.biliPaiFloatingDockShell
 import com.android.purebilibili.feature.home.components.resolveFloatingDockGeometryScale
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.blur.Backdrop
 import java.time.LocalDateTime
 import com.android.purebilibili.core.ui.AppDialogAction
 
@@ -109,8 +105,7 @@ internal fun HomeSleepReminderHost(
     isLiquidGlassEnabled: Boolean,
     isHeaderBlurEnabled: Boolean,
     isBottomBarBlurEnabled: Boolean,
-    backdrop: Backdrop?,
-    hazeState: HazeState?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidGlassTuning: LiquidGlassTuning,
     bannerVisibleState: MutableState<Boolean>,
     bannerHeightPxState: MutableIntState,
@@ -217,7 +212,6 @@ internal fun HomeSleepReminderHost(
                 tonalElevationDp = refreshTipAppearance.tonalElevationDp,
                 shadowElevationDp = maxOf(refreshTipAppearance.shadowElevationDp, 4f),
                 backdrop = backdrop,
-                hazeState = hazeState,
                 blurEnabled = isHeaderBlurEnabled || isBottomBarBlurEnabled,
                 liquidGlassTuning = liquidGlassTuning,
                 onHeightChanged = { bannerHeightPxState.intValue = it },
@@ -262,8 +256,7 @@ private fun HomeSleepReminderBanner(
     borderWidthDp: Float,
     tonalElevationDp: Float,
     shadowElevationDp: Float,
-    backdrop: Backdrop?,
-    hazeState: HazeState?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     blurEnabled: Boolean,
     liquidGlassTuning: LiquidGlassTuning,
     onHeightChanged: (Int) -> Unit,
@@ -348,7 +341,7 @@ private fun HomeSleepReminderBanner(
                     imageVector = rememberAppChevronForwardIcon(),
                     contentDescription = null,
                     tint = AppContentColors.secondaryText(),
-                    modifier = if (useMiuixChevron) Modifier.size(width = 8.dp, height = 13.dp) else Modifier.size(14.dp),
+                    modifier = Modifier.size(14.dp),
                 )
             }
             AppIconButton(
@@ -397,14 +390,10 @@ private fun HomeSleepReminderBanner(
                 }
             }
         } else {
-            val hazeModifier = if (blurEnabled && hazeState != null) {
+            val hazeModifier = if (blurEnabled && false) {
                 Modifier
                     .clip(shape)
-                    .unifiedBlur(
-                        hazeState = hazeState,
-                        shape = shape,
-                        surfaceType = BlurSurfaceType.BOTTOM_BAR,
-                    )
+
             } else Modifier
             AppSurface(
                 shape = shape,
@@ -599,7 +588,6 @@ internal fun HomeSleepReminderBannerPreviewDialog(
                     tonalElevationDp = 1f,
                     shadowElevationDp = 4f,
                     backdrop = null,
-                    hazeState = null,
                     blurEnabled = false,
                     liquidGlassTuning = com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderConfig.current.tuning,
                     onHeightChanged = {},

@@ -10,7 +10,6 @@ import android.os.ProfilingTrigger
 import androidx.annotation.RequiresApi
 import com.android.purebilibili.BuildConfig
 import com.android.purebilibili.R
-import com.android.purebilibili.core.util.CrashReporter
 import com.android.purebilibili.core.util.Logger
 import com.android.purebilibili.core.util.localizedString
 import java.io.File
@@ -620,15 +619,7 @@ internal object Android17Diagnostics {
             check(temporary.renameTo(target)) { "Unable to finalize profiling artifact" }
             if (source.absolutePath != target.absolutePath) source.delete()
             trimRetainedArtifacts(directory)
-            CrashReporter.setCustomKey("android17_profile_trigger", result.triggerType)
-            CrashReporter.setCustomKey("android17_profile_timestamp_ms", target.lastModified())
-            CrashReporter.setCustomKey("android17_profile_size_bytes", target.length())
-            CrashReporter.setCustomKey("android17_profile_app_version", BuildConfig.VERSION_NAME)
             val activityManager = context.getSystemService(ActivityManager::class.java)
-            CrashReporter.setCustomKey(
-                "android17_profile_memory_class_mb",
-                activityManager?.memoryClass ?: 0
-            )
             Logger.i(TAG, "Stored private profiling artifact: trigger=${result.triggerType}, bytes=${target.length()}")
         }.onFailure { error ->
             temporary.delete()
@@ -647,9 +638,6 @@ internal object Android17Diagnostics {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (latest.timestamp <= prefs.getLong(KEY_LAST_EXIT_TIMESTAMP, 0L)) return
         prefs.edit().putLong(KEY_LAST_EXIT_TIMESTAMP, latest.timestamp).apply()
-        CrashReporter.setCustomKey("android17_memory_limiter_exit", true)
-        CrashReporter.setCustomKey("android17_memory_limiter_pss_kb", latest.pss)
-        CrashReporter.setCustomKey("android17_memory_limiter_rss_kb", latest.rss)
         Logger.w(
             TAG,
             "Previous process was stopped by Android 17 memory limiter; pssKb=${latest.pss}, rssKb=${latest.rss}"

@@ -8,9 +8,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.Color
 import com.android.purebilibili.core.ui.AppThemeRenderer
 import com.android.purebilibili.core.ui.rememberAppThemeRenderer
-import com.android.purebilibili.core.ui.renderer.glass.AppGlassCheckbox
 import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3Checkbox
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixCheckbox
 
 @Immutable
 data class AppCheckboxColors(
@@ -45,8 +43,7 @@ fun AppCheckbox(
             onValueChange = onCheckedChange,
         )
     } else null
-    when (rememberAppThemeRenderer()) {
-        AppThemeRenderer.MATERIAL3 -> AppMaterial3Checkbox(
+    AppMaterial3Checkbox(
             checked = checked,
             onCheckedChange = materialChange,
             modifier = modifier,
@@ -54,20 +51,4 @@ fun AppCheckbox(
             colors = colors,
             interactionSource = interactionSource,
         )
-        AppThemeRenderer.MIUIX -> AppMiuixCheckbox(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = modifier,
-            enabled = enabled,
-            colors = colors,
-        )
-        AppThemeRenderer.LIQUID_GLASS -> AppGlassCheckbox(
-            checked = checked,
-            onCheckedChange = materialChange,
-            modifier = modifier,
-            enabled = enabled,
-            colors = colors,
-            interactionSource = interactionSource,
-        )
-    }
 }

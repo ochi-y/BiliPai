@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
-import top.yukonga.miuix.kmp.basic.FloatingToolbar
 
 /** 常规 MD3 操作容器。窄窗口与大字号下允许横向滚动，不压缩按钮触控范围。 */
 @Composable
@@ -58,15 +57,7 @@ fun AppFloatingToolbar(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        FloatingToolbar(modifier = modifier, outSidePadding = PaddingValues()) {
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-                content = content,
-            )
-        }
-    } else {
+    run {
         AppMaterial3Toolbar(modifier = modifier, content = content)
     }
 }

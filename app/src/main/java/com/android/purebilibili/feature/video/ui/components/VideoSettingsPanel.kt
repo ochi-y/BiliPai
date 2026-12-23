@@ -71,7 +71,7 @@ import com.android.purebilibili.core.ui.components.AppSurface
 import com.android.purebilibili.core.ui.components.AppSwitchPreference
 import com.android.purebilibili.core.ui.components.formatPlaybackSpeed
 import com.android.purebilibili.data.model.response.AiAudioInfo
-import com.android.purebilibili.plugin.sdk.CdnLineDiagnostic
+import com.android.purebilibili.core.contracts.CdnLineDiagnostic
 import com.android.purebilibili.feature.video.playback.audio.AudioQualityOption
 import com.android.purebilibili.feature.video.viewmodel.normalizeCodecFamilyKey
 import com.android.purebilibili.feature.video.ui.overlay.resolvePiliCodecPreferenceOptions
@@ -208,7 +208,6 @@ private fun rememberVideoSettingsPanelVisualSpec(): VideoSettingsPanelVisualSpec
 
 @Composable
 private fun videoSettingsChipContainerColor(isSelected: Boolean): Color {
-    if (isMiuixNonGlassEnabled()) return playerOptionContainerColor(isSelected, AppSurfaceTokens.surfaceContainerHigh())
     val usesTonalContainerTreatment = rememberAppPlayerChromeProfile()
         .effects
         .usesTonalContainerTreatment
@@ -221,7 +220,6 @@ private fun videoSettingsChipContainerColor(isSelected: Boolean): Color {
 
 @Composable
 private fun videoSettingsChipContentColor(isSelected: Boolean): Color {
-    if (isMiuixNonGlassEnabled()) return playerOptionContentColor(isSelected, AppContentColors.secondaryText())
     val usesTonalContainerTreatment = rememberAppPlayerChromeProfile()
         .effects
         .usesTonalContainerTreatment
@@ -354,8 +352,6 @@ internal fun VideoSettingsPanel(
     chapterBarPosition: ChapterBarPosition = ChapterBarPosition.BOTTOM,
     onChapterBarPositionChange: ((ChapterBarPosition) -> Unit)? = null,
     // 两种方向与材质共用已有的诊断显示设置；未接入的调用方不显示此入口。
-    playerDiagnosticsEnabled: Boolean = false,
-    onPlayerDiagnosticsChange: ((Boolean) -> Unit)? = null,
     uiStyle: AppUiStyle = LocalAppUiStyle.current,
     customizeFullscreenMoreMenu: Boolean = false,
     menuConfiguration: PlayerMenuConfiguration? = null,
@@ -369,7 +365,6 @@ internal fun VideoSettingsPanel(
     PlayerNativeMenuTheme(uiStyle) {
     var page by remember(customizeFullscreenMoreMenu) { mutableStateOf("main") }
     // 编辑页与普通页切换时不能重建退出守卫，否则未保存修改会被静默丢弃。
-    val editorExitGuard = remember { PlayerMenuEditorExitGuard() }
     var showPlayerVolumeDialog by remember(initialOpenAudioDialog) { mutableStateOf(initialOpenAudioDialog) }
     val controlCenterMotion: VideoControlCenterMotion? = null
     val useMiuixNonGlassPresentation = isMiuixNonGlassEnabled()
@@ -485,7 +480,6 @@ internal fun VideoSettingsPanel(
     }
     PlayerNativeSettingsHost(
         onDismiss = onDismiss,
-        allowUserDismiss = { page != "editMenu" || editorExitGuard.allowDismiss(onDismiss) },
         isFullscreen = isFullscreen,
         playerBounds = playerBounds,
     ) {
@@ -495,7 +489,7 @@ internal fun VideoSettingsPanel(
             // 下一层弹窗必须等共用玻璃宿主释放；原生面板保留原来的执行顺序。
             if (dispatchAfterDismiss != null) dispatchAfterDismiss(finish) else finish()
         }
-        val mainRows = if (page == "main" || page == "editMenu" || page == "playbackSettings") {
+        val mainRows = if (page == "main" || page == "playbackSettings") {
             buildMap<FullscreenMoreMenuEntry, @Composable () -> Unit> {
                 onWatchLater?.let { action ->
                     put(WATCH_LATER) { PlayerSettingsRow(WATCH_LATER.localizedTitle()) { dismissWithAction(action) } }
@@ -620,11 +614,6 @@ internal fun VideoSettingsPanel(
                 onShowPlaybackInfo?.let { action ->
                     put(PLAYBACK_INFO) { PlayerSettingsRow(PLAYBACK_INFO.localizedTitle()) { dismissWithAction(action) } }
                 }
-                onPlayerDiagnosticsChange?.let { change ->
-                    put(DIAGNOSTICS) {
-                        PlayerSettingsToggleRow(DIAGNOSTICS.localizedTitle(), playerDiagnosticsEnabled, change)
-                    }
-                }
                 onReport?.let { action ->
                     put(REPORT) { PlayerSettingsRow(REPORT.localizedTitle()) { dismissWithAction(action) } }
                 }
@@ -654,22 +643,6 @@ internal fun VideoSettingsPanel(
         val fullscreenMainListState = rememberLazyListState()
         val playbackSettingsListState = rememberLazyListState()
         val settingsListState = rememberLazyListState()
-        if (page == "editMenu") {
-            PlayerMenuEditor(
-                configuration = menuConfiguration,
-                defaultEntries = fullscreenMoreMenuEntries,
-                availableEntries = mainRows.keys + SPEED,
-                onBack = { page = "main" },
-                onSave = { PlayerMenuStore.FULLSCREEN.save(context, it) },
-                onSaved = { page = "main" },
-                exitGuard = editorExitGuard,
-                modifier = menuModifier,
-                topShortcutEntries = fullscreenTopShortcutEntries,
-                bottomControlOptions = fullscreenBottomControlOptions,
-                playbackSettingsEntries = fullscreenPlaybackSettingsEntries,
-            )
-            return@PlayerNativeSettingsHost
-        }
         val visibleEntries = if (customizeFullscreenMoreMenu) {
             (menuConfiguration ?: PlayerMenuConfiguration())
                 .visibleEntries(fullscreenMoreMenuEntries, mainRows.keys, bottomControlOverflowEntries)
@@ -687,12 +660,6 @@ internal fun VideoSettingsPanel(
         ) {
             if (page == "main") {
                 if (customizeFullscreenMoreMenu) {
-                    item(key = "edit_menu") {
-                        PlayerSettingsRow(
-                            stringResource(R.string.w9v_menu_editor_title),
-                            onClick = { page = "editMenu" },
-                        )
-                    }
                     val firstPlaybackSetting = playbackSettingsEntries.firstOrNull()
                     visibleEntries.forEach { entry ->
                         when {
@@ -730,7 +697,6 @@ internal fun VideoSettingsPanel(
                 item {
                     PlayerSettingsRow(stringResource(R.string.w9v_back)) {
                         page = when (page) {
-                            "cdnAdvanced" -> "cdn"
                             "abLoop", "cdn", "transform", "audio", "codec" ->
                                 if (customizeFullscreenMoreMenu) "playbackSettings" else "main"
                             else -> "main"
@@ -740,7 +706,7 @@ internal fun VideoSettingsPanel(
                         "quality" -> stringResource(R.string.w9v_entry_quality)
                         "audio" -> stringResource(R.string.w9v_entry_audio_quality)
                         "codec" -> stringResource(R.string.w9v_entry_codec)
-                        "cdn", "cdnAdvanced" -> stringResource(R.string.w9v_entry_cdn)
+                        "cdn" -> stringResource(R.string.w9v_entry_cdn)
                         "transform" -> stringResource(R.string.w9v_entry_transform)
                         "abLoop" -> stringResource(R.string.w9v_entry_ab_loop)
                         "gestureGuide" -> stringResource(R.string.w9v_gesture_guide_title)
@@ -965,14 +931,13 @@ internal fun VideoSettingsPanel(
                                 onDismiss()
                             }
                         }
-                        "cdn", "cdnAdvanced" -> {
-                            if (page == "cdn") onCdnServiceSelected?.let { select ->
+                        "cdn" -> {
+                            onCdnServiceSelected?.let { select ->
                                 cdnServiceLabels.forEachIndexed { index, label ->
                                     PlayerSettingsSelectionRow(label, index == currentCdnServiceIndex) { select(index); onDismiss() }
                                 }
                             }
-                            if (cdnServiceLabels.isNotEmpty() && page == "cdn") PlayerSettingsRow(stringResource(R.string.w9v_cdn_diagnostics)) { page = "cdnAdvanced" }
-                            if (cdnServiceLabels.isEmpty() || page == "cdnAdvanced") {
+                            if (cdnServiceLabels.isEmpty()) {
                             repeat(cdnCount) { index ->
                                 val diagnostic = cdnLineDiagnostics.firstOrNull { it.index == index }
                                 PlayerSettingsRow(diagnostic?.displayName ?: stringResource(R.string.w9v_cdn_line_fmt, index + 1), if (index == currentCdnIndex) stringResource(R.string.w9v_current) else null) {
@@ -980,7 +945,6 @@ internal fun VideoSettingsPanel(
                                     onSwitchCdnTo(index)
                                 }
                             }
-                            PlaybackCdnDiagnostics(cdnLineDiagnostics, isCdnProbing, cdnCount > 0, onProbeCdnCandidates, onSwitchCdnTo, Modifier.fillMaxWidth())
                             }
                         }
                     }

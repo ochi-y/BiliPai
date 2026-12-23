@@ -202,9 +202,6 @@ import com.android.purebilibili.feature.home.resolveHomeCardWallpaperSurfaceMode
 import com.android.purebilibili.feature.home.resolveHomeWallpaperBackdropAppearance
 import com.android.purebilibili.feature.home.resolveHomeWallpaperUri
 import com.android.purebilibili.core.ui.AppShapes
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.drawBackdrop
 import com.android.purebilibili.core.ui.AdaptivePullToRefreshBox
 import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.AppDialogAction
@@ -1699,7 +1696,7 @@ private fun SubscriptionFeedCard(
 private class SubscriptionCardFrost(
     val useRealtimeFrosted: Boolean,
     val isDarkCardTheme: Boolean,
-    private val backdrop: MiuixBackdrop?,
+    private val backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     private val shape: androidx.compose.ui.graphics.Shape,
     private val blurRadiusPx: Float,
     val containerColor: Color,
@@ -1707,11 +1704,7 @@ private class SubscriptionCardFrost(
     fun backdropModifier(): Modifier = if (!useRealtimeFrosted || backdrop == null) {
         Modifier
     } else {
-        Modifier.drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = { blur(blurRadiusPx, blurRadiusPx) },
-        )
+        Modifier
     }
 
     fun borderModifier(): Modifier = if (!useRealtimeFrosted) {

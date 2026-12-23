@@ -24,13 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.LocalComponentMotionEnabled
 import com.android.purebilibili.core.ui.LocalSystemReduceMotion
-import com.android.purebilibili.core.ui.blur.rememberContinuousBackdrop
-import com.android.purebilibili.core.ui.liquidglass.policy.LocalGlassQualityTier
-import com.android.purebilibili.feature.home.components.liquid.lens
-import com.android.purebilibili.feature.home.components.rememberMaterialBackdropBlur
-import com.android.purebilibili.feature.video.ui.section.playerBackdropRecordingAllowed
-import top.yukonga.miuix.kmp.blur.BackdropEffectScope
-import top.yukonga.miuix.kmp.blur.drawBackdrop
 import com.android.purebilibili.core.ui.components.LocalElasticPressEnabled
 import com.android.purebilibili.core.ui.components.LocalAppTopBarIconDecorationEnabled
 import com.android.purebilibili.core.ui.components.LocalAppIconButtonGlassSurfaceProvided
@@ -39,7 +32,6 @@ import com.android.purebilibili.core.ui.components.rememberAppElasticPressState
 import com.android.purebilibili.feature.home.components.biliPaiFloatingDockShell
 import com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderConfig
 import com.android.purebilibili.feature.home.components.resolveBiliPaiBottomBarContainerColor
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 private val LocalPlayerGlassGroupSurface = compositionLocalOf { false }
 
@@ -47,7 +39,7 @@ internal val LocalPlayerControlGlassEnabled = compositionLocalOf { false }
 internal val LocalPlayerLevelGestureActive = compositionLocalOf { false }
 
 /** The page owns capture; the controls only consume sibling content layers. */
-internal val LocalPlayerPageBackdrop = compositionLocalOf<Backdrop?> { null }
+internal val LocalPlayerPageBackdrop = compositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
 
 @Composable
 internal fun PlayerControlsBackdropHost(
@@ -92,31 +84,7 @@ internal fun PlayerControlGlassThumb(size: Dp, dragging: Boolean, modifier: Modi
 // 滑块只消费播放器已就绪的底图，不额外请求视频帧或创建独立录制源。
 @Composable
 private fun Modifier.playerThumbMaterial(diameter: Dp): Modifier {
-    val backdrop = LocalPlayerPageBackdrop.current
-    if (backdrop == null || !playerBackdropRecordingAllowed()) return background(Color.White, CircleShape)
-
-    val tuning = LocalLiquidGlassRenderConfig.current.tuning
-    val tier = LocalGlassQualityTier.current.value
-    val density = LocalDensity.current
-    val materialBlur = rememberMaterialBackdropBlur(tuning)
-    val effects = remember(diameter, density, tier, tuning, materialBlur) {
-        // 限制移动采样区的外扩；小滑块无需使用整块浮层的模糊与折射半径。
-        val radius = with(density) { minOf(tuning.backdropBlurRadius.dp, diameter * 0.25f, 3.dp).toPx() }
-        val depth = if (tier.allowsRefraction) tuning.contentDistortionScale * 0.3f else 0f
-        val height = with(density) { minOf((tuning.refractionHeight * depth).dp, diameter * 0.4f).toPx() }
-        val amount = with(density) { minOf((tuning.refractionAmount * depth).dp, diameter * 0.2f).toPx() }
-        val block: BackdropEffectScope.() -> Unit = {
-            if (radius > 0.5f) materialBlur(radius)
-            if (height > 0f && amount > 0f) lens(height, amount, qualityTier = tier)
-        }
-        block
-    }
-    return drawBackdrop(
-        backdrop = rememberContinuousBackdrop(backdrop),
-        shape = { CircleShape },
-        effects = effects,
-        onDrawSurface = { drawRect(Color.White.copy(alpha = 0.46f)) },
-    ).border(0.8.dp, Color.White.copy(alpha = 0.82f), CircleShape)
+    return background(Color.White, CircleShape)
 }
 
 /** 玻璃单图标采用等宽高槽位；文字胶囊与原生控件保留各自尺寸。 */
@@ -128,7 +96,7 @@ internal fun PlayerControlGlassDock(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(50),
-    feedbackBackdrop: Backdrop? = null,
+    feedbackBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     minimumReadabilityScrimAlpha: Float = 0f,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -197,7 +165,6 @@ internal fun PlayerControlGlassDock(
                 // 播放器控件保留媒体表面的白色前景，不跟随外部页面明暗取色。
                 LocalAppIconButtonGlassSurfaceProvided provides true,
                 androidx.compose.material3.LocalContentColor provides Color.White,
-                top.yukonga.miuix.kmp.theme.LocalContentColor provides Color.White,
             ) {
                 com.android.purebilibili.core.ui.blur.AppGlassContainerContent(
                     enabled = glass && shellSource != null,

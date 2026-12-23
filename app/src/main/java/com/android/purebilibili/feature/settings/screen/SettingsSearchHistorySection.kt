@@ -28,7 +28,6 @@ private val SETTINGS_SEARCH_QUICK_TOPIC_RES_IDS = listOf(
     R.string.settings_search_topic_app_icon,
     R.string.settings_search_topic_mini_player,
     R.string.settings_search_topic_background_play,
-    R.string.settings_search_topic_sponsor_block,
     R.string.settings_search_topic_quality,
     R.string.settings_search_topic_danmaku,
     R.string.settings_search_topic_bottom_bar,

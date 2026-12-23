@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import com.android.purebilibili.data.model.response.SearchType
 import com.android.purebilibili.feature.home.components.LiquidGlassTuning
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 
 /** 输入文字、联想和正文到达时，页面外壳只在其结构状态改变后重组。 */
 @Composable
@@ -50,7 +49,7 @@ internal fun SearchSuggestionsHost(
     onUpDirectClick: (SearchSuggestionUiModel) -> Unit = { onSuggestionClick(it.keyword) },
     onPgcDirectClick: (SearchSuggestionUiModel) -> Unit = { onSuggestionClick(it.keyword) },
     glassEnabled: Boolean = false,
-    backdrop: MiuixBackdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     tuning: LiquidGlassTuning? = null,
     darkTheme: Boolean = false,
     anchorBounds: Rect? = null,

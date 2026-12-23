@@ -1,7 +1,6 @@
 package com.android.purebilibili.feature.video.ui.components
 
 import com.android.purebilibili.core.ui.AppContentColors
-import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.rememberPlatformIcon
@@ -30,7 +29,6 @@ import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.feature.home.components.BottomBarLiquidSegmentedControl
 import com.android.purebilibili.feature.home.components.LocalFloatingBottomBarSingleDragRecoil
 import com.android.purebilibili.feature.video.viewmodel.CommentSortMode
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 import kotlin.math.ceil
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
@@ -170,7 +168,7 @@ fun CommentSortHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         CommentListTitle(
-            title = if (uiStyle == AppUiStyle.MIUIX) stringResource(R.string.w10v_comments) else stringResource(R.string.w10v_sorted_comments_fmt, sortMode.localizedLabel()),
+            title = stringResource(R.string.w10v_sorted_comments_fmt, sortMode.localizedLabel()),
             count = count,
             liquidGlassEnabled = liquidGlassEnabled,
             compactTypography = compactTypography,
@@ -260,7 +258,7 @@ fun CommentSortFilterBar(
     sortMode: CommentSortMode,
     onSortModeChange: (CommentSortMode) -> Unit,
     modifier: Modifier = Modifier,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     liquidGlassEffectsEnabled: Boolean = true,
     onSearchClick: (() -> Unit)? = null,
 ) {
@@ -317,7 +315,7 @@ fun CommentSegmentedControl(
     selectedIndex: Int,
     onScaleChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     liquidGlassEffectsEnabled: Boolean = true,
 ) {
     val liquidGlassEnabled = com.android.purebilibili.core.ui.LocalAppThemeConfig.current.liquidGlassEnabled &&

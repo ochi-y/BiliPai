@@ -30,7 +30,6 @@ sealed class ScreenRoutes(val route: String) {
             "aicu?uid=${uid?.takeIf { it > 0 } ?: 0}&category=${URLEncoder.encode(category, StandardCharsets.UTF_8.name())}"
     }
     object History : ScreenRoutes("history")
-    object PersonalRecap : ScreenRoutes("personal_recap")
     object Favorite : ScreenRoutes("favorite")
     object FavoriteSubscribed : ScreenRoutes("favorite_subscribed")
     object Subscriptions : ScreenRoutes("subscriptions")
@@ -160,8 +159,6 @@ sealed class ScreenRoutes(val route: String) {
             return "external_media/${encodeUrlComponentCompat(launchId)}"
         }
     }
-    object BottomBarSettings : ScreenRoutes("bottom_bar_settings")  //  底栏管理
-    object SettingsShare : ScreenRoutes("settings_share")
     object TipsSettings : ScreenRoutes("tips_settings") // [Feature] 小贴士 & 隐藏操作
     object KeyboardShortcutsSettings : ScreenRoutes("keyboard_shortcuts_settings") // [Feature] 键盘快捷键帮助
     object GamepadControlSettings : ScreenRoutes("gamepad_control_settings") // [Feature] 手柄控制设置

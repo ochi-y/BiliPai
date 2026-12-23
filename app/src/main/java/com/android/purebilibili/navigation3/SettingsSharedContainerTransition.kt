@@ -102,15 +102,15 @@ import com.android.purebilibili.feature.settings.LocalSettingsContainerSharedSco
 import com.android.purebilibili.feature.settings.SettingsSharedContainerOrigin
 import com.android.purebilibili.feature.settings.resolveSourceBiasedDepthPivot
 import kotlinx.coroutines.flow.collect
-import top.yukonga.miuix.kmp.nav.runtime.NavChange
-import top.yukonga.miuix.kmp.nav.transition.NavGesture
-import top.yukonga.miuix.kmp.nav.transition.NavMotion
-import top.yukonga.miuix.kmp.nav.transition.NavRole
-import top.yukonga.miuix.kmp.nav.transition.NavSettlePhase
-import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
-import top.yukonga.miuix.kmp.nav.transition.NavSwipeEdge
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
+import com.android.purebilibili.navigation.runtimehost.runtime.NavChange
+import com.android.purebilibili.navigation.runtimehost.transition.NavGesture
+import com.android.purebilibili.navigation.runtimehost.transition.NavMotion
+import com.android.purebilibili.navigation.runtimehost.transition.NavRole
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettlePhase
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettleSpec
+import com.android.purebilibili.navigation.runtimehost.transition.NavSwipeEdge
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransition
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitionScope
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.pow
@@ -1433,7 +1433,7 @@ internal class SettingsSharedContainerBounds(
     private var cachedFrameRunning = false
     private var cachedFrameRemoving = false
     private var cachedFrameGesture: NavGesture? = null
-    private var cachedFrameSettle: top.yukonga.miuix.kmp.nav.transition.NavSettle? = null
+    private var cachedFrameSettle: com.android.purebilibili.navigation.runtimehost.transition.NavSettle? = null
     private var cachedFrameSettleElapsedNanos = Long.MIN_VALUE
     private var cachedFrameWidth = -1f
     private var cachedFrameHeight = -1f

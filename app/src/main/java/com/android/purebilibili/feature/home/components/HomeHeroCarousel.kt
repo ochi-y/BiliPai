@@ -2,7 +2,6 @@
 
 package com.android.purebilibili.feature.home.components
 
-import com.android.purebilibili.feature.plugin.FeedVideoStatusBadges
 import com.android.purebilibili.core.ui.transition.videoCardSourceAnchor
 import coil3.request.crossfade
 
@@ -616,15 +615,14 @@ private fun HomeHeroCarouselCard(
                         .fillMaxSize()
                         .background(HeroCarouselBottomScrimBrush)
                 )
-                FeedVideoStatusBadges(
-                    bvid = video.bvid,
+                com.android.purebilibili.core.ui.components.VideoStatusBadges(
                     labels = video.statusLabels,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(AppSpacingTokens.Medium)
                         .videoCardShellReturnChromeAlpha(
-                            enabled = useCardShellSharedBounds,
                             bvid = video.bvid,
+                            enabled = useCardShellSharedBounds,
                             sourceRoute = sourceRoute,
                         ),
                 )

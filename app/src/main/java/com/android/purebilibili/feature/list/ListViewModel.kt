@@ -318,7 +318,6 @@ class HistoryViewModel(application: Application) : BaseListViewModel(application
         pendingRefreshOnReturn = false
         returnRefreshJob?.cancel()
         returnRefreshJob = null
-        recapSnapshots.clear()
         historySearchQuery = ""
         historyPagingJob?.cancel()
         historyPagingSession = null
@@ -341,7 +340,6 @@ class HistoryViewModel(application: Application) : BaseListViewModel(application
     }
 
 
-    internal val recapSnapshots = mutableMapOf<PersonalRecapWindow, HistoryRecapSnapshot>()
     private var historySearchQuery: String = ""
     private var historyListType: String? = null
     
@@ -1622,8 +1620,6 @@ class FavoriteViewModel(application: Application) : BaseListViewModel(applicatio
             }
         }
     }
-
-
 
     private suspend fun finishFolderMutation(result: Result<Unit>, successMessage: String) {
         AppStatusPillBus.showOrToast(

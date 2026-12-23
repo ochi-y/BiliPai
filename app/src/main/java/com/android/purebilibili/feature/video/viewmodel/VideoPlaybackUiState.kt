@@ -2,8 +2,7 @@ package com.android.purebilibili.feature.video.viewmodel
 
 import com.android.purebilibili.data.model.VideoLoadError
 import com.android.purebilibili.data.model.response.*
-import com.android.purebilibili.plugin.sdk.CdnLineDiagnostic
-import com.android.purebilibili.feature.video.note.VideoNoteUiState
+import com.android.purebilibili.core.contracts.CdnLineDiagnostic
 import com.android.purebilibili.feature.video.usecase.*
 import com.android.purebilibili.core.player.dash.AdaptiveDashPlaybackSource
 import com.android.purebilibili.feature.video.playback.audio.AudioFallbackReason
@@ -70,7 +69,7 @@ sealed class VideoPlaybackUiState {
         val currentCdnIndex: Int = 0,  // 当前使用的 CDN 索引 (0=主线路)
         val allVideoUrls: List<String> = emptyList(),  // 所有可用视频 URL (主+备用)
         val allAudioUrls: List<String> = emptyList(),   // 所有可用音频 URL (主+备用)
-        val cdnCandidateSources: List<com.android.purebilibili.plugin.sdk.PlaybackCdnCandidateSource> = emptyList(),
+        val cdnCandidateSources: List<com.android.purebilibili.core.contracts.PlaybackCdnCandidateSource> = emptyList(),
         val cdnLineDiagnostics: List<CdnLineDiagnostic> = emptyList(),
         val isCdnProbing: Boolean = false,
         // 🖼️ [新增] 视频预览图数据（用于进度条拖动预览）
@@ -82,9 +81,6 @@ sealed class VideoPlaybackUiState {
 
         val onlineCount: String = "",
         // [新增] AI Summary & BGM
-        val aiSummary: AiSummaryData? = null,
-        val aiSummaryPrompt: AiSummaryPromptState? = null,
-        val videoNoteState: VideoNoteUiState = VideoNoteUiState(),
         val bgmInfo: BgmInfo? = null,
         val bgmInfoList: List<BgmInfo> = emptyList(),
         // [New] AI Audio Translation
@@ -106,7 +102,6 @@ sealed class VideoPlaybackUiState {
         val ownerFollowerCount: Int? = null,
         val ownerVideoCount: Int? = null,
         // SponsorBlock 空降片段生成的标题徽标（如“赞助/恰饭”），空串表示不展示
-        val sponsorVideoLabel: String = "",
         val vipQualityIds: Set<Int> = emptySet(),
         val mediaSourceFailed: Boolean = false,
     ) : VideoPlaybackUiState() {

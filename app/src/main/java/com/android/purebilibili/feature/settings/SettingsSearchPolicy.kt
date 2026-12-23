@@ -145,7 +145,7 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         title = settingsDestinationCopy(SettingsSearchTarget.PRIVACY_PERMISSION).title,
         subtitle = settingsDestinationCopy(SettingsSearchTarget.PRIVACY_PERMISSION).summary,
         section = localizedString(R.string.settings_title, "设置"),
-        aliases = listOf("隐私与权限", "阅读与观看统计", "阅读统计", "观看统计", "我的回顾", "回顾", "隐私", "无痕", "权限", "权限管理", "黑名单", "屏蔽", "拉黑", "遥测", "数据收集", "崩溃报告", "使用统计", "收集信息", "关闭遥测", "Firebase")
+        aliases = listOf("隐私与权限", "隐私", "无痕", "权限", "权限管理", "黑名单", "屏蔽", "拉黑"),
     ),
     SettingsSearchEntry(
         settingId = "legacy.011",
@@ -176,12 +176,10 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
             "内存不足",
             "系统杀进程",
             "进程退出原因",
-            "使用情况统计",
             "增强诊断日志",
             "详细日志",
             "性能诊断",
             "隐私脱敏",
-            "播放器诊断日志",
             "画质降档诊断弹窗",
             "降档弹窗",
             "仅提示一次",
@@ -322,8 +320,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
             "省流量模式",
             "定向流量",
             "b站定向流量",
-            "详细统计信息",
-            "播放器诊断日志",
             "画质降档诊断弹窗",
             "降档弹窗",
             "高画质不可用弹窗",
@@ -340,38 +336,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
             "标签更小",
             "tag",
             "手势",
-        )
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.015",
-        target = SettingsSearchTarget.BOTTOM_BAR,
-        title = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).title,
-        subtitle = localizedString(R.string.w16a_srch_nav_sub, "底栏、顶部标签、平板侧边栏"),
-        section = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).title,
-        aliases = listOf(
-            "导航",
-            "导航设置",
-            "底栏",
-            "标签栏",
-            "导航栏",
-            "tab",
-            "顶部标签",
-            "顶部标签页",
-            "首页搜索框",
-            "首页顶栏收起",
-            "顶栏收起",
-            "侧边导航栏",
-            "侧边栏",
-            "平板导航",
-            "底部导航",
-            "底部栏",
-            "底栏顺序",
-            "底栏图标",
-            "底栏文字",
-            "底栏项目",
-            "底栏隐藏",
-            "底栏显示",
-            "悬浮底栏",
         )
     ),
     SettingsSearchEntry(
@@ -422,14 +386,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         section = settingsDestinationCopy(SettingsSearchTarget.PRIVACY_PERMISSION).title,
         page = SettingsRootCategory.PRIVACY_PERMISSION,
         aliases = listOf("评论检查记录", "发评反诈记录", "评论历史检测", "阴影屏蔽记录")
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.019",
-        target = SettingsSearchTarget.SETTINGS_SHARE,
-        title = settingsDestinationCopy(SettingsSearchTarget.SETTINGS_SHARE).title,
-        subtitle = localizedString(R.string.w16a_srch_share_sub, "把可分享的设置导出给他人，或从文件一键导入"),
-        section = localizedString(R.string.settings_group_backup_cache, "备份与缓存"),
-        aliases = listOf("设置分享", "分享设置", "导入", "导出", "json", "配置分享", "设置包", "备份设置", "恢复设置")
     ),
     SettingsSearchEntry(
         settingId = "legacy.021",
@@ -523,7 +479,7 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         title = settingsDestinationCopy(SettingsSearchTarget.TIPS).title,
         subtitle = settingsDestinationCopy(SettingsSearchTarget.TIPS).summary,
         section = localizedString(R.string.settings_group_help_tools, "帮助与工具"),
-        aliases = listOf("贴士", "技巧", "帮助", "隐藏操作", "摸鱼模式", "空降助手", "自动连播", "自动横竖屏", "配方引导", "玩法引导", "快速配方", "隐藏手感", "关闭配方")
+        aliases = listOf("贴士", "技巧", "帮助", "隐藏操作", "摸鱼模式", "自动连播", "自动横竖屏", "配方引导", "玩法引导", "快速配方", "隐藏手感", "关闭配方")
     ),
     SettingsSearchEntry(
         target = SettingsSearchTarget.KEYBOARD_SHORTCUTS,
@@ -594,10 +550,10 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         settingId = "legacy.038",
         target = SettingsSearchTarget.APPEARANCE,
         title = localizedString(R.string.w16a_srch_style_mode, "界面风格与明暗模式"),
-        subtitle = localizedString(R.string.w16a_srch_style_mode_sub, "切换界面风格、明暗模式、颜色来源和应用语言"),
+        subtitle = localizedString(R.string.w16a_srch_style_mode_sub, "调整明暗模式"),
         section = settingsDestinationCopy(SettingsSearchTarget.APPEARANCE).title,
         // 只保留本项专属别名；MD3 颜色/取色类词归「自定义 MD3 颜色」，避免重叠稀释精准度
-        aliases = listOf("界面风格", "界面预设 / 主题模式", "界面预设", "主题模式", "深色风格", "应用语言", "语言"),
+        aliases = listOf("界面风格", "界面预设 / 主题模式", "界面预设", "主题模式", "深色风格"),
         focusId = SettingsSearchFocusIds.APPEARANCE_THEME
     ),
     SettingsSearchEntry(
@@ -708,139 +664,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         aliases = listOf("省流量", "省流量模式", "节省流量"),
         focusId = SettingsSearchFocusIds.PLAYBACK_DATA_SAVER
     ),
-    SettingsSearchEntry(
-        settingId = "legacy.055",
-        target = SettingsSearchTarget.PLAYBACK,
-        title = localizedString(R.string.w16a_srch_debug_info, "播放信息与问题记录"),
-        subtitle = localizedString(R.string.w16a_srch_debug_info_sub, "显示播放状态并记录黑屏、卡顿等问题的排查信息"),
-        section = settingsDestinationCopy(SettingsSearchTarget.PLAYBACK).title,
-        aliases = listOf("记录播放问题", "播放器诊断 / 统计信息", "播放器诊断日志", "详细统计信息", "调试", "日志"),
-        focusId = SettingsSearchFocusIds.PLAYBACK_DEBUG
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.056",
-        target = SettingsSearchTarget.BOTTOM_BAR,
-        title = localizedString(R.string.w16a_srch_dock_search, "底栏与搜索按钮"),
-        subtitle = localizedString(R.string.w16a_srch_dock_search_sub, "底栏位置、图标动画和搜索按钮"),
-        section = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).title,
-        aliases = listOf(
-            "切换时放大图标",
-            "底栏搜索按钮",
-            "用底栏搜索当前列表",
-            "悬浮底栏 / 搜索联动",
-            "悬浮底栏",
-            "底栏搜索",
-            "底栏搜索联动",
-            "搜索入口",
-            "悬浮搜索",
-            "导航图标交叉缩放",
-            "图标放大缩小",
-            "选中图标 1.10 倍",
-            "底栏收拢",
-            "滚动时收成当前入口",
-            "底栏圆形图标",
-            "下滑收缩上滑展开",
-            "列表精简搜索",
-            "精简搜索",
-            "隐藏列表搜索栏",
-            "隐藏搜索栏",
-            "收藏搜索",
-            "历史搜索",
-            "稍后看搜索",
-            "稍后再看搜索",
-            "页内搜索",
-        ),
-        focusId = SettingsSearchFocusIds.BOTTOM_BAR_BEHAVIOR
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.057",
-        target = SettingsSearchTarget.BOTTOM_BAR,
-        title = localizedString(R.string.w16a_srch_dock_labels, "底栏显示与文字"),
-        subtitle = localizedString(R.string.w16a_srch_dock_labels_sub, "底部导航、标签显示"),
-        section = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).title,
-        aliases = listOf(
-            "底栏显示模式 / 标签样式",
-            "显示模式",
-            "标签样式",
-            "底栏显示模式",
-            "底栏标签样式",
-        ),
-        focusId = SettingsSearchFocusIds.BOTTOM_BAR_DISPLAY
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.058",
-        target = SettingsSearchTarget.BOTTOM_BAR,
-        title = localizedString(R.string.w16a_srch_top_tabs, "顶部标签管理"),
-        subtitle = localizedString(R.string.w16a_srch_top_tabs_sub, "显示、隐藏和排序标签，并设置首页右上角按钮"),
-        section = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).title,
-        aliases = listOf(
-            "隐藏首页分类栏",
-            "完全隐藏顶部标签",
-            "隐藏顶部标签",
-            "隐藏标签",
-            "顶部标签",
-            "顶部标签样式",
-            "顶部标签管理",
-            "标签排序",
-            "标签显示",
-            "推荐分类",
-            "直播标签",
-            "首页右上角",
-            "首页右上角入口",
-            "首页右上角消息",
-            "消息入口",
-            "设置图标",
-            "右上角设置",
-            "右上角消息",
-        ),
-        focusId = SettingsSearchFocusIds.BOTTOM_BAR_TOP_TABS
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.059",
-        target = SettingsSearchTarget.BOTTOM_BAR,
-        title = localizedString(R.string.w16a_srch_cat_order, "搜索分类栏顺序"),
-        subtitle = localizedString(R.string.w16a_srch_cat_order_sub, "调整搜索结果页顶部分类标签的显示顺序"),
-        section = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).title,
-        aliases = listOf(
-            "搜索分类",
-            "搜索分类栏",
-            "搜索分类顺序",
-            "分类顺序",
-            "搜索标签顺序",
-            "搜索Tab",
-            "搜索Tab顺序",
-            "UP主分类",
-            "搜索结果分类",
-        ),
-        focusId = SettingsSearchFocusIds.BOTTOM_BAR_SEARCH_TABS
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.060",
-        target = SettingsSearchTarget.BOTTOM_BAR,
-        title = localizedString(R.string.w16a_srch_tab_rail, "平板侧边导航栏"),
-        subtitle = localizedString(R.string.w16a_srch_tab_rail_sub, "设置平板上是否使用侧边栏以及是否显示账号切换"),
-        section = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).title,
-        aliases = listOf("平板布局", "平板导航", "侧边导航栏", "侧边栏"),
-        focusId = SettingsSearchFocusIds.BOTTOM_BAR_TABLET
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.061",
-        target = SettingsSearchTarget.BOTTOM_BAR,
-        title = localizedString(R.string.w16a_srch_bar_prev, "当前底栏预览"),
-        subtitle = localizedString(R.string.w16a_srch_bar_prev_sub, "查看当前显示项目和排列顺序"),
-        section = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).title,
-        aliases = listOf("当前底栏", "底栏预览", "底栏顺序"),
-        focusId = SettingsSearchFocusIds.BOTTOM_BAR_CURRENT
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.062",
-        target = SettingsSearchTarget.BOTTOM_BAR,
-        title = localizedString(R.string.w16a_srch_bar_avail, "可用底栏项目"),
-        subtitle = localizedString(R.string.w16a_srch_bar_avail_sub, "选择底栏显示哪些项目，并调整顺序"),
-        section = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).title,
-        aliases = listOf("可用项目", "底栏项目", "显示隐藏项目", "底栏图标", "底栏文字"),
-        focusId = SettingsSearchFocusIds.BOTTOM_BAR_AVAILABLE
-    )
 )
 
 private val FOLDABLE_UNFOLD_SETTING_IDS = setOf(
@@ -853,7 +676,6 @@ internal val settingsSearchEntryIds: List<String>
     get() = (settingsItemDirectory.map { it.settingId } + settingsSearchIndex().map { it.settingId }).distinct()
 
 private val MULTILINGUAL_SETTINGS_SEARCH_ALIASES: Map<String, List<String>> = mapOf(
-    "legacy.001" to listOf("Language", "App Language", "Theme", "Appearance", "Interface", "語言", "介面與主題", "外觀與主題"),
     "legacy.002" to listOf("Home", "Feed", "Recommended", "Timeline", "首頁與推薦", "推薦流"),
     "legacy.003" to listOf("Navigation", "Tabs", "Bottom Bar", "Top Tabs", "導航與標籤", "底列"),
     "legacy.004" to listOf("Quality", "Playback", "Video Quality", "Audio Quality", "Codec", "播放與畫質", "畫質"),
@@ -867,7 +689,6 @@ private val MULTILINGUAL_SETTINGS_SEARCH_ALIASES: Map<String, List<String>> = ma
     "legacy.014" to listOf("Playback Settings", "Player Settings", "播放設定"),
     "legacy.015" to listOf("Bottom Bar", "Dock", "底欄", "底列", "底部導航列"),
     "legacy.023" to listOf("Clear Cache", "Cache", "Storage", "清除快取", "快取"),
-    "legacy.024" to listOf("SponsorBlock", "Plugins", "Extensions", "Skins", "空降助手", "外掛中心", "插件中心"),
     "legacy.037" to listOf("Theme Color", "Accent Color", "Custom Color", "Material You", "主題色", "自訂主題顏色"),
     "legacy.038" to listOf("Dark Mode", "Theme Style", "Material", "Miuix", "深色模式", "介面風格"),
     "legacy.039" to listOf("Liquid Glass", "Frosted Glass", "Blur", "液態玻璃", "毛玻璃"),
@@ -1066,7 +887,6 @@ private fun buildSettingsSearchCatalog(
                         SettingsSearchFocusIds.PLAYBACK_NETWORK -> localizedString(R.string.pb_section_network_quality, "网络与画质")
                         SettingsSearchFocusIds.PLAYBACK_DATA_SAVER -> localizedString(R.string.pb_jump_data_saver, "省流量")
                         SettingsSearchFocusIds.PLAYBACK_DECODER -> localizedString(R.string.pb_page_decoder, "视频解码")
-                        SettingsSearchFocusIds.PLAYBACK_DEBUG -> localizedString(R.string.pb_page_diagnostics, "播放器诊断")
                         "animation_glass" -> localizedString(R.string.animation_glass_section_title, "液态玻璃与磨砂")
                         else -> null
                     }

@@ -75,27 +75,8 @@ import com.android.purebilibili.core.ui.rememberResolvedAppListItemStyle
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import com.android.purebilibili.core.ui.AppSurfaceTokens
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Card as MiuixCard
-import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.preference.ArrowPreference as MiuixArrowPreference
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBarDefaults
-import com.android.purebilibili.core.ui.toCachedImageVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Next as NativeArrowRight
-import top.yukonga.miuix.kmp.icon.symbol.Search as NativeSearch
-import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear as NativeSearchCleanup
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults as MiuixTextFieldDefaults
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 /**
@@ -197,22 +178,7 @@ internal fun resolveAdaptiveListComponentVisualSpec(
 ): AdaptiveListComponentVisualSpec {
     val chromeTokens = resolveAndroidNativeChromeTokens(uiStyle)
     val compactChrome = resolveCompactCapsuleChromeSpec(uiStyle)
-    return if (uiStyle == AppUiStyle.MIUIX) {
-        AdaptiveListComponentVisualSpec(
-            sectionStartPaddingDp = chromeTokens.denseHorizontalSpacingDp,
-            groupCornerRadiusDp = 16,
-            groupTonalElevationDp = chromeTokens.tonalSurfaceElevationDp,
-            iconCornerRadiusDp = 10,
-            iconContainerSizeDp = 38,
-            iconGlyphSizeDp = 20,
-            iconBackgroundAlpha = chromeTokens.selectedContainerAlpha,
-            gridCornerRadiusDp = 16,
-            searchBarCornerRadiusDp = compactChrome.primaryCornerRadiusDp,
-            searchBarHeightDp = compactChrome.primaryHeightDp,
-            dividerThicknessDp = 0f,
-            dividerStartIndentDp = chromeTokens.denseHorizontalSpacingDp
-        )
-    } else {
+    return run {
         AdaptiveListComponentVisualSpec(
             sectionStartPaddingDp = chromeTokens.denseHorizontalSpacingDp,
             groupCornerRadiusDp = chromeTokens.containerCornerRadiusDp,
@@ -298,15 +264,7 @@ internal fun resolveAdaptiveListRowVisualSpec(
 ): AdaptiveListRowVisualSpec {
     // Miuix rows use native internal spacing under either material; MD3 keeps its app spacing.
     // Native renderers retain their intrinsic content height; long text can grow the row.
-    return if (uiStyle == AppUiStyle.MIUIX) {
-        AdaptiveListRowVisualSpec(
-            insideHorizontalPaddingDp = 16,
-            insideVerticalPaddingDp = 16,
-            trailingIconSizeDp = 14,
-            trailingSpacingDp = AppChromeSizeTokens.MiuixPreferenceActionGapDp,
-            minTouchTargetHeightDp = AppChromeSizeTokens.MiuixPreferenceRowMinHeightDp
-        )
-    } else {
+    return run {
         AdaptiveListRowVisualSpec(
             insideHorizontalPaddingDp = 16,
             insideVerticalPaddingDp = AppChromeSizeTokens.PreferenceVerticalPaddingDp,
@@ -339,17 +297,7 @@ internal fun resolveAdaptiveGroupContainerColor(
     colorScheme: ColorScheme,
     globalWallpaperVisible: Boolean = false
 ): Color {
-    val resolvedColor = when (uiStyle) {
-        AppUiStyle.MIUIX -> colorScheme.surfaceContainer
-        AppUiStyle.MATERIAL3 -> colorScheme.surfaceContainerLow
-    }
-    if (globalWallpaperVisible && uiStyle == AppUiStyle.MIUIX) {
-        return com.android.purebilibili.core.ui.resolveGlobalWallpaperProtectiveColor(
-            baseColor = resolvedColor,
-            lightAlpha = 0.84f,
-            darkAlpha = 0.88f,
-        )
-    }
+    val resolvedColor = colorScheme.surfaceContainerLow
     return resolveGlobalWallpaperListContainerColor(
         containerColor = resolvedColor,
         colorScheme = colorScheme,
@@ -364,7 +312,7 @@ fun adaptivePreferenceGroupContainerColor(): Color = resolveAdaptiveGroupContain
     uiStyle = LocalAppUiStyle.current,
     colorScheme = MaterialTheme.colorScheme,
     globalWallpaperVisible = LocalGlobalWallpaperBackdropVisible.current &&
-        (LocalAppUiStyle.current != AppUiStyle.MIUIX || LocalMiuixPreferenceWallpaperGroups.current),
+        (true || LocalMiuixPreferenceWallpaperGroups.current),
 )
 
 /** 与实际分组共用圆角（液态玻璃取 `AppGlassTokens.CardCornerRadius`，原生取风格分组圆角）。 */
@@ -381,10 +329,7 @@ internal fun resolveAdaptiveSearchBarContainerColor(
     colorScheme: ColorScheme,
     globalWallpaperVisible: Boolean = false
 ): Color {
-    val resolvedColor = when (uiStyle) {
-        AppUiStyle.MIUIX -> colorScheme.surfaceContainerHigh
-        AppUiStyle.MATERIAL3 -> colorScheme.surfaceContainerHigh
-    }
+    val resolvedColor = colorScheme.surfaceContainerHigh
     return resolveGlobalWallpaperListContainerColor(
         containerColor = resolvedColor,
         colorScheme = colorScheme,
@@ -400,7 +345,7 @@ internal fun resolveAdaptiveSearchBarContainerOverride(
 
 internal fun shouldUseNativeMiuixSearchBar(
     uiStyle: AppUiStyle
-): Boolean = uiStyle == AppUiStyle.MIUIX
+): Boolean = false
 
 internal fun resolveGlobalWallpaperListContainerColor(
     containerColor: Color,
@@ -522,13 +467,6 @@ fun rememberAdaptiveSemanticIconTint(
     dynamicColorActive: Boolean = LocalDynamicColorActive.current
 ): Color {
     val colorScheme = MaterialTheme.colorScheme
-    val cursor = LocalAppEntryIconColorCursor.current
-    val neutralEntryColor = AppContentColors.secondaryText()
-    val requestsNeutralEntryColor = iconTint == Color.Unspecified || iconTint == neutralEntryColor
-    // Miuix 分组内的中性图标请求按声明顺序取多彩入口色；其余情况保持语义解析结果
-    if (uiStyle == AppUiStyle.MIUIX && cursor != null && requestsNeutralEntryColor) {
-        return remember(cursor) { cursor.nextColor() }
-    }
     return remember(iconTint, uiStyle, dynamicColorActive, colorScheme) {
         resolveAdaptiveSemanticIconTint(
             iconTint = iconTint,
@@ -614,18 +552,6 @@ fun AppAdaptiveSwitch(
 fun AdaptivePreferenceSectionTitleRenderer(title: String) {
     val uiStyle = LocalAppUiStyle.current
     val visualSpec = rememberAdaptiveListComponentVisualSpec()
-    if (uiStyle == AppUiStyle.MIUIX) {
-        SmallTitle(
-            text = title,
-            textColor = AppSurfaceTokens.onSurfaceVariantSummary(),
-            insideMargin = PaddingValues(
-                start = visualSpec.sectionStartPaddingDp.dp,
-                top = 24.dp,
-                bottom = 8.dp
-            )
-        )
-        return
-    }
     Text(
         text = appSearchHighlightedText(title),
         style = MaterialTheme.typography.titleSmall,
@@ -675,13 +601,6 @@ fun AdaptivePreferenceGroupRenderer(
         val bottom = if (segment == AppPreferenceGroupSegment.LAST) radius else 0.dp
         val segmentSurface = when {
             top == 0.dp && bottom == 0.dp -> Modifier.background(resolvedContainerColor)
-            uiStyle == AppUiStyle.MIUIX -> Modifier.squircleSurface(
-                color = resolvedContainerColor,
-                topStart = top,
-                topEnd = top,
-                bottomEnd = bottom,
-                bottomStart = bottom,
-            )
             else -> Modifier
                 .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
                 .background(resolvedContainerColor)
@@ -690,7 +609,7 @@ fun AdaptivePreferenceGroupRenderer(
             Column(
                 modifier = modifier
                     .fillMaxWidth()
-                    .padding(horizontal = if (uiStyle == AppUiStyle.MIUIX) 16.dp else 12.dp)
+                    .padding(horizontal = 12.dp)
                     .then(segmentSurface),
                 content = content,
             )
@@ -722,20 +641,6 @@ fun AdaptivePreferenceGroupRenderer(
         return
     }
 
-    if (uiStyle == AppUiStyle.MIUIX) {
-        val miuixCornerRadius = visualSpec.groupCornerRadiusDp.dp
-        MiuixCard(
-            modifier = modifier.padding(horizontal = 16.dp),
-            cornerRadius = miuixCornerRadius,
-            insideMargin = PaddingValues(0.dp),
-            colors = MiuixCardDefaults.defaultColors(color = resolvedContainerColor)
-        ) {
-            com.android.purebilibili.core.ui.ProvideOuterCornerRadius(miuixCornerRadius) {
-                content()
-            }
-        }
-        return
-    }
 
     Surface(
         modifier = modifier.padding(horizontal = 12.dp),
@@ -786,20 +691,14 @@ internal fun AdaptiveSwitchPreferenceContent(
         iconStyle,
     )
     val listItemStyle = rememberResolvedAppListItemStyle()
-    val liquidActivation = if (useAppLiquidValueControls()) {
-        remember { LiquidSwitchActivation() }
-    } else null
-    val rowCheckedChange: (Boolean) -> Unit = if (liquidActivation == null) {
+    val rowCheckedChange: (Boolean) -> Unit =
         appValueChangeWithFeedback(
             scene = com.android.purebilibili.core.ui.AppHapticScene.CONTROLS,
             feedbackType = { if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff },
             onValueChange = onCheckedChange,
         )
-    } else {
-        { liquidActivation.activate?.invoke() }
-    }
     val trailingSwitch: @Composable () -> Unit = {
-        CompositionLocalProvider(LocalLiquidSwitchActivation provides liquidActivation) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalLiquidSwitchActivation provides null) {
             AppAdaptiveSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
@@ -1104,10 +1003,10 @@ private fun Md3NativeListItemContent(
                     val useMiuixChevron = phosphorChevron == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
                     Icon(
                         imageVector = phosphorChevron
-                            ?: if (useMiuixChevron) MiuixIcons.Symbol.NativeArrowRight.toCachedImageVector(SymbolWeights.Light) else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            ?: Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
                         tint = valueColor,
-                        modifier = if (useMiuixChevron) Modifier.size(width = 10.dp, height = 16.dp) else Modifier.size(20.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -1200,89 +1099,6 @@ internal fun AdaptivePreferenceContent(
     val miuixContentModifier = if (contentModifier != Modifier && onClick != null) {
         Modifier.clickable(onClick = onClick).then(contentModifier)
     } else contentModifier
-    if (nativeListItem && clickableRenderer == AppClickableItemRenderer.MIUIX_ARROW) {
-        MiuixArrowPreference(
-            modifier = miuixContentModifier,
-            title = title,
-            titleColor = BasicComponentDefaults.titleColor(color = textColor),
-            summary = subtitle?.takeIf { it.isNotBlank() },
-            summaryColor = BasicComponentDefaults.summaryColor(color = subtitleColor),
-            onClick = miuixClick,
-            insideMargin = PaddingValues(
-                horizontal = rowSpec.insideHorizontalPaddingDp.dp,
-                vertical = rowSpec.insideVerticalPaddingDp.dp
-            ),
-            startAction = {
-                when {
-                    leadingContent != null -> leadingContent()
-                    icon != null -> {
-                        Box(
-                            modifier = Modifier
-                                .size(visualSpec.iconContainerSizeDp.dp)
-                                .appPreferenceIconBackground(
-                                    color = effectiveIconTint.copy(alpha = iconBackgroundAlpha),
-                                    cornerRadius = visualSpec.iconCornerRadiusDp.dp,
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = iconContentColor,
-                                modifier = Modifier.size(visualSpec.iconGlyphSizeDp.dp)
-                            )
-                        }
-                    }
-
-                    iconPainter != null -> {
-                        Box(
-                            modifier = Modifier
-                                .size(visualSpec.iconContainerSizeDp.dp)
-                                .appPreferenceIconBackground(
-                                    color = if (effectiveIconTint == Color.Unspecified) {
-                                        Color.Transparent
-                                    } else {
-                                        effectiveIconTint.copy(alpha = iconBackgroundAlpha)
-                                    },
-                                    cornerRadius = visualSpec.iconCornerRadiusDp.dp,
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = iconPainter,
-                                contentDescription = null,
-                                tint = iconContentColor,
-                                modifier = Modifier.size(visualSpec.iconGlyphSizeDp.dp)
-                            )
-                        }
-                    }
-                }
-            },
-            endActions = {
-                trailingContent?.invoke()
-                if (!value.isNullOrBlank()) {
-                    if (trailingContent != null) Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = valueColor,
-                        maxLines = APP_PREFERENCE_VALUE_MAX_LINES,
-                        softWrap = true,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                        modifier = Modifier
-                            // Miuix 已在整行测量中给 endActions 分配宽度。
-                            .widthIn(max = APP_PREFERENCE_VALUE_MAX_WIDTH_DP.dp)
-                            .onLongPressAction(
-                                enabled = enableCopy && onCopyRequest != null,
-                                onLongPress = { onCopyRequest?.invoke(copyValue ?: value, title) },
-                            )
-                    )
-                }
-            },
-        )
-        return
-    }
     if (clickableRenderer == AppClickableItemRenderer.MD3_BASIC) {
         val feedbackClick = appActionWithFeedback { onClick?.invoke() }
         val rowStyles = rememberAppPreferenceRowTextStyles()
@@ -1368,109 +1184,15 @@ internal fun AdaptivePreferenceContent(
                         val useMiuixChevron = phosphorChevron == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
                         Icon(
                             imageVector = phosphorChevron
-                                ?: if (useMiuixChevron) MiuixIcons.Symbol.NativeArrowRight.toCachedImageVector(SymbolWeights.Light) else Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                ?: Icons.AutoMirrored.Filled.ArrowForwardIos,
                             contentDescription = null,
                             tint = chevronTint,
-                            modifier = if (useMiuixChevron) Modifier.size(width = 10.dp, height = 16.dp) else Modifier.size(rowSpec.trailingIconSizeDp.dp)
+                            modifier = Modifier.size(rowSpec.trailingIconSizeDp.dp)
                         )
                     }
                 }
             }
         }
-        return
-    }
-    if (clickableRenderer != AppClickableItemRenderer.MD3_BASIC) {
-        BasicComponent(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = rowSpec.minTouchTargetHeightDp.dp)
-                .then(miuixContentModifier),
-            title = title,
-            summary = subtitle,
-            onClick = miuixClick,
-            insideMargin = PaddingValues(
-                horizontal = rowSpec.insideHorizontalPaddingDp.dp,
-                vertical = rowSpec.insideVerticalPaddingDp.dp
-            ),
-            startAction = {
-                when {
-                    leadingContent != null -> leadingContent()
-                    icon != null -> {
-                        Box(
-                            modifier = Modifier
-                                .size(visualSpec.iconContainerSizeDp.dp)
-                                .appPreferenceIconBackground(
-                                    color = effectiveIconTint.copy(alpha = iconBackgroundAlpha),
-                                    cornerRadius = visualSpec.iconCornerRadiusDp.dp,
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = iconContentColor,
-                                modifier = Modifier.size(visualSpec.iconGlyphSizeDp.dp)
-                            )
-                        }
-                    }
-
-                    iconPainter != null -> {
-                        Box(
-                            modifier = Modifier
-                                .size(visualSpec.iconContainerSizeDp.dp)
-                                .appPreferenceIconBackground(
-                                    color = if (effectiveIconTint == Color.Unspecified) {
-                                        Color.Transparent
-                                    } else {
-                                        effectiveIconTint.copy(alpha = iconBackgroundAlpha)
-                                    },
-                                    cornerRadius = visualSpec.iconCornerRadiusDp.dp,
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = iconPainter,
-                                contentDescription = null,
-                                tint = iconContentColor,
-                                modifier = Modifier.size(visualSpec.iconGlyphSizeDp.dp)
-                            )
-                        }
-                    }
-                }
-            },
-            endActions = {
-                trailingContent?.invoke()
-                if (!value.isNullOrBlank()) {
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppSurfaceTokens.onSurfaceVariantSummary(),
-                        maxLines = APP_PREFERENCE_VALUE_MAX_LINES,
-                        softWrap = true,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                        modifier = Modifier
-                            .widthIn(max = APP_PREFERENCE_VALUE_MAX_WIDTH_DP.dp)
-                            .onLongPressAction(
-                                enabled = enableCopy && onCopyRequest != null,
-                                onLongPress = { onCopyRequest?.invoke(copyValue ?: value, title) },
-                            )
-                    )
-                    Spacer(modifier = Modifier.width(rowSpec.trailingSpacingDp.dp))
-                }
-                if (onClick != null && showChevron) {
-                    val phosphorChevron = rememberAppPhosphorIconOrNull("KeyboardArrowRight")
-                    val useMiuixChevron = phosphorChevron == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
-                    Icon(
-                        imageVector = phosphorChevron
-                            ?: if (useMiuixChevron) MiuixIcons.Symbol.NativeArrowRight.toCachedImageVector(SymbolWeights.Light) else Icons.AutoMirrored.Filled.ArrowForwardIos,
-                        contentDescription = null,
-                        tint = AppSurfaceTokens.onSurfaceVariantActions(),
-                        modifier = if (useMiuixChevron) Modifier.size(width = 10.dp, height = 16.dp) else Modifier.size(rowSpec.trailingIconSizeDp.dp)
-                    )
-                }
-            }
-        )
         return
     }
 }
@@ -1594,7 +1316,7 @@ fun AdaptiveSearchFieldRenderer(
             val useMiuixIcons = phosphorSearch == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
             AppIcon(
                 imageVector = phosphorSearch
-                    ?: if (useMiuixIcons) MiuixIcons.Symbol.NativeSearch.toCachedImageVector() else Icons.Default.Search,
+                    ?: Icons.Default.Search,
                 contentDescription = null,
                 modifier = Modifier.padding(start = leadingIconHorizontalOffset).size(if (useMiuixIcons || phosphorSearch != null) 20.dp else 22.dp),
             )
@@ -1606,7 +1328,7 @@ fun AdaptiveSearchFieldRenderer(
                 AppIconButton(onClick = onClear, modifier = Modifier.size(32.dp)) {
                     AppIcon(
                         imageVector = phosphorClear
-                            ?: if (useMiuixIcons) MiuixIcons.Symbol.NativeSearchCleanup.toCachedImageVector() else Icons.Default.Clear,
+                            ?: Icons.Default.Clear,
                         contentDescription = androidx.compose.ui.res.stringResource(com.android.purebilibili.designsystem.R.string.ds_clear_search),
                         modifier = if (useMiuixIcons || phosphorClear != null) Modifier.size(18.dp) else Modifier,
                     )
@@ -1629,21 +1351,15 @@ fun AppSearchEntry(
 ) {
     val uiStyle = LocalAppUiStyle.current
     val nativeMiuix = isMiuixNonGlassEnabled()
-    val hintColor = if (nativeMiuix) MiuixTheme.colorScheme.onSurfaceContainerHigh else AppContentColors.secondaryText()
-    val shape = if (nativeMiuix) androidx.compose.foundation.shape.CircleShape
-        else if (uiStyle == AppUiStyle.MIUIX) androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
-        else androidx.compose.foundation.shape.CircleShape
-    val defaultContainerColor = if (nativeMiuix) MiuixTheme.colorScheme.surfaceContainerHigh
-        else AppSurfaceTokens.searchContainer()
-    val labelStyle = if (nativeMiuix) MiuixTheme.textStyles.main.copy(
-        fontSize = SearchBarDefaults.InputFieldFontSize,
-        fontWeight = FontWeight.Medium,
-    ) else MaterialTheme.typography.bodyMedium
+    val hintColor = AppContentColors.secondaryText()
+    val shape = androidx.compose.foundation.shape.CircleShape
+    val defaultContainerColor = AppSurfaceTokens.searchContainer()
+    val labelStyle = MaterialTheme.typography.bodyMedium
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = if (nativeMiuix) SearchBarDefaults.InputFieldMinHeight else 40.dp)
-            .then(if (nativeMiuix) Modifier else Modifier.appSearchElasticPress())
+            .heightIn(min = 40.dp)
+            .then(Modifier.appSearchElasticPress())
             .clip(shape)
             .background(if (containerColor == Color.Unspecified) defaultContainerColor else containerColor)
             .onFocusChanged { if (openOnFocus && it.isFocused) onClick() }
@@ -1660,13 +1376,7 @@ fun AppSearchEntry(
                 tint = hintColor,
                 modifier = Modifier.size(20.dp),
             )
-        } else if (currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX) {
-            top.yukonga.miuix.kmp.basic.Icon(
-                imageVector = MiuixIcons.Symbol.NativeSearch.toCachedImageVector(),
-                contentDescription = if (showPlaceholder) null else androidx.compose.ui.res.stringResource(com.android.purebilibili.designsystem.R.string.ds_search),
-                tint = hintColor,
-            )
-        } else {
+        } else run {
             AppIcon(Icons.Default.Search, contentDescription = if (showPlaceholder) null else androidx.compose.ui.res.stringResource(com.android.purebilibili.designsystem.R.string.ds_search),
                 tint = hintColor, modifier = Modifier.size(22.dp))
         }
@@ -1693,42 +1403,6 @@ fun AdaptiveTextFieldRenderer(
     supportingText: @Composable (() -> Unit)? = null,
 ) {
     val uiStyle = LocalAppUiStyle.current
-    if (shouldUseNativeMiuixSearchBar(uiStyle)) {
-        val nativeError = isMiuixNonGlassEnabled() && isError
-        val errorColor = AppContentColors.error()
-        Column(modifier = modifier.fillMaxWidth()) {
-            com.android.purebilibili.core.ui.ProvideAppHapticScene(com.android.purebilibili.core.ui.AppHapticScene.TEXT) {
-                MiuixTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    // 原生输入框本身只在聚焦时绘制边框，错误态额外保留失焦后的轮廓。
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (nativeError) Modifier.squircleBorder(
-                            width = 2.dp,
-                            color = errorColor,
-                            cornerRadius = MiuixTextFieldDefaults.CornerRadius,
-                        ) else Modifier),
-                    label = label ?: placeholder.orEmpty(),
-                    useLabelAsPlaceholder = label == null,
-                    keyboardOptions = keyboardOptions,
-                    singleLine = singleLine,
-                    minLines = minLines,
-                    maxLines = maxLines,
-                    colors = MiuixTextFieldDefaults.textFieldColors(
-                        labelColor = if (nativeError) errorColor else MiuixTheme.colorScheme.onSecondaryContainer,
-                        borderColor = if (isError) {
-                            errorColor
-                        } else {
-                            MiuixTheme.colorScheme.primary
-                        },
-                    ),
-                )
-            }
-            supportingText?.invoke()
-        }
-        return
-    }
     com.android.purebilibili.core.ui.ProvideAppHapticScene(com.android.purebilibili.core.ui.AppHapticScene.TEXT) {
         OutlinedTextField(
             value = value,
@@ -1744,50 +1418,4 @@ fun AdaptiveTextFieldRenderer(
             supportingText = supportingText
         )
     }
-}
-
-@Composable
-private fun MiuixAdaptiveSearchBar(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier,
-    placeholder: String,
-    containerColor: Color,
-    height: androidx.compose.ui.unit.Dp,
-    forceExpandedInput: Boolean = false,
-    onSearch: () -> Unit = {},
-    interactionSource: MutableInteractionSource? = null,
-) {
-    if (forceExpandedInput) {
-        InputField(
-            query = query,
-            onQueryChange = onQueryChange,
-            onSearch = { onSearch() },
-            expanded = true,
-            onExpandedChange = {},
-            modifier = modifier
-                .fillMaxWidth()
-                .height(height),
-            label = placeholder,
-            color = containerColor,
-            interactionSource = interactionSource,
-        )
-        return
-    }
-    var expanded by rememberSaveable {
-        mutableStateOf(query.isNotBlank())
-    }
-    InputField(
-        query = query,
-        onQueryChange = onQueryChange,
-        onSearch = { onSearch() },
-        expanded = expanded || query.isNotBlank(),
-        onExpandedChange = { expanded = it },
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height),
-        label = placeholder,
-        color = containerColor,
-        interactionSource = interactionSource,
-    )
 }

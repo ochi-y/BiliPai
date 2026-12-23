@@ -6,8 +6,8 @@ import android.net.Network
 import android.os.SystemClock
 import com.android.purebilibili.core.network.NetworkModule
 import com.android.purebilibili.data.repository.VideoRepository
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidate
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidateSource
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidate
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidateSource
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +23,7 @@ import com.android.purebilibili.core.util.localizedString
 
 private const val SAMPLE_BVID = "BV1fK4y1t7hj"
 private const val SAMPLE_CID = 196018899L
-internal const val CDN_SPEED_TEST_SAMPLE_BYTES = 512 * 1024
+internal const val CDN_SPEED_TEST_SAMPLE_BYTES = 128 * 1024
 private const val RESULT_TTL_MS = 30 * 60_000L
 
 internal data class CdnSpeedResult(
@@ -32,43 +32,6 @@ internal data class CdnSpeedResult(
     val responseMs: Long?,
     val host: String? = preference.host,
 )
-
-internal data class CdnSpeedApplyComparison(
-    val bestPreference: PlaybackCdnPreference,
-    val bestBytesPerSecond: Long,
-    val bestResponseMs: Long?,
-    val currentPreference: PlaybackCdnPreference,
-    val currentBytesPerSecond: Long?,
-) {
-    /** 实测最快节点相对当前所选节点的速率倍率；无法对比或当前已不慢于最快节点时为 null。 */
-    val speedupRatio: Double?
-        get() {
-            val current = currentBytesPerSecond ?: return null
-            if (current <= 0L || bestBytesPerSecond <= current) return null
-            return bestBytesPerSecond.toDouble() / current.toDouble()
-        }
-}
-
-internal fun buildCdnSpeedApplyComparison(
-    results: List<CdnSpeedResult>,
-    currentPreference: PlaybackCdnPreference,
-): CdnSpeedApplyComparison? {
-    val best = results
-        .filter { it.bytesPerSecond != null && it.bytesPerSecond > 0L }
-        .maxByOrNull { it.bytesPerSecond ?: 0L }
-        ?: return null
-    val currentSpeed = results
-        .firstOrNull { it.preference == currentPreference }
-        ?.bytesPerSecond
-        ?.takeIf { it > 0L }
-    return CdnSpeedApplyComparison(
-        bestPreference = best.preference,
-        bestBytesPerSecond = best.bytesPerSecond!!,
-        bestResponseMs = best.responseMs,
-        currentPreference = currentPreference,
-        currentBytesPerSecond = currentSpeed,
-    )
-}
 
 internal enum class CdnResultSort(private val defaultLabel: String, val labelRes: Int) {
     FASTEST("从快到慢", R.string.w15_cdn_sort_fastest),
@@ -93,17 +56,6 @@ internal sealed interface CdnSpeedTestUpdate {
     data object Finished : CdnSpeedTestUpdate
     data class Failed(val message: String) : CdnSpeedTestUpdate
 }
-
-internal fun rankCdnSpeedResults(
-    results: List<CdnSpeedResult>,
-    sort: CdnResultSort = CdnResultSort.FASTEST,
-    completedByHost: Map<String, Int> = emptyMap(),
-): List<CdnSpeedResult> =
-    results.sortedWith(
-        cdnResultComparator<CdnSpeedResult>(sort, { result ->
-            result.host?.let(completedByHost::get) ?: 0
-        }, CdnSpeedResult::bytesPerSecond).thenBy { it.responseMs },
-    )
 
 internal fun <T> cdnResultComparator(
     sort: CdnResultSort,
@@ -135,12 +87,7 @@ internal object CdnSpeedTest {
 
     fun recommendedPreference(): PlaybackCdnPreference? {
         val context = NetworkModule.appContext ?: return null
-        if (report.value != null) {
-            currentResults(context)?.firstOrNull()?.takeIf { it.bytesPerSecond != null }?.preference?.let {
-                return it
-            }
-        }
-        return CdnHostSpeedMemory.recommendedPreference(context)
+        return currentResults(context)?.filter { (it.bytesPerSecond ?: 0L) > 0L }?.maxByOrNull { it.bytesPerSecond ?: 0L }?.preference
     }
 
     fun observeResults(context: Context) = callbackFlow<Network?> {
@@ -188,10 +135,7 @@ internal object CdnSpeedTest {
         val urls = (listOf(sample.baseUrl) + sample.backupUrl.orEmpty())
             .filter { it.startsWith("https://") }
         val candidates = urls.map { PlaybackCdnCandidate(it, null, PlaybackCdnCandidateSource.ORIGINAL) }
-        val targets = PlaybackCdnPreference.entries
-            .filter { it != PlaybackCdnPreference.AUTO }
-            // Prefer a named line when it and the sample's base URL use the same server.
-            .sortedByDescending { it.host != null }
+        val targets = listOf(PlaybackCdnPreference.ALI, PlaybackCdnPreference.COS, PlaybackCdnPreference.HW)
             .mapNotNull { preference ->
                 val url = applyPlaybackCdnPreference(candidates, preference).firstOrNull()?.videoUrl
                     ?.takeUnless(::isRiskyCdnUrl)
@@ -211,7 +155,7 @@ internal object CdnSpeedTest {
         }
         val client = CdnPlaybackDataSource.rangeClient.newBuilder()
             .retryOnConnectionFailure(false)
-            .callTimeout(4, TimeUnit.SECONDS)
+            .callTimeout(2, TimeUnit.SECONDS)
             .build()
         val range = CdnByteRange(0L, CDN_SPEED_TEST_SAMPLE_BYTES - 1L)
         var results = emptyList<CdnSpeedResult>()
@@ -228,13 +172,6 @@ internal object CdnSpeedTest {
                     trySend(current.copy(downloaded = bytes, bytesPerSecond = bytes * 1_000L / elapsedMs))
                 }
                 val speedBps = measured.bytes.size * 1_000L / measured.elapsedMs
-                CdnHostSpeedMemory.recordSample(
-                    context = context,
-                    host = host,
-                    speedBps = speedBps,
-                    transferredBytes = measured.bytes.size.toLong(),
-                    firstByteMs = measured.firstByteMs,
-                )
                 CdnSpeedResult(preference, speedBps, measured.firstByteMs, host)
             } catch (_: IOException) {
                 CdnSpeedResult(preference, null, null, host)
@@ -245,7 +182,7 @@ internal object CdnSpeedTest {
             send(CdnSpeedTestUpdate.Failed(localizedString(R.string.w15_cdn_net_switched, "网络已切换，请重新测速")))
             return
         }
-        val ranked = rankCdnSpeedResults(results)
+        val ranked = results.sortedByDescending { it.bytesPerSecond ?: 0L }
         report.value = Report(network, SystemClock.elapsedRealtime(), ranked)
         send(CdnSpeedTestUpdate.Finished)
     }

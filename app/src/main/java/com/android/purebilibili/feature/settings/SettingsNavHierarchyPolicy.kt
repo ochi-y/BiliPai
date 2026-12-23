@@ -97,7 +97,7 @@ internal fun resolveSettingsCategoryDirectTargetKey(
     SettingsRootCategory.APPEARANCE_THEME -> BiliPaiNavKey.AppearanceSettings
     SettingsRootCategory.ANIMATION_HAPTICS -> BiliPaiNavKey.AnimationSettings
     SettingsRootCategory.PLUGINS_EXTENSIONS -> BiliPaiNavKey.PluginsSettings()
-    SettingsRootCategory.NAVIGATION_INTERACTION -> BiliPaiNavKey.BottomBarSettings
+    SettingsRootCategory.NAVIGATION_INTERACTION -> BiliPaiNavKey.Settings
     SettingsRootCategory.HOME_RECOMMENDATION -> BiliPaiNavKey.HomeSettings
     // 播放设置页同时承载画质与互动评论分组，分类页不再提供二选一入口。
     SettingsRootCategory.PLAYBACK_QUALITY -> BiliPaiNavKey.PlaybackSettings

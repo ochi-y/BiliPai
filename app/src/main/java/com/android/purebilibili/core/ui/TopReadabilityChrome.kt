@@ -12,8 +12,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.android.purebilibili.core.ui.blur.unifiedBlur
-import dev.chrisbanes.haze.HazeState
 
 @Composable
 fun TopReadabilityChrome(
@@ -21,17 +19,16 @@ fun TopReadabilityChrome(
     height: Dp = 104.dp,
     surfaceColor: Color = AppSurfaceTokens.groupedListContainer(),
     surfaceAlpha: Float = 0.74f,
-    hazeState: HazeState? = null,
     hazeEnabled: Boolean = false
 ) {
     val heightDp = height.value.toInt()
-    val spec = remember(heightDp, surfaceColor, surfaceAlpha, hazeState, hazeEnabled) {
+    val spec = remember(heightDp, surfaceColor, surfaceAlpha, hazeEnabled) {
         resolveTopReadabilityChromeSpec(
             requestedHeightDp = heightDp,
             surfaceColor = surfaceColor,
             surfaceAlpha = surfaceAlpha,
-            hazeRequested = hazeEnabled,
-            hasHazeState = hazeState != null
+            hazeRequested = false,
+        hasHazeState = false,
         )
     }
     if (spec.heightDp <= 0) return
@@ -41,11 +38,8 @@ fun TopReadabilityChrome(
             .fillMaxWidth()
             .height(spec.heightDp.dp)
             .then(
-                if (spec.useHaze && hazeState != null) {
-                    Modifier.unifiedBlur(
-                        hazeState = hazeState,
-                        shape = RectangleShape
-                    )
+                if (spec.useHaze && false) {
+                    Modifier
                 } else {
                     Modifier
                 }

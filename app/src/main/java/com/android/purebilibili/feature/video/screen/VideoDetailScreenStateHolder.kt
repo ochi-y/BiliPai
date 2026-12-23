@@ -13,66 +13,45 @@ import com.android.purebilibili.core.ui.motion.continuityTween
 import com.android.purebilibili.core.ui.components.appElasticPress
 
 
-import com.android.purebilibili.feature.video.ambient.PlayerAmbientLayout
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import com.android.purebilibili.core.ui.resolveFilledButtonContainerColor
-import com.android.purebilibili.core.ui.resolveFilledButtonContentColor
 import com.android.purebilibili.core.ui.AppChromeSizeTokens
 import com.android.purebilibili.core.ui.isMiuixNonGlassEnabled
 import com.android.purebilibili.core.refresh.HistoryRefreshSuppression
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppIconButton
 import com.android.purebilibili.core.ui.components.AppText
-import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.core.util.toAdaptiveStrategySnapshot
 
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.Settings
-import android.view.OrientationEventListener
 import android.view.Window
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import com.android.purebilibili.core.ui.components.AppLazyColumn as LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import com.android.purebilibili.core.ui.components.appVerticalScroll as verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -80,7 +59,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.core.ui.components.AppMorphingPlayPauseIcon
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,12 +66,8 @@ import com.android.purebilibili.core.ui.components.AppGlassMenuSource
 import com.android.purebilibili.core.ui.components.appGlassMenuSource
 import com.android.purebilibili.core.ui.components.rememberAppGlassMenuSource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
@@ -101,30 +75,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.draggable
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.android.purebilibili.data.model.response.BgmInfo
-import com.android.purebilibili.data.model.CommentFraudStatus
 import com.android.purebilibili.data.repository.VideoRepository
 import androidx.core.view.WindowInsetsCompat
 import androidx.media3.common.Player
@@ -132,10 +93,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
 import com.android.purebilibili.feature.video.player.shouldReclaimVideoPlaybackSession
-import com.android.purebilibili.core.ui.rememberAppPlayerChromeProfile
-import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.AppWindowSystemUiController
 import com.android.purebilibili.core.ui.getWindowNavigationBarColor
@@ -145,77 +103,38 @@ import com.android.purebilibili.core.ui.setWindowNavigationBarColor
 import com.android.purebilibili.core.ui.setWindowStatusBarColor
 //  已改用 AppContentColors.accent()
 
-import com.android.purebilibili.data.model.response.RelatedVideo
-import com.android.purebilibili.data.model.response.ReplyItem
-import com.android.purebilibili.data.model.response.UgcSeason
-import com.android.purebilibili.data.model.response.VideoTag
-import com.android.purebilibili.data.model.response.ViewInfo
 import com.android.purebilibili.data.model.response.ViewPoint
-import com.android.purebilibili.feature.common.resolveIndexedVideoLazyKey
 // Refactored UI components
-import com.android.purebilibili.feature.video.ui.section.VideoTitleSection
-import com.android.purebilibili.feature.video.ui.section.VideoTitleWithDesc
-import com.android.purebilibili.feature.video.ui.section.UpInfoSection
-import com.android.purebilibili.feature.video.ui.section.DescriptionSection
-import com.android.purebilibili.feature.video.ui.section.ActionButtonsRow
-import com.android.purebilibili.feature.video.ui.section.ActionButton
-import com.android.purebilibili.feature.video.ui.components.RelatedVideosHeader
-import com.android.purebilibili.feature.video.ui.components.RelatedVideoItem
-import com.android.purebilibili.feature.video.ui.components.CoinDialog
-import com.android.purebilibili.feature.video.ui.components.CollectionRow
-import com.android.purebilibili.feature.video.ui.components.CollectionSheet
-import com.android.purebilibili.feature.video.ui.components.PagesSelector
 // Imports for moved classes
 import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackViewModel
 import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackUiState
 import com.android.purebilibili.feature.video.viewmodel.VideoComposerViewModel
 import com.android.purebilibili.feature.video.viewmodel.VideoEngagementViewModel
-import com.android.purebilibili.feature.video.viewmodel.VideoEngagementEvent
 import com.android.purebilibili.feature.video.viewmodel.VideoSupplementViewModel
-import com.android.purebilibili.feature.video.viewmodel.toEngagementSeed
-import com.android.purebilibili.feature.video.viewmodel.toSupplementSeed
-import com.android.purebilibili.feature.video.viewmodel.QualitySwitchFailureDialogState
-import com.android.purebilibili.feature.video.viewmodel.CommentUiState
 import com.android.purebilibili.feature.video.viewmodel.VideoCommentViewModel
 import com.android.purebilibili.feature.video.danmaku.rememberDanmakuManager
 import com.android.purebilibili.feature.video.playback.session.PlaybackPauseOwner
 import com.android.purebilibili.feature.video.state.VideoPlayerState
 import com.android.purebilibili.feature.video.state.rememberVideoPlayerState
 import com.android.purebilibili.feature.video.state.shouldReuseMiniPlayerAtEntry
-import com.android.purebilibili.feature.video.ui.section.VideoPlayerSection
-import com.android.purebilibili.feature.video.ui.section.VideoPlayerSectionActions
-import com.android.purebilibili.feature.video.ui.section.VideoPlayerSectionState
 import com.android.purebilibili.feature.video.ui.section.resolveAllowLivePlayerSharedElementForMorph
 import com.android.purebilibili.feature.video.ui.section.resolveNavigationLiveSurfaceTextureEnabled
-import com.android.purebilibili.feature.video.ui.section.shouldKeepVideoPlaybackAwake
 import com.android.purebilibili.feature.screenshot.AppScreenshotGestureBlockState
-import com.android.purebilibili.feature.video.ui.components.ReplyHeader
-import com.android.purebilibili.feature.video.ui.components.ReplyItemView
-import com.android.purebilibili.feature.video.ui.components.CommentFraudResultDialog
-import com.android.purebilibili.feature.video.ui.components.VideoCommentSheetHost
 import com.android.purebilibili.feature.video.ui.components.commentThreadNavigationBlur
-import com.android.purebilibili.feature.video.ui.components.VideoInlineSubReplyDetailContent
 
 import com.android.purebilibili.feature.video.viewmodel.CommentSortMode  //  新增
-import com.android.purebilibili.feature.video.ui.components.LikeBurstAnimation
-import com.android.purebilibili.feature.video.ui.components.TripleSuccessAnimation
-import com.android.purebilibili.feature.video.ui.components.VideoActionFeedbackHost
 import com.android.purebilibili.feature.video.subtitle.SubtitleAutoPreference
 import com.android.purebilibili.feature.video.subtitle.SubtitleDisplayMode
 import com.android.purebilibili.feature.video.subtitle.resolveSubtitleDisplayModePreference
 import com.android.purebilibili.feature.video.progress.PbpProgressData
-import com.android.purebilibili.feature.video.usecase.playPlayerFromUserAction
 import com.android.purebilibili.feature.video.usecase.seekPlayerFromUserAction
 import com.android.purebilibili.feature.video.subtitle.resolveSubtitlePreferenceSession
-import com.android.purebilibili.core.ui.components.AppButton
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 //  共享元素过渡
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.android.purebilibili.core.ui.LocalPredictiveBackGestureEnabled
 import com.android.purebilibili.core.ui.LocalSharedTransitionScope
 import com.android.purebilibili.core.ui.LocalVideoDetailNavigationTransitionScope
 import com.android.purebilibili.navigation3.FreezeScrollableDuringPredictiveBack
@@ -226,24 +145,15 @@ import com.android.purebilibili.core.ui.transition.LocalVideoSharedTransitionSpe
 import com.android.purebilibili.core.ui.transition.LocalVideoTransitionAdaptiveInfo
 import com.android.purebilibili.core.ui.transition.VideoCardTransitionBackgroundPhase
 import com.android.purebilibili.core.ui.transition.VideoSharedTransitionPlaybackIntent
-import com.android.purebilibili.core.ui.transition.resolveVideoDetailShellOverlayCornerDp
 import com.android.purebilibili.core.ui.transition.resolveVideoCardSharedTransitionMotionSpec
-import com.android.purebilibili.core.ui.transition.resolveVideoCardSharedTransitionEnterEasing
-import com.android.purebilibili.core.ui.transition.resolveVideoCardSharedTransitionReturnEasing
 import com.android.purebilibili.core.ui.transition.resolveVideoCardDetailChromeAlpha
 import com.android.purebilibili.core.ui.transition.resolveVideoCardSecondaryContentVisualFrame
 import com.android.purebilibili.core.ui.transition.resolveVideoSharedTransitionPlaybackIntent
 import com.android.purebilibili.core.ui.transition.resolveVideoSharedTransitionSourceCornerDp
 import com.android.purebilibili.core.ui.transition.resolveVideoSharedTransitionVisualSpec
-import com.android.purebilibili.core.ui.transition.shouldEnableVideoCoverSharedTransition
 import com.android.purebilibili.core.ui.transition.shouldForceCoverOnlyForReturnOwnership
 import com.android.purebilibili.core.ui.transition.shouldTreatLiveSurfaceRenderableForReturnMorph
 import com.android.purebilibili.core.ui.transition.shouldUseVideoCardShellContainerTransform
-import com.android.purebilibili.core.ui.transition.videoSharedElementBoundsTransformSpec
-import com.android.purebilibili.core.ui.rememberAppCollectionIcon
-import com.android.purebilibili.core.ui.rememberAppDownloadIcon
-import com.android.purebilibili.core.ui.rememberAppMusicIcon
-import com.android.purebilibili.core.ui.rememberAppPhotoIcon
 import com.android.purebilibili.feature.video.player.MiniPlayerManager
 import com.android.purebilibili.feature.video.player.PlaybackService
 import com.android.purebilibili.feature.video.player.PlaylistItem
@@ -251,18 +161,10 @@ import com.android.purebilibili.feature.video.player.PlaylistManager
 import com.android.purebilibili.feature.video.player.PlaylistUiState
 import com.android.purebilibili.feature.video.player.ExternalPlaylistSource
 import com.android.purebilibili.feature.video.player.buildPipPlaybackRemoteActions
-import com.android.purebilibili.feature.video.ui.overlay.PlayerProgress
-import com.android.purebilibili.feature.video.ui.overlay.InlineVideoStatusBarBackdrop
-import com.android.purebilibili.feature.video.ui.overlay.InlineStatusBarImage
 import com.android.purebilibili.feature.video.ui.components.LocalPlayerPipEntryAction
 import com.android.purebilibili.feature.video.ui.components.PlayerPipEntryAction
 import com.android.purebilibili.feature.video.ui.overlay.rememberInlineVideoStatusBarState
-import com.android.purebilibili.feature.video.ui.overlay.rememberVideoDetailOpeningCoverImage
-import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
-import com.android.purebilibili.core.ui.blur.shouldAllowRuntimeShaderBackedHazeEffect
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.util.CardPositionManager
-import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.core.util.applyPlayerRequestedOrientation
 import com.android.purebilibili.core.util.isPictureInPicturePermissionGranted
 import com.android.purebilibili.core.util.layoutHinges
@@ -277,21 +179,6 @@ import com.android.purebilibili.core.util.PlayerPresentationPolicy
 import com.android.purebilibili.core.util.AppWindowAdaptiveInfo
 import com.android.purebilibili.core.util.AppDisplayContext
 
-import coil3.compose.AsyncImage
-import dev.chrisbanes.haze.HazeState
-import com.android.purebilibili.feature.video.ui.components.DanmakuContextMenu
-import com.android.purebilibili.feature.video.ui.components.DanmakuBlockActionTarget
-import com.android.purebilibili.feature.video.ui.components.resolveDanmakuBlockActionFeedbackMessage
-import com.android.purebilibili.feature.video.danmaku.appendDanmakuKeywordBlockRule
-import com.android.purebilibili.feature.video.danmaku.appendDanmakuUserHashBlockRule
-import com.android.purebilibili.feature.video.ui.components.InteractiveChoiceOverlay
-import com.android.purebilibili.feature.video.ui.feedback.VideoFeedbackAnchor
-import com.android.purebilibili.feature.video.ui.feedback.TripleCelebrationPlacement
-import com.android.purebilibili.feature.video.ui.feedback.resolveQualityReminderPlacement
-import com.android.purebilibili.feature.video.ui.feedback.resolveTripleCelebrationPlacement
-import com.android.purebilibili.feature.video.ui.feedback.resolveVideoFeedbackPlacement
-import com.android.purebilibili.feature.video.ui.section.resolveForcedReturnCoverSharedElementSourceRoute
-import com.android.purebilibili.feature.video.viewmodel.PlayerToastPresentation
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.android.purebilibili.core.ui.AppStatusPillBus
@@ -875,14 +762,7 @@ internal fun VideoDetailScreenStateHolder(
             horizontalAdaptationEnabled = horizontalAdaptationEnabled.value,
             appOrientationPolicy = appOrientationPolicy,
         )
-    val useTabletLayout = appWindowAdaptiveInfo.shouldAvoidHinge || (
-        effectiveHorizontalAdaptation && shouldUseLargeScreenVideoLayout(
-            windowWidthDp = effectiveLayoutWidthDp,
-            windowHeightDp = effectiveLayoutHeightDp,
-            horizontalAdaptationEnabled = true,
-            isFoldableCoverWindow = displayContext.isFoldableCoverWindow,
-        )
-    )
+    val useTabletLayout = false
 
     val commentListState = rememberDetailCommentListState(currentBvid, useTabletLayout)
     // 横屏评论面板必须用独立列表状态：与竖屏共用时，转全屏途中横屏列表被销毁
@@ -2588,8 +2468,6 @@ internal fun VideoDetailScreenStateHolder(
         }
     }
 
-
-
     // 同步状态到 playerState (可选，用于日志或内部逻辑)
     LaunchedEffect(isPortraitFullscreen) {
         playerState.setPortraitFullscreen(isPortraitFullscreen)
@@ -2958,9 +2836,6 @@ internal fun VideoDetailScreenStateHolder(
                 continuousPlayerHostMounted.value = true
             }
             val engagementState by engagementStateHandle
-            val sponsorSegment by detailSettingsState.sponsorSegmentHandle
-            val showSponsorSkipButton by detailSettingsState.showSponsorSkipButtonHandle
-            val sponsorContributionState by detailSettingsState.sponsorContributionStateHandle
             val showDanmakuDialog by inputState.showDanmaku
             val isSendingDanmaku by inputState.sendingDanmaku
             val composerDrafts by inputState.drafts
@@ -3008,13 +2883,8 @@ internal fun VideoDetailScreenStateHolder(
             },
             videoPlayerSectionTarget = videoPlayerSectionTarget,
             residentCoverSource = residentCoverSource,
-            sponsorSegment = sponsorSegment,
-            showSponsorSkipButton = showSponsorSkipButton,
-            sponsorContributionState = sponsorContributionState,
             viewPoints = playerHandlesAndQueue.viewPointsHandle.value,
             pbpProgressData = playerHandlesAndQueue.pbpProgressDataHandle.value.takeIf { playerHandlesAndQueue.progressPeakDanmakuEnabledHandle.value },
-            sponsorProgressMarkers = playerHandlesAndQueue.sponsorProgressMarkersHandle.value,
-            sponsorSegmentInfo = playerHandlesAndQueue.sponsorSegmentInfoHandle.value,
             isVerticalVideo = isVerticalVideo,
             onPortraitFullscreen = { enterPortraitFullscreen() },
             isPortraitFullscreen = isPortraitFullscreen,
@@ -3159,41 +3029,7 @@ internal fun VideoDetailScreenStateHolder(
                 // 视图复用不受动画、设备方向策略或分屏开关影响。
                 // 只移动现有播放器；避免 BoxWithConstraints 子组合边界导致 movableContentOf 卸载重建。
                 // 无可用上下分区的物理遮挡铰链：媒体收进首个安全区，不跨缝。
-                if (fullscreenOccludingHingePresent) {
-                    com.android.purebilibili.core.ui.adaptive.AppHingePaneLayout(
-                        modifier = Modifier.fillMaxSize().background(Color.Black),
-                        primaryContent = {
-                            var fullscreenViewportWidth by remember { mutableStateOf(effectiveLayoutWidthDp.dp) }
-                            Box(
-                                Modifier
-                                    .fillMaxSize()
-                                    .onSizeChanged { size ->
-                                        if (size.width > 0) {
-                                            fullscreenViewportWidth = with(fullscreenDensity) { size.width.toDp() }
-                                        }
-                                    }
-                                    .largeScreenFullscreenEnterLayer(
-                                        state = largeScreenInWindowFullscreenMotion,
-                                        inlineBoundsProvider = { largeScreenGeometry.playerBoundsInRoot },
-                                    ),
-                            ) {
-                                CompositionLocalProvider(
-                                    LocalLargeScreenInWindowFullscreenMotion provides fullscreenMotion,
-                                ) {
-                                    continuousPlayerContent(
-                                        ContinuousPlayerHostLayout(
-                                            modifier = Modifier.fillMaxSize(),
-                                            viewportWidth = fullscreenViewportWidth,
-                                            alpha = continuousPlayerUnitState,
-                                            scale = continuousPlayerUnitState,
-                                            isFullscreen = true,
-                                        )
-                                    )
-                                }
-                            }
-                        },
-                    )
-                } else {
+
                     var fullscreenViewportWidth by remember { mutableStateOf(effectiveLayoutWidthDp.dp) }
                     Box(
                         Modifier
@@ -3222,7 +3058,7 @@ internal fun VideoDetailScreenStateHolder(
                             )
                         }
                     }
-                }
+
                 val success = landscapeCommentContent
                 if (landscapeCommentPanelVisible && success != null) {
                     VideoDetailLandscapeCommentPanelHost(
@@ -3297,118 +3133,6 @@ internal fun VideoDetailScreenStateHolder(
                         entryFirstFrameReveal = entryFirstFrameReveal,
                         tabletStatusBarBackdrop = tabletStatusBarBackdrop,
                     )
-                    //  📐 [大屏适配] 根据设备类型选择布局
-                    if (useTabletLayout) {
-                        VideoDetailTabletLayoutHost(
-                            scroll = TabletDetailScroll(
-                                currentBvid, playbackTargetCid, collapseState, commentListState,
-                                isPlaybackPaused, isFullscreenMode || isPortraitFullscreen || isPipMode,
-                                collapsedPlayerMoreSource,
-                                onMore = { collapsedPlayerMoreRequested = true },
-                            ),
-                            shouldAvoidHinge = appWindowAdaptiveInfo.shouldAvoidHinge,
-                            playerState = playerState,
-                            uiState = uiState,
-                            detailContentState = detailContentState,
-                            commentStateHandle = commentStateHandle,
-                            engagementState = engagementState,
-                            subReplyStateHandle = subReplyStateHandle,
-                            downloadProgress = downloadProgress,
-                            commentMemberDecorationsEnabled = detailSettingsState.commentMemberDecorationsEnabledHandle.value,
-                            playbackActions = playbackActions,
-                            engagementActions = engagementActions,
-                            commentActions = commentActions,
-                            configuration = configuration,
-                            isVerticalVideo = isVerticalVideo,
-                            viewPoints = playerHandlesAndQueue.viewPointsHandle.value,
-                            pbpProgressData = playerHandlesAndQueue.pbpProgressDataHandle.value.takeIf { playerHandlesAndQueue.progressPeakDanmakuEnabledHandle.value },
-                            bvid = bvid,
-                            danmakuManager = sharedDanmakuManager,
-                            coverUrl = coverUrl,
-                            onBack = handlePlayerBack,
-                            onUpClick = navigateToUserSpaceFromVideo,
-                            onToggleFullscreen = { toggleFullscreen() },
-                            onPortraitFullscreen = {
-                                if (allowStandalonePortraitExperience) {
-                                    if (!isPortraitFullscreen) {
-                                        enterPortraitFullscreen()
-                                    } else {
-                                        exitPortraitToDetail()
-                                    }
-                                }
-                            },
-                            isInPipMode = isPipMode,
-                            onPipClick = handlePipClick,
-                            isPortraitFullscreen = isPortraitFullscreen,
-                            onHomeClick = {
-                                handleTopBarAction(resolveVideoDetailTopBarAction(isHomeButton = true))
-                            },
-                            currentCodec = playerHandlesAndQueue.codecPreferenceHandle.value,
-                            onCodecChange = { viewModel.setVideoCodec(it) },
-                            currentSecondCodec = playerHandlesAndQueue.secondCodecPreferenceHandle.value,
-                            onSecondCodecChange = { viewModel.setVideoSecondCodec(it) },
-                            currentAudioQuality = playerHandlesAndQueue.audioQualityPreferenceHandle.value,
-                            onAudioQualityChange = { viewModel.setAudioQuality(it) },
-                            transitionEnabled = detailChildTransitionEnabled,
-                            onRelatedVideoClick = navigateToRelatedVideo,
-                            onBgmClick = onBgmClick,
-                            showUpBadge = homeUpBadgesVisibleState.value,
-                            onSearchKeywordClick = navigateToSearchKeywordFromVideo,
-                            onOpenBilibiliLink = onOpenBilibiliLink,
-                            currentPlayMode = playerHandlesAndQueue.currentPlayMode,
-                            forceCoverOnlyOnReturn = forceCoverOnlyForLiveSafeReturn,
-                            predictiveBackCancelRecoveryGeneration = predictiveBackCancelRecoveryGeneration,
-                            liveSurfaceCardTransitionEnabled = liveSurfaceCardTransitionEnabled,
-                            isPlayerSurfaceReady = isPlayerSurfaceReady,
-                            primaryContentReady = entryMotionState.isTransitionFinished,
-                            commentsContentReady = entryCommentsReady,
-                            relatedContentReady = entryRelatedReady,
-                            headerSettings = detailSettingsState.headerSettingsHandle.value,
-                            videoNoteDefaultCollapsed = detailSettingsState.headerSettingsHandle.value?.noteDefaultCollapsed ?: true,
-                            externalQueueTitle = playerHandlesAndQueue.externalPlaylistQueueTitle,
-                            externalQueueContent = if (playerHandlesAndQueue.shouldShowExternalPlaylistQueueBar) {
-                                {
-                                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                                        ExternalPlaylistQueueSheetContent(
-                                            title = playerHandlesAndQueue.externalPlaylistQueueTitle,
-                                            playlist = playerHandlesAndQueue.playlistItems,
-                                            currentIndex = playerHandlesAndQueue.playlistCurrentIndex,
-                                            listMaxHeight = maxHeight,
-                                            bottomSpacerHeight = 12.dp,
-                                            modifier = Modifier.fillMaxSize(),
-                                            showDismissButton = false,
-                                            onVideoSelected = { index, item ->
-                                                PlaylistManager.playAt(index)
-                                                switchVideoInCurrentDetailPage(
-                                                    targetBvid = item.bvid,
-                                                    targetCid = 0L,
-                                                    autoPlay = true,
-                                                )
-                                            },
-                                            onDismiss = {},
-                                        )
-                                    }
-                                }
-                            } else null,
-                            playerContent = continuousPlayerSlot,
-                            transitionChromeAlphaProvider = {
-                                minOf(
-                                    videoCardDetailChromeAlphaProvider(),
-                                    largeScreenInWindowFullscreenMotion.exitChromeAlpha(),
-                                )
-                            },
-                            wallpaperCardBackingAlpha = wallpaperCardBackingAlpha,
-                        )
-                        if (tabletStatusBarBackdrop != null) {
-                            LargeScreenVideoStatusBarBackdrop(
-                                state = tabletStatusBarBackdrop,
-                                geometry = largeScreenGeometry,
-                                bvid = currentBvid,
-                                modifier = Modifier.align(Alignment.TopCenter)
-                                    .videoDetailTransitionChrome(videoCardDetailChromeAlphaProvider),
-                            )
-                        }
-                    } else {
                         VideoDetailPhoneInlineLayout(
                             params = VideoDetailPhoneInlineLayoutParams(
                                 collapseState = collapseState,
@@ -3518,7 +3242,6 @@ internal fun VideoDetailScreenStateHolder(
                                 playbackActions = playbackActions,
                                 engagementActions = engagementActions,
                                 commentActions = commentActions,
-                                hazeState = detailSettingsState.hazeState,
                                 entryBodyPlaced = entryBodyPlaced,
                                 showCommentInput = detailSettingsState.showCommentInputHandle.value,
                                 showFavoriteFolderDialog = detailSettingsState.showFavoriteFolderDialogHandle.value,
@@ -3541,7 +3264,6 @@ internal fun VideoDetailScreenStateHolder(
                                 onShowExternalPlaylistQueueSheet = { showExternalPlaylistQueueSheetState.value = true },
                             ),
                         )
-                    }  // Phone layout
                 }  // Inline viewport
             }  // Inline playback
     }
@@ -3687,7 +3409,6 @@ internal fun VideoDetailScreenStateHolder(
             queueTitle = playerHandlesAndQueue.externalPlaylistQueueTitle,
             playlist = playerHandlesAndQueue.playlistItems,
             playlistCurrentIndex = playerHandlesAndQueue.playlistCurrentIndex,
-            hazeState = detailSettingsState.hazeState,
             queuePresentation = externalPlaylistQueueSheetPresentation,
             onDismissQueue = { showExternalPlaylistQueueSheetState.value = false },
             onVideoSelected = { index, item ->
@@ -3779,7 +3500,6 @@ internal fun VideoDetailScreenStateHolder(
             engagementState = engagementState,
             playbackEventState = playbackEventState,
             snackbarHostState = detailSnackbarHostState,
-            hazeState = detailSettingsState.hazeState,
             isFullscreenMode = isFullscreenMode,
             isLandscape = isLandscape,
             reducedMotion = isReducedActionMotion,
@@ -4807,10 +4527,6 @@ private fun enterVideoDetailInAppMini(
         // 否则按钮点了等于没点，还会顺手停掉播放（issue #1041 的现象）。
 
         //  [埋点] PiP 进入事件
-        com.android.purebilibili.core.util.AnalyticsHelper.logPictureInPicture(
-            videoId = currentBvid,
-            action = "enter_mini"
-        )
 
         // 1. 将当前播放器信息传递给小窗管理器
         val info = uiState as? VideoPlaybackUiState.Success
@@ -4889,10 +4605,6 @@ private fun enterVideoDetailSystemPip(
             }
             .build()
 
-        com.android.purebilibili.core.util.AnalyticsHelper.logPictureInPicture(
-            videoId = currentBvid,
-            action = "enter_system_pip",
-        )
         mini.updatePlaybackRoutePipRequest(true)
         if (!hostActivity.enterPictureInPictureMode(params)) {
             mini.updatePlaybackRoutePipRequest(false)
@@ -5285,16 +4997,6 @@ private fun createVideoDetailPlaybackActions(
     openDownloadDialog = viewModel::openDownloadDialog,
     showDanmakuSendDialog = viewModel::showDanmakuSendDialog,
     sendSameDanmaku = viewModel::sendSameDanmaku,
-    skipSponsorSegment = viewModel::skipCurrentSponsorSegment,
-    skipListedSponsorSegment = viewModel::skipSponsorSegment,
-    dismissSponsorSkipButton = viewModel::dismissSponsorSkipButton,
-    voteSponsorSegment = viewModel::voteCurrentSponsorSegment,
-    openSponsorContributionEditor = viewModel::openSponsorContributionEditor,
-    markWholeVideoAsSponsor = viewModel::markWholeVideoAsSponsor,
-    editSponsorContribution = viewModel::editSponsorContribution,
-    submitSponsorContribution = viewModel::submitSponsorContribution,
-    cancelSponsorContribution = viewModel::cancelSponsorContribution,
-    notifyExplicitSeek = viewModel::notifyPluginsOfExplicitSeek,
     setVideoCodec = viewModel::setVideoCodec,
     setVideoSecondCodec = viewModel::setVideoSecondCodec,
     setAudioQuality = viewModel::setAudioQuality,
@@ -5308,18 +5010,7 @@ private fun createVideoDetailPlaybackActions(
     saveFavoriteFolderSelection = viewModel::saveFavoriteFolderSelection,
     dismissFavoriteFolderDialog = viewModel::dismissFavoriteFolderDialog,
     createFavoriteFolder = viewModel::createFavoriteFolder,
-    retryAiSummary = viewModel::retryAiSummary,
-    createVideoNoteDraftFromAiSummary = viewModel::createVideoNoteDraftFromAiSummary,
-    openVideoNoteWithPostcard = viewModel::openVideoNoteWithPostcard,
-    openVideoNoteEditor = viewModel::openVideoNoteEditor,
-    closeVideoNoteEditor = viewModel::closeVideoNoteEditor,
-    updateVideoNoteEditorDocument = viewModel::updateVideoNoteEditorDocument,
-    currentVideoNoteTimestamp = viewModel::currentVideoNoteTimestamp,
     seekTo = viewModel::seekTo,
-    saveVideoNote = viewModel::saveVideoNote,
-    deleteVideoNote = viewModel::deleteVideoNote,
-    retryVideoNote = viewModel::retryVideoNote,
-    loadMorePublicVideoNotes = viewModel::loadMorePublicVideoNotes,
     openRootCommentComposer = viewModel::openRootCommentComposer,
     replyTo = {
         viewModel.setReplyingTo(it)
@@ -5489,10 +5180,6 @@ private class VideoDetailSettingsAndOverlayState(
     val sortPreferenceScope: kotlinx.coroutines.CoroutineScope,
     val showFavoriteFolderDialogHandle: State<Boolean>,
     val showCommentInputHandle: State<Boolean>,
-    val hazeState: dev.chrisbanes.haze.HazeState,
-    val sponsorSegmentHandle: State<com.android.purebilibili.data.model.response.SponsorSegment?>,
-    val showSponsorSkipButtonHandle: State<Boolean>,
-    val sponsorContributionStateHandle: State<com.android.purebilibili.feature.video.viewmodel.SponsorContributionUiState>,
 )
 
 @Composable
@@ -5538,10 +5225,6 @@ private fun rememberVideoDetailSettingsAndOverlayState(
     val sortPreferenceScope = rememberCoroutineScope()
     val showFavoriteFolderDialogHandle = viewModel.favoriteFolderDialogVisible.collectAsStateWithLifecycle()
     val showCommentInputHandle = viewModel.showCommentDialog.collectAsStateWithLifecycle()
-    val hazeState = rememberRecoverableHazeState()
-    val sponsorSegmentHandle = viewModel.currentSponsorSegment.collectAsStateWithLifecycle()
-    val showSponsorSkipButtonHandle = viewModel.showSkipButton.collectAsStateWithLifecycle()
-    val sponsorContributionStateHandle = viewModel.sponsorContributionUiState.collectAsStateWithLifecycle()
     return remember(
         commentMemberDecorationsEnabledHandle,
         homeSettingsHandle,
@@ -5550,10 +5233,6 @@ private fun rememberVideoDetailSettingsAndOverlayState(
         sortPreferenceScope,
         showFavoriteFolderDialogHandle,
         showCommentInputHandle,
-        hazeState,
-        sponsorSegmentHandle,
-        showSponsorSkipButtonHandle,
-        sponsorContributionStateHandle,
     ) {
         VideoDetailSettingsAndOverlayState(
             commentMemberDecorationsEnabledHandle = commentMemberDecorationsEnabledHandle,
@@ -5563,10 +5242,6 @@ private fun rememberVideoDetailSettingsAndOverlayState(
             sortPreferenceScope = sortPreferenceScope,
             showFavoriteFolderDialogHandle = showFavoriteFolderDialogHandle,
             showCommentInputHandle = showCommentInputHandle,
-            hazeState = hazeState,
-            sponsorSegmentHandle = sponsorSegmentHandle,
-            showSponsorSkipButtonHandle = showSponsorSkipButtonHandle,
-            sponsorContributionStateHandle = sponsorContributionStateHandle,
         )
     }
 }
@@ -5646,8 +5321,6 @@ private class VideoDetailPlayerHandlesAndQueueState(
     val viewPointsHandle: State<List<com.android.purebilibili.data.model.response.ViewPoint>>,
     val pbpProgressDataHandle: State<com.android.purebilibili.feature.video.progress.PbpProgressData?>,
     val progressPeakDanmakuEnabledHandle: State<Boolean>,
-    val sponsorProgressMarkersHandle: State<List<com.android.purebilibili.data.model.response.SponsorProgressMarker>>,
-    val sponsorSegmentInfoHandle: State<List<com.android.purebilibili.data.model.response.SponsorProgressMarker>>,
     val codecPreferenceHandle: State<String>,
     val secondCodecPreferenceHandle: State<String>,
     val audioQualityPreferenceHandle: State<Int>,
@@ -5692,8 +5365,6 @@ private fun rememberVideoDetailPlayerHandlesAndQueueState(
     val progressPeakDanmakuEnabledHandle = remember(context) {
         com.android.purebilibili.core.store.SettingsManager.getProgressPeakDanmakuEnabled(context)
     }.collectAsStateWithLifecycle(initialValue = false)
-    val sponsorProgressMarkersHandle = viewModel.sponsorProgressMarkers.collectAsStateWithLifecycle()
-    val sponsorSegmentInfoHandle = viewModel.sponsorSegmentInfo.collectAsStateWithLifecycle()
     val codecPreferenceHandle = viewModel.videoCodecPreference.collectAsStateWithLifecycle()
     val secondCodecPreferenceHandle = viewModel.videoSecondCodecPreference.collectAsStateWithLifecycle()
     val audioQualityPreferenceHandle = viewModel.audioQualityPreference.collectAsStateWithLifecycle()
@@ -5709,8 +5380,6 @@ private fun rememberVideoDetailPlayerHandlesAndQueueState(
         viewPointsHandle,
         pbpProgressDataHandle,
         progressPeakDanmakuEnabledHandle,
-        sponsorProgressMarkersHandle,
-        sponsorSegmentInfoHandle,
         codecPreferenceHandle,
         secondCodecPreferenceHandle,
         audioQualityPreferenceHandle,
@@ -5724,8 +5393,6 @@ private fun rememberVideoDetailPlayerHandlesAndQueueState(
             viewPointsHandle = viewPointsHandle,
             pbpProgressDataHandle = pbpProgressDataHandle,
             progressPeakDanmakuEnabledHandle = progressPeakDanmakuEnabledHandle,
-            sponsorProgressMarkersHandle = sponsorProgressMarkersHandle,
-            sponsorSegmentInfoHandle = sponsorSegmentInfoHandle,
             codecPreferenceHandle = codecPreferenceHandle,
             secondCodecPreferenceHandle = secondCodecPreferenceHandle,
             audioQualityPreferenceHandle = audioQualityPreferenceHandle,

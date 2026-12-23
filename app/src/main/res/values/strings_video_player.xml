@@ -154,13 +154,11 @@
     <string name="vp_ov_cast_url_failed">投屏地址解析失败</string>
     <string name="vp_ov_last_episode">已经是最后一集了</string>
     <string name="vp_ov_first_episode">已经是第一集了</string>
-    <string name="vp_ov_enable_sponsor">开启空降助手</string>
     <string name="vp_ov_submit_segment">提交片段</string>
     <string name="vp_ov_part_progress">分 P %1$d/%2$d</string>
     <string name="vp_ov_collection">合集</string>
     <string name="vp_ov_collection_title">合集：%1$s</string>
     <string name="vp_ov_screenshot">截图</string>
-    <string name="vp_ov_diag_copied">播放器诊断已复制</string>
     <string name="vp_ov_view">查看</string>
     <string name="vp_ov_exported_to">已导出到: %1$s</string>
     <string name="vp_ov_export_failed">导出失败，请稍后重试</string>
@@ -171,7 +169,6 @@
     <string name="vp_ov_coined">已投币</string>
     <string name="vp_ov_liked">已点赞</string>
     <string name="vp_ov_not_liked">未点赞</string>
-    <string name="vp_ov_ai_summary">AI 总结</string>
     <string name="vp_ov_cast_sent">已发送投屏指令</string>
     <string name="vp_ov_cast_failed">投屏失败：%1$s</string>
     <string name="vp_ov_cast_quality_failed">投屏画质切换失败：%1$s</string>
@@ -180,9 +177,7 @@
     <string name="vp_ov_sleep_timer">定时关闭</string>
     <string name="vp_ov_cancel_sleep_timer">取消定时关闭（%1$d分钟）</string>
     <string name="vp_ov_not_interested">不感兴趣</string>
-    <string name="vp_ov_insight_title">播放器洞察</string>
     <string name="vp_ov_copy">复制</string>
-    <string name="vp_ov_diag_events">诊断事件</string>
     <string name="vp_ov_follow_unknown">待确认</string>
     <string name="vp_ov_followed">已关注</string>
     <string name="vp_ov_follow_plus">+ 关注</string>
@@ -191,10 +186,6 @@
     <string name="vp_ov_like">点赞</string>
     <string name="vp_ov_coin">投币</string>
     <string name="vp_ov_favorite">收藏</string>
-    <string name="vp_ov_enable_sponsor_title">开启空降助手？</string>
-    <string name="vp_ov_enable_sponsor_msg">开启后可根据社区标记自动跳过广告、赞助等片段。社区片段投稿仍按原有设置启用。</string>
-    <string name="vp_ov_sponsor_enabled_toast">已开启空降助手</string>
-    <string name="vp_ov_sponsor_enable_failed">开启失败，请重试或前往插件设置检查</string>
     <string name="vp_ov_enabling">正在开启…</string>
     <string name="vp_ov_enable">开启</string>
     <string name="vp_ov_fs_player_desc">全屏视频播放器</string>

@@ -46,33 +46,6 @@ fun AppSingleChoiceRow(
         role = Role.RadioButton
         if (!enabled) disabled()
     }
-    if (com.android.purebilibili.core.theme.LocalAppUiStyle.current == com.android.purebilibili.core.theme.AppUiStyle.MIUIX) {
-        val scheme = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-        val rowContentColor = when {
-            !enabled -> scheme.disabledOnSecondaryVariant
-            selected -> scheme.primary
-            else -> scheme.onBackground
-        }
-        top.yukonga.miuix.kmp.basic.BasicComponent(
-            modifier = rowModifier,
-            onClick = feedbackClick,
-            enabled = enabled,
-            role = androidx.compose.ui.semantics.Role.RadioButton,
-            endActions = {
-                AppRadioButton(
-                    selected = selected,
-                    onClick = null,
-                    enabled = enabled,
-                    modifier = Modifier.clearAndSetSemantics {},
-                )
-            },
-        ) {
-            ProvideAppActionContentColor(rowContentColor) {
-                Row(verticalAlignment = Alignment.CenterVertically, content = content)
-            }
-        }
-        return
-    }
     AppSurface(
         onClick = feedbackClick,
         enabled = enabled,

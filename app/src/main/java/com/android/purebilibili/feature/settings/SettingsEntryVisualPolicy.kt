@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.android.purebilibili.R
 import com.android.purebilibili.core.store.SettingsIconGlyphs
-import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.theme.iOSBlue
 import com.android.purebilibili.core.theme.iOSGreen
@@ -41,7 +40,7 @@ internal fun rememberSettingsEntryTint(
     val uiStyle = LocalAppUiStyle.current
     val neutralColor = AppContentColors.secondaryText()
     return remember(role, iosTint, uiStyle, neutralColor) {
-        if (uiStyle == AppUiStyle.MIUIX) iosTint else neutralColor
+        neutralColor
     }
 }
 
@@ -92,7 +91,7 @@ internal fun rememberSettingsEntryVisual(
 ): SettingsEntryVisual {
     val policy = rememberAppSemanticVisualPolicy()
     val neutralColor = AppContentColors.secondaryText()
-    val colorful = LocalAppUiStyle.current == AppUiStyle.MIUIX
+    val colorful = false
     val glyphs = currentSettingsIconGlyphs()
     val resolved = remember(target, policy, neutralColor, colorful, glyphs) {
         resolveSettingsEntryVisual(target, policy, neutralColor, colorful, glyphs)

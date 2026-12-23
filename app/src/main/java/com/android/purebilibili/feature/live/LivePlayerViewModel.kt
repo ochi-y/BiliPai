@@ -4,13 +4,11 @@ package com.android.purebilibili.feature.live
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.purebilibili.core.network.NetworkModule
-import com.android.purebilibili.core.plugin.PluginManager
 import com.android.purebilibili.core.store.AccountSessionIdentity
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.store.TokenManager
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
-import com.android.purebilibili.core.util.CrashReporter
 import com.android.purebilibili.data.model.response.LiveQuality
 import com.android.purebilibili.data.repository.LiveDanmakuReportRequest
 import com.android.purebilibili.data.repository.LiveDanmakuSendRequest
@@ -24,7 +22,6 @@ import com.android.purebilibili.data.repository.LiveShieldInfo
 import com.android.purebilibili.data.repository.LiveSuperChatReportRequest
 import com.android.purebilibili.data.repository.LiveVoteSnapshot
 import com.android.purebilibili.data.repository.buildLiveEmoticonSendRequest
-import com.android.purebilibili.plugin.sdk.PlaybackCdnPlugin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -397,7 +394,6 @@ class LivePlayerViewModel : ViewModel() {
         }
         currentRoomId = roomId
         currentRequestedQuality = qn
-        CrashReporter.markLivePlaybackStage("load_stream_request")
         
         liveStreamLoadJob?.cancel()
         liveRoomInfoJob?.cancel()
@@ -405,7 +401,6 @@ class LivePlayerViewModel : ViewModel() {
             val startedAtMs = android.os.SystemClock.elapsedRealtime()
             if (showLoading) {
                 _uiState.value = LivePlayerState.Loading
-                CrashReporter.markLivePlaybackStage("load_stream_loading")
             }
 
             // 清晰度由当前网络偏好或手动选择传入；初始化线路与 SC 偏好。
@@ -430,8 +425,6 @@ class LivePlayerViewModel : ViewModel() {
             currentCoroutineContext().ensureActive()
             val playData = playUrlResult.getOrElse { error ->
                 handleLoadFailure(error.toUserFriendlyMessage(localizedString(R.string.w12_load_failed, "加载失败")))
-                CrashReporter.markLivePlaybackStage("load_stream_failed")
-                CrashReporter.reportLiveError(roomId, "load_stream_failed", error.message ?: "load failed", error)
                 return@launch
             }
             val realRoomId = playData.roomId.takeIf { it > 0L } ?: roomId
@@ -456,10 +449,8 @@ class LivePlayerViewModel : ViewModel() {
                 )
             ) {
                 handleLoadFailure(localizedString(R.string.w12_live_stream_url_unavailable, "无法获取直播流地址"))
-                CrashReporter.markLivePlaybackStage("stream_url_empty")
                 return@launch
             }
-            CrashReporter.markLivePlaybackStage("stream_url_ready")
             com.android.purebilibili.core.util.Logger.d(
                 "LiveStartup", "room=$realRoomId stage=stream_ready elapsedMs=${android.os.SystemClock.elapsedRealtime() - startedAtMs}"
             )
@@ -768,26 +759,14 @@ class LivePlayerViewModel : ViewModel() {
                         danmakuPermission = currentState.danmakuPermission
                     )) {
                     // publishResolvedPlayback keeps the latest room and interaction state.
-                    CrashReporter.markLivePlaybackStage("quality_changed_$qn")
                 } else {
                     _events.tryEmit(LivePlayerEvent.Toast(localizedString(R.string.live_quality_failed, "画质切换失败，请重试")))
                     android.util.Log.e("LivePlayer", " changeQuality: No URL found")
-                    CrashReporter.reportLiveError(
-                        roomId = currentRoomId,
-                        errorType = "change_quality_no_url",
-                        errorMessage = "qn=$qn has no playable url"
-                    )
                 }
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 _events.tryEmit(LivePlayerEvent.Toast(localizedString(R.string.live_quality_failed, "画质切换失败，请重试")))
                 android.util.Log.e("LivePlayer", " changeQuality failed: ${e.message}")
-                CrashReporter.reportLiveError(
-                    roomId = currentRoomId,
-                    errorType = "change_quality_failed",
-                    errorMessage = e.message ?: "change quality failed",
-                    exception = e
-                )
             }
         }
     
@@ -864,7 +843,6 @@ class LivePlayerViewModel : ViewModel() {
                     sourceAttemptStartedAtMs = android.os.SystemClock.elapsedRealtime()
                     val nextCandidate = playback.candidates[next.candidateIndex]
                     android.util.Log.d("LivePlayer", " Trying next live source (candidate=${next.candidateIndex}, url=${next.urlIndex}): ${next.playUrl.take(80)}...")
-                    CrashReporter.markLivePlaybackStage("switch_source_${next.candidateIndex}_${next.urlIndex}")
                     val revision = ++nextPlaybackRevision
                     _uiState.update { state ->
                         (state as? LivePlayerState.Success)?.copy(
@@ -880,7 +858,6 @@ class LivePlayerViewModel : ViewModel() {
                 is LiveAdvanceResult.ReloadCurrentQuality -> {
                     if (remainingReloadAttempts > 0) {
                         remainingReloadAttempts -= 1
-                        CrashReporter.markLivePlaybackStage("reload_live_playback_${next.qualityQn}")
                         loadLiveStreamInternal(
                             roomId = currentRoomId,
                             qn = next.qualityQn,
@@ -891,11 +868,6 @@ class LivePlayerViewModel : ViewModel() {
                     } else {
                         android.util.Log.e("LivePlayer", " No more live reload attempts remaining")
                         _uiState.value = LivePlayerState.Error(localizedString(R.string.w12_live_stream_recover_failed, "直播流恢复失败，请稍后重试"))
-                        CrashReporter.reportLiveError(
-                            roomId = currentRoomId,
-                            errorType = "live_reload_exhausted",
-                            errorMessage = "quality=$currentRequestedQuality reload attempts exhausted"
-                        )
                     }
                 }
             }
@@ -906,7 +878,6 @@ class LivePlayerViewModel : ViewModel() {
         if (nextIndex < currentState.allPlayUrls.size) {
             val nextUrl = currentState.allPlayUrls[nextIndex]
             android.util.Log.d("LivePlayer", " Trying next CDN URL (index=$nextIndex): ${nextUrl.take(80)}...")
-            CrashReporter.markLivePlaybackStage("switch_cdn_$nextIndex")
 
             _uiState.update { state ->
                 (state as? LivePlayerState.Success)?.copy(
@@ -917,11 +888,6 @@ class LivePlayerViewModel : ViewModel() {
         } else {
             android.util.Log.e("LivePlayer", " No more CDN URLs to try (tried all ${currentState.allPlayUrls.size})")
             _uiState.value = LivePlayerState.Error(localizedString(R.string.w12_live_all_cdn_failed, "所有 CDN 均无法连接，请稍后重试"))
-            CrashReporter.reportLiveError(
-                roomId = currentRoomId,
-                errorType = "cdn_exhausted",
-                errorMessage = "all ${currentState.allPlayUrls.size} urls failed"
-            )
         }
     }
 
@@ -955,7 +921,6 @@ class LivePlayerViewModel : ViewModel() {
         }
         resetPlaybackReloadBudget()
         android.util.Log.d("LivePlayer", " Manual switch source (candidate=$candidateIndex, url=$urlIndex): ${url.take(80)}...")
-        CrashReporter.markLivePlaybackStage("manual_switch_source_${candidateIndex}_${urlIndex}")
         val revision = ++nextPlaybackRevision
         _uiState.update { state ->
             (state as? LivePlayerState.Success)?.copy(
@@ -1017,16 +982,6 @@ class LivePlayerViewModel : ViewModel() {
         danmakuPermission: LiveDanmakuPermission,
     ): Boolean {
         val resolved = resolveLivePlayback(data, requestedQn)?.let { playback ->
-            val plugin = PluginManager.getEnabledPlugins(PlaybackCdnPlugin::class).firstOrNull()
-                ?: return@let playback
-            playback.copy(
-                candidates = playback.candidates.map { candidate ->
-                    candidate.copy(
-                        urls = plugin.rewritePlaybackCandidates(candidate.urls, emptyList()).videoUrls
-                    )
-                }
-            )
-        }?.let { playback ->
             val appContext = NetworkModule.appContext
             playback.copy(candidates = playback.candidates.map { candidate ->
                 val overridden = candidate.urls.map { overrideLiveCdnUrl(it, preferredCdnHost) }.distinct()
@@ -1108,7 +1063,6 @@ class LivePlayerViewModel : ViewModel() {
                     return@onSuccess
                 }
                 danmakuClient = client
-                CrashReporter.markLivePlaybackStage("danmaku_connected")
                 
                 danmakuCollectJob = viewModelScope.launch(Dispatchers.Default) {
                     val actions = kotlinx.coroutines.channels.Channel<Pair<AccountSessionIdentity, LiveRealtimeAction>>(256)
@@ -1147,12 +1101,6 @@ class LivePlayerViewModel : ViewModel() {
                 }
             }.onFailure { e ->
                 android.util.Log.e("LivePlayer", "🔥 Danmaku connection failed: ${e.message}")
-                CrashReporter.reportLiveError(
-                    roomId = roomId,
-                    errorType = "danmaku_connect_failed",
-                    errorMessage = e.message ?: "danmaku connect failed",
-                    exception = e
-                )
             }
         }
     }
@@ -1813,7 +1761,6 @@ class LivePlayerViewModel : ViewModel() {
             LiveRealtimeAction.Ignore -> Unit
             is LiveRealtimeAction.RefreshPlayback -> {
                 if (currentRoomId > 0L) {
-                    CrashReporter.markLivePlaybackStage("live_realtime_refresh_playback")
                     val current = _uiState.value as? LivePlayerState.Success
                     if (action.playUrlData != null && current != null) {
                         publishResolvedPlayback(
@@ -1841,18 +1788,12 @@ class LivePlayerViewModel : ViewModel() {
                 liveStreamLoadJob?.cancel()
                 liveRoomInfoJob?.cancel()
                 _uiState.value = LivePlayerState.Error(action.message)
-                CrashReporter.markLivePlaybackStage("live_room_unavailable")
             }
             is LiveRealtimeAction.RoomBlocked -> {
                 pauseLiveHeartbeat()
                 liveStreamLoadJob?.cancel()
                 liveRoomInfoJob?.cancel()
                 _uiState.value = LivePlayerState.Error(action.message)
-                CrashReporter.reportLiveError(
-                    roomId = currentRoomId,
-                    errorType = "live_room_blocked",
-                    errorMessage = action.message
-                )
             }
             is LiveRealtimeAction.UpdateWatchedText -> updateRoomWatchedText(action.text)
             is LiveRealtimeAction.UpdateOnlineRankCount -> updateRoomOnlineRank(action.count)
@@ -2086,6 +2027,5 @@ class LivePlayerViewModel : ViewModel() {
         followJob?.cancel()
         danmakuClient?.disconnect()
         _superChatItems.value = emptyList()
-        CrashReporter.markLiveSessionEnd("view_model_cleared")
     }
 }

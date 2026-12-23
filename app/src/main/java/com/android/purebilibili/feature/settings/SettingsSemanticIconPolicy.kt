@@ -193,7 +193,6 @@ internal enum class SettingsIconRole(
     QUALITY_WARNING(R.drawable.ms_report_problem_24, R.drawable.ph_warning_circle_24),
     SUBTITLE(R.drawable.ms_subtitles_24, R.drawable.ph_subtitles_24),
     COMMENT_DECORATION(R.drawable.ms_mode_comment_24, R.drawable.ph_chat_teardrop_24),
-    AI_SUMMARY(R.drawable.ms_smart_toy_24, R.drawable.ph_robot_24),
     VIDEO_DETAIL_BGM(R.drawable.ms_music_note_24, R.drawable.ph_music_note_24),
     VIDEO_NOTE(R.drawable.ms_edit_note_24, R.drawable.ph_note_pencil_24),
     LIKE_INTERACTION(R.drawable.ms_thumb_up_off_alt_24, R.drawable.ph_thumbs_up_24),
@@ -379,8 +378,6 @@ internal enum class SettingsIconRole(
     FILTER_EXEMPT_FOLLOWED(R.drawable.ms_person_check_24, R.drawable.ph_user_check_24),
     FILTER_HOT_VIDEOS(R.drawable.ms_local_fire_department_24, R.drawable.ph_fire_24),
     FILTER_RANKING(R.drawable.ms_leaderboard_24, R.drawable.ph_ranking_24),
-    SPONSOR_DATA_SOURCE(R.drawable.ic_settings_sponsor_data_source_24),
-    SPONSOR_MARKER(R.drawable.ic_settings_sponsor_marker_24),
     TELEMETRY_PRIVACY(R.drawable.ms_shield_24, R.drawable.ph_shield_24),
     COMMENT_CHECK_HISTORY(R.drawable.ic_settings_comment_check_history_24),
     SETTINGS_ICON_GLYPHS(R.drawable.ph_shapes_24),
@@ -447,10 +444,7 @@ internal fun rememberSettingsVector(
 internal fun rememberOriginalThemeAwareSettingsIcon(
     @DrawableRes material: Int,
     miuix: ImageVector,
-): ImageVector = when (rememberAppSemanticVisualPolicy().effectiveIconFamily) {
-    AppSemanticIconFamily.MATERIAL -> rememberSettingsVector(material)
-    AppSemanticIconFamily.MIUIX -> miuix
-}
+): ImageVector = rememberSettingsVector(material)
 
 /** 设置界面的 VectorDrawable 入口。 */
 @Composable

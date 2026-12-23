@@ -34,9 +34,6 @@ import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.AppSemanticIconFamily
 import com.android.purebilibili.core.ui.currentAppSemanticIconFamily
 import com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull
-import com.android.purebilibili.core.ui.toCachedImageVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok as NativeCheck
 
 /** Content-sized menu geometry, independent of the popup's native surface and positioning. */
 @Composable
@@ -64,10 +61,7 @@ fun AppCompactMenuColumn(
             .widthIn(min = minWidth, max = maxWidth)
             .width(IntrinsicSize.Max)
             .then(scrollModifier)
-            .padding(vertical = if (com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()) {
-                top.yukonga.miuix.kmp.basic.DropdownDefaults.FirstLastVerticalPadding -
-                    top.yukonga.miuix.kmp.basic.DropdownDefaults.MiddleVerticalPadding
-            } else 4.dp),
+            .padding(vertical = 4.dp),
         content = content,
     )
 }
@@ -88,38 +82,6 @@ fun AppCompactMenuItem(
     val feedbackClick = appActionWithFeedback(com.android.purebilibili.core.ui.AppHapticScene.MENUS, onClick)
     val glassScope = LocalAppGlassMenuScope.current
     val menuModifier = modifier.glassMenuItem(enabled, dismissOnClick, feedbackClick).glassMenuSelectedItem(selected)
-    if (glassScope == null && com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()) {
-        val palette = top.yukonga.miuix.kmp.basic.DropdownDefaults.dropdownColors()
-        AppNativeDropdownMenuItem(
-            modifier = menuModifier,
-            text = {
-                AppText(text, tapToCopyEnabled = false)
-                if (summary != null) {
-                    AppText(
-                        summary,
-                        color = when {
-                            !enabled -> top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.disabledOnSecondaryVariant
-                            selected -> palette.selectedSummaryColor
-                            else -> palette.summaryColor
-                        },
-                        style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body2,
-                        tapToCopyEnabled = false,
-                    )
-                }
-            },
-            leadingIcon = leadingIcon,
-            trailingIcon = trailingIcon,
-            onClick = feedbackClick,
-            enabled = enabled,
-            selected = selected,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = top.yukonga.miuix.kmp.basic.DropdownDefaults.InsideHorizontalPadding,
-                vertical = top.yukonga.miuix.kmp.basic.DropdownDefaults.MiddleVerticalPadding,
-            ),
-            interactionSource = remember { MutableInteractionSource() },
-        )
-        return
-    }
     val contentColor = when {
         !enabled -> AppContentColors.disabled()
         selected -> AppContentColors.accent()
@@ -160,13 +122,11 @@ fun AppCompactMenuItem(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        val isMiuix = LocalAppUiStyle.current == AppUiStyle.MIUIX
+                        val isMiuix = false
                         AppText(
                             text = text,
                             color = contentColor,
-                            style = if (isMiuix) {
-                                MaterialTheme.typography.bodyMedium
-                            } else {
+                            style = run {
                                 MaterialTheme.typography.labelLarge
                             },
                             tapToCopyEnabled = false,
@@ -191,9 +151,7 @@ fun AppCompactMenuItem(
                             } else {
                                 val phosphorCheck = rememberAppPhosphorIconOrNull("Check")
                                 AppIcon(
-                                    imageVector = phosphorCheck ?: if (currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX) {
-                                        MiuixIcons.Symbol.NativeCheck.toCachedImageVector()
-                                    } else {
+                                    imageVector = phosphorCheck ?: run {
                                         Icons.Default.Check
                                     },
                                     contentDescription = null,

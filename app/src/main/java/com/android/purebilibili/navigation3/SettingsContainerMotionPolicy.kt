@@ -5,9 +5,9 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import com.android.purebilibili.core.ui.motion.AppMotionEasing
-import top.yukonga.miuix.kmp.nav.runtime.NavChange
-import top.yukonga.miuix.kmp.nav.transition.NavSettlePhase
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
+import com.android.purebilibili.navigation.runtimehost.runtime.NavChange
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettlePhase
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitionScope
 
 internal const val SETTINGS_CONTAINER_DURATION_MILLIS = 300
 

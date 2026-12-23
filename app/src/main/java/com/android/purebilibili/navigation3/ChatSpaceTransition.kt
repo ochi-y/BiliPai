@@ -71,7 +71,6 @@ import com.android.purebilibili.core.ui.isAppInDarkTheme
 import com.android.purebilibili.core.ui.rememberAppBackIcon
 import com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderConfig
 import com.android.purebilibili.feature.home.components.resolveBiliPaiBottomBarContainerColor
-import com.android.purebilibili.core.ui.liquidglass.policy.GlassQualityTier
 import com.android.purebilibili.core.ui.liquidglass.policy.LocalGlassQualityTier
 import com.android.purebilibili.core.ui.transition.CardMotionTiming
 import com.android.purebilibili.core.ui.transition.NavBackButtonLabelSpec
@@ -80,13 +79,11 @@ import com.android.purebilibili.feature.settings.LocalSettingsContainerOwner
 import com.android.purebilibili.feature.settings.SettingsSharedContainerOrigin
 import com.android.purebilibili.feature.settings.SettingsSharedContainerSources
 import com.android.purebilibili.feature.space.resolveSpaceBannerMetrics
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.nav.core.LocalNavEntryTransition
-import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
-import top.yukonga.miuix.kmp.nav.transition.NavRole
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
+import com.android.purebilibili.navigation.runtimehost.core.LocalNavEntryTransition
+import com.android.purebilibili.navigation.runtimehost.core.LocalNavTransitionScope
+import com.android.purebilibili.navigation.runtimehost.transition.NavRole
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransition
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitionScope
 
 /** 仅在私信与当前空间页之间的展开/返回/手势阶段激活飞行壳与叠层；被更深子页覆盖时不重新挂载。 */
 internal fun isChatSpaceTransitionActive(
@@ -130,7 +127,7 @@ internal class ChatSpaceSource(
     glass: Boolean,
     backdrop: ChromeBackdropSource?,
     contentSource: ChromeBackdropSource?,
-    combinedBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    combinedBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     backBoundsRef: ChatSpaceBackBoundsRef? = null,
     chatBackIsClose: Boolean = false,
     chatBackLabel: NavBackButtonLabelSpec? = null,
@@ -157,7 +154,7 @@ internal class ChatSpaceSource(
         glass: Boolean,
         backdrop: ChromeBackdropSource?,
         contentSource: ChromeBackdropSource?,
-        combinedBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+        combinedBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
         backBoundsRef: ChatSpaceBackBoundsRef?,
         chatBackIsClose: Boolean,
         chatBackLabel: NavBackButtonLabelSpec?,
@@ -203,7 +200,7 @@ internal fun rememberChatSpaceSource(
     glass: Boolean,
     backdrop: ChromeBackdropSource?,
     contentSource: ChromeBackdropSource?,
-    combinedBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    combinedBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     backBoundsRef: ChatSpaceBackBoundsRef? = null,
     chatBackIsClose: Boolean = false,
     chatBackLabel: NavBackButtonLabelSpec? = null,
@@ -368,24 +365,7 @@ internal class ChatSpaceTransition(
         } else null
         // 玻璃只采样私信背景。固定矩形不缓存任何一帧的胶囊轮廓，也不录制空间正文。
         val material = if (backdrop == null) Modifier else {
-            Modifier.drawBackdrop(
-                backdrop = backdrop,
-                shape = { RectangleShape },
-                effects = {
-                    val tier = qualityTier.value
-                    val p = scope.chatSpaceOpen()
-                    if (tier.allowsRealtimeBackdrop && p > 0f && p < 1f) {
-                        val baseRadius = when (tier) {
-                            GlassQualityTier.T3_FULL -> 18.dp.toPx()
-                            GlassQualityTier.T2_FAST -> 16.dp.toPx()
-                            GlassQualityTier.T1_LIGHT -> 12.dp.toPx()
-                            GlassQualityTier.T0_SAFE -> 0f
-                        }
-                        val radius = baseRadius * chatSpaceBlurFraction(p)
-                        if (radius > 0.5f) blur(radius)
-                    }
-                },
-            )
+            Modifier
         }
         // 头部已滚走时没有飞行头像接管，让私信顶栏在收口前自然露出。
         // 在 graphicsLayer 内延迟读取 avatar，避免锚点微调触发整块背景与 drawBackdrop 重组。

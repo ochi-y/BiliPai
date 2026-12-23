@@ -3,7 +3,6 @@
 package com.android.purebilibili.feature.download
 
 import androidx.media3.datasource.HttpDataSource
-import com.android.purebilibili.core.util.AnalyticsHelper
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
@@ -22,7 +21,7 @@ internal enum class DownloadFailureReason {
 
 /** Each observation belongs to the collection settings that were active when it started. */
 internal class DownloadTelemetry {
-    private val generation = AnalyticsHelper.collectionGeneration().takeIf { AnalyticsHelper.isCollectionEnabled() }
+    private val generation: Long? = null
 
     fun record(
         stage: DownloadStage,
@@ -45,7 +44,6 @@ internal class DownloadTelemetry {
             error != null -> DownloadFailureReason.OTHER
             else -> null
         }
-        AnalyticsHelper.logDownloadStage(collection, stage, outcome, attempt, reason, httpStatus)
     }
 }
 

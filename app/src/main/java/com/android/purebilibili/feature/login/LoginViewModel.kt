@@ -879,29 +879,9 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         syncCurrentAccountSession()
         withContext(Dispatchers.Main.immediate) {
             _state.value = LoginState.Success
-            com.android.purebilibili.core.util.AnalyticsHelper.logLogin(source)
-            com.android.purebilibili.core.util.AnalyticsHelper.syncUserContext(
-                mid = TokenManager.midCache,
-                isVip = TokenManager.isVipCache,
-                privacyModeEnabled = com.android.purebilibili.core.store.SettingsManager
-                    .isPrivacyModeEnabledSync(getApplication())
-            )
         }
     }
 
-    /** Finish the already imported session using the same post-login flow as other methods. */
-    fun completeTransferredLogin() {
-        viewModelScope.launch {
-            _state.value = LoginState.Loading
-            try {
-                finishLogin("bilipai_transfer")
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                _state.value = LoginState.Error(error.message ?: localizedString(R.string.w14_login_import_finish_err, "账号已导入，完成登录失败，请重试"))
-            }
-        }
-    }
 
     fun continueWithStandardSession() {
         _state.value = LoginState.Success

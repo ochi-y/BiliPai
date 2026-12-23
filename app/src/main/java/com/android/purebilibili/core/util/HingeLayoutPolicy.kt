@@ -27,16 +27,6 @@ enum class AppHingeSafeContentPurpose {
     Menu,
 }
 
-internal fun selectPrimaryHingeFeature(
-    hinges: List<AppHingeFeature>,
-): AppHingeFeature? {
-    if (hinges.isEmpty()) return null
-    return hinges
-        .filter { hinge -> hinge.isSeparating || hinge.isOccluding || !hinge.isFlat }
-        .maxByOrNull { hinge -> hinge.bounds.width * hinge.bounds.height }
-        ?: hinges.first()
-}
-
 internal fun resolveHingeSafeContentRegions(
     containerWidthPx: Int,
     containerHeightPx: Int,
@@ -172,22 +162,6 @@ internal fun resolveHingeSafeRegion(
         AppHingeSafePane.End -> regions.maxByOrNull { region -> region.right }
         AppHingeSafePane.Top -> regions.minByOrNull { region -> region.top }
         AppHingeSafePane.Bottom -> regions.maxByOrNull { region -> region.bottom }
-    }
-}
-
-internal fun resolveOccludingHingeBounds(
-    hinges: List<AppHingeFeature>,
-    containerWidthPx: Int,
-    containerHeightPx: Int,
-): List<IntRect> {
-    return hinges.mapNotNull { hinge ->
-        if (!hinge.isOccluding) return@mapNotNull null
-        val left = hinge.bounds.left.coerceIn(0, containerWidthPx)
-        val top = hinge.bounds.top.coerceIn(0, containerHeightPx)
-        val right = hinge.bounds.right.coerceIn(0, containerWidthPx)
-        val bottom = hinge.bounds.bottom.coerceIn(0, containerHeightPx)
-        if (right <= left || bottom <= top) null
-        else IntRect(left, top, right, bottom)
     }
 }
 

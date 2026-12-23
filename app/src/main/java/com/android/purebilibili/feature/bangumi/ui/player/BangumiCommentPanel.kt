@@ -37,14 +37,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
 import com.android.purebilibili.core.ui.blur.topSolidProgressiveFade
 import com.android.purebilibili.core.ui.components.AppLiquidGlassBackToTopButton
 import com.android.purebilibili.core.ui.rememberBackToTopButtonEnabled
 import com.android.purebilibili.data.model.response.ReplyItem
 import com.android.purebilibili.feature.dynamic.components.ImagePreviewSourceAnchor
 import com.android.purebilibili.feature.dynamic.components.ImagePreviewTextContent
-import com.android.purebilibili.feature.home.components.biliPaiProgressiveTopBlur
 import com.android.purebilibili.feature.video.screen.VideoCommentTab
 import com.android.purebilibili.feature.video.screen.commentTitleScrollProgress
 import com.android.purebilibili.feature.video.screen.isVideoContentCommentListAtTop
@@ -63,10 +61,7 @@ import com.android.purebilibili.feature.video.ui.components.resolveBottomInputBa
 import com.android.purebilibili.feature.video.ui.components.shouldShowVideoCommentBackToTop
 import com.android.purebilibili.feature.video.viewmodel.CommentSortMode
 import com.android.purebilibili.feature.video.viewmodel.VideoCommentViewModel
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 
 /** Episode wiring only; ordinary videos own the shared list, chrome and composer appearance. */
 @Composable
@@ -112,7 +107,6 @@ internal fun BangumiCommentPanel(
     } else null
     val backdrop = backdropSource?.backdrop
     val needsHaze = !liquidGlassEnabled && themeConfig.headerBlurEnabled
-    val hazeState = if (needsHaze) remember { HazeState() } else null
     val density = LocalDensity.current
     val commentHeaderHeightPx = remember(density, liquidGlassEnabled) {
         mutableFloatStateOf(with(density) { 46.dp.toPx() })
@@ -196,7 +190,7 @@ internal fun BangumiCommentPanel(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(backdropSource?.modifier ?: Modifier)
-                    .then(if (hazeState != null) Modifier.hazeSourceCompat(hazeState) else Modifier)
+                    .then(Modifier)
                     .background(MaterialTheme.colorScheme.surface)
                     .nestedScroll(headerScroll),
                 upMid = state.upMid,
@@ -259,11 +253,7 @@ internal fun BangumiCommentPanel(
                         .then(
                             if (!blurActive && !solidHeaderEnabled) Modifier.background(surface) else Modifier,
                         )
-                        .biliPaiProgressiveTopBlur(
-                            backdrop = backdrop,
-                            enabled = blurActive,
-                            shape = androidx.compose.ui.graphics.RectangleShape,
-                        )
+
                         .topSolidProgressiveFade(
                             surfaceColor = surface,
                             fadeHeight = androidx.compose.ui.unit.Dp.Unspecified,

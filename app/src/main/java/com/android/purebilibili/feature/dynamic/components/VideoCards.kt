@@ -84,7 +84,6 @@ import com.android.purebilibili.feature.home.components.cards.resolveVideoCardCo
 import com.android.purebilibili.feature.home.components.cards.videoCardShellReturnChromeAlpha
 import com.android.purebilibili.feature.home.components.cards.videoCardShellReturnCoverAlpha
 import com.android.purebilibili.feature.home.components.cards.HorizontalVideoStatRow
-import com.android.purebilibili.feature.plugin.rememberSponsorFeedBadgeLabel
 import com.android.purebilibili.data.model.response.ArchiveMajor
 import androidx.compose.ui.res.stringResource
 
@@ -108,9 +107,8 @@ fun VideoCardLarge(
 ) {
     val context = LocalContext.current
     val coverUrl = remember(archive.cover) { normalizeDynamicCoverUrl(archive.cover) }
-    val sponsorBadge = rememberSponsorFeedBadgeLabel(archive.bvid)
     val collectionBadge = if (isCollection) stringResource(R.string.w11_collection) else null
-    val resolvedCornerBadgeText = listOfNotNull(cornerBadgeText, collectionBadge, sponsorBadge)
+    val resolvedCornerBadgeText = listOfNotNull(cornerBadgeText, collectionBadge)
         .distinct()
         .joinToString("/")
         .takeIf { it.isNotBlank() }

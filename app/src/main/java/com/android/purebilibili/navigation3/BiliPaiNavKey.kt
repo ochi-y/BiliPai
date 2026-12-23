@@ -77,12 +77,6 @@ internal sealed interface BiliPaiNavKey : NavKey {
     }
 
     @Serializable
-    data object SettingsAssistant : BiliPaiNavKey {
-        override val routeBase: String = "settings_assistant"
-        override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.EXCLUDED
-    }
-
-    @Serializable
     data object SettingsSearch : BiliPaiNavKey {
         override val routeBase: String = "settings_search"
         override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.EXCLUDED
@@ -212,18 +206,6 @@ internal sealed interface BiliPaiNavKey : NavKey {
     }
 
     @Serializable
-    data object BottomBarSettings : BiliPaiNavKey {
-        override val routeBase: String = "bottom_bar_settings"
-        override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.EXCLUDED
-    }
-
-    @Serializable
-    data object SettingsShare : BiliPaiNavKey {
-        override val routeBase: String = "settings_share"
-        override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.EXCLUDED
-    }
-
-    @Serializable
     data object TipsSettings : BiliPaiNavKey {
         override val routeBase: String = "tips_settings"
         override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.EXCLUDED
@@ -286,21 +268,6 @@ internal sealed interface BiliPaiNavKey : NavKey {
     @Serializable
     data object History : BiliPaiNavKey {
         override val routeBase: String = "history"
-        override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.BROWSING
-    }
-
-    @Serializable
-    data object PersonalRecap : BiliPaiNavKey {
-        override val routeBase: String = "personal_recap"
-        override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.BROWSING
-    }
-
-    @Serializable
-    data class PersonalRecapUps(
-        val window: com.android.purebilibili.feature.list.PersonalRecapWindow,
-        val stats: com.android.purebilibili.feature.list.PersonalVideoRecapStats,
-    ) : BiliPaiNavKey {
-        override val routeBase: String = "personal_recap_ups"
         override val wallpaperZone: WallpaperPageZone get() = WallpaperPageZone.BROWSING
     }
 

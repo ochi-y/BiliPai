@@ -21,10 +21,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.android.purebilibili.core.lifecycle.AbandonableResource
 import com.android.purebilibili.core.lifecycle.BackgroundManager
-import com.android.purebilibili.plugin.sdk.DanmakuItem as PluginDanmakuItem
-import com.android.purebilibili.plugin.sdk.DanmakuPluginApi
-import com.android.purebilibili.plugin.sdk.DanmakuStyle
-import com.android.purebilibili.core.plugin.PluginManager
+import com.android.purebilibili.core.contracts.DanmakuStyle
 import com.android.purebilibili.core.store.DanmakuSettings
 import com.android.purebilibili.danmaku.parser.resolveBilibiliDanmakuFontScale
 import com.android.purebilibili.danmaku.parser.bas.BasDanmaku
@@ -271,8 +268,7 @@ class DanmakuManager private constructor(
     private var originalBottomShowTimeMax: Long = 4000L
     private var baseRenderConfig: DanmakuRenderConfig = DanmakuRenderConfig()
     private var currentVideoSpeed: Float = 1.0f
-    private var pluginObserverJob: Job? = null
-    private var lastDanmakuPluginUpdateToken: Long = 0L
+    private var ruleObserverJob: Job? = null
     private var wasBufferingWhilePlaying = false
 
     // 配置
@@ -282,7 +278,7 @@ class DanmakuManager private constructor(
     @Volatile private var sharedKeywordMatcher = com.android.purebilibili.core.store.ContentKeywordMatcher.EMPTY
 
     init {
-        startDanmakuPluginObserver()
+        observeDanmakuRules()
     }
 
     internal fun bindSessionIdentity(identity: DanmakuSessionIdentity) {
@@ -472,17 +468,12 @@ class DanmakuManager private constructor(
             }
         }
 
-    private fun startDanmakuPluginObserver() {
-        pluginObserverJob?.cancel()
-        pluginObserverJob = scope.launch {
-            combine(
-                PluginManager.danmakuPluginUpdateToken,
+    private fun observeDanmakuRules() {
+        ruleObserverJob?.cancel()
+        ruleObserverJob = scope.launch {
                 com.android.purebilibili.core.store.ContentFilterRules.current.map { rules ->
                     rules?.effectiveDanmakuKeywords.orEmpty()
-                }.distinctUntilChanged(),
-            ) { token, keywords -> token to keywords }.collectLatest { (token, keywords) ->
-                if (token == lastDanmakuPluginUpdateToken && keywords == sharedKeywords) return@collectLatest
-                lastDanmakuPluginUpdateToken = token
+            }.distinctUntilChanged().collectLatest { keywords ->
                 sharedKeywords = keywords
                 sharedKeywordMatcher = com.android.purebilibili.core.store.ContentKeywordMatcher.compile(keywords)
 
@@ -553,7 +544,7 @@ class DanmakuManager private constructor(
         val visibleBas = filterBasDanmakuForRender(sourceBas)
 
         val (pluginFilteredStandardList, pluginFilteredAdvancedList) =
-            applyDanmakuPluginPipeline(sourceStandard, sourceAdvanced)
+            filterSharedKeywords(sourceStandard, sourceAdvanced)
         val (filteredStandardList, filteredAdvancedList) =
             applyDanmakuTypeFilters(pluginFilteredStandardList, pluginFilteredAdvancedList)
         val projectedStandardList = projectStandardDanmakuForRender(filteredStandardList)
@@ -632,7 +623,7 @@ class DanmakuManager private constructor(
             if (projectedLayerType == textData.layerType) {
                 data
             } else {
-                textData.copyForPluginPipeline().also { copied ->
+                textData.copy().also { copied ->
                     copied.layerType = projectedLayerType
                 }
             }
@@ -807,55 +798,19 @@ class DanmakuManager private constructor(
         )
     }
 
-    private fun DanmakuItem.copyForPluginPipeline(): DanmakuItem = copy()
 
     private fun filterBasDanmakuForRender(items: List<BasDanmaku>): List<BasDanmaku> {
         if (items.isEmpty()) return items
         val settings = currentTypeFilterSettings()
         if (!settings.allowSpecial) return emptyList()
-        val nativePlugins = PluginManager.getEnabledDanmakuPlugins()
-        val hasPlugins = nativePlugins.isNotEmpty() || sharedKeywords.isNotEmpty()
-        if (!hasPlugins && settings.allowColorful && blockedRuleMatchers.isEmpty() && config.weightFilterLevel <= 0) {
+        val hasFilters = sharedKeywords.isNotEmpty()
+        if (!hasFilters && settings.allowColorful && blockedRuleMatchers.isEmpty() && config.weightFilterLevel <= 0) {
             return items
         }
         val result = ArrayList<BasDanmaku>(items.size)
         for (item in items) {
-            var visible = item
-            if (hasPlugins) {
-                // Mode 9 plugins receive the script itself; edited scripts must remain valid BAS.
-                val sourceItem = PluginDanmakuItem(
-                    id = item.id,
-                    content = item.source,
-                    timeMs = item.startTimeMs,
-                    type = 9,
-                    color = item.color and 0x00FFFFFF,
-                    userId = item.userHash
-                )
-                val filtered = runDanmakuFilters(sourceItem, nativePlugins) ?: continue
-                val program = if (filtered.content == item.source) item.program else try {
-                    BasScriptParser.parse(filtered.content)
-                } catch (error: BasParseException) {
-                    Log.w(TAG, "Plugin produced invalid BAS ${item.id}: ${error.message}")
-                    continue
-                }
-                val style = collectDanmakuStyle(filtered, nativePlugins)
-                val changedColor = filtered.color.takeIf { it != sourceItem.color }
-                val color = filtered.color and 0x00FFFFFF
-                val colorOverride = style?.textColor?.and(0x00FFFFFF) ?: changedColor
-                val scale = style?.scale ?: item.fontScale
-                if (filtered.content != item.source || filtered.timeMs != item.startTimeMs ||
-                    color != item.color || colorOverride != item.colorOverride || scale != item.fontScale
-                ) {
-                    visible = item.copy(
-                        source = filtered.content,
-                        program = program,
-                        startTimeMs = filtered.timeMs,
-                        color = color,
-                        colorOverride = colorOverride,
-                        fontScale = scale
-                    )
-                }
-            }
+            if (sharedKeywordMatcher.matches(item.source)) continue
+            val visible = item
             if (shouldDisplayBasDanmaku(visible, settings, blockedRuleMatchers, config.weightFilterLevel)) {
                 result.add(visible)
             }
@@ -863,75 +818,13 @@ class DanmakuManager private constructor(
         return result
     }
 
-    private fun applyDanmakuPluginPipeline(
+    private fun filterSharedKeywords(
         standardDanmakuList: List<DanmakuItem>,
         advancedDanmakuList: List<AdvancedDanmakuData>
     ): Pair<List<DanmakuItem>, List<AdvancedDanmakuData>> {
-        val nativePlugins = PluginManager.getEnabledDanmakuPlugins()
-        if (nativePlugins.isEmpty() && sharedKeywords.isEmpty()) {
-            return Pair(standardDanmakuList, advancedDanmakuList)
-        }
-
-        var filteredStandardCount = 0
-        val filteredStandard = ArrayList<DanmakuItem>(standardDanmakuList.size)
-        standardDanmakuList.forEach { data ->
-            val textData = data.copyForPluginPipeline()
-
-            val sourceItem = textData.toPluginItem()
-            val filteredItem = runDanmakuFilters(sourceItem, nativePlugins)
-            if (filteredItem == null) {
-                filteredStandardCount++
-                return@forEach
-            }
-
-            val style = collectDanmakuStyle(filteredItem, nativePlugins)
-            textData.applyPluginResult(filteredItem, style)
-            filteredStandard.add(textData)
-        }
-
-        var filteredAdvancedCount = 0
-        val filteredAdvanced = ArrayList<AdvancedDanmakuData>(advancedDanmakuList.size)
-        advancedDanmakuList.forEach { data ->
-            val sourceItem = PluginDanmakuItem(
-                id = parseAdvancedDanmakuId(data.id),
-                content = data.content,
-                timeMs = data.startTimeMs,
-                type = 7,
-                color = data.color and 0x00FFFFFF,
-                userId = ""
-            )
-
-            val filteredItem = runDanmakuFilters(sourceItem, nativePlugins)
-            if (filteredItem == null) {
-                filteredAdvancedCount++
-                return@forEach
-            }
-
-            val style = collectDanmakuStyle(filteredItem, nativePlugins)
-            var updated = data.copy(
-                content = filteredItem.content,
-                startTimeMs = filteredItem.timeMs,
-                color = filteredItem.color and 0x00FFFFFF
-            )
-            style?.textColor?.let { color ->
-                updated = updated.copy(color = color and 0x00FFFFFF)
-            }
-            if (style != null && abs(style.scale - 1.0f) > 0.01f) {
-                updated = updated.copy(
-                    fontSize = (updated.fontSize * style.scale).coerceIn(8f, 120f)
-                )
-            }
-            filteredAdvanced.add(updated)
-        }
-
-        if (filteredStandardCount > 0 || filteredAdvancedCount > 0) {
-            Log.w(
-                TAG,
-                " Danmaku plugin filter applied: standard -$filteredStandardCount, advanced -$filteredAdvancedCount"
-            )
-        }
-
-        return Pair(filteredStandard, filteredAdvanced)
+        if (sharedKeywords.isEmpty()) return standardDanmakuList to advancedDanmakuList
+        return standardDanmakuList.filterNot { sharedKeywordMatcher.matches(it.text.orEmpty()) } to
+            advancedDanmakuList.filterNot { sharedKeywordMatcher.matches(it.content) }
     }
 
     private fun currentTypeFilterSettings(): DanmakuTypeFilterSettings {
@@ -1029,89 +922,6 @@ class DanmakuManager private constructor(
             )
         }
         return Pair(filteredStandard, filteredAdvanced)
-    }
-
-    private fun DanmakuItem.toPluginItem(): PluginDanmakuItem {
-        val currentColor = textColor ?: 0xFFFFFF
-        return PluginDanmakuItem(
-            id = danmakuId,
-            content = text.orEmpty(),
-            timeMs = showAtTime,
-            type = mapLayerTypeToDanmakuType(layerType),
-            color = currentColor and 0x00FFFFFF,
-            userId = userHash
-        )
-    }
-
-    private fun DanmakuItem.applyPluginResult(item: PluginDanmakuItem, style: DanmakuStyle?) {
-        text = item.content
-        showAtTime = item.timeMs
-        layerType = mapDanmakuTypeToLayerType(item.type)
-        textColor = (item.color and 0x00FFFFFF) or 0xFF000000.toInt()
-
-        style?.textColor?.let { color -> textColor = color }
-        if (style != null && abs(style.scale - 1.0f) > 0.01f) {
-            val explicitSize = textSize
-            if (explicitSize != null) {
-                textSize = (explicitSize * style.scale).coerceIn(12f, 192f)
-            } else {
-                textSizeScale = (textSizeScale * style.scale).coerceIn(0.3f, 4f)
-            }
-        }
-        // 未要求加粗时继承渲染配置的字重，不能用默认字体覆盖用户的粗细设置。
-        typeface = if (style?.bold == true) Typeface.DEFAULT_BOLD else null
-    }
-
-    private fun runDanmakuFilters(
-        item: PluginDanmakuItem,
-        nativePlugins: List<DanmakuPluginApi>,
-    ): PluginDanmakuItem? {
-        if (sharedKeywordMatcher.matches(item.content)) return null
-        var current = item
-        nativePlugins.forEach { plugin ->
-            val filtered = try {
-                plugin.filterDanmaku(current)
-            } catch (e: Exception) {
-                Log.e(TAG, " Danmaku plugin filter failed: ${plugin.name}", e)
-                current
-            }
-            if (filtered == null) return null
-            current = filtered
-        }
-
-
-        return current
-    }
-
-    private fun collectDanmakuStyle(
-        item: PluginDanmakuItem,
-        nativePlugins: List<DanmakuPluginApi>,
-    ): DanmakuStyle? {
-        var style: DanmakuStyle? = null
-        nativePlugins.forEach { plugin ->
-            val next = try {
-                plugin.styleDanmaku(item)
-            } catch (e: Exception) {
-                Log.e(TAG, " Danmaku plugin style failed: ${plugin.name}", e)
-                null
-            }
-            style = mergeDanmakuStyle(style, next)
-        }
-
-
-        return style
-    }
-
-    private fun mergeDanmakuStyle(base: DanmakuStyle?, incoming: DanmakuStyle?): DanmakuStyle? {
-        if (base == null) return incoming
-        if (incoming == null) return base
-        return DanmakuStyle(
-            textColor = incoming.textColor ?: base.textColor,
-            borderColor = incoming.borderColor ?: base.borderColor,
-            backgroundColor = incoming.backgroundColor ?: base.backgroundColor,
-            bold = base.bold || incoming.bold,
-            scale = if (abs(incoming.scale - 1.0f) > 0.01f) incoming.scale else base.scale
-        )
     }
 
     private fun mapLayerTypeToDanmakuType(layerType: Int): Int = when (layerType) {
@@ -2604,7 +2414,7 @@ class DanmakuManager private constructor(
                         sourceBasOverride = bas
                     )
                 } else {
-                    val (_, pluginAdvanced) = applyDanmakuPluginPipeline(emptyList(), advanced)
+                    val (_, pluginAdvanced) = filterSharedKeywords(emptyList(), advanced)
                     val (_, visibleAdvanced) = applyDanmakuTypeFilters(emptyList(), pluginAdvanced)
                     DanmakuCacheRebuild(
                         sourceStandard = null,
@@ -3416,8 +3226,6 @@ class DanmakuManager private constructor(
         }
     }
 
-
-
     /**
      * 释放所有资源
      */
@@ -3433,8 +3241,8 @@ class DanmakuManager private constructor(
         loadJob = null
         loadGeneration++
         isLoading = false
-        pluginObserverJob?.cancel()
-        pluginObserverJob = null
+        ruleObserverJob?.cancel()
+        ruleObserverJob = null
 
         // 清除缓存
         cachedDanmakuList = null

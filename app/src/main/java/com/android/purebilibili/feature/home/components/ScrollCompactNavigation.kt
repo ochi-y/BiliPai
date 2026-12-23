@@ -26,8 +26,6 @@ import androidx.compose.ui.unit.Constraints
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.LocalSystemReduceMotion
-import dev.chrisbanes.haze.HazeState
-import top.yukonga.miuix.kmp.blur.Backdrop
 import kotlin.math.roundToInt
 
 internal const val SCROLL_COMPACT_VISIBILITY_THRESHOLD = 0.0005f
@@ -77,11 +75,10 @@ internal fun ScrollCompactNavigation(
     expandedWidthPx: Int,
     expandedHeightPx: Int,
     buttonSizePx: Int,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     containerColor: Color,
     glassEnabled: Boolean,
     blurEnabled: Boolean,
-    hazeState: HazeState?,
     liquidGlassTuning: LiquidGlassTuning,
     uiSkinDecoration: BottomBarUiSkinDecoration? = null,
     onExpand: () -> Unit,
@@ -201,7 +198,6 @@ internal fun ScrollCompactNavigation(
                     shape = CircleShape,
                     enabled = glassEnabled,
                     blurEnabled = blurEnabled,
-                    hazeState = hazeState,
                     liquidGlassTuning = liquidGlassTuning,
                 )
                 .then(if (compact) Modifier.clickable(role = Role.Button, onClick = onExpand)
@@ -226,9 +222,7 @@ internal fun ScrollCompactNavigation(
                 )
             } else {
                 AppIcon(
-                    imageVector = if (iconStyle == SharedFloatingBottomBarIconStyle.MIUIX) {
-                        resolveHomeNavigationBarIcon(currentItem, true)
-                    } else resolveMaterialBottomBarIcon(currentItem, true),
+                    imageVector = resolveMaterialBottomBarIcon(currentItem, true),
                     contentDescription = expandBarDesc,
                     tint = accent,
                     modifier = Modifier.graphicsLayer {

@@ -28,8 +28,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.collect
-import top.yukonga.miuix.kmp.basic.PullToRefresh as MiuixPullToRefresh
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState as rememberMiuixPullToRefreshState
 
 /**
  * @param indicatorTopInset Distance from this box's top to where the indicator
@@ -82,122 +80,7 @@ fun AdaptivePullToRefreshBox(
         )
     }
 
-    when (rememberPresetPrimitiveRenderer()) {
-        PresetPrimitiveRenderer.MIUIX_BRIDGED -> {
-            // MIUIX has no gesture-enabled flag. Move, rather than remount, the list
-            // when bypassing its refresh container so comment row state is retained.
-            val stableContent = remember {
-                movableContentOf<Alignment, @Composable BoxScope.() -> Unit> { alignment, body ->
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = alignment,
-                        content = body,
-                    )
-                }
-            }
-            val mountMiuixRefresh = shouldMountMiuixPullToRefresh(
-                enabled = enabled,
-                isRefreshing = isRefreshing,
-                allowContentScrollWhileRefreshing = allowContentScrollWhileRefreshing,
-                reduceMotion = reduceMotion,
-                inViewport = refreshGate.inViewport,
-                resumed = refreshGate.resumed,
-            )
-            Box(modifier = modifier.then(refreshGate.modifier), contentAlignment = contentAlignment) {
-                if (mountMiuixRefresh) {
-                    // The native container owns its drag/refresh animation scope. Discard that
-                    // state with the container when player expansion temporarily disables refresh;
-                    // otherwise a cancelled Pulling/RefreshComplete session can consume later
-                    // comment drags. movableContent below still preserves the list and its offset.
-                    val miuixState = rememberMiuixPullToRefreshState()
-                    val reboundGuard = remember(miuixState) {
-                        MiuixPullReboundGuard(
-                            currentRefreshState = { miuixState.refreshState },
-                            currentDragOffset = { miuixState.dragOffset },
-                        )
-                    }
-                    val reboundGuardConnection = remember(reboundGuard) {
-                        miuixReboundGuardConnection(reboundGuard)
-                    }
-                    val reboundPointerTracker = remember(reboundGuard) {
-                        Modifier.pointerInput(reboundGuard) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    reboundGuard.onPointerEvent(
-                                        event.changes.any { it.pressed },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    // 松手回弹被再次上滑取消时，原生松手锁可能让指示器停在拉长位置。
-                    // 只在确认回弹弹簧已启动的短窗口内消费上滑，让卡片随弹簧一起回位。
-                    LaunchedEffect(reboundGuard.armed, miuixState, isRefreshing) {
-                        if (!reboundGuard.armed) return@LaunchedEffect
-                        snapshotFlow {
-                            miuixState.dragOffset to miuixState.refreshState
-                        }.collect { (offset, refreshState) ->
-                            reboundGuard.onOffsetChanged(
-                                offset = offset,
-                                refreshState = refreshState,
-                                isRefreshing = isRefreshing,
-                            )
-                        }
-                    }
-                    LaunchedEffect(reboundGuard.armGeneration) {
-                        if (reboundGuard.armGeneration == 0) return@LaunchedEffect
-                        repeat(MiuixPullReboundGuard.SPRING_START_CONFIRM_FRAMES) {
-                            withFrameNanos { }
-                        }
-                        reboundGuard.confirmSpringStarted()
-                    }
-                    CompositionLocalProvider(LocalHapticFeedback provides refreshHaptic) {
-                        MiuixPullToRefresh(
-                            isRefreshing = isRefreshing,
-                            onRefresh = onRefresh,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .nestedScroll(reboundGuardConnection)
-                                .then(reboundPointerTracker),
-                            pullToRefreshState = miuixState,
-                            contentPadding = mergedContentPadding,
-                            color = AppSurfaceTokens.primary(),
-                            refreshTexts = localizedMiuixPullToRefreshTexts(),
-                            content = {
-                                CompositionLocalProvider(LocalHapticFeedback provides contentHaptic) {
-                                    stableContent(contentAlignment, content)
-                                }
-                            },
-                        )
-                    }
-                } else {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = contentAlignment) {
-                        stableContent(contentAlignment, content)
-                        // 非阻塞刷新或减少动态效果时，静态提示与列表分开，避免保留旋转任务。
-                        if (shouldShowMiuixNonBlockingRefreshHint(
-                                allowContentScrollWhileRefreshing = allowContentScrollWhileRefreshing,
-                                reduceMotion = reduceMotion,
-                                isRefreshing = isRefreshing,
-                                inViewport = refreshGate.inViewport,
-                                resumed = refreshGate.resumed,
-                            )
-                        ) {
-                            com.android.purebilibili.core.ui.components.AppText(
-                                text = androidx.compose.ui.res.stringResource(com.android.purebilibili.designsystem.R.string.ds_refreshing),
-                                color = AppSurfaceTokens.primary(),
-                                style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
-                                tapToCopyEnabled = false,
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .padding(top = indicatorTopInset + 8.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        PresetPrimitiveRenderer.MATERIAL3 -> {
+    run {
             CompositionLocalProvider(LocalHapticFeedback provides refreshHaptic) {
                 ComfortablePullToRefreshBox(
                     isRefreshing = isRefreshing,
@@ -234,7 +117,6 @@ fun AdaptivePullToRefreshBox(
                 )
             }
         }
-    }
 }
 
 /**
@@ -254,8 +136,7 @@ fun BoxScope.AdaptivePullToRefreshDefaultIndicator(
     val indicatorModifier = modifier
         .align(Alignment.TopCenter)
         .padding(top = indicatorTopInset)
-    when (rememberPresetPrimitiveRenderer()) {
-        PresetPrimitiveRenderer.MATERIAL3 -> {
+    run {
             PullToRefreshDefaults.Indicator(
                 modifier = indicatorModifier,
                 isRefreshing = isRefreshing,
@@ -263,12 +144,4 @@ fun BoxScope.AdaptivePullToRefreshDefaultIndicator(
                 color = AppContentColors.accent(),
             )
         }
-        PresetPrimitiveRenderer.MIUIX_BRIDGED -> {
-            PullToRefreshDefaults.Indicator(
-                modifier = indicatorModifier,
-                isRefreshing = isRefreshing,
-                state = state,
-            )
-        }
-    }
 }

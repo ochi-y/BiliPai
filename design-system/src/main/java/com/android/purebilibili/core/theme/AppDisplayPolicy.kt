@@ -9,8 +9,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.theme.TextStyles
-import top.yukonga.miuix.kmp.theme.defaultTextStyles
 
 private const val DISPLAY_NARROW_WIDTH_THRESHOLD_DP = 360
 // 下限与设置段选项(resolveAppDpiOverrideSegmentOptions 的 90..110)对齐;
@@ -232,88 +230,5 @@ fun Typography.withFontWeight(fontWeight: FontWeight?): Typography {
         labelLarge = labelLarge.withFontWeight(fontWeight),
         labelMedium = labelMedium.withFontWeight(fontWeight),
         labelSmall = labelSmall.withFontWeight(fontWeight)
-    )
-}
-
-/**
- * Maps Miuix-native component roles onto the app's Material typography contract.
- * This keeps native Miuix controls visually consistent with neighboring MD3-backed content.
- * Native title roles use a compact 32/24/20/18sp scale, independent of Material display roles.
- * Apply user font scaling/family/weight to the resulting TextStyles after this conversion.
- */
-fun Typography.toMiuixTextStyles(): TextStyles = defaultTextStyles(
-    main = bodyLarge,
-    paragraph = bodyLarge,
-    body1 = bodyMedium,
-    body2 = bodySmall,
-    button = labelLarge,
-    footnote1 = labelMedium,
-    footnote2 = labelSmall,
-    headline1 = titleMedium,
-    headline2 = titleSmall,
-    subtitle = labelLarge.copy(fontWeight = FontWeight.Bold),
-    title1 = headlineLarge.copy(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Medium),
-    title2 = headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium),
-    title3 = titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium),
-    title4 = titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
-)
-
-fun TextStyles.scaled(multiplier: Float): TextStyles {
-    if (multiplier == 1f) return this
-    return copy(
-        main = main.scaled(multiplier),
-        paragraph = paragraph.scaled(multiplier),
-        body1 = body1.scaled(multiplier),
-        body2 = body2.scaled(multiplier),
-        button = button.scaled(multiplier),
-        footnote1 = footnote1.scaled(multiplier),
-        footnote2 = footnote2.scaled(multiplier),
-        headline1 = headline1.scaled(multiplier),
-        headline2 = headline2.scaled(multiplier),
-        subtitle = subtitle.scaled(multiplier),
-        title1 = title1.scaled(multiplier),
-        title2 = title2.scaled(multiplier),
-        title3 = title3.scaled(multiplier),
-        title4 = title4.scaled(multiplier)
-    )
-}
-
-fun TextStyles.withFontFamily(fontFamily: FontFamily?): TextStyles {
-    if (fontFamily == null) return this
-    return copy(
-        main = main.withFontFamily(fontFamily),
-        paragraph = paragraph.withFontFamily(fontFamily),
-        body1 = body1.withFontFamily(fontFamily),
-        body2 = body2.withFontFamily(fontFamily),
-        button = button.withFontFamily(fontFamily),
-        footnote1 = footnote1.withFontFamily(fontFamily),
-        footnote2 = footnote2.withFontFamily(fontFamily),
-        headline1 = headline1.withFontFamily(fontFamily),
-        headline2 = headline2.withFontFamily(fontFamily),
-        subtitle = subtitle.withFontFamily(fontFamily),
-        title1 = title1.withFontFamily(fontFamily),
-        title2 = title2.withFontFamily(fontFamily),
-        title3 = title3.withFontFamily(fontFamily),
-        title4 = title4.withFontFamily(fontFamily)
-    )
-}
-
-fun TextStyles.withFontWeight(fontWeight: FontWeight?): TextStyles {
-    if (fontWeight == null) return this
-    return copy(
-        main = main.withFontWeight(fontWeight),
-        paragraph = paragraph.withFontWeight(fontWeight),
-        body1 = body1.withFontWeight(fontWeight),
-        body2 = body2.withFontWeight(fontWeight),
-        button = button.withFontWeight(fontWeight),
-        footnote1 = footnote1.withFontWeight(fontWeight),
-        footnote2 = footnote2.withFontWeight(fontWeight),
-        headline1 = headline1.withFontWeight(fontWeight),
-        headline2 = headline2.withFontWeight(fontWeight),
-        subtitle = subtitle.withFontWeight(fontWeight),
-        title1 = title1.withFontWeight(fontWeight),
-        title2 = title2.withFontWeight(fontWeight),
-        title3 = title3.withFontWeight(fontWeight),
-        title4 = title4.withFontWeight(fontWeight)
     )
 }

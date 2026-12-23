@@ -38,7 +38,7 @@ fun AppCompactInputField(
     placeholder: String = "",
     height: Dp = 40.dp,
     containerColor: Color = AppSurfaceTokens.searchContainer(),
-    shape: Shape = if (LocalAppUiStyle.current == AppUiStyle.MIUIX) RoundedCornerShape(12.dp) else CircleShape,
+    shape: Shape = CircleShape,
     readOnly: Boolean = false,
     singleLine: Boolean = true,
     maxLines: Int = if (singleLine) 1 else 4,
@@ -53,32 +53,6 @@ fun AppCompactInputField(
     val requester = focusRequester ?: remember { FocusRequester() }
     LaunchedEffect(requester, autoFocusEnabled) {
         if (autoFocusEnabled) requester.requestFocus()
-    }
-    if (com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()) {
-        // 原生输入框自行测量文字与边距，不把玻璃输入框的固定高度或胶囊形状带入此分支。
-        com.android.purebilibili.core.ui.ProvideAppHapticScene(com.android.purebilibili.core.ui.AppHapticScene.TEXT) {
-            top.yukonga.miuix.kmp.basic.TextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = modifier.heightIn(min = height).focusRequester(requester),
-                label = placeholder,
-                useLabelAsPlaceholder = true,
-                readOnly = readOnly,
-                singleLine = singleLine,
-                maxLines = maxLines,
-                interactionSource = interactionSource,
-                keyboardOptions = keyboardOptions,
-                keyboardActions = keyboardActions,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                colors = top.yukonga.miuix.kmp.basic.TextFieldDefaults.textFieldColors(
-                    backgroundColor = if (containerColor == AppSurfaceTokens.searchContainer()) {
-                        AppSurfaceTokens.searchContainer()
-                    } else containerColor,
-                ),
-            )
-        }
-        return
     }
     val isGlass = com.android.purebilibili.core.ui.rememberAppThemeRenderer() ==
         com.android.purebilibili.core.ui.AppThemeRenderer.LIQUID_GLASS
@@ -132,21 +106,7 @@ fun AppCompactSearchInputField(
 ) {
     val keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
     com.android.purebilibili.core.ui.ProvideAppHapticScene(com.android.purebilibili.core.ui.AppHapticScene.TEXT) {
-        if (com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()) {
-            top.yukonga.miuix.kmp.basic.TextField(
-                state = state,
-                modifier = modifier.heightIn(min = height),
-                label = placeholder,
-                useLabelAsPlaceholder = true,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                keyboardOptions = keyboardOptions,
-                onKeyboardAction = { onSearch() },
-                leadingIcon = leadingIcon,
-                colors = top.yukonga.miuix.kmp.basic.TextFieldDefaults.textFieldColors(
-                    backgroundColor = AppSurfaceTokens.searchContainer(),
-                ),
-            )
-        } else {
+        run {
             val isGlass = com.android.purebilibili.core.ui.rememberAppThemeRenderer() ==
                 com.android.purebilibili.core.ui.AppThemeRenderer.LIQUID_GLASS
             val bgColor = if (isGlass) {
@@ -230,7 +190,7 @@ fun AppCompactInputField(
     placeholder: String = "",
     height: Dp = 40.dp,
     containerColor: Color = AppSurfaceTokens.searchContainer(),
-    shape: Shape = if (LocalAppUiStyle.current == AppUiStyle.MIUIX) RoundedCornerShape(12.dp) else CircleShape,
+    shape: Shape = CircleShape,
     readOnly: Boolean = false,
     singleLine: Boolean = true,
     maxLines: Int = if (singleLine) 1 else 4,
@@ -245,32 +205,6 @@ fun AppCompactInputField(
     val requester = focusRequester ?: remember { FocusRequester() }
     LaunchedEffect(requester, autoFocusEnabled) {
         if (autoFocusEnabled) requester.requestFocus()
-    }
-    if (com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()) {
-        // 原生输入框自行测量文字与边距，不把玻璃输入框的固定高度或胶囊形状带入此分支。
-        com.android.purebilibili.core.ui.ProvideAppHapticScene(com.android.purebilibili.core.ui.AppHapticScene.TEXT) {
-            top.yukonga.miuix.kmp.basic.TextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = modifier.heightIn(min = height).focusRequester(requester),
-                label = placeholder,
-                useLabelAsPlaceholder = true,
-                readOnly = readOnly,
-                singleLine = singleLine,
-                maxLines = maxLines,
-                interactionSource = interactionSource,
-                keyboardOptions = keyboardOptions,
-                keyboardActions = keyboardActions,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                colors = top.yukonga.miuix.kmp.basic.TextFieldDefaults.textFieldColors(
-                    backgroundColor = if (containerColor == AppSurfaceTokens.searchContainer()) {
-                        AppSurfaceTokens.searchContainer()
-                    } else containerColor,
-                ),
-            )
-        }
-        return
     }
     val isGlass = com.android.purebilibili.core.ui.rememberAppThemeRenderer() ==
         com.android.purebilibili.core.ui.AppThemeRenderer.LIQUID_GLASS

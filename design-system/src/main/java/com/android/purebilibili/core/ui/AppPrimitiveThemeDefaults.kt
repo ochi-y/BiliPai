@@ -14,8 +14,6 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.isSpecified
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
-import top.yukonga.miuix.kmp.theme.LocalContentColor as MiuixLocalContentColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 原生组件槽位可局部提供字阶，未提供时沿用各材质自己的默认字阶。 */
 internal val LocalAppTextStyleOverride = androidx.compose.runtime.staticCompositionLocalOf<TextStyle?> { null }
@@ -23,10 +21,7 @@ internal val LocalAppTextStyleOverride = androidx.compose.runtime.staticComposit
 /** Theme-value bridge only; visible components remain isolated in renderer packages. */
 @Composable
 @ReadOnlyComposable
-internal fun currentAppTextStyle(): TextStyle = LocalAppTextStyleOverride.current ?: when (LocalAppUiStyle.current) {
-    AppUiStyle.MATERIAL3 -> MaterialLocalTextStyle.current
-    AppUiStyle.MIUIX -> MiuixTheme.textStyles.main
-}
+internal fun currentAppTextStyle(): TextStyle = LocalAppTextStyleOverride.current ?: MaterialLocalTextStyle.current
 
 /**
  * 为容器内未显式传 `style` 的 [AppText] 与原生 `Text` 同步提供槽位字阶，
@@ -52,10 +47,7 @@ fun ProvideAppTextStyle(
 internal fun resolveCompactChipBaseTextStyle(
     uiStyle: AppUiStyle,
     typography: androidx.compose.material3.Typography,
-): TextStyle = when (uiStyle) {
-    AppUiStyle.MIUIX -> typography.bodySmall
-    AppUiStyle.MATERIAL3 -> typography.labelLarge
-}
+): TextStyle = typography.labelLarge
 
 /**
  * 紧凑标签/筛选芯片的基准字阶：
@@ -110,7 +102,4 @@ fun appParagraphTextStyle(): TextStyle =
 /** Resolves the content color from the active native component tree. */
 @Composable
 @ReadOnlyComposable
-internal fun currentAppContentColor(): Color = when (LocalAppUiStyle.current) {
-    AppUiStyle.MATERIAL3 -> MaterialLocalContentColor.current
-    AppUiStyle.MIUIX -> MiuixLocalContentColor.current
-}
+internal fun currentAppContentColor(): Color = MaterialLocalContentColor.current

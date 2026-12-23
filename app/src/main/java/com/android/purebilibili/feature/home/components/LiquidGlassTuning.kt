@@ -9,7 +9,6 @@ import com.android.purebilibili.core.store.normalizeLiquidGlassProgress
 import com.android.purebilibili.core.store.normalizeLiquidGlassStrength
 import com.android.purebilibili.core.store.resolveLiquidGlassStrengthFromProgress
 import com.android.purebilibili.core.store.resolveLegacyLiquidGlassProgress
-import com.android.purebilibili.core.store.resolveLegacyLiquidGlassMode
 
 data class LiquidGlassTuning(
     val readabilityMode: LiquidGlassReadabilityMode,
@@ -147,33 +146,6 @@ internal fun resolveLiquidGlassTuning(
         scrollCoupledRefractionAmount = if (classicFrosted) 0f else scrollCouplingAmount,
         fixedResolutionBlur = classicFrosted,
     )
-}
-
-internal fun resolveLiquidGlassIndicatorChromaticAberration(
-    tuning: LiquidGlassTuning,
-): Float = if (tuning.indicatorChromaticAberrationAmount > LIQUID_GLASS_CHROMATIC_ABERRATION_DEADZONE) {
-    (tuning.indicatorChromaticAberrationAmount * tuning.indicatorChromaticBoost)
-        .coerceIn(0f, UPSTREAM_INDICATOR_CHROMATIC_ABERRATION)
-} else {
-    0f
-}
-
-/**
- * 为液态玻璃外壳解析运行时降采样因子（除数语义：`1f` 全分辨率，`1.5f`/`2f`/`4f` 逐级减负）：
- * - 低预算/安全档遵循 [GlassQualityTier.blurDownscaleFactor]；
- * - 无模糊通透态（`blurRadiusPx <= 0.5f`）在列表高速滚动期按 `1.5f` 降采背景，减少 56% 采样像素，
- *   停手瞬间无缝恢复 `1f` 全原生清晰度。
- */
-internal fun resolveLiquidGlassScrollDownscaleFactor(
-    blurRadiusPx: Float,
-    isScrolling: Boolean,
-    qualityTier: com.android.purebilibili.core.ui.liquidglass.policy.GlassQualityTier?,
-): Float = when {
-    qualityTier == com.android.purebilibili.core.ui.liquidglass.policy.GlassQualityTier.T1_LIGHT ||
-        qualityTier == com.android.purebilibili.core.ui.liquidglass.policy.GlassQualityTier.T0_SAFE ->
-        qualityTier.blurDownscaleFactor
-    isScrolling && blurRadiusPx <= 0.5f -> LIQUID_GLASS_CLEAR_SCROLL_DOWNSCALE_FACTOR
-    else -> 1f
 }
 
 internal fun resolveLiquidGlassTuning(

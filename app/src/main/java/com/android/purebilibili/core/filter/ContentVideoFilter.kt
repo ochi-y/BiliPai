@@ -7,7 +7,7 @@ import com.android.purebilibili.core.store.ContentFilterSnapshot
 import com.android.purebilibili.core.store.ContentVideoSurface
 import com.android.purebilibili.core.store.FilteredContentKind
 import com.android.purebilibili.data.model.response.VideoItem
-import com.android.purebilibili.plugin.sdk.FeedKind
+import com.android.purebilibili.core.contracts.FeedKind
 
 internal fun ContentFilterSnapshot.keepsVideo(item: VideoItem, kind: FeedKind): Boolean = keepsVideo(
     bvid = item.bvid,

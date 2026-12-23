@@ -52,11 +52,6 @@ import com.materialkolor.Contrast
 import com.materialkolor.PaletteStyle
 import com.materialkolor.material3.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
-import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
-import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 
 // --- 扩展颜色定义 ---
 private val LightSurfaceVariant = Color(0xFFF1F2F3)
@@ -178,21 +173,6 @@ internal fun formatMd3CustomColorHex(color: Color): String {
     return "#${rgb.toString(16).uppercase().padStart(6, '0')}"
 }
 
-internal fun resolveMiuixColorSchemeMode(
-    themeMode: AppThemeMode,
-    dynamicColorEnabled: Boolean
-): ColorSchemeMode {
-    // AndroidX resolves wallpaper palettes and MaterialKolor resolves custom seed
-    // palettes before the Miuix bridge, so keep Miuix on the explicit bridged colors.
-    return when (themeMode) {
-        AppThemeMode.FOLLOW_SYSTEM -> ColorSchemeMode.System
-        AppThemeMode.LIGHT -> ColorSchemeMode.Light
-        AppThemeMode.DARK -> ColorSchemeMode.Dark
-    }
-}
-
-internal fun shouldUseNativeMiuixPalette(uiStyle: AppUiStyle): Boolean =
-    uiStyle == AppUiStyle.MIUIX
 
 internal fun resolvePaletteStylePreference(rawValue: String?): PaletteStyle {
     return runCatching {
@@ -216,346 +196,6 @@ internal fun resolveColorContrastPreference(rawValue: String?): Contrast {
     }.getOrNull() ?: Contrast.Default
 }
 
-internal data class MiuixMaterialBridge(
-    val primary: Color,
-    val onPrimary: Color,
-    val primaryFixed: Color,
-    val onPrimaryFixed: Color,
-    val primaryContainer: Color,
-    val onPrimaryContainer: Color,
-    val secondary: Color,
-    val onSecondary: Color,
-    val secondaryContainer: Color,
-    val onSecondaryContainer: Color,
-    val tertiary: Color,
-    val onTertiary: Color,
-    val tertiaryContainer: Color,
-    val onTertiaryContainer: Color,
-    val error: Color,
-    val onError: Color,
-    val errorContainer: Color,
-    val onErrorContainer: Color,
-    val background: Color,
-    val onBackground: Color,
-    val surface: Color,
-    val onSurface: Color,
-    val surfaceVariant: Color,
-    val onSurfaceVariant: Color,
-    val surfaceContainer: Color,
-    val surfaceContainerHigh: Color,
-    val surfaceContainerHighest: Color,
-    val outline: Color,
-    val outlineVariant: Color
-)
-
-internal fun createMiuixMaterialBridge(colorScheme: ColorScheme): MiuixMaterialBridge {
-    return MiuixMaterialBridge(
-        primary = colorScheme.primary,
-        onPrimary = colorScheme.onPrimary,
-        primaryFixed = colorScheme.primaryFixed,
-        onPrimaryFixed = colorScheme.onPrimaryFixed,
-        primaryContainer = colorScheme.primaryContainer,
-        onPrimaryContainer = colorScheme.onPrimaryContainer,
-        secondary = colorScheme.secondary,
-        onSecondary = colorScheme.onSecondary,
-        secondaryContainer = colorScheme.secondaryContainer,
-        onSecondaryContainer = colorScheme.onSecondaryContainer,
-        tertiary = colorScheme.tertiary,
-        onTertiary = colorScheme.onTertiary,
-        tertiaryContainer = colorScheme.tertiaryContainer,
-        onTertiaryContainer = colorScheme.onTertiaryContainer,
-        error = colorScheme.error,
-        onError = colorScheme.onError,
-        errorContainer = colorScheme.errorContainer,
-        onErrorContainer = colorScheme.onErrorContainer,
-        background = colorScheme.background,
-        onBackground = colorScheme.onBackground,
-        surface = colorScheme.surface,
-        onSurface = colorScheme.onSurface,
-        surfaceVariant = colorScheme.surfaceVariant,
-        onSurfaceVariant = colorScheme.onSurfaceVariant,
-        surfaceContainer = colorScheme.surfaceContainer,
-        surfaceContainerHigh = colorScheme.surfaceContainerHigh,
-        surfaceContainerHighest = colorScheme.surfaceContainerHighest,
-        outline = colorScheme.outline,
-        outlineVariant = colorScheme.outlineVariant
-    )
-}
-
-internal fun resolveMaterialColorSchemeFromMiuixBridge(
-    bridge: MiuixMaterialBridge,
-    amoledDarkTheme: Boolean
-): ColorScheme {
-    val baseScheme = if (bridge.background.luminance() < 0.5f) {
-        darkColorScheme(
-            primary = bridge.primary,
-            onPrimary = bridge.onPrimary,
-            primaryContainer = bridge.primaryContainer,
-            onPrimaryContainer = bridge.onPrimaryContainer,
-            secondary = bridge.secondary,
-            onSecondary = bridge.onSecondary,
-            secondaryContainer = bridge.secondaryContainer,
-            onSecondaryContainer = bridge.onSecondaryContainer,
-            tertiary = bridge.tertiary,
-            onTertiary = bridge.onTertiary,
-            tertiaryContainer = bridge.tertiaryContainer,
-            onTertiaryContainer = bridge.onTertiaryContainer,
-            error = bridge.error,
-            onError = bridge.onError,
-            background = bridge.background,
-            onBackground = bridge.onBackground,
-            surface = bridge.surface,
-            onSurface = bridge.onSurface,
-            surfaceVariant = bridge.surfaceVariant,
-            onSurfaceVariant = bridge.onSurfaceVariant,
-            surfaceContainer = bridge.surfaceContainer,
-            surfaceContainerHigh = bridge.surfaceContainerHigh,
-            outline = bridge.outline,
-            outlineVariant = bridge.outlineVariant
-        )
-    } else {
-        lightColorScheme(
-            primary = bridge.primary,
-            onPrimary = bridge.onPrimary,
-            primaryContainer = bridge.primaryContainer,
-            onPrimaryContainer = bridge.onPrimaryContainer,
-            secondary = bridge.secondary,
-            onSecondary = bridge.onSecondary,
-            secondaryContainer = bridge.secondaryContainer,
-            onSecondaryContainer = bridge.onSecondaryContainer,
-            tertiary = bridge.tertiary,
-            onTertiary = bridge.onTertiary,
-            tertiaryContainer = bridge.tertiaryContainer,
-            onTertiaryContainer = bridge.onTertiaryContainer,
-            error = bridge.error,
-            onError = bridge.onError,
-            background = bridge.background,
-            onBackground = bridge.onBackground,
-            surface = bridge.surface,
-            onSurface = bridge.onSurface,
-            surfaceVariant = bridge.surfaceVariant,
-            onSurfaceVariant = bridge.onSurfaceVariant,
-            surfaceContainer = bridge.surfaceContainer,
-            surfaceContainerHigh = bridge.surfaceContainerHigh,
-            outline = bridge.outline,
-            outlineVariant = bridge.outlineVariant
-        )
-    }
-    return if (amoledDarkTheme) {
-        applyAmoledSurfaceOverrides(baseScheme)
-    } else {
-        baseScheme
-    }
-}
-
-/**
- * Keep upstream neutral/control roles; only the user's accent is adapted from Material.
- * Dark canvas roles honor the ordinary/AMOLED preference; light colors and native
- * control roles retain Miuix defaults unless advanced custom roles are explicitly enabled.
- * Both theme APIs consume this resolved palette.
- */
-internal fun resolveNativeMiuixColors(
-    scheme: ColorScheme,
-    darkTheme: Boolean,
-    amoledDarkTheme: Boolean = false,
-    customRolesEnabled: Boolean = false,
-): top.yukonga.miuix.kmp.theme.Colors {
-    // 仅显式开启高级自定义时映射背景、卡片、文字与控件；玻璃开关共用此色板。
-    // 手动背景优先于 AMOLED 预设，关闭自定义后恢复下面的原生角色。
-    if (customRolesEnabled) {
-        return resolveMiuixColorsFromMaterialBridge(createMiuixMaterialBridge(scheme), darkTheme)
-    }
-    val upstream = if (darkTheme) miuixDarkColorScheme() else miuixLightColorScheme()
-    // Upstream's dark surface is already pure black. Give ordinary dark mode a
-    // charcoal canvas, and apply AMOLED roles before bridging both theme APIs.
-    val base = when {
-        !darkTheme -> upstream
-        amoledDarkTheme -> {
-            val amoled = applyAmoledSurfaceOverrides(scheme)
-            upstream.copy(
-                background = amoled.background,
-                surface = amoled.surface,
-                surfaceVariant = amoled.surfaceVariant,
-                surfaceContainer = amoled.surfaceContainer,
-                surfaceContainerHigh = amoled.surfaceContainerHigh,
-                surfaceContainerHighest = amoled.surfaceContainerHighest,
-                outline = amoled.outline,
-                dividerLine = amoled.outlineVariant,
-            )
-        }
-        else -> upstream.copy(background = Color(0xFF121212), surface = Color(0xFF121212))
-    }
-    val accentScheme = scheme.copy(
-        surface = base.surface,
-        primaryFixed = scheme.primaryFixed,
-        onPrimaryFixed = scheme.onPrimaryFixed,
-        primaryContainer = scheme.primaryContainer,
-        onPrimaryContainer = scheme.onPrimaryContainer,
-    )
-    val accent = resolveMiuixColorsFromMaterialBridge(createMiuixMaterialBridge(accentScheme), darkTheme)
-    return base.copy(
-        primary = accent.primary,
-        onPrimary = accent.onPrimary,
-        primaryVariant = accent.primaryVariant,
-        onPrimaryVariant = accent.onPrimaryVariant,
-        primaryContainer = accent.primaryContainer,
-        onPrimaryContainer = accent.onPrimaryContainer,
-        tertiaryContainer = scheme.tertiaryContainer,
-        onTertiaryContainer = scheme.onTertiaryContainer,
-        sliderKeyPoint = scheme.primary.copy(alpha = base.sliderKeyPoint.alpha),
-        sliderKeyPointForeground = scheme.primary,
-        error = scheme.error,
-        onError = scheme.onError,
-        errorContainer = scheme.errorContainer,
-        onErrorContainer = scheme.onErrorContainer,
-        // Search and quality rows need readable container text. Keep onSecondary
-        // at its native value: Miuix uses it for the unchecked switch thumb.
-        // Glass controls use their separate renderer; do not compensate here.
-        onSecondaryContainer = base.onSurface,
-        onSecondaryContainerVariant = base.onSurface,
-        onSurfaceContainerHigh = base.onSurface,
-        onSurfaceContainerVariant = base.onSurface,
-    )
-}
-
-/** Material-backed content consumes the same semantic palette as native Miuix components.
- *  The Material canvas maps to the upstream `surface` role so chrome, lists, and the top
- *  bar share one tone while cards stay on `surfaceContainer`. */
-internal fun alignMaterialSurfacesWithMiuix(
-    scheme: ColorScheme,
-    colors: top.yukonga.miuix.kmp.theme.Colors,
-    preserveMaterialAccentRoles: Boolean = false,
-): ColorScheme {
-    val isDark = colors.background.luminance() < 0.5f
-    return scheme.copy(
-        primary = colors.primary,
-        onPrimary = colors.onPrimary,
-        primaryFixed = colors.primaryVariant,
-        onPrimaryFixed = colors.onPrimaryVariant,
-        primaryContainer = colors.primaryContainer,
-        onPrimaryContainer = colors.onPrimaryContainer,
-        secondary = if (preserveMaterialAccentRoles) scheme.secondary else colors.secondary,
-        onSecondary = if (preserveMaterialAccentRoles) scheme.onSecondary else colors.onSecondary,
-        secondaryContainer = colors.secondaryContainer,
-        onSecondaryContainer = colors.onSecondaryContainer,
-        tertiary = if (preserveMaterialAccentRoles) scheme.tertiary else colors.primary,
-        onTertiary = if (preserveMaterialAccentRoles) scheme.onTertiary else colors.onPrimary,
-        tertiaryContainer = colors.tertiaryContainer,
-        onTertiaryContainer = colors.onTertiaryContainer,
-        error = colors.error,
-        onError = colors.onError,
-        errorContainer = colors.errorContainer,
-        onErrorContainer = colors.onErrorContainer,
-        background = colors.surface,
-        onBackground = colors.onSurface,
-        surface = colors.surface,
-        onSurface = colors.onSurface,
-        surfaceVariant = colors.surfaceVariant,
-        onSurfaceVariant = colors.onSurfaceVariantSummary,
-        surfaceTint = Color.Transparent,
-        inversePrimary = colors.primaryVariant,
-        inverseSurface = colors.onSurface,
-        inverseOnSurface = colors.surface,
-        outline = colors.outline,
-        outlineVariant = colors.dividerLine,
-        scrim = colors.windowDimming,
-        surfaceBright = if (isDark) colors.surfaceContainerHighest else colors.surface,
-        surfaceDim = if (isDark) colors.surface else colors.surfaceContainerHighest,
-        surfaceContainerLowest = if (isDark) colors.surface else colors.surfaceContainer,
-        surfaceContainerLow = colors.surfaceContainer,
-        surfaceContainer = colors.surfaceContainer,
-        surfaceContainerHigh = colors.surfaceContainerHigh,
-        surfaceContainerHighest = colors.surfaceContainerHighest,
-    )
-}
-
-internal fun resolveMiuixColorsFromMaterialBridge(
-    bridge: MiuixMaterialBridge,
-    darkTheme: Boolean,
-    useMonetMapping: Boolean = false,
-): top.yukonga.miuix.kmp.theme.Colors {
-    val base = if (darkTheme) miuixDarkColorScheme() else miuixLightColorScheme()
-    val disabledPrimary = opaqueCompositeOver(bridge.primary.copy(alpha = 0.38f), bridge.surface)
-    val disabledOnPrimary = opaqueCompositeOver(bridge.onPrimary.copy(alpha = 0.38f), disabledPrimary)
-    val disabledPrimaryButton = opaqueCompositeOver(bridge.primary.copy(alpha = 0.38f), bridge.surface)
-    val disabledOnPrimaryButton = opaqueCompositeOver(
-        bridge.onPrimary.copy(alpha = 0.6f),
-        disabledPrimaryButton,
-    )
-    val disabledSecondary = opaqueCompositeOver(bridge.outlineVariant.copy(alpha = 0.5f), bridge.surface)
-    val disabledOnSecondary = opaqueCompositeOver(bridge.onSurface.copy(alpha = 0.38f), disabledSecondary)
-    val disabledSecondaryVariant = opaqueCompositeOver(
-        bridge.surfaceContainerHigh.copy(alpha = 0.6f),
-        bridge.surface,
-    )
-    val disabledOnSecondaryVariant = opaqueCompositeOver(
-        bridge.onSurface.copy(alpha = 0.38f),
-        disabledSecondaryVariant,
-    )
-    return base.copy(
-        primary = bridge.primary,
-        onPrimary = bridge.onPrimary,
-        primaryVariant = bridge.primaryFixed,
-        onPrimaryVariant = bridge.onPrimaryFixed,
-        errorContainer = bridge.errorContainer,
-        onErrorContainer = bridge.onErrorContainer,
-        disabledPrimary = disabledPrimary,
-        disabledOnPrimary = disabledOnPrimary,
-        disabledPrimaryButton = disabledPrimaryButton,
-        disabledOnPrimaryButton = disabledOnPrimaryButton,
-        disabledPrimarySlider = disabledPrimary,
-        primaryContainer = bridge.primaryContainer,
-        onPrimaryContainer = bridge.onPrimaryContainer,
-        secondary = bridge.outlineVariant,
-        onSecondary = if (useMonetMapping) bridge.outline else resolveReadableTextColor(
-            candidate = bridge.outline,
-            background = bridge.outlineVariant,
-            fallback = bridge.onSurface,
-            minimumContrast = ACCESSIBLE_TEXT_MIN_CONTRAST,
-        ),
-        secondaryVariant = bridge.surfaceContainerHigh,
-        onSecondaryVariant = bridge.onSurface,
-        disabledSecondary = disabledSecondary,
-        disabledOnSecondary = disabledOnSecondary,
-        disabledSecondaryVariant = disabledSecondaryVariant,
-        disabledOnSecondaryVariant = disabledOnSecondaryVariant,
-        secondaryContainer = bridge.secondaryContainer,
-        onSecondaryContainer = bridge.onSecondaryContainer,
-        secondaryContainerVariant = bridge.surfaceContainerHighest,
-        onSecondaryContainerVariant = bridge.onSurfaceVariant,
-        tertiaryContainer = bridge.tertiaryContainer,
-        onTertiaryContainer = bridge.onTertiaryContainer,
-        tertiaryContainerVariant = bridge.onTertiaryContainer,
-        error = bridge.error,
-        onError = bridge.onError,
-        background = bridge.background,
-        onBackground = bridge.onBackground,
-        onBackgroundVariant = if (useMonetMapping) bridge.primary else bridge.onSurfaceVariant,
-        surface = bridge.surface,
-        onSurface = bridge.onSurface,
-        surfaceVariant = bridge.surfaceVariant,
-        onSurfaceSecondary = opaqueCompositeOver(bridge.onSurface.copy(alpha = 0.8f), bridge.surface),
-        onSurfaceVariantSummary = bridge.onSurfaceVariant,
-        onSurfaceVariantActions = bridge.onSurfaceVariant,
-        disabledOnSurface = opaqueCompositeOver(bridge.onSurface.copy(alpha = 0.38f), bridge.surface),
-        surfaceContainer = bridge.surfaceContainer,
-        onSurfaceContainer = bridge.onSurface,
-        onSurfaceContainerVariant = bridge.onSurfaceVariant,
-        surfaceContainerHigh = bridge.surfaceContainerHigh,
-        onSurfaceContainerHigh = opaqueCompositeOver(
-            bridge.onSurface.copy(alpha = 0.8f),
-            bridge.surfaceContainerHigh,
-        ),
-        surfaceContainerHighest = bridge.surfaceContainerHighest,
-        onSurfaceContainerHighest = bridge.onSurface,
-        outline = bridge.outline,
-        dividerLine = bridge.outlineVariant,
-        windowDimming = Color.Black.copy(alpha = if (darkTheme) 0.6f else 0.3f),
-        sliderKeyPoint = bridge.primary,
-        sliderKeyPointForeground = bridge.surfaceContainerHigh,
-        sliderBackground = opaqueCompositeOver(bridge.primary.copy(alpha = 0.2f), bridge.surface),
-    )
-}
 
 internal fun applyAmoledSurfaceOverrides(
     baseScheme: ColorScheme
@@ -702,79 +342,6 @@ internal fun shouldRefreshSystemWallpaperPaletteOnResume(
     return nowMs - last >= minIntervalMs
 }
 
-internal fun createMiuixAlignedColorScheme(
-    primaryColor: Color,
-    darkTheme: Boolean,
-    amoledDarkTheme: Boolean
-): ColorScheme {
-    return if (darkTheme) {
-        if (amoledDarkTheme) {
-            darkColorScheme(
-                primary = primaryColor,
-                onPrimary = White,
-                primaryContainer = primaryColor.copy(alpha = 0.32f),
-                onPrimaryContainer = primaryColor,
-                secondary = primaryColor.copy(alpha = 0.9f),
-                secondaryContainer = primaryColor.copy(alpha = 0.22f),
-                onSecondaryContainer = primaryColor,
-                background = Black,
-                surface = Black,
-                onSurface = Color(0xFFF2F2F2),
-                surfaceVariant = Color(0xFF121212),
-                onSurfaceVariant = Color(0xFF98989D),
-                surfaceContainer = Color(0xFF0D0D0D),
-                surfaceContainerHigh = Color(0xFF1A1A1A),
-                surfaceContainerHighest = Color(0xFF242424),
-                outline = Color(0xFF48484A),
-                outlineVariant = Color(0xFF262626),
-                // 显式透明：tonal elevation 表面不得被未调和的种子 primary 染色
-                surfaceTint = Color.Transparent
-            )
-        } else {
-            darkColorScheme(
-                primary = primaryColor,
-                onPrimary = White,
-                primaryContainer = primaryColor.copy(alpha = 0.3f),
-                onPrimaryContainer = primaryColor,
-                secondary = primaryColor.copy(alpha = 0.85f),
-                secondaryContainer = primaryColor.copy(alpha = 0.2f),
-                onSecondaryContainer = primaryColor,
-                background = Color(0xFF0D0D0D),
-                surface = Color(0xFF121212),
-                onSurface = Color(0xFFF2F2F2),
-                surfaceVariant = Color(0xFF242424),
-                onSurfaceVariant = Color(0xFF98989D),
-                surfaceContainer = Color(0xFF242424),
-                surfaceContainerHigh = Color(0xFF2C2C2E),
-                surfaceContainerHighest = Color(0xFF383838),
-                outline = Color(0xFF48484A),
-                outlineVariant = Color(0xFF3A3A3C),
-                surfaceTint = Color.Transparent
-            )
-        }
-    } else {
-        lightColorScheme(
-            primary = primaryColor,
-            onPrimary = White,
-            primaryContainer = primaryColor.copy(alpha = 0.15f),
-            onPrimaryContainer = primaryColor,
-            secondary = primaryColor.copy(alpha = 0.8f),
-            secondaryContainer = primaryColor.copy(alpha = 0.1f),
-            onSecondaryContainer = primaryColor,
-            background = Color(0xFFF7F7F7),
-            surface = White,
-            onSurface = Color(0xFF111111),
-            surfaceVariant = Color(0xFFF0F0F0),
-            onSurfaceVariant = Color(0xFF6C6C70),
-            surfaceContainer = Color(0xFFF2F2F7),
-            surfaceContainerHigh = Color(0xFFE8E8E8),
-            surfaceContainerHighest = Color(0xFFE5E5EA),
-            outline = Color(0xFFD1D1D6),
-            outlineVariant = Color(0xFFE5E5EA),
-            surfaceTint = Color.Transparent
-        )
-    }
-}
 
 @Composable
 private fun rememberBiliPaiStyleColorScheme(
@@ -932,17 +499,6 @@ fun PureBiliBiliTheme(
     val materialMotionScheme = remember(uiStyle) {
         resolveMaterialMotionScheme(uiStyle)
     }
-    val miuixTextStyles = remember(uiStyle, fontSizePreset, appFontFamily, appFontWeightPreset) {
-        // 液态玻璃仅改光学材质表面；Miuix 与 MD3 在玻璃开启和关闭下均保留各自原生字阶。
-        val nativeStyles = if (uiStyle == AppUiStyle.MIUIX) {
-            top.yukonga.miuix.kmp.theme.defaultTextStyles()
-        } else {
-            resolveMaterialTypography(uiStyle).toMiuixTextStyles()
-        }
-        nativeStyles.scaled(fontSizePreset.multiplier)
-            .withFontFamily(appFontFamily)
-            .withFontWeight(appFontWeightPreset.fontWeight)
-    }
     val systemWallpaperRefreshToken = rememberSystemWallpaperRefreshToken(isDynamicColorActive)
     val wallpaperCompatibility by rememberWallpaperColorCompatibility(isDynamicColorActive, systemWallpaperRefreshToken)
     val compatibilitySeed = wallpaperCompatibility.seed.takeIf { isDynamicColorActive }
@@ -1092,24 +648,7 @@ fun PureBiliBiliTheme(
     if (syncLauncherIcon) {
         SyncAppThemeLauncherIcon(themeIconPaletteIndex)
     }
-    val reduceMotion = com.android.purebilibili.core.ui.motion.rememberSystemReduceMotion()
-    val snapshotTransitionActive = LocalThemeSwitchTransitionController.current?.isTransitionActive == true
-    val animatedPalette = rememberAnimatedAppThemePalette(
-        target = targetPalette,
-        enabled = themeTransitionEnabled && !reduceMotion && !snapshotTransitionActive,
-    )
-    val materialColorScheme = animatedPalette.material
-    val colorSchemeMode = resolveMiuixColorSchemeMode(themeMode, dynamicColor)
-    val controller = remember(colorSchemeMode, animatedPalette.miuix, darkTheme) {
-        // Both modes expose the already resolved active frame. Letting the controller
-        // choose an unanimated endpoint would desynchronize native Miuix and Material.
-        ThemeController(
-            colorSchemeMode = colorSchemeMode,
-            lightColors = animatedPalette.miuix,
-            darkColors = animatedPalette.miuix,
-            isDark = darkTheme,
-        )
-    }
+    val materialColorScheme = targetPalette.material
 
     //  [新增] 动态设置状态栏图标颜色
     val view = LocalView.current
@@ -1146,7 +685,7 @@ fun PureBiliBiliTheme(
         LocalDynamicColorActive provides isDynamicColorActive,
         LocalWallpaperColorCompatibility provides wallpaperCompatibility,
         LocalBaseThemeRoleOverrides provides baseThemeRoleOverrides,
-        com.android.purebilibili.core.ui.LocalLiquidControlThemeColor provides animatedPalette.liquidAccent,
+        com.android.purebilibili.core.ui.LocalLiquidControlThemeColor provides targetPalette.liquidAccent,
         com.android.purebilibili.core.ui.LocalAppLineIconColor provides (appLineIconColor?.let { Color(it) } ?: Color.Unspecified),
         LocalAppIconStyle provides resolveAppIconStyle(
             iconStyle = appIconStyle,
@@ -1160,38 +699,18 @@ fun PureBiliBiliTheme(
         LocalAppThemeIconPrimary provides targetPalette.material.primary,
         LocalCornerRadiusScale provides resolveCornerRadiusScale(uiStyle)
     ) {
-        MiuixTheme(
-            controller = controller,
-            textStyles = miuixTextStyles
-        ) {
-            val miuixIndication = androidx.compose.foundation.LocalIndication.current
             MaterialTheme(
                 colorScheme = materialColorScheme,
                 typography = materialTypography,
                 shapes = shapes,
                 motionScheme = materialMotionScheme,
                 content = {
-                    val materialIndication = androidx.compose.foundation.LocalIndication.current
-                    // Both themes are mounted for shared color tokens. Explicitly select
-                    // scrolling physics and click indication so MD3 keeps ripple/platform
-                    // overscroll while Miuix retains MiuixIndication/MiuixOverscrollFactory.
-                    // Glass changes surfaces only; it retains the selected native feedback style.
-                    CompositionLocalProvider(
-                        androidx.compose.foundation.LocalOverscrollFactory provides
-                            if (uiStyle == AppUiStyle.MIUIX) {
-                                top.yukonga.miuix.kmp.utils.MiuixOverscrollFactory
-                            } else platformOverscrollFactory,
-                        androidx.compose.foundation.LocalIndication provides
-                            if (uiStyle == AppUiStyle.MIUIX) miuixIndication else materialIndication,
-                    ) {
                         com.android.purebilibili.core.ui.ProvideAppContentColors(
                             nativeInteractionColors = com.android.purebilibili.core.ui.isMiuixNonGlassEnabled(uiStyle, liquidGlassEnabled),
-                            miuixContentColors = uiStyle == AppUiStyle.MIUIX,
+                            miuixContentColors = false,
                             content = content,
                         )
-                    }
                 }
             )
-        }
     }
 }

@@ -33,9 +33,6 @@ object PluginStore {
      * 获取插件启用状态 (Flow)
      */
     fun isEnabledFlow(context: Context, pluginId: String): Flow<Boolean> {
-        if (pluginId == BuiltinPluginIds.SPONSOR_BLOCK) {
-            return SettingsManager.getSponsorBlockEnabled(context)
-        }
         val key = booleanPreferencesKey("plugin_enabled_$pluginId")
         return context.pluginDataStore.data.map { prefs ->
             prefs[key] ?: resolvePluginDefaultEnabled(pluginId)
@@ -53,10 +50,6 @@ object PluginStore {
      * 设置插件启用状态
      */
     suspend fun setEnabled(context: Context, pluginId: String, enabled: Boolean) {
-        if (pluginId == BuiltinPluginIds.SPONSOR_BLOCK) {
-            SettingsManager.persistSponsorBlockEnabled(context, enabled)
-            return
-        }
         val key = booleanPreferencesKey("plugin_enabled_$pluginId")
         context.pluginDataStore.edit { prefs ->
             prefs[key] = enabled

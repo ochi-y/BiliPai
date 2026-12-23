@@ -142,7 +142,6 @@ import com.android.purebilibili.core.ui.motion.rememberSystemReduceMotion
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
 import com.android.purebilibili.feature.home.components.BottomBarMatchedLiquidDock
 import com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderConfig
-import top.yukonga.miuix.kmp.blur.Backdrop
 import com.android.purebilibili.core.ui.motion.emphasizedExitTween
 import com.android.purebilibili.core.ui.motion.interactiveSnapSpring
 import com.android.purebilibili.core.store.SettingsManager
@@ -2340,7 +2339,7 @@ private fun ImagePreviewOverlayContent(
                     }
                 }
 
-                // 左上角实况照片控制胶囊（菜单在同窗外层渲染以复用 Backdrop 实时模糊）
+                // 左上角实况照片控制胶囊（菜单在同窗外层渲染以复用 androidx.compose.ui.graphics.layer.GraphicsLayer 实时模糊）
                 if (!currentLiveVideoUrl.isNullOrBlank() && !useCommentPreviewChrome) {
                     Box(
                         modifier = Modifier
@@ -2487,7 +2486,7 @@ private data class ImagePreviewSheetActionItem(
 @Composable
 private fun ImagePreviewLivePhotoMenuOverlay(
     visible: Boolean,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     anchorOffset: IntOffset,
     isLivePhotoEnabled: Boolean,
     onDismiss: () -> Unit,

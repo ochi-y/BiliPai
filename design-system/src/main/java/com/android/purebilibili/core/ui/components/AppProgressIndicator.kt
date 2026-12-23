@@ -9,8 +9,6 @@ import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3CircularProgressIndicator
 import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3LinearProgressIndicator
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixCircularProgressIndicator
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixLinearProgressIndicator
 
 @Composable
 fun AppCircularProgressIndicator(
@@ -21,8 +19,7 @@ fun AppCircularProgressIndicator(
     trackColor: Color = Color.Unspecified,
     strokeCap: StrokeCap? = null,
 ) {
-    when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> AppMaterial3CircularProgressIndicator(
+    AppMaterial3CircularProgressIndicator(
             progress = progress,
             modifier = modifier,
             color = color,
@@ -30,14 +27,6 @@ fun AppCircularProgressIndicator(
             trackColor = trackColor,
             strokeCap = strokeCap,
         )
-        AppUiStyle.MIUIX -> AppMiuixCircularProgressIndicator(
-            progress = progress,
-            modifier = modifier,
-            color = color,
-            strokeWidth = strokeWidth,
-            trackColor = trackColor,
-        )
-    }
 }
 
 @Composable
@@ -61,21 +50,13 @@ fun AppCircularProgressIndicator(
         )
         return
     }
-    when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> AppMaterial3CircularProgressIndicator(
+    AppMaterial3CircularProgressIndicator(
             modifier = gatedModifier,
             color = color,
             strokeWidth = strokeWidth,
             trackColor = trackColor,
             strokeCap = strokeCap,
         )
-        AppUiStyle.MIUIX -> AppMiuixCircularProgressIndicator(
-            modifier = gatedModifier,
-            color = color,
-            strokeWidth = strokeWidth,
-            trackColor = trackColor,
-        )
-    }
 }
 
 @Composable
@@ -97,19 +78,12 @@ fun AppLinearProgressIndicator(
         )
         return
     }
-    when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> AppMaterial3LinearProgressIndicator(
+    AppMaterial3LinearProgressIndicator(
             modifier = gatedModifier,
             color = color,
             trackColor = trackColor,
             strokeCap = strokeCap,
         )
-        AppUiStyle.MIUIX -> AppMiuixLinearProgressIndicator(
-            modifier = gatedModifier,
-            color = color,
-            trackColor = trackColor,
-        )
-    }
 }
 
 @Composable
@@ -120,19 +94,11 @@ fun AppLinearProgressIndicator(
     trackColor: Color = Color.Unspecified,
     strokeCap: StrokeCap? = null,
 ) {
-    when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> AppMaterial3LinearProgressIndicator(
+    AppMaterial3LinearProgressIndicator(
             progress = progress,
             modifier = modifier,
             color = color,
             trackColor = trackColor,
             strokeCap = strokeCap,
         )
-        AppUiStyle.MIUIX -> AppMiuixLinearProgressIndicator(
-            progress = progress,
-            modifier = modifier,
-            color = color,
-            trackColor = trackColor,
-        )
-    }
 }

@@ -32,7 +32,6 @@ internal enum class FullscreenMoreMenuEntry(override val id: String, override va
     LOAD_SUBTITLES("load_subtitles", "加载字幕"),
     SAVE_SUBTITLES("save_subtitles", "保存字幕"),
     PLAYBACK_INFO("playback_info", "播放信息"),
-    DIAGNOSTICS("diagnostics", "播放器诊断"),
     REPORT("report", "举报"),
     ACTION_COUNTS("action_counts", FullscreenActionCountSettings.TITLE),
     TOP_BAR_ITEMS("top_bar_items", FullscreenTopBarSettings.TITLE),
@@ -95,8 +94,6 @@ internal enum class PortraitMoreMenuEntry(override val id: String, override val 
     PIP("pip", "画中画"),
     LOCK("lock", "锁定屏幕"),
     SCREENSHOT("screenshot", "截图"),
-    SPONSOR_CONTRIBUTE("sponsor_contribute", "提交片段"),
-    SPONSOR_SEGMENTS("sponsor_segments", "片段信息"),
     HOME("home", "返回首页"),
 }
 
@@ -137,8 +134,6 @@ internal fun PlayerMenuEntry.localizedTitle(): String {
                 }
                 PortraitMoreMenuEntry.LOCK -> com.android.purebilibili.R.string.w9v_entry_lock
                 PortraitMoreMenuEntry.SCREENSHOT -> com.android.purebilibili.R.string.w9v_entry_screenshot
-                PortraitMoreMenuEntry.SPONSOR_CONTRIBUTE -> com.android.purebilibili.R.string.w9v_entry_sponsor_contribute
-                PortraitMoreMenuEntry.SPONSOR_SEGMENTS -> com.android.purebilibili.R.string.w9v_entry_sponsor_segments
                 PortraitMoreMenuEntry.HOME -> com.android.purebilibili.R.string.w9v_home
             }
         )
@@ -171,7 +166,6 @@ internal fun FullscreenMoreMenuEntry.localizedTitle(
     FullscreenMoreMenuEntry.LOAD_SUBTITLES -> context.getString(com.android.purebilibili.R.string.w9v_entry_load_subtitles)
     FullscreenMoreMenuEntry.SAVE_SUBTITLES -> context.getString(com.android.purebilibili.R.string.w9v_entry_save_subtitles)
     FullscreenMoreMenuEntry.PLAYBACK_INFO -> context.getString(com.android.purebilibili.R.string.w9v_entry_playback_info)
-    FullscreenMoreMenuEntry.DIAGNOSTICS -> context.getString(com.android.purebilibili.R.string.w9v_entry_diagnostics)
     FullscreenMoreMenuEntry.REPORT -> context.getString(com.android.purebilibili.R.string.w9v_entry_report)
     FullscreenMoreMenuEntry.ACTION_COUNTS -> context.getString(com.android.purebilibili.R.string.w9v_entry_action_counts)
     FullscreenMoreMenuEntry.TOP_BAR_ITEMS -> context.getString(com.android.purebilibili.R.string.w9v_entry_top_bar_items)

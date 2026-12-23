@@ -44,8 +44,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.AppShapes
@@ -62,7 +60,6 @@ import com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderCo
 import com.android.purebilibili.feature.home.components.biliPaiFloatingDockShell
 import com.android.purebilibili.feature.home.components.refreshOverlayGlassEnabled
 import com.android.purebilibili.feature.home.components.resolveFloatingDockGeometryScale
-import top.yukonga.miuix.kmp.blur.Backdrop
 import com.android.purebilibili.core.util.WindowWidthSizeClass
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -630,15 +627,12 @@ internal fun GridPinchColumnHudPill(
     visible: Boolean,
     columns: Int,
     modifier: Modifier = Modifier,
-    backdrop: Backdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ) {
     val hudContainerColor = AppSurfaceTokens.searchContainer()
     val hudContentColor = AppSurfaceTokens.searchContent()
     val glassBackdrop = backdrop?.takeIf { refreshOverlayGlassEnabled() }
-    val hudShape = when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> CircleShape
-        AppUiStyle.MIUIX -> AppShapes.container(ContainerLevel.Pill)
-    }
+    val hudShape = CircleShape
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(animationSpec = tween(150)) + scaleIn(
@@ -671,8 +665,7 @@ internal fun GridPinchColumnHudPill(
                     )
                 }
             }
-        } else when (LocalAppUiStyle.current) {
-            AppUiStyle.MATERIAL3 -> {
+        } else run {
                 // Material 3 原生 HUD 药丸：MD3 Surface + CircleShape + MD3 语义配色与排版
                 androidx.compose.material3.Surface(
                     shape = CircleShape,
@@ -684,18 +677,6 @@ internal fun GridPinchColumnHudPill(
                     GridPinchColumnHudContent(columns = columns, color = hudContentColor, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 }
             }
-            AppUiStyle.MIUIX -> {
-                // MIUIX 风格 HUD 胶囊：Miuix 连续曲率 Squircle 药丸容器
-                AppSurface(
-                    shape = AppShapes.container(ContainerLevel.Pill),
-                    color = hudContainerColor,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 8.dp,
-                ) {
-                    GridPinchColumnHudContent(columns = columns, color = hudContentColor, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                }
-            }
-        }
     }
 }
 
@@ -718,13 +699,7 @@ private fun GridPinchColumnHudContent(
         label = "pinchColumnHudCount",
     ) { columnCount ->
         androidx.compose.foundation.layout.Row(modifier = modifier) {
-            if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-                AppText(
-                    text = androidx.compose.ui.res.stringResource(com.android.purebilibili.R.string.w8h_grid_columns_hud, columnCount),
-                    style = com.android.purebilibili.core.ui.appCompactChipBaseTextStyle(),
-                    color = color,
-                )
-            } else {
+            run {
                 androidx.compose.material3.Text(
                     text = androidx.compose.ui.res.stringResource(com.android.purebilibili.R.string.w8h_grid_columns_hud, columnCount),
                     style = MaterialTheme.typography.labelLarge,

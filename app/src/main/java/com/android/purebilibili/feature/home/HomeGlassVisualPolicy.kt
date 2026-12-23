@@ -272,7 +272,7 @@ data class HomeCardInfoSurfaceAppearance(
      * Must never use the main content HazeState — cards live inside that source tree.
      */
     val useRealtimeHaze: Boolean = false,
-    /** LayerBackdrop liquid-glass path (refraction), independent of Haze. */
+    /** androidx.compose.ui.graphics.layer.GraphicsLayer liquid-glass path (refraction), independent of Haze. */
     val useRealtimeLiquidGlass: Boolean = false
 )
 
@@ -638,17 +638,16 @@ internal fun resolveHomeWallpaperDecodeSizePx(
  */
 internal fun shouldUseRealtimeHomeCardInfoBlur(
     infoGlassMode: HomeCardInfoGlassMode,
-    hasWallpaperHazeState: Boolean,
     blurEnabled: Boolean,
     isDataSaverActive: Boolean
 ): Boolean {
     if (!infoGlassMode.usesRealtimeBlur) return false
-    if (!hasWallpaperHazeState || !blurEnabled || isDataSaverActive) return false
+    if (!false || !blurEnabled || isDataSaverActive) return false
     return true
 }
 
 /**
- * Realtime liquid glass on the info strip — needs LayerBackdrop + blur pipeline allowed.
+ * Realtime liquid glass on the info strip — needs androidx.compose.ui.graphics.layer.GraphicsLayer + blur pipeline allowed.
  */
 internal fun shouldUseRealtimeHomeCardInfoLiquidGlass(
     infoGlassMode: HomeCardInfoGlassMode,
@@ -667,13 +666,11 @@ internal fun resolveHomeCardInfoSurfaceAppearance(
     isDarkTheme: Boolean,
     isDataSaverActive: Boolean,
     infoGlassMode: HomeCardInfoGlassMode = HomeCardInfoGlassMode.OFF,
-    hasWallpaperHazeState: Boolean = false,
     hasLayerBackdrop: Boolean = false,
     blurEnabled: Boolean = true
 ): HomeCardInfoSurfaceAppearance {
     val useRealtimeHaze = shouldUseRealtimeHomeCardInfoBlur(
         infoGlassMode = infoGlassMode,
-        hasWallpaperHazeState = hasWallpaperHazeState,
         blurEnabled = blurEnabled,
         isDataSaverActive = isDataSaverActive
     )

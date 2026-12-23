@@ -78,7 +78,7 @@ internal fun resolveHomeFeedCardLayout(
     )
     // 网格采用应用的 4dp 间距刻度。原生 Miuix 的外边距和卡间距统一，
     // 其他样式保留既有紧凑网格。
-    val gridSpacingDp = if (nativeMiuix) 8 else 6
+    val gridSpacingDp = 6
     return HomeFeedCardLayout(
         coverAspectRatio = coverAspectRatio,
         outerPaddingDp = gridSpacingDp,

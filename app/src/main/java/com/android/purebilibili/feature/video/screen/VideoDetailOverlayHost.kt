@@ -113,7 +113,6 @@ import androidx.media3.common.Player
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.ContainerLevel
@@ -218,7 +217,6 @@ import com.android.purebilibili.feature.video.ui.overlay.PlayerProgress
 import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
 import com.android.purebilibili.feature.video.danmaku.rememberDanmakuManager
 import com.android.purebilibili.core.ui.blur.shouldAllowRuntimeShaderBackedHazeEffect
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.AppModalBottomSheet
 import com.android.purebilibili.core.ui.components.AppButton
@@ -228,9 +226,6 @@ import com.android.purebilibili.core.ui.components.AppSurface
 import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.core.util.CardPositionManager
 import com.android.purebilibili.core.util.FormatUtils
-import dev.chrisbanes.haze.HazeState
-import com.android.purebilibili.core.ui.blur.hazeEffectCompat
-import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import com.android.purebilibili.feature.video.ui.components.DanmakuContextMenu
 import com.android.purebilibili.feature.video.ui.components.DanmakuBlockActionTarget
 import com.android.purebilibili.feature.video.ui.components.resolveDanmakuBlockActionFeedbackMessage
@@ -382,7 +377,6 @@ internal fun VideoDetailQualitySwitchFailureDialog(
     qualitySwitchFailureDialogEnabled: Boolean,
     qualitySwitchFailureDialogOnceEnabled: Boolean,
     qualitySwitchFailureDialogShown: Boolean,
-    playerDiagnosticLoggingEnabled: Boolean,
     qualitySwitchDialogScope: CoroutineScope
 ) {
     LaunchedEffect(
@@ -428,26 +422,6 @@ internal fun VideoDetailQualitySwitchFailureDialog(
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         AppText(dialog.message)
-                        AppTextButton(
-                            onClick = {
-                                qualitySwitchDialogScope.launch {
-                                    com.android.purebilibili.core.store.SettingsManager
-                                        .setPlayerDiagnosticLoggingEnabled(
-                                            context,
-                                            !playerDiagnosticLoggingEnabled
-                                        )
-                                }
-                            },
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            AppText(
-                                if (playerDiagnosticLoggingEnabled) {
-                                    stringResource(R.string.w10v_disable_diag_log)
-                                } else {
-                                    stringResource(R.string.w10v_enable_diag_log)
-                                }
-                            )
-                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -631,7 +605,6 @@ internal fun ExternalPlaylistQueueSheet(
     title: String,
     playlist: List<PlaylistItem>,
     currentIndex: Int,
-    hazeState: HazeState,
     presentation: ExternalPlaylistQueueSheetPresentation,
     onDismiss: () -> Unit,
     onVideoSelected: (Int, PlaylistItem) -> Unit
@@ -698,10 +671,7 @@ internal fun ExternalPlaylistQueueSheet(
                             .clip(sheetShape)
                             .then(
                                 if (useHazeEffect) {
-                                    Modifier.hazeEffectCompat(
-                                        state = hazeState,
-                                        style = HazeMaterials.ultraThin()
-                                    )
+                                    Modifier
                                 } else {
                                     Modifier
                                 }
@@ -737,7 +707,7 @@ internal fun ExternalPlaylistQueueSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(sheetShape)
-                        .unifiedBlur(hazeState = hazeState, shape = sheetShape),
+                        ,
                     shape = sheetShape,
                     color = AppSurfaceTokens.surface().copy(alpha = 0.80f),
                     tonalElevation = 0.dp,

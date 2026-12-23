@@ -96,7 +96,6 @@ import com.android.purebilibili.navigation3.LocalNavigationSharedContainerDestin
 import com.android.purebilibili.navigation3.LocalVideoFreeDragRegionState
 import com.android.purebilibili.navigation3.LocalVideoDetailPredictiveBackFrozen
 import com.android.purebilibili.navigation3.createVideoFreeDragNestedScrollObserver
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -213,7 +212,6 @@ internal class VideoDetailPhoneInlineLayoutParams(
     val playbackActions: VideoDetailPlaybackActions,
     val engagementActions: VideoDetailEngagementActions,
     val commentActions: VideoDetailCommentActions,
-    val hazeState: HazeState,
     val entryBodyPlaced: MutableState<Boolean>,
     val showCommentInput: Boolean,
     val showFavoriteFolderDialog: Boolean,
@@ -984,7 +982,6 @@ private fun VideoDetailPhoneBodyRevealContainer(
                 context = params.context,
                 sortPreferenceScope = params.sortPreferenceScope,
                 playerState = params.playerState,
-                hazeState = params.hazeState,
                 relatedContentReady = params.entryRelatedReady,
                 onBodyPlaced = { params.entryBodyPlaced.value = true },
                 entrySettings = entrySettings,

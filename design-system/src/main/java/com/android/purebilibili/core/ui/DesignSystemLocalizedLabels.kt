@@ -65,7 +65,6 @@ fun ThemeSwitchTransitionStyle.localizedDescription(): String = stringResource(
 @Composable
 fun UiPreset.localizedLabel(): String = stringResource(
     when (this) {
-        UiPreset.IOS -> R.string.ds_ui_preset_ios
         UiPreset.MD3 -> R.string.ds_ui_preset_md3
     }
 )

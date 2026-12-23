@@ -10,9 +10,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.android.purebilibili.core.ui.foldable.FOLDABLE_UNFOLD_DEFAULT_SWAP_DEGREES
-import com.android.purebilibili.core.ui.foldable.FoldableFormFactor
-import com.android.purebilibili.core.ui.foldable.FoldableLearnedHingeProfile
 import com.android.purebilibili.feature.video.ui.overlay.WeakNetworkAdaptiveState
 import com.android.purebilibili.feature.video.ui.overlay.WeakNetworkBucket
 import com.android.purebilibili.feature.video.ui.overlay.WeakNetworkLearningState
@@ -104,12 +101,6 @@ internal val Context.runtimeStateDataStore by preferencesDataStore(
 
 internal object RuntimeStateStore {
     private val keyLastAutoCacheClearAt = longPreferencesKey("last_auto_cache_clear_at")
-
-    private val keyFoldableLearnedSwapDegrees = floatPreferencesKey("foldable_learned_swap_degrees")
-    private val keyFoldableLearnedSwapSamples = intPreferencesKey("foldable_learned_swap_samples")
-    private val keyFoldableSplitsLong = booleanPreferencesKey("foldable_splits_long")
-    private val keyFoldableFormFactor = stringPreferencesKey("foldable_form_factor")
-    private val keyFoldableImuPhysicalSide = intPreferencesKey("foldable_imu_physical_side")
 
     private val keyWeakNetworkPromptStrictness = intPreferencesKey("weak_network_prompt_strictness")
     private val keyWeakNetworkPromptConsecutiveNegative =
@@ -231,39 +222,6 @@ internal object RuntimeStateStore {
             prefs.remove(keyWeakNetworkPromptMobileDismissedCount)
             prefs.remove(keyWeakNetworkPromptMobileIgnoredCount)
             prefs.remove(keyWeakNetworkPromptMobileCooldownUntil)
-        }
-    }
-
-    fun getFoldableLearnedHingeProfile(context: Context): Flow<FoldableLearnedHingeProfile> =
-        context.runtimeStateDataStore.data
-            .map { preferences ->
-                FoldableLearnedHingeProfile(
-                    swapHingeDegrees = preferences[keyFoldableLearnedSwapDegrees]
-                        ?: FOLDABLE_UNFOLD_DEFAULT_SWAP_DEGREES,
-                    swapSamples = preferences[keyFoldableLearnedSwapSamples] ?: 0,
-                    foldSplitsLong = preferences[keyFoldableSplitsLong],
-                    formFactor = FoldableFormFactor.fromStorageValue(preferences[keyFoldableFormFactor]),
-                    imuPhysicalSide = (preferences[keyFoldableImuPhysicalSide] ?: 0).coerceIn(-1, 1),
-                )
-            }
-            .distinctUntilChanged()
-
-    suspend fun saveFoldableLearnedHingeProfile(
-        context: Context,
-        profile: FoldableLearnedHingeProfile,
-    ) {
-        context.runtimeStateDataStore.edit { preferences ->
-            preferences[keyFoldableLearnedSwapDegrees] = profile.swapHingeDegrees
-            preferences[keyFoldableLearnedSwapSamples] = profile.swapSamples
-            profile.foldSplitsLong?.let { splitsLong ->
-                preferences[keyFoldableSplitsLong] = splitsLong
-            }
-            if (profile.formFactor != FoldableFormFactor.UNKNOWN) {
-                preferences[keyFoldableFormFactor] = profile.formFactor.storageValue
-            }
-            if (profile.imuPhysicalSide != 0) {
-                preferences[keyFoldableImuPhysicalSide] = profile.imuPhysicalSide.coerceIn(-1, 1)
-            }
         }
     }
 

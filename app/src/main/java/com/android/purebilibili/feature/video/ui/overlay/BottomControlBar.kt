@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.player.resolveProgressFraction as resolveSharedProgressFraction
 import com.android.purebilibili.data.model.response.AiAudioInfo
-import com.android.purebilibili.data.model.response.SponsorProgressMarker
 import com.android.purebilibili.feature.video.playback.policy.resolveDisplayedPlaybackTransitionPosition
 import com.android.purebilibili.feature.video.progress.PbpRidgeSample
 import com.android.purebilibili.feature.video.subtitle.SubtitleDisplayMode
@@ -163,10 +162,6 @@ internal fun resolveVideoProgressBarSeekGestureHost(
     return VideoProgressBarSeekGestureHost.SharedOuterContainer
 }
 
-
-
-
-
 internal fun resolveSubtitlePanelTrackOptions(trackOptions: List<SubtitleTrackOption>): List<SubtitleTrackOption> =
     trackOptions.filter { it.trackKey.isNotBlank() && it.label.isNotBlank() }.distinctBy { it.trackKey }
 
@@ -208,7 +203,6 @@ fun BottomControlBar(
     onViewPointsToggle: () -> Unit = {},
     videoshotData: com.android.purebilibili.data.model.response.VideoshotData? = null,
     viewPoints: List<com.android.purebilibili.data.model.response.ViewPoint> = emptyList(),
-    sponsorMarkers: List<SponsorProgressMarker> = emptyList(),
     pbpRidgeSamples: List<PbpRidgeSample> = emptyList(),
     abLoopPointAMs: Long? = null,
     abLoopPointBMs: Long? = null,
@@ -314,7 +308,6 @@ fun BottomControlBar(
                     onSeekDragCancel = onSeekDragCancel,
                     videoshotData = videoshotData,
                     viewPoints = if (showViewPoints) viewPoints else emptyList(),
-                    sponsorMarkers = sponsorMarkers,
                     pbpRidgeSamples = if (heatmapEnabled) pbpRidgeSamples else emptyList(),
                     abLoopPointAMs = abLoopPointAMs,
                     abLoopPointBMs = abLoopPointBMs,
@@ -403,7 +396,6 @@ fun BottomControlBar(
                         onSeekDragCancel = onSeekDragCancel,
                         videoshotData = videoshotData,
                         viewPoints = if (showViewPoints) viewPoints else emptyList(),
-                        sponsorMarkers = sponsorMarkers,
                         pbpRidgeSamples = if (heatmapEnabled) pbpRidgeSamples else emptyList(),
                         abLoopPointAMs = abLoopPointAMs,
                         abLoopPointBMs = abLoopPointBMs,

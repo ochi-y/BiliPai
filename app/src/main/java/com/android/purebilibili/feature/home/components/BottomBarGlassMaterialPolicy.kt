@@ -28,42 +28,6 @@ internal data class BottomBarGlassMaterialSpec(
     val shellShader: BottomBarShellShaderSpec?
 )
 
-internal fun resolveBottomBarGlassMaterialSpec(
-    preset: BottomBarLiquidGlassPreset,
-    isDarkTheme: Boolean,
-    isScrolling: Boolean,
-    scrollProgress: Float = if (isScrolling) 1f else 0f,
-    glassEnabled: Boolean,
-    motionProgress: Float,
-    pressProgress: Float,
-    liquidGlassTuning: LiquidGlassTuning = resolveLiquidGlassTuning(progress = 0.5f)
-): BottomBarGlassMaterialSpec {
-    if (!glassEnabled) {
-        return BottomBarGlassMaterialSpec(
-            blurRadiusDp = null,
-            vibrancy = false,
-            shellRefractionHeightDp = 0f,
-            shellRefractionAmountDp = 0f,
-            shellChromaticAberration = 0f,
-            foregroundTint = Color.Transparent,
-            highlightWidthScale = 1f,
-            shadowAlphaScale = 1f,
-            innerRimGlow = null,
-            shellShader = null
-        )
-    }
-    return when (preset) {
-        BottomBarLiquidGlassPreset.BILIPAI_TUNED ->
-            biliPaiTunedBottomBarGlassMaterial(liquidGlassTuning)
-        BottomBarLiquidGlassPreset.IOS26_REFINED -> ios26BottomBarGlassMaterial(
-            motionProgress = motionProgress,
-            pressProgress = pressProgress,
-            scrollProgress = scrollProgress,
-            liquidGlassTuning = liquidGlassTuning
-        )
-    }
-}
-
 internal fun resolveBottomBarGlassMaterialContainerColor(
     surfaceColor: Color,
     preset: BottomBarLiquidGlassPreset,
@@ -137,30 +101,3 @@ internal data class LiquidGlassShaderUniforms(
     val resolutionX: Float,
     val resolutionY: Float
 )
-
-internal fun resolveLiquidGlassShaderUniforms(
-    widthPx: Float,
-    heightPx: Float,
-    paddingPx: Float,
-    cornerRadiusPx: Float,
-    thicknessPx: Float,
-    refractIndex: Float,
-    refractIntensity: Float,
-    intensityScale: Float
-): LiquidGlassShaderUniforms {
-    val halfWidth = widthPx / 2f
-    val halfHeight = heightPx / 2f
-    val maxRadius = minOf(halfWidth, halfHeight)
-    return LiquidGlassShaderUniforms(
-        centerX = paddingPx + halfWidth,
-        centerY = paddingPx + halfHeight,
-        halfWidth = halfWidth,
-        halfHeight = halfHeight,
-        cornerRadiusPx = cornerRadiusPx.coerceIn(0f, maxRadius),
-        thicknessPx = thicknessPx,
-        refractIndex = refractIndex,
-        refractIntensity = (refractIntensity * intensityScale).coerceAtLeast(0f),
-        resolutionX = widthPx + paddingPx * 2f,
-        resolutionY = heightPx + paddingPx * 2f
-    )
-}

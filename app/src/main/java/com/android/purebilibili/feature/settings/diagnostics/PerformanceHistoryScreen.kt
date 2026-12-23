@@ -315,7 +315,7 @@ private fun historyDate(entry: PerformanceHistoryEntry, short: Boolean = false):
 private fun historyCaption(entry: PerformanceHistoryEntry): String =
     "${historyDate(entry)} · ${entry.version}${if (!entry.completed) localizedString(R.string.w16b_dot_checkpoint, " · 检查点") else ""}"
 private fun historyConditions(entry: PerformanceHistoryEntry): String = entry.conditions.let {
-    val style = when (it.uiStyle) { "MATERIAL3" -> "MD3"; "MIUIX" -> "Miuix"; else -> it.uiStyle }
+    val style = "MD3"
     val display = if (it.panelRates.isEmpty()) localizedString(R.string.w16b_perf_panel_uncol, "面板刷新率未采集") else localizedString(R.string.w16b_perf_panel_hz_fmt, "面板 ${it.panelRates.joinToString("/")} Hz", it.panelRates.joinToString("/"))
     localizedString(R.string.w16b_perf_cond_fmt, "${it.device} · Android API ${it.sdk} · ${it.buildType}\n$style · 玻璃${if (it.liquidGlass) "开启" else "关闭"} · $display", it.device, it.sdk, it.buildType, style, localizedString(if (it.liquidGlass) R.string.pb_sub_opt_on else R.string.pb_sub_opt_off, if (it.liquidGlass) "开启" else "关闭"), display)
 }

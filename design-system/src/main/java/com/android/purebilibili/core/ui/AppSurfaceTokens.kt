@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 两值主题的表面 tokens。用这些访问器替代 feature 页面对
@@ -72,42 +71,42 @@ object AppSurfaceTokens {
     @Composable
     @ReadOnlyComposable
     fun searchContainer(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
         materialFallback = resolveSearchContainer(MaterialTheme.colorScheme)
     )
 
     @Composable
     @ReadOnlyComposable
     fun searchContent(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.onSurfaceContainerHigh,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         materialFallback = resolveSearchContent(MaterialTheme.colorScheme)
     )
 
     @Composable
     @ReadOnlyComposable
     fun onSurfaceVariantSummary(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         materialFallback = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
     @Composable
     @ReadOnlyComposable
     fun onSurfaceVariantActions(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.onSurfaceVariantActions,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         materialFallback = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
     @Composable
     @ReadOnlyComposable
     fun secondaryContainer(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.secondaryContainer,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
         materialFallback = MaterialTheme.colorScheme.secondaryContainer
     )
 
     @Composable
     @ReadOnlyComposable
     fun onSecondaryContainer(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.onSecondaryContainer,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer,
         materialFallback = MaterialTheme.colorScheme.onSecondaryContainer
     )
 
@@ -120,70 +119,70 @@ object AppSurfaceTokens {
     @Composable
     @ReadOnlyComposable
     fun surface(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.surface,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
         materialFallback = MaterialTheme.colorScheme.surface
     )
 
     @Composable
     @ReadOnlyComposable
     fun surfaceContainer(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.surfaceContainer,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
         materialFallback = MaterialTheme.colorScheme.surfaceContainer
     )
 
     @Composable
     @ReadOnlyComposable
     fun surfaceContainerHigh(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
         materialFallback = MaterialTheme.colorScheme.surfaceContainerHigh
     )
 
     @Composable
     @ReadOnlyComposable
     fun surfaceContainerHighest(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest,
         materialFallback = MaterialTheme.colorScheme.surfaceContainerHighest
     )
 
     @Composable
     @ReadOnlyComposable
     fun onSurface(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.onSurface,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         materialFallback = MaterialTheme.colorScheme.onSurface
     )
 
     @Composable
     @ReadOnlyComposable
     fun onSurfaceSecondary(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.onSurfaceSecondary,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         materialFallback = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
     @Composable
     @ReadOnlyComposable
     fun onSurfaceContainer(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.onSurfaceContainer,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         materialFallback = MaterialTheme.colorScheme.onSurface
     )
 
     @Composable
     @ReadOnlyComposable
     fun onSurfaceContainerHigh(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.onSurfaceContainerHigh,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         materialFallback = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
     @Composable
     @ReadOnlyComposable
     fun onSurfaceContainerHighest(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.onSurfaceContainerHighest,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         materialFallback = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
     @Composable
     @ReadOnlyComposable
     fun primary(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.primary,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
         materialFallback = MaterialTheme.colorScheme.primary
     )
 
@@ -195,9 +194,7 @@ object AppSurfaceTokens {
         liquidGlassEnabled: Boolean,
     ): Color {
         val tint = accent.copy(alpha = 0.14f)
-        return if (isMiuixNonGlassEnabled(uiStyle, liquidGlassEnabled)) {
-            tint.compositeOver(pageSurface.copy(alpha = 1f))
-        } else tint
+        return tint
     }
 
     /** MD3 与玻璃保留原有透明度；原生 Miuix 的导航、分类共用不透明选中底色。 */
@@ -213,35 +210,35 @@ object AppSurfaceTokens {
     @Composable
     @ReadOnlyComposable
     fun primaryContainer(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.primaryContainer,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
         materialFallback = MaterialTheme.colorScheme.primaryContainer,
     )
 
     @Composable
     @ReadOnlyComposable
     fun onPrimaryContainer(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.onPrimaryContainer,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer,
         materialFallback = MaterialTheme.colorScheme.onPrimaryContainer,
     )
 
     @Composable
     @ReadOnlyComposable
     fun outline(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.outline,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.outline,
         materialFallback = MaterialTheme.colorScheme.outline
     )
 
     @Composable
     @ReadOnlyComposable
     fun error(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.error,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.error,
         materialFallback = MaterialTheme.colorScheme.error
     )
 
     @Composable
     @ReadOnlyComposable
     fun disabledContent(): Color = resolveMiuixSemanticColorComposable(
-        miuixColor = MiuixTheme.colorScheme.disabledOnSurface,
+        miuixColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
         materialFallback = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     )
 
@@ -249,7 +246,7 @@ object AppSurfaceTokens {
         isMiuix: Boolean,
         miuixColor: Color,
         materialFallback: Color
-    ): Color = if (isMiuix) miuixColor else materialFallback
+    ): Color = materialFallback
 
     @Composable
     @ReadOnlyComposable
@@ -257,7 +254,7 @@ object AppSurfaceTokens {
         miuixColor: Color,
         materialFallback: Color
     ): Color {
-        val isMiuix = LocalAppUiStyle.current == AppUiStyle.MIUIX
+        val isMiuix = false
         return resolveMiuixSemanticColor(
             isMiuix = isMiuix,
             miuixColor = miuixColor,

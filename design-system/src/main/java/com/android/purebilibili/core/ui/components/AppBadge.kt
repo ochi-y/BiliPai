@@ -6,9 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.android.purebilibili.core.ui.AppThemeRenderer
 import com.android.purebilibili.core.ui.rememberAppThemeRenderer
-import com.android.purebilibili.core.ui.renderer.glass.AppGlassBadge
 import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3Badge
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixBadge
 
 @Composable
 fun AppBadge(
@@ -25,24 +23,10 @@ fun AppBadge(
     val resolvedContent = com.android.purebilibili.core.ui.resolveButtonContentColor(
         resolvedContainer, preferredContent, scheme,
     )
-    when (rememberAppThemeRenderer()) {
-        AppThemeRenderer.MATERIAL3 -> AppMaterial3Badge(
+    AppMaterial3Badge(
             modifier = modifier,
             containerColor = resolvedContainer,
             contentColor = resolvedContent,
             content = content,
         )
-        AppThemeRenderer.MIUIX -> AppMiuixBadge(
-            modifier = modifier,
-            containerColor = resolvedContainer,
-            contentColor = resolvedContent,
-            content = content,
-        )
-        AppThemeRenderer.LIQUID_GLASS -> AppGlassBadge(
-            modifier = modifier,
-            containerColor = resolvedContainer,
-            contentColor = resolvedContent,
-            content = content,
-        )
-    }
 }

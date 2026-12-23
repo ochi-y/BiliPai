@@ -1,9 +1,9 @@
 package com.android.purebilibili.navigation3
 
 import androidx.compose.runtime.Composable
-import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
-import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
+import com.android.purebilibili.navigation.runtimehost.core.NavEntryBuilder
+import com.android.purebilibili.navigation.runtimehost.transition.NavSwipeDirection
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransition
 
 private val emptyRouteContent: @Composable (BiliPaiNavKey) -> Unit = {}
 
@@ -37,7 +37,6 @@ internal fun NavEntryBuilder.biliPaiNavEntries(
     settingsEntry<BiliPaiNavKey.SettingsCategory>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.SettingsSection>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.SettingsSearch>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, navigationContainerTransitions = navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
-    settingsEntry<BiliPaiNavKey.SettingsAssistant>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, navigationContainerTransitions = navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.ProcessMemory>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.PerformanceHistory>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.OpenSourceLicenses>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
@@ -66,8 +65,6 @@ internal fun NavEntryBuilder.biliPaiNavEntries(
         swipeDismiss = NavSwipeDirection.None,
         content = content,
     )
-    settingsEntry<BiliPaiNavKey.BottomBarSettings>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
-    settingsEntry<BiliPaiNavKey.SettingsShare>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.TipsSettings>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.KeyboardShortcutsSettings>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     settingsEntry<BiliPaiNavKey.GamepadControlSettings>(settingsBackStack, settingsPersistentPanes, activeMainHostRoute, settingsContainerTransitions, navigationContainerTransitions = navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
@@ -79,8 +76,6 @@ internal fun NavEntryBuilder.biliPaiNavEntries(
     sharedControlEntry<BiliPaiNavKey.AccountLedger>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     sharedControlEntry<BiliPaiNavKey.AicuQuery>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     sharedControlEntry<BiliPaiNavKey.History>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
-    sharedControlEntry<BiliPaiNavKey.PersonalRecap>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
-    sharedControlEntry<BiliPaiNavKey.PersonalRecapUps>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     sharedControlEntry<BiliPaiNavKey.HistorySearch>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     sharedControlEntry<BiliPaiNavKey.Favorite>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     sharedControlEntry<BiliPaiNavKey.FavoritePgc>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)

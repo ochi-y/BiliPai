@@ -37,7 +37,6 @@ import com.android.purebilibili.core.ui.AppHapticScene
 import com.android.purebilibili.core.ui.ProvideAppHapticScene
 import com.android.purebilibili.feature.home.components.BottomBarMatchedReusableLiquidDock
 import com.android.purebilibili.feature.home.components.resolveFloatingDockGeometryScale
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 /** Native search input with an optional liquid glass surface behind it. */
 @Composable
@@ -51,7 +50,7 @@ fun AppLiquidAwareSearchField(
     autoFocusEnabled: Boolean = false,
     focusRequester: FocusRequester? = null,
     interactionSource: MutableInteractionSource? = null,
-    backdrop: Backdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     liquidContentContainerColor: Color = Color.Transparent,
     isScrollInProgressProvider: () -> Boolean = { false },
     leadingIconHorizontalOffset: Dp = 0.dp,
@@ -145,7 +144,7 @@ internal fun AppLiquidAwareSearchTopBarField(
     placeholder: String,
     onSearch: () -> Unit,
     autoFocusEnabled: Boolean,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     modifier: Modifier = Modifier,
 ) {
     val requester = remember { FocusRequester() }
@@ -196,7 +195,7 @@ internal fun AppLiquidAwareSearchTopBarField(
 @Composable
 private fun AppSearchFieldDock(
     modifier: Modifier,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidHeight: Dp,
     isScrollInProgressProvider: () -> Boolean,
     captureShellForContent: Boolean,

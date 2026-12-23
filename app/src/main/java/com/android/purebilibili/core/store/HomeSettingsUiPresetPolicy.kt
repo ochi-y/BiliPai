@@ -1,6 +1,5 @@
 package com.android.purebilibili.core.store
 
-import com.android.purebilibili.core.theme.AppUiStyle
 
 /**
  * Global liquid-glass reuse master switch ("安卓液态玻璃").
@@ -16,19 +15,6 @@ internal enum class LiquidGlassReuseSurface {
     HOME_TOP_DOCK,
     HOME_SEARCH,
 }
-
-internal fun resolveLiquidGlassReuseParticipates(
-    surface: LiquidGlassReuseSurface,
-    androidNativeLiquidGlassEnabled: Boolean,
-): Boolean = resolveGlobalLiquidGlassReuseEnabled(androidNativeLiquidGlassEnabled)
-
-/** Effective enablement for reusable chrome. The global switch is the sole entry point. */
-@Suppress("UNUSED_PARAMETER")
-internal fun resolveSharedLiquidGlassChromeEnabled(
-    individualEnabled: Boolean,
-    uiStyle: AppUiStyle,
-    androidNativeLiquidGlassEnabled: Boolean
-): Boolean = resolveGlobalLiquidGlassReuseEnabled(androidNativeLiquidGlassEnabled)
 
 internal fun resolveEffectiveHomeSettings(
     homeSettings: HomeSettings,

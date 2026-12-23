@@ -32,7 +32,6 @@ import com.android.purebilibili.feature.home.components.liquid.rememberCombinedB
 import com.android.purebilibili.feature.video.ambient.AmbientRenderFrame
 import com.android.purebilibili.feature.video.ui.overlay.PLAYER_GLASS_VISIBILITY_DURATION_MS
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 /**
  * Capture the player page in paint order, excluding all glass consumers.
@@ -46,7 +45,7 @@ internal class PlayerPageBackdrop(
     val cover: ChromeBackdropSource,
     val danmaku: ChromeBackdropSource?,
     val subtitles: ChromeBackdropSource,
-    val backdrop: Backdrop,
+    val backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer,
 ) {
     val ready by derivedStateOf {
         video.isReady && (surfaceFrame == null || surfaceFrame.value?.videoBoundsInWindow != null)
@@ -103,7 +102,7 @@ internal class PlayerPageBackdropCapture {
 
     val surfaceFrame: MutableState<AmbientRenderFrame?>? get() = activePage?.surfaceFrame
 
-    val readyBackdrop: Backdrop?
+    val readyBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?
         get() = activePage?.takeIf { it.ready }?.backdrop
 }
 
@@ -175,7 +174,7 @@ internal fun PlayerPageBackdropCaptureEffect(
  */
 @Stable
 internal class PlayerPageBackdropOutlet {
-    var backdrop by mutableStateOf<Backdrop?>(null)
+    var backdrop by mutableStateOf<androidx.compose.ui.graphics.layer.GraphicsLayer?>(null)
     var visible by mutableStateOf(false)
 }
 

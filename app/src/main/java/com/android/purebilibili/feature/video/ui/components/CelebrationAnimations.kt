@@ -22,10 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
-import com.android.purebilibili.core.plugin.skin.LocalUiSkinState
-import com.android.purebilibili.core.plugin.skin.UiSkinAnimatedAsset
-import com.android.purebilibili.core.plugin.skin.UiSkinSurface
-import com.android.purebilibili.core.plugin.skin.assetPath
 import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
@@ -40,24 +36,12 @@ fun LikeBurstAnimation(
 ) {
     if (!visible) return
 
-    val skinLikeEffectPath = LocalUiSkinState.current.assetPath(UiSkinSurface.LIKE_EFFECT) {
-        it.likeEffectAnimation ?: it.likeEffectPreview
-    }
     val finish by rememberUpdatedState(onAnimationEnd)
     val displayDurationMs = if (reducedMotion) 300L else 800L
-    LaunchedEffect(skinLikeEffectPath, displayDurationMs) {
+    LaunchedEffect(displayDurationMs) {
         delay(displayDurationMs)
         finish()
     }
-    if (skinLikeEffectPath != null) {
-        UiSkinAnimatedAsset(
-            path = skinLikeEffectPath,
-            modifier = modifier,
-            size = size,
-            iterations = 1,
-            contentDescription = null,
-        )
-    } else {
         Box(modifier.size(size), contentAlignment = Alignment.Center) {
             AppIcon(
                 imageVector = rememberAppLikeFilledIcon(),
@@ -66,7 +50,6 @@ fun LikeBurstAnimation(
                 modifier = Modifier.size(32.dp),
             )
         }
-    }
 }
 
 @Composable

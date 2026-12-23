@@ -5,8 +5,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.unit.IntSize
 import com.android.purebilibili.core.ui.transition.CardMotionTiming
-import top.yukonga.miuix.kmp.nav.transition.NavMotion
-import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
+import com.android.purebilibili.navigation.runtimehost.transition.NavMotion
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettleSpec
 
 internal val ChatSpaceOpenCurve = CubicBezierEasing(0.30f, 0.06f, 0.22f, 1f)
 // 自动返回起步即有速度，松手路径仍由导航驱动匹配实际速度。
@@ -273,9 +273,6 @@ internal fun chatSpaceCornerRadius(
     val settle = chatSpacePhase(0.55f, 1f, open)
     return startRadius + (targetCornerRadiusPx - startRadius) * settle
 }
-
-internal fun chatSpaceBlurFraction(open: Float): Float =
-    (0.32f + 0.68f * chatSpacePhase(0f, 0.38f, open)) * (1f - chatSpacePhase(0.76f, 1f, open))
 
 internal fun chatSpaceSurfaceAlpha(
     glass: Boolean,

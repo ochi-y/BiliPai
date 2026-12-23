@@ -4,12 +4,10 @@ package com.android.purebilibili.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,14 +30,11 @@ import com.android.purebilibili.R
 import com.android.purebilibili.core.network.policy.AppDohProvider
 import com.android.purebilibili.core.network.policy.AppDohSettings
 import com.android.purebilibili.core.network.policy.validateDohEndpoint
-import com.android.purebilibili.core.plugin.BuiltinPluginIds
-import com.android.purebilibili.core.plugin.PluginManager
 import com.android.purebilibili.core.store.AppDohStore
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.AppStatusPillBus
-import com.android.purebilibili.core.ui.components.AppButton
 import com.android.purebilibili.core.ui.components.AppLazyColumn
 import com.android.purebilibili.core.ui.components.AppOutlinedTextField
 import com.android.purebilibili.core.ui.components.AppPreference
@@ -50,18 +45,10 @@ import com.android.purebilibili.core.ui.components.AppSegmentOption
 import com.android.purebilibili.core.ui.components.AppSurface
 import com.android.purebilibili.core.ui.components.AppSwitchPreference
 import com.android.purebilibili.core.ui.components.AppText
-import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.feature.live.normalizeLiveCdnHost
-import com.android.purebilibili.feature.plugin.CdnAccelerationMode
-import com.android.purebilibili.feature.plugin.CdnConcurrencyPreset
-import com.android.purebilibili.feature.plugin.CdnParallelMirrorMode
-import com.android.purebilibili.feature.plugin.CdnRegionPlugin
-import com.android.purebilibili.feature.plugin.CdnTransferControls
-import com.android.purebilibili.feature.plugin.CdnTransferRuntime
 import com.android.purebilibili.feature.plugin.PlaybackCdnPreference
 import com.android.purebilibili.feature.settings.ui.LocalSettingsTopContentPadding
 import com.android.purebilibili.feature.settings.ui.SettingsPageScaffold
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.android.purebilibili.core.ui.AppDialogAction
 
@@ -99,10 +86,6 @@ internal fun PlaybackNetworkSettingsPage(
     val liveCdnHost by remember(context) { SettingsManager.getLiveCdnHost(context) }
         .collectAsStateWithLifecycle(initialValue = null)
     val dohSettings by AppDohStore.settings.collectAsStateWithLifecycle()
-    val transferState by CdnTransferRuntime.state.collectAsStateWithLifecycle()
-    var pluginRefreshTick by remember { mutableStateOf(0) }
-    val cdnControls = remember(pluginRefreshTick) { PluginManager.getEnabledPlugin(CdnTransferControls::class) }
-    val cdnRegionPlugin = remember(pluginRefreshTick) { PluginManager.getEnabledPlugin(CdnRegionPlugin::class) }
 
     var showAdvancedSection by rememberSaveable { mutableStateOf(false) }
     var editingLiveCdnHost by rememberSaveable { mutableStateOf(false) }
@@ -169,136 +152,7 @@ internal fun PlaybackNetworkSettingsPage(
                 AppPreferenceSectionTitle(stringResource(R.string.playback_network_section_accel))
             }
             item(key = "net_section_accel") {
-                val canConfigureParallel = cdnControls?.canUseParallelDownload() == true
-                val accelerationMode = transferState.accelerationMode
-                val mirrorMode = transferState.mirrorMode
-                val concurrencyPreset = transferState.concurrencyPreset
-                val allowCellular = transferState.allowCellular
-
                 AppPreferenceGroup {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        AppText(
-                            text = stringResource(R.string.w15_cdn_accel_mode_title),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        AppSegmentedControl(
-                            options = remember {
-                                CdnAccelerationMode.entries.map { AppSegmentOption(it, it.label) }
-                            },
-                            selectedValue = accelerationMode,
-                            modifier = Modifier.fillMaxWidth(),
-                            onSelectionChange = { mode ->
-                                if (canConfigureParallel) {
-                                    scope.launch {
-                                        try {
-                                            cdnControls?.setAccelerationMode(mode)
-                                        } catch (error: CancellationException) {
-                                            throw error
-                                        } catch (_: Exception) {
-                                            AppStatusPillBus.showOrToast(
-                                                context,
-                                                context.getString(R.string.w9v_save_failed_retry),
-                                            )
-                                        }
-                                    }
-                                }
-                            },
-                        )
-                        AppText(
-                            text = when {
-                                cdnControls == null -> stringResource(R.string.w9v_cdn_parallel_requires_plugin)
-                                !canConfigureParallel -> stringResource(R.string.w15_cdn_disable_rewrite_first)
-                                else -> accelerationMode.description
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AppContentColors.secondaryText(),
-                        )
-
-                        if (canConfigureParallel && accelerationMode != CdnAccelerationMode.OFF) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            AppText(
-                                text = stringResource(R.string.w15_cdn_thread_cap),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            AppSegmentedControl(
-                                options = remember {
-                                    CdnConcurrencyPreset.entries.map { AppSegmentOption(it, it.label) }
-                                },
-                                selectedValue = concurrencyPreset,
-                                modifier = Modifier.fillMaxWidth(),
-                                onSelectionChange = { preset ->
-                                    scope.launch {
-                                        try {
-                                            cdnControls?.setParallelConcurrencyPreset(preset)
-                                        } catch (error: CancellationException) {
-                                            throw error
-                                        } catch (_: Exception) {
-                                            AppStatusPillBus.showOrToast(
-                                                context,
-                                                context.getString(R.string.w9v_save_failed_retry),
-                                            )
-                                        }
-                                    }
-                                },
-                            )
-                        }
-                    }
-
-                    if (canConfigureParallel && accelerationMode != CdnAccelerationMode.OFF) {
-                        AppPreferenceDivider()
-                        // 6 项节点池策略改用单选弹窗/菜单，避免窄屏与大字体下分段条裁剪。
-                        SettingsSingleChoicePreference(
-                            title = stringResource(R.string.w15_cdn_multinode_mode),
-                            subtitle = mirrorMode.description,
-                            options = remember {
-                                CdnParallelMirrorMode.entries.map {
-                                    AppSegmentOption(it, it.label, description = it.description)
-                                }
-                            },
-                            selectedValue = mirrorMode,
-                            onSelectionChange = { mode ->
-                                scope.launch {
-                                    try {
-                                        cdnControls?.setParallelMirrorMode(mode)
-                                    } catch (error: CancellationException) {
-                                        throw error
-                                    } catch (_: Exception) {
-                                        AppStatusPillBus.showOrToast(
-                                            context,
-                                            context.getString(R.string.w9v_save_failed_retry),
-                                        )
-                                    }
-                                }
-                            },
-                        )
-                        AppPreferenceDivider()
-                        AppSwitchPreference(
-                            title = stringResource(R.string.w15_cdn_allow_cellular),
-                            subtitle = stringResource(R.string.w15_cdn_allow_cellular_desc),
-                            checked = allowCellular,
-                            onCheckedChange = { allow ->
-                                scope.launch {
-                                    try {
-                                        cdnControls?.setParallelAllowCellular(allow)
-                                    } catch (error: CancellationException) {
-                                        throw error
-                                    } catch (_: Exception) {
-                                        AppStatusPillBus.showOrToast(
-                                            context,
-                                            context.getString(R.string.w9v_save_failed_retry),
-                                        )
-                                    }
-                                }
-                            },
-                        )
-                    }
-
-                    AppPreferenceDivider()
                     SettingsItemAnchor("playback.resilient_video_buffer") {
                         AppSwitchPreference(
                             icon = rememberSettingsSemanticIcon(SettingsIconRole.RESILIENT_VIDEO_BUFFER),
@@ -439,10 +293,6 @@ internal fun PlaybackNetworkSettingsPage(
                                     editingCustomDoh = true
                                 },
                             )
-                        }
-                        if (cdnRegionPlugin != null) {
-                            AppPreferenceDivider()
-                            cdnRegionPlugin.SettingsContent()
                         }
                     }
                 }

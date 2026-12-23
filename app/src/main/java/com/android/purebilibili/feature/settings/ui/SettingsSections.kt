@@ -22,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import com.android.purebilibili.core.ui.rememberAppShareIcon
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -39,12 +38,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.android.purebilibili.R
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.adaptiveSquircleBackground
 import com.android.purebilibili.core.ui.AppSemanticAccentRole
-import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.theme.*
 import com.android.purebilibili.core.util.EasterEggs
@@ -53,7 +50,6 @@ import com.android.purebilibili.core.ui.components.AppCard
 import com.android.purebilibili.core.ui.components.AppCardDefaults
 import com.android.purebilibili.core.ui.components.AppCardShape
 import com.android.purebilibili.core.ui.components.AppOutlinedButton
-import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.core.ui.components.rememberAdaptivePreferenceIconContentColor
 import com.android.purebilibili.core.ui.components.rememberAdaptivePreferenceIconContainerColor
 import com.android.purebilibili.core.ui.components.rememberAdaptivePreferenceIconTint
@@ -92,9 +88,6 @@ import com.android.purebilibili.core.ui.components.AppPreferenceDivider as Setti
 import com.android.purebilibili.core.ui.components.AppSliderDialogPreference as SettingSliderItem
 import com.android.purebilibili.core.ui.components.AppPreferenceGroupPresentation
 import com.android.purebilibili.core.ui.components.LocalAppPreferenceGroupPresentation
-import com.android.purebilibili.core.util.localizedString
-
-
 
 // ═══════════════════════════════════════════════════
 //  业务板块 (Business Sections)
@@ -129,7 +122,6 @@ internal data class SettingsRootCategoryActions(
     val onAppearanceClick: () -> Unit,
     val onHomeClick: () -> Unit,
     val onPlaybackClick: () -> Unit,
-    val onBottomBarClick: () -> Unit,
     val onPermissionClick: () -> Unit,
     val onSpacePrivacyClick: () -> Unit,
     val onLoginActivityClick: () -> Unit,
@@ -138,7 +130,6 @@ internal data class SettingsRootCategoryActions(
     val onCommentFraudHistoryClick: () -> Unit,
     val onPluginsClick: () -> Unit,
     val onExportLogsClick: () -> Unit,
-    val onSettingsShareClick: () -> Unit,
     val onDownloadPathClick: () -> Unit,
     val onImageSavePathClick: () -> Unit,
     val onClearCacheClick: () -> Unit,
@@ -163,8 +154,6 @@ internal data class SettingsRootCategoryActions(
     val onPrivacyModeChange: (Boolean) -> Unit,
     val onSearchSuggestionsChange: (Boolean) -> Unit,
     val onPrivacyContentAuthenticationChange: (Boolean) -> Unit,
-    val onCrashTrackingChange: (Boolean) -> Unit,
-    val onAnalyticsChange: (Boolean) -> Unit,
     val onEnhancedDiagnosticLoggingChange: (Boolean) -> Unit,
     val onEasterEggChange: (Boolean) -> Unit,
     val onFeedSourcesChange: (List<com.android.purebilibili.core.store.SettingsManager.FeedSource>) -> Unit,
@@ -182,8 +171,6 @@ internal data class SettingsRootCategoryState(
     val privacyModeEnabled: Boolean,
     val searchSuggestionsEnabled: Boolean,
     val privacyContentAuthenticationEnabled: Boolean,
-    val crashTrackingEnabled: Boolean,
-    val analyticsEnabled: Boolean,
     val enhancedDiagnosticLoggingEnabled: Boolean,
     val pluginCount: Int,
     val customDownloadPath: String?,
@@ -272,7 +259,7 @@ internal fun SettingsRootCategoryListSection(
             } else {
                 when (category) {
                     SettingsRootCategory.APPEARANCE_THEME -> resolveAppearanceCategoryHighlightSubtitle(
-                        uiStyleLabel = if (uiStyle == com.android.purebilibili.core.theme.AppUiStyle.MIUIX) "Miuix" else "Material 3",
+                        uiStyleLabel = "Material 3",
                         liquidGlassEnabled = themeConfig.liquidGlassEnabled,
                         dynamicColorEnabled = dynamicColorEnabled,
                         amoledDarkEnabled = darkThemeStyle == com.android.purebilibili.feature.settings.DarkThemeStyle.AMOLED,
@@ -374,7 +361,7 @@ private fun SettingsRootCategoryRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (LocalAppUiStyle.current == AppUiStyle.MIUIX || com.android.purebilibili.core.ui.components.useColorfulPreferenceIcons()) {
+        if (false || com.android.purebilibili.core.ui.components.useColorfulPreferenceIcons()) {
             SettingsFunctionIcon(title = iconColorKey, imageVector = icon, painter = iconPainter)
         } else Box(
             modifier = Modifier
@@ -499,16 +486,11 @@ internal fun SettingsRootCategoryContent(
             SettingsRootCategory.PLAYER_DIAGNOSTICS -> {
                 SettingsDetailGroup(title = stringResource(R.string.settings_group_app_logs)) {
                     DiagnosticsSection(
-                        crashTrackingEnabled = state.crashTrackingEnabled,
-                        analyticsEnabled = state.analyticsEnabled,
                         enhancedDiagnosticLoggingEnabled = state.enhancedDiagnosticLoggingEnabled,
-                        onCrashTrackingChange = actions.onCrashTrackingChange,
-                        onAnalyticsChange = actions.onAnalyticsChange,
                         onEnhancedDiagnosticLoggingChange = actions.onEnhancedDiagnosticLoggingChange,
                         onExportLogsClick = actions.onExportLogsClick,
                     )
                 }
-                SettingsDetailGroup(title = stringResource(R.string.settings_group_player)) { PlaybackDiagnosticsSection() }
             }
             SettingsRootCategory.APPEARANCE_THEME -> {
                 SettingsRootCategoryEntranceSection {
@@ -545,39 +527,16 @@ internal fun SettingsRootCategoryContent(
                     }
                 }
             }
-            SettingsRootCategory.NAVIGATION_INTERACTION -> {
-                SettingsRootCategoryEntranceSection {
-                    SettingsDetailGroup(title = stringResource(R.string.settings_group_navigation)) {
-                        SettingsDetailEntrySection(
-                            entries = listOf(
-                                SettingsDetailEntry(
-                                    target = SettingsSearchTarget.NAVIGATION,
-                                    title = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).title,
-                                    value = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).summary,
-                                    openFocus = SettingsSceneDetailFocus(
-                                        SettingsSearchTarget.BOTTOM_BAR,
-                                        SettingsSearchFocusIds.BOTTOM_BAR_START,
-                                    ),
-                                    onClick = actions.onBottomBarClick,
-                                ),
-                            ),
-                        )
-                    }
-                }
-            }
+            SettingsRootCategory.NAVIGATION_INTERACTION -> Unit
             SettingsRootCategory.PRIVACY_PERMISSION -> {
                 SettingsRootCategoryEntranceSection {
                     PrivacySection(
                         privacyModeEnabled = state.privacyModeEnabled,
                         searchSuggestionsEnabled = state.searchSuggestionsEnabled,
                         privacyContentAuthenticationEnabled = state.privacyContentAuthenticationEnabled,
-                        crashTrackingEnabled = state.crashTrackingEnabled,
-                        analyticsEnabled = state.analyticsEnabled,
                         onPrivacyModeChange = actions.onPrivacyModeChange,
                         onSearchSuggestionsChange = actions.onSearchSuggestionsChange,
                         onPrivacyContentAuthenticationChange = actions.onPrivacyContentAuthenticationChange,
-                        onCrashTrackingChange = actions.onCrashTrackingChange,
-                        onAnalyticsChange = actions.onAnalyticsChange,
                         onPermissionClick = actions.onPermissionClick,
                         onSpacePrivacyClick = actions.onSpacePrivacyClick,
                         onLoginActivityClick = actions.onLoginActivityClick,
@@ -594,7 +553,6 @@ internal fun SettingsRootCategoryContent(
                             customDownloadPath = state.customDownloadPath,
                             customImageSavePath = state.customImageSavePath,
                             cacheSize = state.cacheSize,
-                            onSettingsShareClick = actions.onSettingsShareClick,
                             onDownloadPathClick = actions.onDownloadPathClick,
                             onImageSavePathClick = actions.onImageSavePathClick,
                             onClearCacheClick = actions.onClearCacheClick,
@@ -612,24 +570,6 @@ internal fun SettingsRootCategoryContent(
                     SettingsDetailGroup(title = stringResource(R.string.settings_group_display_interaction)) {
                         SettingsDetailEntrySection(
                             entries = listOf(
-                            )
-                        )
-                    }
-                }
-                SettingsRootCategoryEntranceSection {
-                    SettingsDetailGroup(title = stringResource(R.string.settings_group_navigation)) {
-                        SettingsDetailEntrySection(
-                            entries = listOf(
-                                SettingsDetailEntry(
-                                    target = SettingsSearchTarget.NAVIGATION,
-                                    title = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).title,
-                                    value = settingsDestinationCopy(SettingsSearchTarget.BOTTOM_BAR).summary,
-                                    openFocus = SettingsSceneDetailFocus(
-                                        SettingsSearchTarget.BOTTOM_BAR,
-                                        SettingsSearchFocusIds.BOTTOM_BAR_START,
-                                    ),
-                                    onClick = actions.onBottomBarClick
-                                )
                             )
                         )
                     }
@@ -741,7 +681,6 @@ internal fun SettingsRootCategoryContent(
                             customDownloadPath = state.customDownloadPath,
                             customImageSavePath = state.customImageSavePath,
                             cacheSize = state.cacheSize,
-                            onSettingsShareClick = actions.onSettingsShareClick,
                             onDownloadPathClick = actions.onDownloadPathClick,
                             onImageSavePathClick = actions.onImageSavePathClick,
                             onClearCacheClick = actions.onClearCacheClick,
@@ -757,13 +696,9 @@ internal fun SettingsRootCategoryContent(
                         privacyModeEnabled = state.privacyModeEnabled,
                         searchSuggestionsEnabled = state.searchSuggestionsEnabled,
                         privacyContentAuthenticationEnabled = state.privacyContentAuthenticationEnabled,
-                        crashTrackingEnabled = state.crashTrackingEnabled,
-                        analyticsEnabled = state.analyticsEnabled,
                         onPrivacyModeChange = actions.onPrivacyModeChange,
                         onSearchSuggestionsChange = actions.onSearchSuggestionsChange,
                         onPrivacyContentAuthenticationChange = actions.onPrivacyContentAuthenticationChange,
-                        onCrashTrackingChange = actions.onCrashTrackingChange,
-                        onAnalyticsChange = actions.onAnalyticsChange,
                         onPermissionClick = actions.onPermissionClick,
                         onSpacePrivacyClick = actions.onSpacePrivacyClick,
                         onLoginActivityClick = actions.onLoginActivityClick,
@@ -807,32 +742,9 @@ private fun SettingsAboutCategoryContent(
         SettingsRootCategoryEntranceSection {
             SettingsDetailGroup(title = stringResource(R.string.settings_group_troubleshooting)) {
                 DiagnosticsSection(
-                    crashTrackingEnabled = state.crashTrackingEnabled,
-                    analyticsEnabled = state.analyticsEnabled,
                     enhancedDiagnosticLoggingEnabled = state.enhancedDiagnosticLoggingEnabled,
-                    onCrashTrackingChange = actions.onCrashTrackingChange,
-                    onAnalyticsChange = actions.onAnalyticsChange,
                     onEnhancedDiagnosticLoggingChange = actions.onEnhancedDiagnosticLoggingChange,
                     onExportLogsClick = actions.onExportLogsClick,
-                )
-                if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                } else {
-                    SettingsAdaptiveDivider()
-                }
-                SettingsDetailEntrySection(
-                    entries = listOf(
-                        SettingsDetailEntry(
-                            target = SettingsSearchTarget.DIAGNOSTICS,
-                            title = stringResource(R.string.settings_player_diagnostics_title),
-                            value = stringResource(R.string.settings_player_diagnostics_summary),
-                            openFocus = SettingsSceneDetailFocus(
-                                SettingsSearchTarget.PLAYBACK,
-                                SettingsSearchFocusIds.PLAYBACK_DEBUG,
-                            ),
-                            onClick = actions.onPlaybackClick,
-                        ),
-                    ),
                 )
             }
         }
@@ -903,20 +815,15 @@ private fun SettingsAboutCategoryContent(
             SettingsCardGroup {
                 SettingClickableItem(
                     icon = rememberSettingsSemanticIcon(
-                        if (LocalAppUiStyle.current == AppUiStyle.MIUIX) SettingsIconRole.APPEARANCE
-                        else SettingsIconRole.ABOUT_CARD_SHAPE,
+                        SettingsIconRole.ABOUT_CARD_SHAPE,
                     ),
                     title = stringResource(
-                        if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-                            R.string.settings_about_custom_bg_title
-                        } else {
+                        run {
                             R.string.settings_about_custom_card_shape_title
                         }
                     ),
                     subtitle = stringResource(
-                        if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-                            R.string.settings_about_custom_bg_summary
-                        } else {
+                        run {
                             R.string.settings_about_custom_card_shape_summary
                         }
                     ),
@@ -1113,9 +1020,6 @@ fun FeedApiSection(
     onDynamicTabOrderChange: (List<String>) -> Unit,
 ) {
     ContentDisplayPreferences()
-    if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
-    }
     val siblingTints = rememberSettingsSiblingIconTints(10, paletteOffset = 1)
     val feedIcon = rememberSettingsSemanticIcon(SettingsIconRole.FEED_API)
     val refreshIcon = rememberSettingsSemanticIcon(SettingsIconRole.REFRESH_COUNT)
@@ -1256,7 +1160,7 @@ private fun FeedDynamicTabVisibilityItem(
             )
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            if (LocalAppUiStyle.current == AppUiStyle.MIUIX || com.android.purebilibili.core.ui.components.useColorfulPreferenceIcons()) {
+            if (false || com.android.purebilibili.core.ui.components.useColorfulPreferenceIcons()) {
                 SettingsFunctionIcon(
                     title = stringResource(R.string.feed_dynamic_categories_title),
                     imageVector = icon,
@@ -1354,9 +1258,6 @@ private fun FeedDynamicTabVisibilityItem(
         }
     }
 }
-
-
-
 
 @Composable
 internal fun SearchLandingPreferencesSection() {
@@ -1499,137 +1400,15 @@ internal fun NetworkProxySection() {
     }
 }
 
-@Composable
-internal fun TelemetryConsentSection(
-    crashTrackingEnabled: Boolean,
-    analyticsEnabled: Boolean,
-    onCrashTrackingChange: (Boolean) -> Unit,
-    onAnalyticsChange: (Boolean) -> Unit,
-) {
-    val siblingTints = rememberSettingsSiblingIconTints(4, paletteOffset = 5)
-    val globalTelemetryEnabled = resolveGlobalTelemetryEnabled(
-        crashTrackingEnabled = crashTrackingEnabled,
-        analyticsEnabled = analyticsEnabled,
-    )
-    var showDisclosureDialog by remember { mutableStateOf(false) }
-
-    SettingsCardGroup {
-        SettingsItemAnchor(TELEMETRY_GLOBAL_SETTING_ID) {
-            SettingSwitchItem(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.TELEMETRY_PRIVACY),
-                title = stringResource(R.string.telemetry_section_title),
-                subtitle = resolveGlobalTelemetrySubtitle(
-                    crashTrackingEnabled = crashTrackingEnabled,
-                    analyticsEnabled = analyticsEnabled,
-                ),
-                checked = globalTelemetryEnabled,
-                onCheckedChange = { enabled ->
-                    onCrashTrackingChange(enabled)
-                    onAnalyticsChange(enabled)
-                },
-                iconTint = siblingTints[0],
-            )
-        }
-        SettingsAdaptiveDivider()
-        SettingsItemAnchor("diagnostics.crash_tracking_enabled") {
-            SettingSwitchItem(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.CRASH_TRACKING),
-                title = settingItemTitle("diagnostics.crash_tracking_enabled"),
-                subtitle = stringResource(R.string.telemetry_crash_summary),
-                checked = crashTrackingEnabled,
-                onCheckedChange = onCrashTrackingChange,
-                iconTint = siblingTints[1],
-            )
-        }
-        SettingsAdaptiveDivider()
-        SettingsItemAnchor("diagnostics.analytics_enabled") {
-            SettingSwitchItem(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.ANALYTICS),
-                title = settingItemTitle("diagnostics.analytics_enabled"),
-                subtitle = stringResource(R.string.telemetry_analytics_summary),
-                checked = analyticsEnabled,
-                onCheckedChange = onAnalyticsChange,
-                iconTint = siblingTints[2],
-            )
-        }
-        SettingsAdaptiveDivider()
-        SettingClickableItem(
-            icon = rememberSettingsVector(R.drawable.ph_info_24, R.drawable.ms_info_24),
-            title = stringResource(R.string.telemetry_disclosure_title),
-            subtitle = stringResource(R.string.telemetry_disclosure_summary),
-            onClick = { showDisclosureDialog = true },
-            iconTint = siblingTints[3],
-        )
-    }
-
-    if (showDisclosureDialog) {
-        val scrollState = rememberScrollState()
-        AppAlertDialog(
-            onDismissRequest = { showDisclosureDialog = false },
-            title = { AppText(stringResource(R.string.telemetry_disclosure_dialog_title), fontWeight = FontWeight.Bold) },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 360.dp)
-                        .verticalScroll(scrollState),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    TELEMETRY_DISCLOSURE_SECTIONS.forEach { section ->
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            AppText(
-                                text = section.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = AppContentColors.primaryText(),
-                            )
-                            section.items.forEach { line ->
-                                AppText(
-                                    text = "• $line",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = AppContentColors.secondaryText(),
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                AppDialogAction(onClick = { showDisclosureDialog = false }) {
-                    AppText(stringResource(R.string.common_got_it))
-                }
-            },
-            dismissButton = if (globalTelemetryEnabled) {
-                {
-                    AppDialogAction(
-                        onClick = {
-                            onCrashTrackingChange(false)
-                            onAnalyticsChange(false)
-                            showDisclosureDialog = false
-                        },
-                    ) {
-                        AppText(stringResource(R.string.telemetry_disable_all))
-                    }
-                }
-            } else {
-                null
-            },
-        )
-    }
-}
 
 @Composable
 fun PrivacySection(
     privacyModeEnabled: Boolean,
     searchSuggestionsEnabled: Boolean,
     privacyContentAuthenticationEnabled: Boolean,
-    crashTrackingEnabled: Boolean = false,
-    analyticsEnabled: Boolean = false,
     onPrivacyModeChange: (Boolean) -> Unit,
     onSearchSuggestionsChange: (Boolean) -> Unit,
     onPrivacyContentAuthenticationChange: (Boolean) -> Unit,
-    onCrashTrackingChange: (Boolean) -> Unit = {},
-    onAnalyticsChange: (Boolean) -> Unit = {},
     onPermissionClick: () -> Unit,
     onSpacePrivacyClick: () -> Unit,
     onLoginActivityClick: () -> Unit,
@@ -1645,9 +1424,6 @@ fun PrivacySection(
     val searchAutocompleteEnabled by remember(context) {
         SettingsManager.getSearchAutocompleteEnabled(context)
     }.collectAsStateWithLifecycle(initialValue = true)
-    val personalRecapEnabled by remember(context) {
-        SettingsManager.getSubscriptionRecapEnabled(context)
-    }.collectAsStateWithLifecycle(initialValue = false)
     val siblingTints = rememberSettingsSiblingIconTints(4, paletteOffset = 4)
     val permissionVisual = rememberSettingsEntryVisual(SettingsSearchTarget.PERMISSION)
     val spacePrivacyVisual = rememberSettingsEntryVisual(SettingsSearchTarget.SPACE_PRIVACY)
@@ -1656,7 +1432,6 @@ fun PrivacySection(
         rememberSettingsEntryVisual(SettingsSearchTarget.MESSAGE_NOTIFICATION)
     val blockedListVisual = rememberSettingsEntryVisual(SettingsSearchTarget.BLOCKED_LIST)
     val historyIcon = rememberSettingsSemanticIcon(SettingsIconRole.PRIVACY_HISTORY)
-    val personalRecapIcon = rememberSettingsSemanticIcon(SettingsIconRole.PERSONAL_RECAP)
     val contentAuthenticationIcon = rememberSettingsSemanticIcon(
         SettingsIconRole.PRIVACY_CONTENT_AUTHENTICATION,
     )
@@ -1685,17 +1460,6 @@ fun PrivacySection(
                     iconTint = siblingTints[1]
                 )
             }
-            SettingsAdaptiveDivider()
-            SettingSwitchItem(
-                icon = personalRecapIcon,
-                title = stringResource(R.string.history_activity_stats),
-                subtitle = stringResource(R.string.privacy_personal_recap_summary),
-                checked = personalRecapEnabled,
-                onCheckedChange = { enabled ->
-                    scope.launch { SettingsManager.setSubscriptionRecapEnabled(context, enabled) }
-                },
-                iconTint = siblingTints[0],
-            )
             SettingsAdaptiveDivider()
             SettingsItemAnchor("privacy.link_preview_enabled") {
                 SettingSwitchItem(
@@ -1833,14 +1597,6 @@ fun PrivacySection(
         }
     }
 
-    SettingsDetailGroup(title = stringResource(R.string.telemetry_section_title)) {
-        TelemetryConsentSection(
-            crashTrackingEnabled = crashTrackingEnabled,
-            analyticsEnabled = analyticsEnabled,
-            onCrashTrackingChange = onCrashTrackingChange,
-            onAnalyticsChange = onAnalyticsChange,
-        )
-    }
     }
 }
 
@@ -1851,14 +1607,12 @@ fun DataStorageSection(
     cacheSize: String,
     autoCacheClearInterval: SettingsManager.AutoCacheClearInterval,
     autoCacheClearThresholdGb: Int,
-    onSettingsShareClick: () -> Unit,
     onDownloadPathClick: () -> Unit,
     onImageSavePathClick: () -> Unit,
     onClearCacheClick: () -> Unit,
     onAutoCacheClearIntervalChange: (SettingsManager.AutoCacheClearInterval) -> Unit,
     onAutoCacheClearThresholdChange: (Int) -> Unit
 ) {
-    val settingsShareVisual = rememberSettingsEntryVisual(SettingsSearchTarget.SETTINGS_SHARE)
     val downloadPathVisual = rememberSettingsEntryVisual(SettingsSearchTarget.DOWNLOAD_PATH)
     val imageSavePathVisual = rememberSettingsEntryVisual(SettingsSearchTarget.IMAGE_SAVE_PATH)
     val clearCacheVisual = rememberSettingsEntryVisual(SettingsSearchTarget.CLEAR_CACHE)
@@ -1869,23 +1623,6 @@ fun DataStorageSection(
         rememberAdaptiveListVisualCapabilities().showExplicitActionChevron
 
     SettingsCardGroup {
-        SettingsNavigationContainerOrigin(
-            target = com.android.purebilibili.navigation3.BiliPaiNavKey.SettingsShare,
-            first = true,
-            last = false,
-            onClick = onSettingsShareClick,
-        ) { contentModifier, open ->
-            SettingClickableItem(
-                icon = settingsShareVisual.icon,
-                iconPainter = settingsShareVisual.iconResId?.let { painterResource(id = it) },
-                title = settingsDestinationCopy(SettingsSearchTarget.SETTINGS_SHARE).title,
-                subtitle = settingsDestinationCopy(SettingsSearchTarget.SETTINGS_SHARE).summary,
-                contentModifier = contentModifier,
-                onClick = open,
-                iconTint = siblingTints[0]
-            )
-        }
-        SettingsAdaptiveDivider()
         SettingClickableItem(
             icon = downloadPathVisual.icon,
             iconPainter = downloadPathVisual.iconResId?.let { painterResource(id = it) },
@@ -1948,11 +1685,7 @@ fun DataStorageSection(
 
 @Composable
 private fun DiagnosticsSection(
-    crashTrackingEnabled: Boolean,
-    analyticsEnabled: Boolean,
     enhancedDiagnosticLoggingEnabled: Boolean,
-    onCrashTrackingChange: (Boolean) -> Unit,
-    onAnalyticsChange: (Boolean) -> Unit,
     onEnhancedDiagnosticLoggingChange: (Boolean) -> Unit,
     onExportLogsClick: () -> Unit,
 ) {
@@ -2287,16 +2020,7 @@ fun AboutSection(
         )
     }
 
-    if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        MiuixAboutOverview(
-            versionName = versionName,
-            appIconRes = appIconRes,
-            versionHint = versionHint,
-            onVersionClick = onVersionClick,
-            modifier = Modifier.fillMaxWidth(),
-            onHeroHeightChanged = onMiuixHeroHeightChanged,
-        )
-    } else {
+    run {
         MaterialAboutOverview(
             versionName = versionName,
             appIconRes = appIconRes,

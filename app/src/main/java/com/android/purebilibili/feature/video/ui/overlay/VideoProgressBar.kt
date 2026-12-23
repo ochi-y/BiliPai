@@ -49,17 +49,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.android.purebilibili.core.plugin.skin.LocalUiSkinState
-import com.android.purebilibili.core.plugin.skin.UiSkinAnimatedAsset
-import com.android.purebilibili.core.plugin.skin.UiSkinSurface
-import com.android.purebilibili.core.plugin.skin.assetPath
-import com.android.purebilibili.core.plugin.skin.parseUiSkinColor
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.drawMediaProgressTrack
-import com.android.purebilibili.data.model.response.SponsorProgressMarker
 import com.android.purebilibili.feature.video.progress.PbpRidgeDensity
 import com.android.purebilibili.feature.video.progress.PbpRidgeSample
 import com.android.purebilibili.feature.video.ui.components.SeekPreviewBubble
@@ -223,7 +217,6 @@ fun VideoProgressBar(
     onSeekDragCancel: () -> Unit = {},
     videoshotData: com.android.purebilibili.data.model.response.VideoshotData? = null,
     viewPoints: List<com.android.purebilibili.data.model.response.ViewPoint> = emptyList(),
-    sponsorMarkers: List<SponsorProgressMarker> = emptyList(),
     pbpRidgeSamples: List<PbpRidgeSample> = emptyList(),
     abLoopPointAMs: Long? = null,
     abLoopPointBMs: Long? = null,
@@ -295,42 +288,14 @@ fun VideoProgressBar(
     }
 
     val glassTrackHighlight = rememberPlayerProgressGlassHighlight()
-    val uiSkinState = LocalUiSkinState.current
-    val progressSkin = uiSkinState.activeSkin?.takeIf {
-        uiSkinState.enabled && UiSkinSurface.PLAYER_PROGRESS in it.manifest.surfaces
-    }
-    val progressColors = progressSkin?.manifest?.colors
-    val primaryColor = parseUiSkinColor(
-        progressColors?.playerProgressActiveTint,
-        // 与详情页选中态共用颜色入口，保留皮肤显式覆盖及原生主色。
-        AppContentColors.selectionAccent(LocalAppThemeConfig.current.liquidGlassEnabled),
-    )
-    val bufferedTrackColor = parseUiSkinColor(
-        progressColors?.playerProgressBufferedTint,
-        Color.White.copy(alpha = 0.42f),
-    )
-    val inactiveTrackColor = parseUiSkinColor(
-        progressColors?.playerProgressTrackTint,
-        Color.White.copy(alpha = 0.24f),
-    )
-    val progressThumbPath = uiSkinState.assetPath(UiSkinSurface.PLAYER_PROGRESS) { assets ->
-        if (isSeekScrubbing) {
-            assets.playerProgressDraggingIcon ?: assets.playerProgressIcon ?: assets.playerProgressStaticIcon
-        } else {
-            assets.playerProgressIcon ?: assets.playerProgressStaticIcon
-        }
-    }
+    val primaryColor = AppContentColors.selectionAccent(false)
+    val bufferedTrackColor = Color.White.copy(alpha = 0.42f)
+    val inactiveTrackColor = Color.White.copy(alpha = 0.24f)
     val activePositionProvider: () -> Long = {
         resolveSeekPreviewTargetPositionMs(
             displayPositionMs = displayPositionProvider?.invoke() ?: displayPositionMs,
             dragTargetPositionMs = dragTargetPositionMs,
             isSeekScrubbing = isSeekScrubbing
-        )
-    }
-    val resolvedSponsorMarkers = remember(duration, sponsorMarkers) {
-        resolveSponsorProgressBarMarkers(
-            durationMs = duration,
-            markers = sponsorMarkers
         )
     }
     val baseHeightDp = seekAreaHeight ?: (
@@ -447,7 +412,6 @@ fun VideoProgressBar(
                     bufferedTrackColor = bufferedTrackColor,
                     inactiveTrackColor = inactiveTrackColor,
                     viewPoints = viewPoints,
-                    sponsorMarkers = sponsorMarkers,
                     abLoopPointAMs = abLoopPointAMs,
                     abLoopPointBMs = abLoopPointBMs,
                     tiltDegreesProvider = { pendulumController.tiltDegrees },
@@ -723,10 +687,6 @@ fun VideoProgressBar(
                                 )
                                 val ridgeGlow = Stroke(trackHeightPx * 2.8f, cap = StrokeCap.Round)
                                 val ridgeStroke = Stroke(trackHeightPx * 0.9f, cap = StrokeCap.Round)
-                                val sponsorLines = resolvedSponsorMarkers.map { marker ->
-                                    Triple(Offset(size.width * marker.startFraction, centerY),
-                                        Offset(size.width * marker.endFraction, centerY), marker.color)
-                                }
                                 val chapterXs = if (duration > 0L) viewPoints.mapNotNull { point ->
                                     resolveProgressFraction(point.fromMs, duration)
                                         .takeIf { it in 0.01f..0.99f }?.let { size.width * it }
@@ -756,9 +716,6 @@ fun VideoProgressBar(
                                         inactiveColor = inactiveTrackColor,
                                     )
                                     glassTrackHighlight?.draw(this, trackHeightPx)
-                                    sponsorLines.forEach { (start, end, color) ->
-                                        drawLine(color, start, end, trackHeightPx, StrokeCap.Round)
-                                    }
                                     if (abStartFraction != null && abEndFraction != null && abEndFraction > abStartFraction) {
                                         drawLine(
                                             color = abMarkerColor.copy(alpha = 0.85f),
@@ -793,24 +750,6 @@ fun VideoProgressBar(
                                 .coerceIn(0f, (containerWidthPx - thumbSizePx).coerceAtLeast(0f))
                                 .roundToInt()
                         }
-                        if (progressThumbPath != null) {
-                            UiSkinAnimatedAsset(
-                                path = progressThumbPath,
-                                size = thumbSizeDp,
-                                iterations = if (isSeekScrubbing) Int.MAX_VALUE else 1,
-                                modifier = Modifier
-                                    .align(Alignment.CenterStart)
-                                    .graphicsLayer { translationX = thumbOffsetProvider().toFloat() },
-                                contentDescription = null,
-                            )
-                        } else if (LocalPlayerControlGlassEnabled.current) {
-                            if (bottomTrackVisible) PlayerControlGlassThumb(
-                                size = thumbSizeDp,
-                                dragging = isSeekScrubbing,
-                                modifier = Modifier.align(Alignment.CenterStart)
-                                    .graphicsLayer { translationX = thumbOffsetProvider().toFloat() },
-                            )
-                        } else {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.CenterStart)
@@ -818,7 +757,6 @@ fun VideoProgressBar(
                                     .size(thumbSizeDp)
                                     .background(primaryColor, CircleShape)
                             )
-                        }
                     }
                 }
             }
@@ -850,7 +788,6 @@ private fun ProgressSeekPreview(
     bufferedTrackColor: Color = Color.White.copy(alpha = 0.42f),
     inactiveTrackColor: Color = Color.White.copy(alpha = 0.24f),
     viewPoints: List<com.android.purebilibili.data.model.response.ViewPoint> = emptyList(),
-    sponsorMarkers: List<SponsorProgressMarker> = emptyList(),
     abLoopPointAMs: Long? = null,
     abLoopPointBMs: Long? = null,
     tiltDegreesProvider: () -> Float = { 0f },
@@ -876,7 +813,6 @@ private fun ProgressSeekPreview(
             bufferedTrackColor = bufferedTrackColor,
             inactiveTrackColor = inactiveTrackColor,
             viewPoints = viewPoints,
-            sponsorMarkers = sponsorMarkers,
             abLoopPointAMs = abLoopPointAMs,
             abLoopPointBMs = abLoopPointBMs,
             modifier = Modifier.testTag("player_seek_preview"),

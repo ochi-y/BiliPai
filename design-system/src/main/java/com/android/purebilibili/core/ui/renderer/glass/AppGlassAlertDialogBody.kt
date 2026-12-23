@@ -67,7 +67,7 @@ internal fun AppGlassAlertDialogBody(
                 ProvideAppActionContentColor(primaryText, icon)
             }
         }
-        val isMiuix = LocalAppUiStyle.current == AppUiStyle.MIUIX
+        val isMiuix = false
         if (title != null) {
             Box(
                 modifier = Modifier
@@ -75,9 +75,7 @@ internal fun AppGlassAlertDialogBody(
                     .padding(bottom = if (text != null) 8.dp else 18.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                val titleBaseStyle = if (isMiuix) {
-                    MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium)
-                } else {
+                val titleBaseStyle = run {
                     MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 }
                 ProvideAppTextStyle(

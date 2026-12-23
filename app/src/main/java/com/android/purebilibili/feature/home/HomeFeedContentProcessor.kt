@@ -1,10 +1,9 @@
 package com.android.purebilibili.feature.home
 
-import com.android.purebilibili.core.plugin.PluginManager
 import com.android.purebilibili.core.util.appendDistinctByKey
 import com.android.purebilibili.core.util.prependDistinctByKey
 import com.android.purebilibili.data.model.response.VideoItem
-import com.android.purebilibili.plugin.sdk.FeedKind
+import com.android.purebilibili.core.contracts.FeedKind
 import kotlinx.collections.immutable.toImmutableList
 
 internal fun trimIncrementalRefreshVideosToEvenCount(videos: List<VideoItem>): List<VideoItem> {

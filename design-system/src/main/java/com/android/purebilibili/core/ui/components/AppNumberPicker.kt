@@ -23,7 +23,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
-import top.yukonga.miuix.kmp.basic.NumberPicker
 
 /** The caller owns the pending value; selecting a number never commits a timer. */
 @Composable
@@ -38,21 +37,7 @@ fun AppNumberPicker(
         scene = com.android.purebilibili.core.ui.AppHapticScene.ADJUSTMENT,
         onValueChange = onValueChange,
     )
-    if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        Column(modifier = modifier) {
-            AppText(label)
-            com.android.purebilibili.core.ui.ProvideAppHapticScene(com.android.purebilibili.core.ui.AppHapticScene.ADJUSTMENT) {
-                NumberPicker(
-                    value = value.coerceIn(range),
-                    onValueChange = onValueChange,
-                    range = range,
-                    visibleItemCount = 3,
-                    wrapAround = false,
-                    modifier = Modifier.heightIn(min = 135.dp),
-                )
-            }
-        }
-    } else {
+    run {
         var input by remember { mutableStateOf(value.toString()) }
         var lastEditedValue by remember { mutableStateOf(value) }
         LaunchedEffect(value) {

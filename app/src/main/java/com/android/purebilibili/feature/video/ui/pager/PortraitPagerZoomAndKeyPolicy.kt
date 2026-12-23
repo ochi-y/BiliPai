@@ -64,7 +64,6 @@ import com.android.purebilibili.feature.video.ui.components.playerFeedbackSurfac
 import com.android.purebilibili.feature.video.ui.section.formatLongPressSpeedLabel
 import com.android.purebilibili.feature.video.ui.section.formatPinchZoomRestoreLabel
 import com.android.purebilibili.feature.video.ui.section.shouldShowLongPressSpeedHintCloseButton
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 internal const val PORTRAIT_MAX_CACHED_PAGE_METADATA = 160
 
@@ -184,7 +183,7 @@ internal fun PortraitLongPressSpeedFeedback(
     @Suppress("UNUSED_PARAMETER") slideMode: LongPressSpeedSlideMode,
     @Suppress("UNUSED_PARAMETER") isSlidingSpeed: Boolean,
     pageDanmakuTopInset: Dp,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

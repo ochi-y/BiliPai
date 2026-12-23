@@ -34,9 +34,6 @@ import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.AppSemanticIconFamily
 import com.android.purebilibili.core.ui.currentAppSemanticIconFamily
 import com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull
-import com.android.purebilibili.core.ui.toCachedImageVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok as NativeCheck
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -51,11 +48,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.*
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import kotlin.math.roundToInt
 
 enum class PlayerListPopupPlacement { CENTER, START, END, END_BOTTOM, ANCHOR_END }
@@ -154,125 +146,7 @@ fun PlayerSelectionPopup(
                 Column(modifier = menuModifier.verticalScroll(scrollState)) { content() }
             },
         )
-    } else if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        // 和倍速 / 画面比例菜单一致的行为：点菜单外收起菜单，且这一下点击被遮罩吃掉、
-        // 不穿透给下层按钮（否则会出现"关闭又被同一个点击重新打开"的闪烁）。
-        // 做法：Popup 内容铺满全屏 —— 一层透明遮罩负责消费点击并关闭，菜单本身叠在其上。
-        val miuixAnchor = popupAnchorBounds ?: when (placement) {
-            PlayerListPopupPlacement.CENTER -> IntRect(safe.center, IntSize.Zero)
-            PlayerListPopupPlacement.START -> IntRect(safe.left, safe.center.y, safe.left, safe.center.y)
-            PlayerListPopupPlacement.END -> IntRect(safe.right, safe.center.y, safe.right, safe.center.y)
-            PlayerListPopupPlacement.END_BOTTOM -> IntRect(safe.right, safe.bottom, safe.right, safe.bottom)
-            PlayerListPopupPlacement.ANCHOR_END -> return
-        }
-        var menuVisible by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { menuVisible = true }
-        val menuDensity = LocalDensity.current
-        // height 只是约束上限（接近屏幕尺寸），拿它算偏移会算偏，
-        // 必须用测量到的真实高度才能贴着锚点展开。
-        val menuHeightPx = with(menuDensity) { height.roundToPx() }
-        var menuMeasuredSize by remember { mutableStateOf(IntSize.Zero) }
-        com.android.purebilibili.core.ui.LocalNavigationBackHandler(
-            enabled = true,
-            onBackCompleted = onDismissRequest,
-        )
-        Popup(
-            onDismissRequest = onDismissRequest,
-            properties = PopupProperties(
-                focusable = false,
-                dismissOnBackPress = true,
-                // 关闭由遮罩自己处理：这里必须为 false，否则 Compose 会先吃掉这次点击
-                // 但事件仍可能继续传递，表现为点按钮时"闪一下又出现"。
-                dismissOnClickOutside = false,
-                clippingEnabled = true,
-            ),
-        ) {
-            Box(Modifier.fillMaxSize()) {
-                // 遮罩：消费点击并收起菜单，不穿透
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { onDismissRequest() }
-                )
-                // 缩放原点必须跟着实际展开方向：向上展开钉底边，向下展开钉顶边，
-                // 否则往下展开时动画会围着底边往上收，看起来像反了。
-                val menuHeightForDirection = menuMeasuredSize.height.takeIf { it > 0 }
-                    ?: menuHeightPx
-                val aboveSpaceForDirection = miuixAnchor.top - viewport.bounds.top
-                val scaleOrigin = if (menuHeightForDirection <= aboveSpaceForDirection) {
-                    TransformOrigin(0.5f, 1f)
-                } else {
-                    TransformOrigin(0.5f, 0f)
-                }
-                AnimatedVisibility(
-                    visible = menuVisible,
-                    // 倍速菜单的观感是「整块从小变大」：用 scaleIn/scaleOut，
-                    // 宽度和高度同时变化。
-                    enter = fadeIn(tween(120)) + scaleIn(
-                        animationSpec = tween(160),
-                        initialScale = 0.85f,
-                        transformOrigin = scaleOrigin,
-                    ),
-                    exit = fadeOut(tween(90)) + scaleOut(
-                        animationSpec = tween(90),
-                        targetScale = 0.85f,
-                        transformOrigin = scaleOrigin,
-                    ),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .onSizeChanged { menuMeasuredSize = it }
-                        .absoluteOffset {
-                            val h = if (menuMeasuredSize.height > 0) {
-                                menuMeasuredSize.height
-                            } else {
-                                menuHeightPx
-                            }
-                            // 共用定位策略保留居中、两侧及锚点入口，并限制在安全区内。
-                            resolvePlayerPopupOffset(
-                                viewport = viewport.bounds,
-                                popupSize = IntSize(
-                                    menuMeasuredSize.width.takeIf { it > 0 }
-                                        ?: with(menuDensity) { minWidth.coerceAtMost(width).roundToPx() },
-                                    h,
-                                ),
-                                placement = placement,
-                                anchorBounds = miuixAnchor,
-                                layoutDirection = direction,
-                                anchorGap = gap,
-                            )
-                        },
-                ) {
-                    AppSurface(
-                        // MIUIX 的 DropdownImpl 每行自带一层更浅的背景（宽度只到内容末尾），
-                        // 容器若用 surfaceContainerHigh 就会露出来变成阶梯状色块；
-                        // 这里跟行背景取同一档色，视觉上才是一整块。
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        // 用设计系统的语义档位而不是硬编码：MiuixAlignedShapes.extraSmall
-                        // 正是 8dp，Material3 下跟随它自己的 extraSmall，改规范时会一起变。
-                        shape = MaterialTheme.shapes.extraSmall,
-                        border = BorderStroke(
-                            width = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        ),
-                    ) {
-                        Column(
-                            Modifier
-                                .widthIn(min = minWidth.coerceAtMost(width), max = width)
-                                .heightIn(max = height)
-                                .verticalScroll(scrollState)
-                                .padding(horizontal = 4.dp, vertical = 6.dp)
-                        ) {
-                            if (showTitle) SmallTitle(text = title)
-                            content()
-                        }
-                    }
-                }
-            }
-        }
-    } else {
+    } else run {
         // 原生菜单从实际按钮边界定位；窗口坐标只在布局阶段换算，避免覆盖层偏移。
         val target = popupAnchorBounds ?: when (placement) {
             PlayerListPopupPlacement.START -> IntRect(safe.left, safe.center.y, safe.left, safe.center.y)
@@ -361,7 +235,7 @@ fun PlayerSelectionItem(
 ) {
     PlayerNativeDropdownItem(
         dismissOnClick = dismissOnClick,
-        item = DropdownItem(text = text, summary = summary),
+        text = text, summary = summary,
         optionSize = optionCount,
         isSelected = selected,
         index = index,
@@ -373,11 +247,11 @@ fun PlayerSelectionItem(
 
 @Composable
 internal fun PlayerNativeDropdownItem(
-    item: DropdownItem,
+    text: String, summary: String?,
     optionSize: Int,
     isSelected: Boolean,
     index: Int,
-    enabled: Boolean = item.enabled,
+    enabled: Boolean,
     dismissOnClick: Boolean = true,
     modifier: Modifier = Modifier,
     onSelectedIndexChange: (Int) -> Unit,
@@ -392,8 +266,8 @@ internal fun PlayerNativeDropdownItem(
             dismissOnClick = dismissOnClick,
             text = {
                 Column {
-                    Text(item.text)
-                    item.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    Text(text)
+                    summary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
             },
             enabled = enabled,
@@ -403,7 +277,7 @@ internal fun PlayerNativeDropdownItem(
                     val useMiuixIcons = phosphorCheck == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
                     Icon(
                         imageVector = phosphorCheck
-                            ?: if (useMiuixIcons) MiuixIcons.Symbol.NativeCheck.toCachedImageVector() else Icons.Default.Check,
+                            ?: Icons.Default.Check,
                         contentDescription = null,
                     )
                 }
@@ -412,24 +286,13 @@ internal fun PlayerNativeDropdownItem(
         )
         return
     }
-    if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        Box(modifier = itemModifier) {
-            DropdownImpl(
-                item = item,
-                optionSize = optionSize,
-                isSelected = isSelected,
-                index = index,
-                enabled = enabled,
-                onSelectedIndexChange = selectWithFeedback,
-            )
-        }
-    } else {
+    run {
         DropdownMenuItem(
             modifier = itemModifier,
             text = {
                 Column {
-                    Text(text = item.text)
-                    item.summary?.let {
+                    Text(text = text)
+                    summary?.let {
                         Text(text = it, style = MaterialTheme.typography.bodySmall)
                     }
                 }

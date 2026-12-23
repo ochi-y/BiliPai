@@ -37,11 +37,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.request.ImageRequest
 import com.android.purebilibili.core.plugin.BuiltinPlugin
-import com.android.purebilibili.plugin.sdk.FeedKind
-import com.android.purebilibili.plugin.sdk.FeedPlugin
-import com.android.purebilibili.plugin.sdk.PluginCapability
-import com.android.purebilibili.plugin.sdk.PluginCapabilityManifest
-import com.android.purebilibili.core.plugin.PluginManager
+import com.android.purebilibili.core.contracts.FeedKind
+import com.android.purebilibili.core.contracts.FeedPlugin
+import com.android.purebilibili.core.contracts.PluginCapability
+import com.android.purebilibili.core.contracts.PluginCapabilityManifest
 import com.android.purebilibili.core.plugin.PluginStore
 import com.android.purebilibili.core.network.NetworkModule
 import com.android.purebilibili.core.util.FormatUtils
@@ -124,10 +123,7 @@ internal suspend fun <T> filterVideoTagMatches(
     bvid: (T) -> String,
     asVideoItem: (T) -> VideoItem,
 ): List<T> {
-    if (items.isEmpty()) return items
-    PluginManager.awaitPluginReady(BuiltinPluginIds.AD_FILTER)
-    return PluginManager.getEnabledPlugin(AdFilterPlugin::class)
-        ?.filterVideoTags(items, bvid, asVideoItem) ?: items
+    return items
 }
 
 internal suspend fun <T> filterVideoTagMatchesFromCache(
@@ -135,10 +131,7 @@ internal suspend fun <T> filterVideoTagMatchesFromCache(
     bvid: (T) -> String,
     asVideoItem: (T) -> VideoItem,
 ): List<T> {
-    if (items.isEmpty()) return items
-    PluginManager.awaitPluginReady(BuiltinPluginIds.AD_FILTER)
-    return PluginManager.getEnabledPlugin(AdFilterPlugin::class)
-        ?.filterVideoTagsFromCache(items, bvid, asVideoItem) ?: items
+    return items
 }
 
 internal suspend fun <T> filterVideoTagMatchesCachedAndPrefetch(
@@ -146,10 +139,7 @@ internal suspend fun <T> filterVideoTagMatchesCachedAndPrefetch(
     bvid: (T) -> String,
     asVideoItem: (T) -> VideoItem,
 ): List<T> {
-    if (items.isEmpty()) return items
-    PluginManager.awaitPluginReady(BuiltinPluginIds.AD_FILTER)
-    return PluginManager.getEnabledPlugin(AdFilterPlugin::class)
-        ?.filterVideoTagsCachedAndPrefetch(items, bvid, asVideoItem) ?: items
+    return items
 }
 
 /**
@@ -419,7 +409,7 @@ class AdFilterPlugin : BuiltinPlugin, FeedPlugin<VideoItem> {
         ioScope.launch {
             runCatching {
                 AdFilterInsightStore.appendRecord(
-                    PluginManager.getContext(),
+                    com.android.purebilibili.app.PureApplication.instance,
                     enrichAdFilterRecordUpProfile(record)
                 )
             }.onFailure { error ->
@@ -468,17 +458,17 @@ class AdFilterPlugin : BuiltinPlugin, FeedPlugin<VideoItem> {
     }
 
     suspend fun blockUploader(name: String, mid: Long) {
-        com.android.purebilibili.data.repository.BlockedUpRepository.getInstance(PluginManager.getContext())
+        com.android.purebilibili.data.repository.BlockedUpRepository.getInstance(com.android.purebilibili.app.PureApplication.instance)
             .blockUp(mid, name, "")
     }
 
     suspend fun unblockUploader(name: String, mid: Long) {
-        com.android.purebilibili.data.repository.BlockedUpRepository.getInstance(PluginManager.getContext())
+        com.android.purebilibili.data.repository.BlockedUpRepository.getInstance(com.android.purebilibili.app.PureApplication.instance)
             .unblockUp(mid)
     }
 
     private suspend fun loadConfigSuspend() {
-        val context = PluginManager.getContext()
+        val context = com.android.purebilibili.app.PureApplication.instance
         PluginStore.getConfigJson(context, id)?.let { config = Json.decodeFromString<AdFilterConfig>(it) }
         com.android.purebilibili.core.store.ContentFilterRules.migrateAdKeywords(context, config.blockedKeywords)
         val users = com.android.purebilibili.data.repository.BlockedUpRepository.getInstance(context)
@@ -503,7 +493,7 @@ class AdFilterPlugin : BuiltinPlugin, FeedPlugin<VideoItem> {
 
         ioScope.launch {
             try {
-                val context = PluginManager.getContext()
+                val context = com.android.purebilibili.app.PureApplication.instance
                 val jsonStr = PluginStore.getConfigJson(context, id)
                 if (jsonStr != null) {
                     val newConfig = Json.decodeFromString<AdFilterConfig>(jsonStr)

@@ -65,7 +65,7 @@ data class SearchLayoutPolicy(
 
 fun shouldUseSearchSplitLayout(
     widthDp: Int
-): Boolean = widthDp >= 840
+): Boolean = false
 
 fun resolveSearchLayoutPolicy(
     widthDp: Int

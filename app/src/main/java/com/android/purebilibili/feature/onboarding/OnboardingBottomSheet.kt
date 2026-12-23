@@ -45,8 +45,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.purebilibili.R
-import com.android.purebilibili.core.ui.blur.unifiedBlur
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 //  Lottie 动画
@@ -79,7 +77,6 @@ import com.android.purebilibili.core.ui.ContainerLevel
 fun OnboardingBottomSheet(
     visible: Boolean,
     onDismiss: () -> Unit,
-    mainHazeState: HazeState //  接收来自 MainActivity 的全局 Haze 状态
 ) {
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
@@ -89,7 +86,6 @@ fun OnboardingBottomSheet(
     val pagerState = rememberPagerState(pageCount = { 3 })
 
     //  弹窗局部 Haze 状态 (用于内部元素)
-    val localHazeState = com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState()
 
     //  控制进出场动画
     androidx.compose.animation.AnimatedVisibility(
@@ -183,9 +179,9 @@ fun OnboardingBottomSheet(
                             ),
                         ) {
                             when (page) {
-                                0 -> WelcomePage(hazeState = localHazeState)
-                                1 -> AppearanceSettingsPage(hazeState = localHazeState)
-                                2 -> PlaybackSettingsPage(hazeState = localHazeState)
+                                0 -> WelcomePage()
+                                1 -> AppearanceSettingsPage()
+                                2 -> PlaybackSettingsPage()
                             }
                         }
                     }
@@ -302,7 +298,7 @@ fun OnboardingBottomSheet(
  *  第一页：欢迎页
  */
 @Composable
-private fun WelcomePage(hazeState: HazeState) {
+private fun WelcomePage() {
     //  iOS 风格交错入场动画
     val animatedItems = remember { List(6) { Animatable(0f) } }
 
@@ -456,7 +452,7 @@ private fun WelcomePage(hazeState: HazeState) {
  *  第二页：外观设置介绍
  */
 @Composable
-private fun AppearanceSettingsPage(hazeState: HazeState) {
+private fun AppearanceSettingsPage() {
     //  iOS 风格交错入场动画
     val animatedItems = remember { List(7) { Animatable(0f) } }
 
@@ -564,7 +560,6 @@ private fun AppearanceSettingsPage(hazeState: HazeState) {
             title = stringResource(R.string.onboarding_theme_colors_title),
             description = stringResource(R.string.onboarding_theme_colors_description),
             animationProgress = animatedItems[3].value,
-            hazeState = hazeState
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -574,7 +569,6 @@ private fun AppearanceSettingsPage(hazeState: HazeState) {
             title = stringResource(R.string.onboarding_dark_mode_title),
             description = stringResource(R.string.onboarding_dark_mode_description),
             animationProgress = animatedItems[4].value,
-            hazeState = hazeState
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -584,7 +578,6 @@ private fun AppearanceSettingsPage(hazeState: HazeState) {
             title = stringResource(R.string.onboarding_dynamic_color_title),
             description = stringResource(R.string.onboarding_dynamic_color_description),
             animationProgress = animatedItems[5].value,
-            hazeState = hazeState
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -594,7 +587,6 @@ private fun AppearanceSettingsPage(hazeState: HazeState) {
             title = stringResource(R.string.onboarding_eye_comfort_title),
             description = stringResource(R.string.onboarding_eye_comfort_description),
             animationProgress = animatedItems[6].value,
-            hazeState = hazeState
         )
     }
 }
@@ -603,7 +595,7 @@ private fun AppearanceSettingsPage(hazeState: HazeState) {
  *  第三页：播放设置介绍
  */
 @Composable
-private fun PlaybackSettingsPage(hazeState: HazeState) {
+private fun PlaybackSettingsPage() {
     //  iOS 风格交错入场动画
     val animatedItems = remember { List(7) { Animatable(0f) } }
 
@@ -711,7 +703,6 @@ private fun PlaybackSettingsPage(hazeState: HazeState) {
             title = stringResource(R.string.onboarding_adaptive_quality_title),
             description = stringResource(R.string.onboarding_adaptive_quality_description),
             animationProgress = animatedItems[3].value,
-            hazeState = hazeState
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -721,7 +712,6 @@ private fun PlaybackSettingsPage(hazeState: HazeState) {
             title = stringResource(R.string.onboarding_picture_in_picture_title),
             description = stringResource(R.string.onboarding_picture_in_picture_description),
             animationProgress = animatedItems[4].value,
-            hazeState = hazeState
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -731,7 +721,6 @@ private fun PlaybackSettingsPage(hazeState: HazeState) {
             title = stringResource(R.string.onboarding_gestures_title),
             description = stringResource(R.string.onboarding_gestures_description),
             animationProgress = animatedItems[5].value,
-            hazeState = hazeState
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -741,7 +730,6 @@ private fun PlaybackSettingsPage(hazeState: HazeState) {
             title = stringResource(R.string.onboarding_double_tap_like_title),
             description = stringResource(R.string.onboarding_double_tap_like_description),
             animationProgress = animatedItems[6].value,
-            hazeState = hazeState
         )
     }
 }
@@ -846,7 +834,6 @@ private fun FeatureListItem(
     title: String,
     description: String,
     animationProgress: Float = 1f,
-    hazeState: HazeState? = null
 ) {
     //  真正的毛玻璃卡片效果
     AppSurface(
@@ -861,9 +848,7 @@ private fun FeatureListItem(
                 scaleY = 0.9f + animationProgress * 0.1f
             }
             .then(
-                if (hazeState != null) {
-                    Modifier.unifiedBlur(hazeState) //  应用 Haze 毛玻璃
-                } else {
+                run {
                     Modifier
                 }
             )

@@ -9,9 +9,7 @@ import com.android.purebilibili.app.StatusBarScrollableContent
 import com.android.purebilibili.core.theme.SeedPaletteStyle
 import com.android.purebilibili.core.theme.SeedPresetColors
 import com.android.purebilibili.core.theme.SeedPresetColorNames
-import com.android.purebilibili.core.theme.rememberSeedStyleSwatches
 
-import com.android.purebilibili.feature.settings.screen.DarkThemeSchedulePreference
 
 import com.android.purebilibili.core.ui.AppContentColors
 
@@ -44,7 +42,6 @@ import com.android.purebilibili.core.ui.components.AppLazyColumn as LazyColumn
 import com.android.purebilibili.core.ui.components.AppLazyRow as LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.*
-import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.ui.AdaptivePlainTooltipBox
 import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.AppShapes
@@ -84,14 +81,12 @@ import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.store.SettingsIconGlyphs
 import com.android.purebilibili.core.store.ThemeModeRoleOverrides
 import com.android.purebilibili.core.store.ThemeRoleOverrides
-import com.android.purebilibili.core.theme.deleteStoredAppFont
 import com.android.purebilibili.core.theme.AppFontWeightPreset
 import com.android.purebilibili.core.theme.importAppFontFromUri
 import com.android.purebilibili.core.theme.resolveAppFontCoverageNotice
 import com.android.purebilibili.core.theme.*
 import com.android.purebilibili.core.ui.adaptive.resolveDeviceUiProfile
 import com.android.purebilibili.core.ui.adaptive.resolveEffectiveMotionTier
-import com.android.purebilibili.core.ui.blur.BlurIntensity
 import com.android.purebilibili.core.ui.blur.resolveHomeChromeLiquidGlassEnabled
 import com.android.purebilibili.core.ui.performance.SYSTEM_AUTO_DISPLAY_MODE_ID
 import com.android.purebilibili.core.ui.performance.applyPreferredDisplayMode
@@ -139,15 +134,11 @@ fun AppearanceSettingsScreen(
         sdkInt = Build.VERSION.SDK_INT,
     )
     val coroutineScope = rememberCoroutineScope()
-    var pendingLanguageRestart by remember { mutableStateOf<AppLanguage?>(null) }
     val backLabel = stringResource(R.string.common_back)
     val screenTitle = when (contentMode) {
         AppearanceSettingsContentMode.APPEARANCE -> stringResource(SettingsRootCategory.APPEARANCE_THEME.titleResource())
         AppearanceSettingsContentMode.HOME -> context.getString(R.string.appearance_home_and_dynamic_title)
     }
-    val restartDialogTitle = stringResource(R.string.app_language_restart_dialog_title)
-    val restartDialogMessage = stringResource(R.string.app_language_restart_dialog_message)
-    val restartDialogConfirm = stringResource(R.string.app_language_restart_dialog_confirm)
 
     val bottomContentPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -190,43 +181,10 @@ fun AppearanceSettingsScreen(
                 contentMode = contentMode,
                 viewModel = viewModel,
                 context = context,
-                onAppLanguageChange = { language ->
-                    if (shouldPromptAppRestartForLanguageChange(state.appLanguage, language)) {
-                        pendingLanguageRestart = language
-                    }
-                },
             )
         }
     }
 
-    pendingLanguageRestart?.let { pendingLanguage ->
-        AppAlertDialog(
-            onDismissRequest = { pendingLanguageRestart = null },
-            title = { AppText(restartDialogTitle) },
-            text = { AppText(restartDialogMessage) },
-            confirmButton = {
-                AppDialogAction(
-                    onClick = {
-                        pendingLanguageRestart = null
-                        coroutineScope.launch {
-                            persistAndApplyAppLanguageBeforeRestart(
-                                appLanguage = pendingLanguage,
-                                persist = { SettingsManager.setAppLanguage(context, it) },
-                                restart = { restartApp(context) }
-                            )
-                        }
-                    }
-                ) {
-                    AppText(restartDialogConfirm)
-                }
-            },
-            dismissButton = {
-                AppDialogAction(onClick = { pendingLanguageRestart = null }) {
-                    AppText(stringResource(R.string.common_cancel))
-                }
-            }
-        )
-    }
 }
 
 @Composable
@@ -250,7 +208,6 @@ private fun AppearanceSettingsContent(
     contentMode: AppearanceSettingsContentMode,
     viewModel: SettingsViewModel,
     context: android.content.Context,
-    onAppLanguageChange: (AppLanguage) -> Unit,
 ) {
     val homeConfiguration = rememberSettingsHomeConfiguration()
     val themeConfiguration = rememberSettingsThemeConfiguration()
@@ -397,43 +354,6 @@ private fun AppearanceSettingsContent(
         when (state.darkThemeStyle) {
             DarkThemeStyle.DEFAULT -> darkThemeStyleDefaultLabel
             DarkThemeStyle.AMOLED -> darkThemeStyleAmoledLabel
-        }
-    }
-    val appLanguageTitle = stringResource(R.string.appearance_app_language_title)
-    val appLanguageSubtitle = stringResource(R.string.appearance_app_language_subtitle)
-    val appLanguageFollowSystemLabel = stringResource(R.string.app_language_follow_system)
-    val appLanguageSimplifiedLabel = stringResource(R.string.app_language_simplified_chinese)
-    val appLanguageTraditionalLabel = stringResource(R.string.app_language_traditional_chinese)
-    val appLanguageEnglishLabel = stringResource(R.string.app_language_english)
-    val appLanguageFollowSystemShortLabel = stringResource(R.string.app_language_follow_system_short)
-    val appLanguageSimplifiedShortLabel = stringResource(R.string.app_language_simplified_chinese_short)
-    val appLanguageTraditionalShortLabel = stringResource(R.string.app_language_traditional_chinese_short)
-    val appLanguageEnglishShortLabel = stringResource(R.string.app_language_english_short)
-    val appLanguageOptions = remember(
-        appLanguageFollowSystemShortLabel,
-        appLanguageSimplifiedShortLabel,
-        appLanguageTraditionalShortLabel,
-        appLanguageEnglishShortLabel
-    ) {
-        resolveAppLanguageSegmentOptions(
-            followSystemLabel = appLanguageFollowSystemShortLabel,
-            simplifiedChineseLabel = appLanguageSimplifiedShortLabel,
-            traditionalChineseLabel = appLanguageTraditionalShortLabel,
-            englishLabel = appLanguageEnglishShortLabel
-        )
-    }
-    val selectedAppLanguageLabel = remember(
-        state.appLanguage,
-        appLanguageFollowSystemLabel,
-        appLanguageSimplifiedLabel,
-        appLanguageTraditionalLabel,
-        appLanguageEnglishLabel
-    ) {
-        when (state.appLanguage) {
-            AppLanguage.FOLLOW_SYSTEM -> appLanguageFollowSystemLabel
-            AppLanguage.SIMPLIFIED_CHINESE -> appLanguageSimplifiedLabel
-            AppLanguage.TRADITIONAL_CHINESE_TAIWAN -> appLanguageTraditionalLabel
-            AppLanguage.ENGLISH -> appLanguageEnglishLabel
         }
     }
     val navigationBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()

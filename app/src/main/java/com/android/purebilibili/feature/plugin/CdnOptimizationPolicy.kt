@@ -4,8 +4,8 @@ import com.android.purebilibili.core.network.cdn.CdnUrlClassifier
 import com.android.purebilibili.data.model.response.biliMediaResourcePath
 import com.android.purebilibili.data.model.response.isAkamaiCdnHost
 import com.android.purebilibili.core.player.dash.AdaptiveDashPlaybackSource
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidate
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidateSource
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidate
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidateSource
 
 import java.net.URI
 import java.security.MessageDigest

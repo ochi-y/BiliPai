@@ -544,9 +544,7 @@ internal fun resolveIsPlaybackPausedForCollapse(
 internal fun shouldUseTabletVideoLayout(
     isExpandedScreen: Boolean,
     isTabletDevice: Boolean
-): Boolean {
-    return isExpandedScreen && isTabletDevice
-}
+): Boolean { return false }
 
 internal fun shouldUseOrientationDrivenFullscreen(
     isCompactDevice: Boolean

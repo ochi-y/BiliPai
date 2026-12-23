@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
-import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.ContainerLevel
@@ -112,9 +111,7 @@ internal fun Modifier.liquidDockViewport(
     val liquidGlassEnabled = LocalAppThemeConfig.current.liquidGlassEnabled
     val shape = if (liquidGlassEnabled) {
         CircleShape
-    } else if (uiStyle == AppUiStyle.MIUIX) {
-        AppShapes.container(ContainerLevel.Card)
-    } else {
+    } else run {
         CircleShape
     }
     if ((!liquidGlassEnabled && !allowNativeOverflow) || (verticalOverflow.isSpecified && verticalOverflow <= 0.dp)) {

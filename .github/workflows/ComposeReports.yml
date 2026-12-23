@@ -8,25 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  check-fcm:
-    runs-on: ubuntu-latest
-    outputs:
-      has_fcm: ${{ steps.check.outputs.has_fcm }}
-    steps:
-      - name: Check FCM configuration
-        id: check
-        env:
-          FCM: ${{ secrets.FCM }}
-        run: |
-          if [ -n "$FCM" ]; then
-            echo "has_fcm=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_fcm=false" >> "$GITHUB_OUTPUT"
-          fi
-
   compose-reports:
-    needs: check-fcm
-    if: needs.check-fcm.outputs.has_fcm == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -41,9 +23,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Configure Firebase metadata
-        run: echo "${{ secrets.FCM }}" | base64 -d > app/google-services.json
 
       - name: Compile release and collect Compose compiler data
         run: ./gradlew :app:compileReleaseKotlin -Pbili.composeReports=true --no-daemon --no-configuration-cache --console=plain

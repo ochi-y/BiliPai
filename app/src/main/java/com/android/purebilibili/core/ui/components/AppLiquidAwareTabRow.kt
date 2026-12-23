@@ -30,7 +30,6 @@ import com.android.purebilibili.feature.home.components.resolveHomeTopDockMinimu
 import com.android.purebilibili.feature.home.components.resolveFloatingDockCaptureInsets
 import com.android.purebilibili.feature.home.components.FloatingBottomBarGeometryMode
 import com.android.purebilibili.feature.home.components.BottomBarLiquidSegmentedControl
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 
 internal fun resolveAppAdaptiveTabMinWidth(requestedMinTabWidth: Dp): Dp =
@@ -173,7 +172,7 @@ fun <T> AppThemeAdaptiveTabRow(
     labelFontSize: TextUnit = TextUnit.Unspecified,
     dragSelectionEnabled: Boolean? = null,
     tapPressRefractionEnabled: Boolean = true,
-    miuixBackdrop: Backdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     preferInlineContentStyle: Boolean = false,
     centerContent: Boolean = true,
     role: AppTabRowRole,
@@ -243,7 +242,7 @@ fun <T> AppLiquidAwareTabRow(
     labelFontSize: TextUnit = TextUnit.Unspecified,
     dragSelectionEnabled: Boolean? = null,
     tapPressRefractionEnabled: Boolean = true,
-    miuixBackdrop: Backdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     preferInlineContentStyle: Boolean = false,
     centerContent: Boolean = true,
     role: AppTabRowRole,
@@ -271,23 +270,6 @@ fun <T> AppLiquidAwareTabRow(
     }
     // Opaque Miuix rails own their measurement and scrolling; glass capture
     // margins must not consume the space reserved for neighbouring actions.
-    if (com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()) {
-        AppNativeTabRow(
-            options = options,
-            selectedValue = selectedValue,
-            onSelectionChange = onSelectionChange,
-            modifier = modifier,
-            enabled = enabled,
-            scrollable = scrollable,
-            forceEqualWidth = forceEqualWidth,
-            centerContent = centerContent,
-            minTabWidth = resolveAppAdaptiveTabMinWidth(minTabWidth),
-            compactMiuixWhenTwoOptions = compactMiuixWhenTwoOptions,
-            labelFontSize = resolvedLabelFontSize,
-            indicatorPositionProvider = indicatorPositionProvider,
-        )
-        return
-    }
     // MD3 可滚动胶囊按每项文字独立测量，避免最长分类撑宽所有短标签。
     // 仅修正原生内容宽度策略；玻璃槽位、Miuix 以及显式等宽导航保留原有几何。
     if (

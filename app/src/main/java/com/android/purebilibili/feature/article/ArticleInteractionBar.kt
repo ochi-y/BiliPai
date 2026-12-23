@@ -29,11 +29,7 @@ import com.android.purebilibili.feature.video.ui.components.CommentDockVisibilit
 import com.android.purebilibili.feature.video.ui.components.commentDockActionFade
 import com.android.purebilibili.feature.video.ui.components.commentDockActionSemantics
 import kotlinx.coroutines.launch
-import com.android.purebilibili.core.ui.blur.unifiedBlur
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
 import com.android.purebilibili.core.ui.blur.currentUnifiedBlurIntensity
-import dev.chrisbanes.haze.HazeState
-import top.yukonga.miuix.kmp.blur.Backdrop
 import com.android.purebilibili.R
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.core.ui.AppStatusPillBus
@@ -51,8 +47,7 @@ internal fun ArticleInteractionBar(
     visibilityState: MutableTransitionState<Boolean>,
     mergeOnScroll: Boolean = false,
     compact: Boolean? = null,
-    backdrop: Backdrop? = null,
-    hazeState: HazeState? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     onCoveredBlurProgressChange: ((Float) -> Unit)? = null,
 ) {
     val account by TokenManager.accountIdentity.collectAsStateWithLifecycle()
@@ -71,7 +66,6 @@ internal fun ArticleInteractionBar(
             mergeOnScroll = mergeOnScroll,
             compact = compact,
             backdrop = backdrop,
-            hazeState = hazeState,
             onCoveredBlurProgressChange = onCoveredBlurProgressChange,
         )
     }
@@ -90,8 +84,7 @@ private fun ArticleInteractionSession(
     visibilityState: MutableTransitionState<Boolean>,
     mergeOnScroll: Boolean,
     compact: Boolean?,
-    backdrop: Backdrop? = null,
-    hazeState: HazeState? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     onCoveredBlurProgressChange: ((Float) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -221,7 +214,6 @@ private fun ArticleInteractionSession(
         mergeOnScroll = mergeOnScroll,
         compact = compact,
         backdrop = backdrop,
-        hazeState = hazeState,
         modifier = modifier,
     )
     ArticleCommentOverlays(
@@ -271,8 +263,7 @@ private fun ArticleInteractionBarContent(
     visibilityState: MutableTransitionState<Boolean>,
     mergeOnScroll: Boolean,
     compact: Boolean?,
-    backdrop: Backdrop?,
-    hazeState: HazeState?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     modifier: Modifier = Modifier,
 ) {
     val config = LocalAppThemeConfig.current
@@ -352,7 +343,7 @@ private fun ArticleInteractionBarContent(
                     )
                 }
             } else {
-                val frosted = config.bottomBarBlurEnabled && hazeState != null
+                val frosted = config.bottomBarBlurEnabled && false
                 val surface = if (frosted) com.android.purebilibili.feature.home.components.resolveBottomBarSurfaceColor(
                     surfaceColor = AppSurfaceTokens.surfaceContainer(), blurEnabled = true,
                     blurIntensity = currentUnifiedBlurIntensity(),
@@ -360,10 +351,7 @@ private fun ArticleInteractionBarContent(
                 Box(
                     modifier = dockModifier
                         .clip(shape)
-                        .then(if (frosted && hazeState != null) Modifier.unifiedBlur(
-                            hazeState = hazeState,
-                            surfaceType = BlurSurfaceType.BOTTOM_BAR,
-                        ) else Modifier)
+                        .then(if (frosted && false) Modifier else Modifier)
                         .background(surface),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -440,4 +428,3 @@ private fun ArticleAction(
         }
     }
 }
-

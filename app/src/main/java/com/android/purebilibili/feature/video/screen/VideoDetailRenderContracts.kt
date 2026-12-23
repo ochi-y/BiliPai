@@ -2,12 +2,10 @@ package com.android.purebilibili.feature.video.screen
 
 import kotlinx.coroutines.flow.SharedFlow
 import com.android.purebilibili.feature.video.viewmodel.PlaybackEndResult
-import com.android.purebilibili.feature.video.viewmodel.SponsorContributionEditorAction
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import com.android.purebilibili.data.model.response.FavFolder
 import com.android.purebilibili.data.model.response.ReplyItem
-import com.android.purebilibili.feature.video.note.VideoNoteEditorDocument
 import com.android.purebilibili.feature.video.viewmodel.SubReplySortMode
 import com.android.purebilibili.feature.video.viewmodel.CommentSortMode
 
@@ -27,16 +25,6 @@ internal data class VideoDetailPlaybackActions(
     val openDownloadDialog: () -> Unit,
     val showDanmakuSendDialog: () -> Unit,
     val sendSameDanmaku: (String, (Result<Unit>) -> Unit) -> Unit,
-    val skipSponsorSegment: () -> Unit,
-    val skipListedSponsorSegment: (String) -> Unit,
-    val dismissSponsorSkipButton: () -> Unit,
-    val voteSponsorSegment: (Int) -> Unit,
-    val openSponsorContributionEditor: () -> Unit,
-    val markWholeVideoAsSponsor: () -> Unit,
-    val editSponsorContribution: (SponsorContributionEditorAction) -> Unit,
-    val submitSponsorContribution: () -> Unit,
-    val cancelSponsorContribution: () -> Unit,
-    val notifyExplicitSeek: (Long) -> Unit,
     val setVideoCodec: (String) -> Unit,
     val setVideoSecondCodec: (String) -> Unit,
     val setAudioQuality: (Int) -> Unit,
@@ -50,18 +38,7 @@ internal data class VideoDetailPlaybackActions(
     val saveFavoriteFolderSelection: () -> Unit,
     val dismissFavoriteFolderDialog: () -> Unit,
     val createFavoriteFolder: (String, String, Boolean) -> Unit,
-    val retryAiSummary: () -> Unit,
-    val createVideoNoteDraftFromAiSummary: () -> Unit,
-    val openVideoNoteWithPostcard: (quote: String, moodNote: String, positionMs: Long) -> Unit = { _, _, _ -> },
-    val openVideoNoteEditor: () -> Unit,
-    val closeVideoNoteEditor: () -> Unit,
-    val updateVideoNoteEditorDocument: (VideoNoteEditorDocument) -> Unit,
-    val currentVideoNoteTimestamp: () -> com.android.purebilibili.feature.video.note.VideoNoteBlock.Timestamp?,
     val seekTo: (Long) -> Unit,
-    val saveVideoNote: (VideoNoteEditorDocument?) -> Unit,
-    val deleteVideoNote: () -> Unit,
-    val retryVideoNote: () -> Unit,
-    val loadMorePublicVideoNotes: () -> Unit,
     val openRootCommentComposer: () -> Unit,
     val replyTo: (ReplyItem) -> Unit,
     val markVideoNotInterested: () -> Unit,

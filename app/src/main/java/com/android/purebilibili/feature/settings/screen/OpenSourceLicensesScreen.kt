@@ -230,20 +230,6 @@ val openSourceLibraries: List<OpenSourceLibrary>
         description = localizedString(R.string.w16b_oss_lottie_cmp, "矢量动画库")
     ),
     OpenSourceLibrary(
-        name = "Haze",
-        license = "Apache 2.0",
-        url = "https://github.com/chrisbanes/haze",
-        description = localizedString(R.string.w16b_oss_haze, "毛玻璃效果")
-    ),
-    // Compose Shimmer 已随依赖一并移除：骨架屏改用自研实现，APK 里不再包含该库。
-    // 致谢列表应当反映实际分发的内容，列一个没有随包发出的库是不准确的。
-    OpenSourceLibrary(
-        name = "Cupertino",
-        license = "Apache 2.0",
-        url = "https://github.com/alexzhirkevich/compose-cupertino",
-        description = localizedString(R.string.w16b_oss_cupertino, "Compose Cupertino 组件与图标")
-    ),
-    OpenSourceLibrary(
         name = "BBPlayer",
         license = "MIT",
         url = "https://github.com/bbplayer-app/BBPlayer",
@@ -272,12 +258,6 @@ val openSourceLibraries: List<OpenSourceLibrary>
         license = "Apache-2.0",
         url = "https://github.com/biezhi/TinyPinyin",
         description = localizedString(R.string.w16b_oss_tinypinyin, "中文拼音转换（替代含损坏 jar 的 com.belerweb:pinyin4j）")
-    ),
-    OpenSourceLibrary(
-        name = "Firebase Crashlytics / Analytics",
-        license = "Firebase Terms",
-        url = "https://github.com/firebase/firebase-android-sdk",
-        description = localizedString(R.string.w16b_oss_firebase, "崩溃上报与统计服务 SDK")
     ),
     OpenSourceLibrary(
         name = "LeakCanary",

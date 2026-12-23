@@ -60,15 +60,14 @@ internal enum class SettingsDetail(val title: Int, val fallback: String, val ico
     Background(R.string.pb_section_mini_bg, "小窗与后台", SettingsIconRole.BACKGROUND_PLAYBACK, listOf(SettingsSearchFocusIds.PLAYBACK_MINI_PLAYER)),
     Fullscreen(R.string.pb_page_fullscreen, "全屏与手势", SettingsIconRole.FULLSCREEN_GESTURE, listOf(SettingsSearchFocusIds.PLAYBACK_FULLSCREEN)),
     Comments(R.string.pb_section_interaction_comments, "互动与评论", SettingsIconRole.INTERACTION_COMMENT, listOf(SettingsSearchFocusIds.PLAYBACK_COMMENTS)),
-    Decoder(R.string.pb_page_decoder, "视频解码", SettingsIconRole.HARDWARE_DECODER, listOf(SettingsSearchFocusIds.PLAYBACK_DECODER)),
-    Diagnostics(R.string.pb_page_diagnostics, "播放器诊断", SettingsIconRole.DIAGNOSTICS, listOf(SettingsSearchFocusIds.PLAYBACK_DEBUG));
+    Decoder(R.string.pb_page_decoder, "视频解码", SettingsIconRole.HARDWARE_DECODER, listOf(SettingsSearchFocusIds.PLAYBACK_DECODER));
 
     val parent: BiliPaiNavKey
         get() = when (this) {
             in appearanceDetails -> BiliPaiNavKey.AppearanceSettings
             in homeDetails -> BiliPaiNavKey.HomeSettings
             in motionDetails -> BiliPaiNavKey.AnimationSettings
-            in navigationDetails -> BiliPaiNavKey.BottomBarSettings
+            in navigationDetails -> BiliPaiNavKey.Settings
             else -> BiliPaiNavKey.PlaybackSettings
         }
 }
@@ -78,7 +77,7 @@ internal val navigationDetails = listOf(
 )
 internal val playbackDetails = listOf(
     SettingsDetail.Saver, SettingsDetail.Speed, SettingsDetail.Subtitles, SettingsDetail.Background,
-    SettingsDetail.Fullscreen, SettingsDetail.Comments, SettingsDetail.Decoder, SettingsDetail.Diagnostics,
+    SettingsDetail.Fullscreen, SettingsDetail.Comments, SettingsDetail.Decoder,
 )
 
 internal val appearanceDetails = listOf(

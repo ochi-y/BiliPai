@@ -113,7 +113,6 @@ import com.android.purebilibili.navigation3.BiliPaiNavKey
 import com.android.purebilibili.navigation3.NavigationControlMotionGroup
 import com.android.purebilibili.navigation3.rememberSystemWindowControlNeighborModifier
 import com.android.purebilibili.navigation3.rememberSystemWindowNavigationControl
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 import com.android.purebilibili.core.util.localizedString
 
 private const val SEARCH_HIGHLIGHT_START_TOKEN = "§hl§"
@@ -523,7 +522,7 @@ fun SearchSuggestionDropdown(
     onSuggestionClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     glassEnabled: Boolean = false,
-    backdrop: MiuixBackdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     tuning: LiquidGlassTuning? = null,
     darkTheme: Boolean = false,
     anchorBounds: Rect? = null,
@@ -901,9 +900,7 @@ private fun SearchKeywordSectionHeader(
 ) = NavigationControlMotionGroup {
     val actionColor = AppContentColors.secondaryText()
     val refreshLabel = stringResource(R.string.common_refresh)
-    val iconActionSize = if (com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()) {
-        top.yukonga.miuix.kmp.basic.IconButtonDefaults.MinHeight
-    } else 48.dp
+    val iconActionSize = 48.dp
     val openTrending = onOpenTrending.takeIf { showTrendingAction && enabled }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {

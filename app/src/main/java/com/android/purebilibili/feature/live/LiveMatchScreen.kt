@@ -38,8 +38,6 @@ import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.AppTopBar
 import com.android.purebilibili.core.ui.ImmersiveAppScaffold
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.components.*
 import com.android.purebilibili.data.model.response.LiveMatchContest
 import com.android.purebilibili.data.model.response.LiveMatchTeam
@@ -52,7 +50,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import com.android.purebilibili.core.ui.components.AppLazyVerticalGrid as LazyVerticalGrid
 import com.android.purebilibili.R
 import androidx.compose.ui.res.stringResource
@@ -317,9 +314,7 @@ internal fun LiveMatchCard(
                 LiveMatchTeamContent(contest.away, Modifier.weight(1f))
             }
             NavigationControlMotionGroup {
-                val sourceShape = if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-                    RoundedCornerShape(MiuixButtonDefaults.CornerRadius)
-                } else {
+                val sourceShape = run {
                     ButtonDefaults.textShape
                 }
                 FlowRow(

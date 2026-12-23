@@ -11,7 +11,6 @@ internal fun resolveSettingsSearchNavigation(result: SettingsSearchResult): Bili
 }
 
 private fun resolveSettingsSearchParent(result: SettingsSearchResult): BiliPaiNavKey? {
-    if (result.settingId == SETTINGS_ASSISTANT_SETTING_ID) return BiliPaiNavKey.SettingsAssistant
     if (result.settingId == PROCESS_MEMORY_SETTING_ID) return BiliPaiNavKey.ProcessMemory
     if (result.settingId == com.android.purebilibili.core.performance.PERFORMANCE_HISTORY_SETTING_ID) {
         return BiliPaiNavKey.PerformanceHistory
@@ -29,7 +28,7 @@ private fun resolveSettingsSearchParent(result: SettingsSearchResult): BiliPaiNa
             SettingsSearchTarget.HOME_FEED -> BiliPaiNavKey.HomeSettings
             SettingsSearchTarget.ANIMATION -> BiliPaiNavKey.AnimationSettings
             SettingsSearchTarget.PLAYBACK -> BiliPaiNavKey.PlaybackSettings
-            SettingsSearchTarget.BOTTOM_BAR -> BiliPaiNavKey.BottomBarSettings
+            SettingsSearchTarget.BOTTOM_BAR -> BiliPaiNavKey.Settings
             else -> null
         }
     }
@@ -41,14 +40,14 @@ private fun resolveSettingsSearchParent(result: SettingsSearchResult): BiliPaiNa
         SettingsSearchTarget.APPEARANCE -> BiliPaiNavKey.AppearanceSettings
         SettingsSearchTarget.ANIMATION -> BiliPaiNavKey.AnimationSettings
         SettingsSearchTarget.PLAYBACK -> BiliPaiNavKey.PlaybackSettings
-        SettingsSearchTarget.BOTTOM_BAR -> BiliPaiNavKey.BottomBarSettings
+        SettingsSearchTarget.BOTTOM_BAR -> BiliPaiNavKey.Settings
         SettingsSearchTarget.PERMISSION -> BiliPaiNavKey.PermissionSettings
         SettingsSearchTarget.SPACE_PRIVACY -> BiliPaiNavKey.SpacePrivacySettings
         SettingsSearchTarget.LOGIN_ACTIVITY -> BiliPaiNavKey.LoginActivitySettings
         SettingsSearchTarget.MESSAGE_NOTIFICATION -> BiliPaiNavKey.MessageNotificationSettings
         SettingsSearchTarget.BLOCKED_LIST -> BiliPaiNavKey.BlockedListSettings
         SettingsSearchTarget.PLUGINS -> BiliPaiNavKey.PluginsSettings()
-        SettingsSearchTarget.SETTINGS_SHARE -> BiliPaiNavKey.SettingsShare
+        SettingsSearchTarget.SETTINGS_SHARE -> BiliPaiNavKey.Settings
         SettingsSearchTarget.OPEN_SOURCE_LICENSES -> BiliPaiNavKey.OpenSourceLicenses
         SettingsSearchTarget.TIPS -> BiliPaiNavKey.TipsSettings
         SettingsSearchTarget.KEYBOARD_SHORTCUTS -> BiliPaiNavKey.KeyboardShortcutsSettings

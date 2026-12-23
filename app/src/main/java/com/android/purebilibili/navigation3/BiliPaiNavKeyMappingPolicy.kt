@@ -75,7 +75,6 @@ private fun BiliPaiNavKey.toCoreLegacyRoute(): String? = when (this) {
     is BiliPaiNavKey.SettingsCategory -> "settings_category/${category.name}"
     is BiliPaiNavKey.SettingsSection -> "settings_section/${detail.name}"
     BiliPaiNavKey.SettingsSearch -> "settings_search"
-    BiliPaiNavKey.SettingsAssistant -> "settings_assistant"
     BiliPaiNavKey.ProcessMemory -> "process_memory"
     BiliPaiNavKey.PerformanceHistory -> "performance_history"
     BiliPaiNavKey.OpenSourceLicenses -> ScreenRoutes.OpenSourceLicenses.route
@@ -108,8 +107,6 @@ private fun BiliPaiNavKey.toSettingsLegacyRoute(): String? = when (this) {
     BiliPaiNavKey.ContentFilterHistory -> routeBase
     is BiliPaiNavKey.JsPluginContent -> ScreenRoutes.JsPluginContent.createRoute(pluginId)
     is BiliPaiNavKey.ExternalMedia -> ScreenRoutes.ExternalMedia.createRoute(launchId)
-    BiliPaiNavKey.BottomBarSettings -> ScreenRoutes.BottomBarSettings.route
-    BiliPaiNavKey.SettingsShare -> ScreenRoutes.SettingsShare.route
     BiliPaiNavKey.TipsSettings -> ScreenRoutes.TipsSettings.route
     BiliPaiNavKey.KeyboardShortcutsSettings -> ScreenRoutes.KeyboardShortcutsSettings.route
     BiliPaiNavKey.GamepadControlSettings -> ScreenRoutes.GamepadControlSettings.route
@@ -125,8 +122,6 @@ private fun BiliPaiNavKey.toAccountLegacyRoute(): String? = when (this) {
     is BiliPaiNavKey.AccountLedger -> ScreenRoutes.AccountLedger.createRoute(kind)
     is BiliPaiNavKey.AicuQuery -> ScreenRoutes.AicuQuery.createRoute(uid, category)
     // 统计快照由类型化导航键持有，不通过字符串路由重建。
-    BiliPaiNavKey.PersonalRecap -> "personal_recap"
-    is BiliPaiNavKey.PersonalRecapUps -> "personal_recap_ups?window=${window.name}"
     BiliPaiNavKey.History -> ScreenRoutes.History.route
     is BiliPaiNavKey.HistorySearch -> "history_search?query=${encodeRouteValue(query)}"
     BiliPaiNavKey.Favorite -> ScreenRoutes.Favorite.route
@@ -243,7 +238,6 @@ internal fun legacyRouteToBiliPaiNavKey(route: String?): BiliPaiNavKey {
             com.android.purebilibili.feature.settings.SettingsDetail.entries.firstOrNull { it.name == segments[1] }
                 ?.let { BiliPaiNavKey.SettingsSection(it) } ?: BiliPaiNavKey.Unknown(normalized)
         normalized == "settings_search" -> BiliPaiNavKey.SettingsSearch
-        normalized == "settings_assistant" -> BiliPaiNavKey.SettingsAssistant
         normalized == "process_memory" -> BiliPaiNavKey.ProcessMemory
         normalized == "performance_history" -> BiliPaiNavKey.PerformanceHistory
         normalized == ScreenRoutes.OpenSourceLicenses.route -> BiliPaiNavKey.OpenSourceLicenses
@@ -270,8 +264,6 @@ internal fun legacyRouteToBiliPaiNavKey(route: String?): BiliPaiNavKey {
         segments.firstOrNull() == "external_media" && segments.size >= 2 -> {
             BiliPaiNavKey.ExternalMedia(launchId = decodeRouteValue(segments[1]))
         }
-        normalized == ScreenRoutes.BottomBarSettings.route -> BiliPaiNavKey.BottomBarSettings
-        normalized == ScreenRoutes.SettingsShare.route -> BiliPaiNavKey.SettingsShare
         normalized == ScreenRoutes.TipsSettings.route -> BiliPaiNavKey.TipsSettings
         normalized == ScreenRoutes.KeyboardShortcutsSettings.route -> BiliPaiNavKey.KeyboardShortcutsSettings
         normalized == ScreenRoutes.GamepadControlSettings.route -> BiliPaiNavKey.GamepadControlSettings
@@ -289,7 +281,6 @@ internal fun legacyRouteToBiliPaiNavKey(route: String?): BiliPaiNavKey {
             category = com.android.purebilibili.data.model.response.AicuCategory.fromRoute(query["category"]).name,
         )
         normalized == ScreenRoutes.History.route -> BiliPaiNavKey.History
-        normalized == ScreenRoutes.PersonalRecap.route -> BiliPaiNavKey.PersonalRecap
         routeBase == "history_search" -> BiliPaiNavKey.HistorySearch(query["query"].orEmpty())
         normalized == ScreenRoutes.Favorite.route -> BiliPaiNavKey.Favorite
         routeBase == ScreenRoutes.Favorite.route && query["pgc"] == "bangumi" ->

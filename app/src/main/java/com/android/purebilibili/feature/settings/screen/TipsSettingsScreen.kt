@@ -1,7 +1,5 @@
 package com.android.purebilibili.feature.settings
 
-import com.android.purebilibili.core.theme.LocalAppUiStyle
-import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppText
@@ -38,7 +36,6 @@ import com.android.purebilibili.core.ui.components.rememberAdaptivePreferenceIco
 import com.android.purebilibili.core.ui.components.rememberAdaptivePreferenceIconContainerColor
 import com.android.purebilibili.core.ui.components.rememberAdaptiveSemanticIconTint
 import com.android.purebilibili.core.ui.components.AppPreferenceSectionTitle
-import com.android.purebilibili.core.plugin.BuiltinPluginIds
 import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.feature.settings.ui.SettingsPageScaffold
 import com.android.purebilibili.navigation3.BiliPaiNavKey
@@ -194,17 +191,6 @@ internal fun TipsSettingsScreen(
     val advancedTips = remember(rememberedSecondaryTextColor, glyphs, onNavigate) {
         listOf(
             TipEntry(
-                iconResId = R.drawable.ms_flare_24,
-                iconTint = rememberedSecondaryTextColor,
-                titleResId = R.string.tips_09_title,
-                contentResId = R.string.tips_09_content,
-                actionLabelResId = R.string.tips_action_sponsor_block,
-                containerTarget = BiliPaiNavKey.BuiltinPluginSettings(BuiltinPluginIds.SPONSOR_BLOCK),
-                onAction = {
-                    onNavigate(BiliPaiNavKey.BuiltinPluginSettings(BuiltinPluginIds.SPONSOR_BLOCK))
-                },
-            ),
-            TipEntry(
                 iconResId = glyphs.selectResource(R.drawable.ph_tag_simple_24, R.drawable.ms_label_fill_24),
                 iconTint = rememberedSecondaryTextColor,
                 titleResId = R.string.tips_10_title,
@@ -347,7 +333,7 @@ private fun TipItem(
             .padding(16.dp),
         verticalAlignment = Alignment.Top
     ) {
-        if (LocalAppUiStyle.current == AppUiStyle.MIUIX || com.android.purebilibili.core.ui.components.useColorfulPreferenceIcons()) {
+        if (false || com.android.purebilibili.core.ui.components.useColorfulPreferenceIcons()) {
             SettingsFunctionIcon(
                 title = title,
                 imageVector = icon,

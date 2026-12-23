@@ -60,35 +60,7 @@ fun resolveCompactCapsuleChromeSpec(
 ): CompactCapsuleChromeSpec {
     val chromeTokens = resolveAndroidNativeChromeTokens(uiStyle)
     val secondarySize = AppChromeSizeTokens.CompactActionHeight.value.toInt()
-    return when (uiStyle) {
-        // primaryCornerRadius must stay well below height/2 or search/filter bars
-        // become full sausages (same failure mode as 48dp TabRow + 22–28dp Pill).
-        AppUiStyle.MIUIX -> {
-            val primaryHeight = 44
-            CompactCapsuleChromeSpec(
-                primaryHeightDp = primaryHeight,
-                secondaryButtonSizeDp = secondarySize,
-                chipHeightDp = 32,
-                compactChipHeightDp = 28,
-                primaryCornerRadiusDp = minOf(
-                    chromeTokens.containerCornerRadiusDp, // 20
-                    (primaryHeight * 0.3f).toInt(),
-                ),
-                secondaryButtonCornerRadiusDp = minOf(
-                    chromeTokens.containerCornerRadiusDp,
-                    (secondarySize * 0.3f).toInt(),
-                ),
-                chipCornerRadiusDp = minOf(16, (32 * 0.3f).toInt()), // 9 → keep 9
-                compactChipCornerRadiusDp = minOf(14, (28 * 0.3f).toInt()),
-                iconSizeDp = 20,
-                smallIconSizeDp = 16,
-                inputHorizontalPaddingDp = 14,
-                chipHorizontalPaddingDp = 12,
-                compactChipHorizontalPaddingDp = 10,
-                standardGapDp = 8
-            )
-        }
-        AppUiStyle.MATERIAL3 -> {
+    return run {
             val primaryHeight = 48
             CompactCapsuleChromeSpec(
                 primaryHeightDp = primaryHeight,
@@ -113,5 +85,4 @@ fun resolveCompactCapsuleChromeSpec(
                 standardGapDp = 12
             )
         }
-    }
 }

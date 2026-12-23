@@ -13,8 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.AppContentColors
@@ -66,7 +64,7 @@ internal fun DarkThemeSchedulePreference(
     editingStart?.let { start ->
         val minute = if (start) schedule.startMinute else schedule.endMinute
         val time = rememberTimePickerState(minute / 60, minute % 60, is24Hour = true)
-        val useWheel = LocalAppUiStyle.current == AppUiStyle.MIUIX ||
+        val useWheel = false ||
             LocalAppThemeConfig.current.liquidGlassEnabled
         var keyboardInput by remember(start) { mutableStateOf(false) }
         var hourScrolling by remember(start) { mutableStateOf(false) }

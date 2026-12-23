@@ -5,7 +5,6 @@ import com.android.purebilibili.R
 import com.android.purebilibili.core.ui.transition.NavigationReturnLandingStyle
 import com.android.purebilibili.core.ui.common.copyPlainTextToClipboard
 import com.android.purebilibili.core.ui.AppContentColors
-import com.android.purebilibili.core.ui.ClientAiSummaryIcon
 import com.android.purebilibili.core.ui.rememberAppDownloadIcon
 import com.android.purebilibili.feature.download.BatchDownloadReportDialog
 import com.android.purebilibili.feature.download.FeedBatchDownloadModalHost
@@ -108,16 +107,11 @@ import com.android.purebilibili.core.ui.transition.VideoCardSourceLayout
 import com.android.purebilibili.data.model.VideoCardStatsTexts
 import com.android.purebilibili.data.model.resolveVideoCardStatsTexts
 import com.android.purebilibili.data.model.response.VideoItem
-import com.android.purebilibili.feature.plugin.FeedVideoStatusBadges
 import com.android.purebilibili.data.repository.VideoRepository
-import com.android.purebilibili.core.theme.BiliPink
 import com.android.purebilibili.core.store.HomeCardBadgeEffectMode
 import com.android.purebilibili.core.store.HomeCardInfoGlassMode
 import com.android.purebilibili.core.store.HomeDurationStyle
-import com.android.purebilibili.core.ui.LocalWallpaperHazeState
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.util.HapticType
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
@@ -1311,16 +1305,13 @@ private fun rememberVideoCardVisualEnv(
     }
     val showDurationOutside = homeDurationStyle == HomeDurationStyle.OUTSIDE_COVER
     val inlinePillBaseColor = AppSurfaceTokens.cardContainer()
-    val wallpaperHazeState = LocalWallpaperHazeState.current
-        ?: globalWallpaperSource?.takeIf { globalCardWallpaperVisible && it.isReady }?.backdrop
     val homeWallpaperBackdropReady = LocalHomeWallpaperBackdropReady.current ||
         (globalCardWallpaperVisible && globalWallpaperSource?.isReady == true)
     val homeWallpaperIsStatic = LocalHomeWallpaperIsStatic.current || globalCardWallpaperVisible
-    val badgeEffectVisual = remember(badgeEffectMode, wallpaperHazeState != null) {
+    val badgeEffectVisual = remember(badgeEffectMode, false) {
         resolveHomeCardBadgeEffectVisual(
             mode = badgeEffectMode,
             scrollLiteModeEnabled = false,
-            hasHazeState = wallpaperHazeState != null
         )
     }
     val effectiveGlassEnabled = badgeEffectVisual.glassEnabled && glassEnabled
@@ -1384,7 +1375,7 @@ private fun rememberVideoCardVisualEnv(
         isDarkCardTheme,
         isDataSaverActive,
         infoGlassMode,
-        wallpaperHazeState != null,
+        false,
         blurEnabled
     ) {
         resolveHomeCardInfoSurfaceAppearance(
@@ -1393,14 +1384,13 @@ private fun rememberVideoCardVisualEnv(
             isDarkTheme = isDarkCardTheme,
             isDataSaverActive = isDataSaverActive,
             infoGlassMode = infoGlassMode,
-            hasWallpaperHazeState = wallpaperHazeState != null,
             hasLayerBackdrop = false,
             blurEnabled = blurEnabled
         )
     }
     val useRealtimeInfoHaze = !fixedCardBlur && cachedWallpaperBlur == null && !useRealtimeWallpaperBackdrop &&
         homeCardFrostedGlassEnabled &&
-        infoSurfaceAppearance.useRealtimeHaze && wallpaperHazeState != null &&
+        infoSurfaceAppearance.useRealtimeHaze && false &&
         !lowBlurBudgetForced && Build.VERSION.SDK_INT >= 31 &&
         com.android.purebilibili.core.ui.LocalAppThemeConfig.current.bottomBarBlurEnabled
     val hasWallpaperInfoBlur = cachedWallpaperBlur != null || useRealtimeWallpaperBackdrop || useRealtimeInfoHaze
@@ -2132,11 +2122,11 @@ private fun ColumnScope.VideoCardInfoSection(
         AppSpacingTokens.Small
     }
     val nativeMiuix = com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()
-    val infoHorizontalPadding = if (nativeMiuix) AppSpacingTokens.Small else 6.dp
-    val infoTopPadding = if (nativeMiuix) AppSpacingTokens.Small else infoBottomPadding
+    val infoHorizontalPadding = 6.dp
+    val infoTopPadding = infoBottomPadding
     val cornerActionSize = 29.dp
-    val nativeActionSize = top.yukonga.miuix.kmp.basic.IconButtonDefaults.MinWidth
-    val cornerActionWidth = if (nativeMiuix) nativeActionSize else cornerActionSize
+    val nativeActionSize = 48.dp
+    val cornerActionWidth = cornerActionSize
     val trailingActionCount = (if (onUnfavorite != null) 1 else 0) + (if (hasOverflowMenu) 1 else 0)
     val footerDuration = cardTexts.durationText
         .takeIf { visualEnv.showDurationOutside && !visualEnv.scrollLitePolicy.showCompactStatsOnCover }
@@ -2317,9 +2307,7 @@ private fun ColumnScope.VideoCardInfoSection(
                 modifier = Modifier.align(Alignment.BottomEnd),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (nativeMiuix) {
-                    nativeTrailingActions()
-                } else {
+                run {
                     if (onUnfavorite != null) {
                         Box(
                             modifier = Modifier
@@ -2629,8 +2617,7 @@ internal fun VideoCardStatusBadges(
     premiumBadgeLabel: String?,
     modifier: Modifier,
 ) {
-    FeedVideoStatusBadges(
-        bvid = video.bvid,
+    com.android.purebilibili.core.ui.components.VideoStatusBadges(
         labels = video.statusLabels.ifEmpty { listOfNotNull(premiumBadgeLabel) },
         modifier = modifier,
     )
@@ -2879,17 +2866,9 @@ private fun videoCardWallpaperInfoBackground(
 ): Modifier {
     val homeWallpaperBackdrop = LocalHomeWallpaperBackdrop.current
     val homeScrollTickProvider = LocalHomeScrollTickProvider.current
-    val wallpaperHazeState = LocalWallpaperHazeState.current
     // Wallpaper-only Haze for realtime blur (never main content HazeState).
     val hazeModifier = if (useRealtimeInfoHaze) {
-        Modifier.unifiedBlur(
-            hazeState = requireNotNull(wallpaperHazeState),
-            shape = infoSurfaceShape,
-            surfaceType = BlurSurfaceType.BOTTOM_BAR,
-            isScrolling = LocalHomeCardScrolling.current?.value == true,
-            isTransitionRunning = LocalHomeCardTransitionRunning.current?.value == true,
-            forceLowBudget = false
-        )
+        Modifier
     } else {
         Modifier
     }
@@ -3037,7 +3016,6 @@ private fun VideoCardMetadata(
     Column(
         modifier = when {
             styleConfig.compactCornerFooter -> Modifier.fillMaxWidth()
-            nativeMiuix -> Modifier.fillMaxWidth()
             else -> resolveVideoCardMetadataModifier(trailingActionCount)
         },
     ) {
@@ -3398,22 +3376,14 @@ internal fun HomeVideoBadgePill(
     if (style == HomeVideoBadgeStyle.GLASS) {
         // Wallpaper-only HazeState (sibling source), never main content HazeState —
         // badges live inside the main hazeSource and would SO the render tree otherwise.
-        val hazeState = LocalWallpaperHazeState.current
         // Motion changes input sampling quality while keeping blur radius and fill stable.
-        val glassModifier = if (useRealtimeHaze && hazeState != null) {
-            modifier.unifiedBlur(
-                hazeState = hazeState,
-                shape = shape,
-                surfaceType = BlurSurfaceType.BOTTOM_BAR,
-                isScrolling = LocalHomeCardScrolling.current?.value == true,
-                isTransitionRunning = LocalHomeCardTransitionRunning.current?.value == true,
-                forceLowBudget = false
-            )
+        val glassModifier = if (useRealtimeHaze && false) {
+            modifier
         } else {
             modifier
         }
         // Slightly clearer fill when realtime haze already provides frosted backdrop.
-        val surfaceColor = if (useRealtimeHaze && hazeState != null) {
+        val surfaceColor = if (useRealtimeHaze && false) {
             containerColor.copy(alpha = (containerColor.alpha * 0.55f).coerceIn(0.08f, 0.45f))
         } else {
             containerColor

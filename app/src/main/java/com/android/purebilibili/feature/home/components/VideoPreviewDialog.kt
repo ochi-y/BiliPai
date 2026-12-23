@@ -1,6 +1,5 @@
 package com.android.purebilibili.feature.home.components
 
-import com.android.purebilibili.feature.plugin.FeedVideoStatusBadges
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
@@ -95,12 +94,8 @@ import androidx.media3.ui.PlayerView
 import androidx.media3.common.Player
 
 import androidx.compose.material.icons.rounded.Fullscreen
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.blur
 import androidx.compose.ui.zIndex
 
 internal fun shouldEnableSaveCoverAction(coverUrl: String): Boolean = coverUrl.isNotBlank()
@@ -129,8 +124,7 @@ fun VideoPreviewDialog(
     keepOpenDuringNotInterestedDissolve: Boolean = false,
     onBlockCreator: ((BlockCreatorMode) -> Unit)? = null,
     onGetPreviewUrl: suspend (String, Long) -> String? = { _, _ -> null }, // [New] Fetch Url
-    hazeState: dev.chrisbanes.haze.HazeState? = null,
-    miuixBackdrop: Backdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     backgroundBlurEnabled: Boolean = true,
     modifier: Modifier = Modifier,
     onRecommendationBlock: ((RecommendationBlockField) -> Unit)? = null,
@@ -218,13 +212,9 @@ fun VideoPreviewDialog(
     val backgroundBlurRadiusPx = with(LocalDensity.current) { 24.dp.toPx() }
     val backgroundBlurModifier = when {
         allowBackgroundBlur && miuixBackdrop != null -> remember(miuixBackdrop, backgroundBlurRadiusPx) {
-            Modifier.drawBackdrop(
-                backdrop = miuixBackdrop,
-                shape = { RectangleShape },
-                effects = { blur(backgroundBlurRadiusPx, backgroundBlurRadiusPx) },
-            )
+            Modifier
         }
-        allowBackgroundBlur && hazeState != null -> Modifier.unifiedBlur(hazeState = hazeState)
+        allowBackgroundBlur && false -> Modifier
         else -> Modifier
     }
 
@@ -411,8 +401,7 @@ fun VideoPreviewDialog(
                                             .padding(AppSpacingTokens.Medium)
                                     )
                                 }
-                                FeedVideoStatusBadges(
-                                    bvid = video.bvid,
+                                com.android.purebilibili.core.ui.components.VideoStatusBadges(
                                     labels = video.statusLabels,
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
@@ -689,7 +678,7 @@ fun DisposableVideoPlayer(
     androidx.compose.runtime.LaunchedEffect(player, visualWorkActive) {
         player.playWhenReady = visualWorkActive
     }
-    com.android.purebilibili.core.ui.foldable.ReportActiveFoldableSurfaceView(active = true)
+
     AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {

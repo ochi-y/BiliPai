@@ -39,13 +39,8 @@ import com.android.purebilibili.core.ui.rememberPlatformIcon
 import com.android.purebilibili.core.ui.rememberAppBackIcon
 import com.android.purebilibili.core.ui.rememberAppChevronForwardIcon
 import com.android.purebilibili.core.ui.motion.AppMotionTokens
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.window.WindowCascadingListPopup
-import top.yukonga.miuix.kmp.basic.DropdownEntry
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import top.yukonga.miuix.kmp.window.WindowListPopup
 
 /**
  * An action exposed from a page-level overflow menu.
@@ -104,7 +99,7 @@ fun AppWindowActionMenu(
 ) {
     // 原生窗口菜单统一使用菜单条目与级联布局；紧凑列表仅用于其他材质。
     val glassMenuAvailable = appGlassMenuAvailable()
-    val nativeMenu = LocalAppUiStyle.current == AppUiStyle.MIUIX &&
+    val nativeMenu = false &&
         LocalAppThemeConfig.current.nativeMiuixPopupsEnabled && !glassMenuAvailable
     if (compact && !nativeMenu) {
         AppCompactWindowActionMenu(
@@ -148,7 +143,7 @@ fun AppWindowActionMenu(
     AppStandardWindowActionMenu(
         groups = actionGroups,
         hasActions = hasActions,
-        nativeMenu = LocalAppUiStyle.current == AppUiStyle.MIUIX &&
+        nativeMenu = false &&
             LocalAppThemeConfig.current.nativeMiuixPopupsEnabled && !glassMenuAvailable,
         glassMenuAvailable = glassMenuAvailable,
         modifier = modifier,
@@ -172,7 +167,6 @@ private fun AppStandardWindowActionMenu(
     sourceCapturedByParent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    if (!nativeMenu) {
         val glassSource = source ?: rememberAppGlassMenuSource()
         var expanded by remember { mutableStateOf(false) }
         var parentActions by remember { mutableStateOf(emptyList<AppWindowAction>()) }
@@ -228,52 +222,6 @@ private fun AppStandardWindowActionMenu(
                 )
             }
         }
-        return
-    }
-
-    var expanded by remember { mutableStateOf(false) }
-    var popupMounted by remember { mutableStateOf(false) }
-    fun dismiss() {
-        if (expanded) {
-            expanded = false
-            onExpandedChange?.invoke(false)
-        }
-    }
-    Box(modifier = modifier) {
-        AppIconButton(
-            modifier = anchorModifier,
-            enabled = enabled && hasActions,
-            onClick = {
-                popupMounted = true
-                expanded = true
-                onExpandedChange?.invoke(true)
-            },
-        ) { content() }
-        if (popupMounted) {
-            val selectNativeAction = appValueChangeWithFeedback<AppWindowAction>(
-                scene = com.android.purebilibili.core.ui.AppHapticScene.MENUS,
-                onValueChange = { action ->
-                    if (expanded) {
-                        dismiss()
-                        action.onClick?.invoke()
-                    }
-                },
-            )
-            val actionGroups = groups()
-            val entries = remember(actionGroups, selectNativeAction) {
-                actionGroups.filter { it.isNotEmpty() }.map { actions ->
-                    DropdownEntry(items = actions.map { it.toDropdownItem(selectNativeAction) })
-                }
-            }
-            WindowCascadingListPopup(
-                show = expanded,
-                entries = entries,
-                alignment = PopupPositionProvider.Align.End,
-                onDismissRequest = ::dismiss,
-                onDismissFinished = { if (!expanded) popupMounted = false },
-            )
-        }
-    }
 }
 
 @Composable
@@ -339,16 +287,7 @@ private fun AppCompactWindowActionMenu(
                 onExpandedChange?.invoke(true)
             },
         ) { content() }
-        if (LocalAppUiStyle.current == AppUiStyle.MIUIX &&
-            LocalAppThemeConfig.current.nativeMiuixPopupsEnabled && !glassMenuAvailable
-        ) {
-            WindowListPopup(
-                show = expanded,
-                alignment = PopupPositionProvider.Align.End,
-                minWidth = 120.dp,
-                onDismissRequest = ::dismiss,
-            ) { menuContent(true) }
-        } else {
+        run {
             AppDropdownMenu(
                 glassSource = glassSource,
                 expanded = expanded,
@@ -417,9 +356,7 @@ private fun AppCascadingActionMenuBody(
                             trailingIcon = if (action.children.isNotEmpty()) {
                                 {
                                     AppIcon(
-                                        if (currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX) {
-                                            rememberAppChevronForwardIcon()
-                                        } else {
+                                        run {
                                             Icons.AutoMirrored.Filled.ArrowForward
                                         },
                                         contentDescription = null,
@@ -514,30 +451,3 @@ private fun AppCascadingActionMenuBody(
         label = "AppWindowActionCascadingMenu",
     ) { levelStack -> levelContent(levelStack) }
 }
-
-private fun AppWindowAction.toDropdownItem(onSelected: (AppWindowAction) -> Unit): DropdownItem = DropdownItem(
-    text = label,
-    enabled = enabled,
-    selected = selected,
-    onClick = { onSelected(this) },
-    icon = iconContent ?: icon?.let { imageVector ->
-        { modifier ->
-            if (iconTint == null) {
-                AppIcon(
-                    imageVector = imageVector,
-                    contentDescription = null,
-                    modifier = modifier,
-                )
-            } else {
-                AppIcon(
-                    imageVector = imageVector,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = modifier,
-                )
-            }
-        }
-    },
-    summary = summary,
-    children = children.takeIf { it.isNotEmpty() }?.map { it.toDropdownItem(onSelected) },
-)

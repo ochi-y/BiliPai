@@ -65,7 +65,7 @@ internal fun applyAppearancePreferences(
                 updateThemePresentation(preferences, AppUiStyle.MATERIAL3, false)
                 updateMd3ColorSelection(preferences, Md3ColorSource.FOLLOW_WALLPAPER)
             }
-            AppearanceSceneRecipe.FLUID_MIUIX -> updateThemePresentation(preferences, AppUiStyle.MIUIX, false)
+            AppearanceSceneRecipe.FLUID_MIUIX -> updateThemePresentation(preferences, AppUiStyle.MATERIAL3, false)
             AppearanceSceneRecipe.LIQUID_GLASS -> {
                 updateLiquidGlassEnabled(preferences, true)
                 updateMd3ColorSelection(preferences, Md3ColorSource.FOLLOW_WALLPAPER)

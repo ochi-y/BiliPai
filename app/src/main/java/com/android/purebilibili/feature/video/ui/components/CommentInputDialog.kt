@@ -34,7 +34,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import com.android.purebilibili.core.plugin.skin.LocalUiSkinState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -276,19 +275,10 @@ fun CommentInputDialog(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
     val isTablet = LocalWindowSizeClass.current.isTablet
-    val uiSkinState = LocalUiSkinState.current
-    val activeUiSkin = uiSkinState.activeSkin
     val scope = rememberCoroutineScope()
     val hostContext = LocalContext.current
     val currentDraftKey by rememberUpdatedState(draftKey)
     val currentVisible by rememberUpdatedState(visible)
-    val skinEmojiImages = if (uiSkinState.enabled && activeUiSkin != null) {
-        activeUiSkin.manifest.assets.emojiImages.mapNotNull { (name, path) ->
-            activeUiSkin.assetFilePath(path)?.let { name to it }
-        }.toMap()
-    } else {
-        emptyMap()
-    }
     val inputEmoteUrls = remember(emotePackages) {
         buildMap {
             emotePackages.forEach { pkg ->
@@ -400,8 +390,6 @@ fun CommentInputDialog(
         updateTextFieldValue(TextFieldValue(nextText, TextRange(nextCursor)))
     }
 
-
-
     // 重置状态
     LaunchedEffect(visible, draftKey) {
         if (!visible) {
@@ -452,7 +440,7 @@ fun CommentInputDialog(
             }
             // 写评论时需要参照下层评论；输入窗在两种主题及玻璃开关下均不模糊背景。
             // 只退出本输入窗的模糊，不修改其他弹层的默认材质或模糊行为。
-            com.android.purebilibili.core.ui.ModalWindowBlurBehindEffect(enabled = false)
+
             val density = LocalDensity.current
             val navigationBarsBottomPx = WindowInsets.navigationBars.getBottom(density)
             com.android.purebilibili.core.ui.components.BindImePanelHandoffObserver(
@@ -877,13 +865,12 @@ fun CommentInputDialog(
                                 }
                 val selectedEmotePackage = when {
                                     currentTab == -1L -> apiKaomojiPackage
-                                    currentTab == -2L && skinEmojiImages.isNotEmpty() -> null
                                     else -> emotePackages.firstOrNull { it.id == currentTab }
                                         ?: emotePackages.firstOrNull { it.id == 1L }
                                         ?: emotePackages.firstOrNull()
                                 }
                 val selectedEmoteTabKey = selectedEmotePackage?.let { "pkg:${it.id}" }
-                                    ?: if (currentTab == -2L && skinEmojiImages.isNotEmpty()) "skin" else "kaomoji"
+        ?: "kaomoji"
                 val showingKaomojis = (
                                     selectedEmoteTabKey == "kaomoji" ||
                                         selectedEmotePackage?.text == "颜文字"
@@ -891,7 +878,6 @@ fun CommentInputDialog(
                                 val lfmtEmoteCtx = LocalContext.current
                                 val emoteTabOptions = remember(
                                     emotePackages,
-                                    skinEmojiImages.isNotEmpty(),
                                     lfmtEmoteCtx,
                                 ) {
                                     buildList {
@@ -906,9 +892,6 @@ fun CommentInputDialog(
                                             }
                                             if (apiKaomojiPackage == null) {
                                                 add(AppSegmentOption("kaomoji", lfmtEmoteCtx.getString(R.string.w10v_emote_kaomoji)) to commentEmoteTabPriority(-1L))
-                                            }
-                                            if (skinEmojiImages.isNotEmpty()) {
-                                                add(AppSegmentOption("skin", lfmtEmoteCtx.getString(R.string.w10v_emote_skins)) to commentEmoteTabPriority(-2L))
                                             }
                                         }.sortedBy { it.second }.map { it.first }
                                         addAll(native)
@@ -931,9 +914,6 @@ fun CommentInputDialog(
                                                 when {
                                                     key == "kaomoji" -> {
                                                         currentTab = -1L
-                                                    }
-                                                    key == "skin" -> {
-                                                        currentTab = -2L
                                                     }
                                                     key.startsWith("pkg:") -> {
                                                         currentTab = key.removePrefix("pkg:").toLongOrNull() ?: 1L
@@ -961,36 +941,6 @@ fun CommentInputDialog(
                                                 enabled = canInputComment && !isSending,
                                                 onChoose = ::insertTextAtCursor,
                                             )
-                                        } else if (selectedEmoteTabKey == "skin" && skinEmojiImages.isNotEmpty()) {
-                                            val emotes = skinEmojiImages.toList()
-                                            com.android.purebilibili.core.ui.components.AppLazyVerticalGrid(
-                                                columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(60.dp),
-                                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            ) {
-                                                items(emotes.size, key = { emotes[it].first }) { index ->
-                                                    val (emoteText, imagePath) = emotes[index]
-                                                    Column(
-                                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                                        modifier = Modifier.clickable {
-                                                            insertTextAtCursor(emoteText)
-                                                        },
-                                                    ) {
-                                                        PageAwareAsyncImage(
-                                                            model = File(imagePath),
-                                                            contentDescription = emoteText,
-                                                            modifier = Modifier.size(50.dp),
-                                                        )
-                                                        AppText(
-                                                            text = emoteText.removePrefix("[").removeSuffix("]"),
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = AppContentColors.secondaryText(),
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                        )
-                                                    }
-                                                }
-                                            }
                                         } else {
                                             val pkg = selectedEmotePackage
                                             if (pkg == null) {

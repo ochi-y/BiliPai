@@ -9,8 +9,6 @@ import com.android.purebilibili.feature.download.downloadAudioBackupUrls
 import com.android.purebilibili.feature.download.downloadVideoBackupUrls
 import android.content.Context
 import androidx.lifecycle.viewModelScope
-import com.android.purebilibili.feature.plugin.LocalSponsorVideoContext
-import com.android.purebilibili.feature.plugin.LocalSponsorVideoContextCache
 import androidx.media3.exoplayer.ExoPlayer
 import com.android.purebilibili.core.player.BasePlayerViewModel
 import com.android.purebilibili.core.network.NetworkModule
@@ -20,7 +18,6 @@ import com.android.purebilibili.core.store.player.PlayerSettingsStore
 import com.android.purebilibili.core.util.MediaUtils
 import com.android.purebilibili.core.util.NetworkUtils
 import com.android.purebilibili.core.util.resolvePlaybackDefaultQualityId
-import com.android.purebilibili.core.plugin.PluginManager
 import com.android.purebilibili.data.model.response.*
 import com.android.purebilibili.data.repository.ActionRepository
 import com.android.purebilibili.data.repository.BangumiRepository
@@ -43,7 +40,6 @@ import com.android.purebilibili.feature.video.playback.audio.resolveRequestedAud
 import com.android.purebilibili.feature.video.usecase.VideoInteractionUseCase
 import com.android.purebilibili.feature.video.policy.resolveFavoriteFolderMediaId
 import com.android.purebilibili.feature.video.viewmodel.resolveFavoriteFolderMutation
-import com.android.purebilibili.plugin.sdk.PlaybackCdnPlugin
 import com.android.purebilibili.feature.video.player.MiniPlayerManager
 import com.android.purebilibili.feature.video.player.PlayerBackgroundPlaybackSessions
 import kotlinx.coroutines.CancellationException
@@ -283,23 +279,6 @@ class BangumiPlayerViewModel : BasePlayerViewModel() {
     private fun acceptsFollowSession(session: BangumiFollowSession): Boolean =
         ensureFollowCacheSession() == session
     
-    override fun onSponsorPlaybackFeedback(message: String) {
-        viewModelScope.launch { _toastEvent.send(message) }
-    }
-
-    internal suspend fun runEpisodeSponsorPlayback(episode: BangumiEpisode) {
-        LocalSponsorVideoContextCache.publish(
-            LocalSponsorVideoContext(
-                bvid = episode.bvid,
-                cid = episode.cid,
-                aid = episode.aid,
-                title = episode.longTitle.ifBlank { episode.title },
-                durationSeconds = episode.duration / 1000f,
-            )
-        )
-        runSponsorPlayback(episode.bvid, episode.cid)
-    }
-    
     // 最近一次 STATE_ENDED 的真实续播结果，供全屏自动退出在任意监听顺序下保持一致。
     private val _playbackEnds = MutableSharedFlow<PlaybackEndResult<Long>>(extraBufferCapacity = 1)
     internal val playbackEnds = _playbackEnds.asSharedFlow()
@@ -445,7 +424,6 @@ class BangumiPlayerViewModel : BasePlayerViewModel() {
     
     fun detachPlayer(player: ExoPlayer) {
         if (exoPlayer !== player) return
-        restoreSponsorMutedVolume()
         flushBangumiPlaybackHeartbeat()
         playbackLoadJob?.cancel()
         bangumiHeartbeatJob?.cancel()
@@ -1091,7 +1069,6 @@ class BangumiPlayerViewModel : BasePlayerViewModel() {
         val currentState = _uiState.value as? BangumiPlayerState.Success ?: return
         
         if (episode.id == currentState.currentEpisode.id && currentState.playUrl != null) return
-        resetSponsorState()
         favoriteRequestGeneration++
         watchLaterRequestGeneration++
         _favoriteFolders.value = null
@@ -1509,9 +1486,7 @@ class BangumiPlayerViewModel : BasePlayerViewModel() {
             videoUrls = rawVideoUrls,
             audioUrls = rawAudioUrls,
         )
-        val cdnRewrite = PluginManager.getEnabledPlugins(PlaybackCdnPlugin::class)
-            .firstOrNull()
-            ?.rewritePlaybackCandidates(rawVideoUrls, rawAudioUrls)
+        val cdnRewrite: com.android.purebilibili.core.contracts.PlaybackCdnRewriteResult? = null
         val preference = NetworkModule.appContext?.let { context ->
             runCatching {
                 com.android.purebilibili.feature.plugin.PlaybackCdnPreference.fromStorageValue(

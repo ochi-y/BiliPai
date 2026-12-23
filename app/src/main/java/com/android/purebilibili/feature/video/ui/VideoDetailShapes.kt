@@ -3,8 +3,6 @@ package com.android.purebilibili.feature.video.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Shape
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.ContainerLevel
 
@@ -18,38 +16,20 @@ import com.android.purebilibili.core.ui.ContainerLevel
 object VideoDetailShapes {
 
     @Composable
-    fun contentCard(): Shape = when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> MaterialTheme.shapes.large
-        AppUiStyle.MIUIX -> AppShapes.container(ContainerLevel.Card)
-    }
+    fun contentCard(): Shape = MaterialTheme.shapes.large
 
     @Composable
-    fun media(): Shape = when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> MaterialTheme.shapes.medium
-        AppUiStyle.MIUIX -> AppShapes.container(ContainerLevel.Field)
-    }
+    fun media(): Shape = MaterialTheme.shapes.medium
 
     @Composable
-    fun field(): Shape = when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> MaterialTheme.shapes.medium
-        AppUiStyle.MIUIX -> AppShapes.container(ContainerLevel.Field)
-    }
+    fun field(): Shape = MaterialTheme.shapes.medium
 
     @Composable
-    fun leadingIcon(): Shape = when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> MaterialTheme.shapes.medium
-        AppUiStyle.MIUIX -> AppShapes.container(ContainerLevel.Chip)
-    }
+    fun leadingIcon(): Shape = MaterialTheme.shapes.medium
 
     @Composable
-    fun compactIcon(): Shape = when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> MaterialTheme.shapes.small
-        AppUiStyle.MIUIX -> AppShapes.container(ContainerLevel.Chip)
-    }
+    fun compactIcon(): Shape = MaterialTheme.shapes.small
 
     @Composable
-    fun action(): Shape = when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> MaterialTheme.shapes.extraLarge
-        AppUiStyle.MIUIX -> AppShapes.container(ContainerLevel.Card)
-    }
+    fun action(): Shape = MaterialTheme.shapes.extraLarge
 }

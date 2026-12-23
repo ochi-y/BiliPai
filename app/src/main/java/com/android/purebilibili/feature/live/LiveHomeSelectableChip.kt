@@ -28,16 +28,6 @@ fun LiveHomeSelectableChip(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
-    if (com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()) {
-        com.android.purebilibili.core.ui.components.AppFilterChip(
-            selected = selected,
-            onClick = onClick,
-            modifier = modifier,
-            miuixNavigationColors = true,
-            label = { AppText(text = label) },
-        )
-        return
-    }
     val nativeMaterial = LocalAppUiStyle.current == AppUiStyle.MATERIAL3 &&
         !LocalAppThemeConfig.current.liquidGlassEnabled
     val selection = if (selected && nativeMaterial) AppInteractionColors.rememberMaterialNavigationSelection() else null

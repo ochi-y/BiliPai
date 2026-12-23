@@ -30,8 +30,6 @@ import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.LoadControl
 import androidx.media3.exoplayer.analytics.PlayerId
-import androidx.media3.exoplayer.source.LoadEventInfo
-import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import coil3.imageLoader
@@ -49,7 +47,6 @@ import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.core.util.Logger
 import com.android.purebilibili.core.util.NetworkUtils
 import com.android.purebilibili.data.model.VideoLoadError
-import com.android.purebilibili.feature.video.playback.session.PlayerHistorySessions
 import com.android.purebilibili.core.store.DataSaverState
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.store.PlaybackCompletionBehavior
@@ -59,9 +56,7 @@ import com.android.purebilibili.feature.video.playback.session.PlaybackWindowLif
 import com.android.purebilibili.feature.video.screen.findActivity
 import com.android.purebilibili.feature.video.playback.session.resolvePlaybackResumeDecision
 import com.android.purebilibili.feature.video.playback.session.PlaybackPauseOwner
-import com.android.purebilibili.feature.video.playback.session.PendingPlaybackUserAction
 import com.android.purebilibili.feature.video.playback.session.PlaybackFirstFrameTracker
-import com.android.purebilibili.feature.video.playback.session.PlaybackUserActionTracker
 import com.android.purebilibili.feature.video.playback.session.schedulePlaybackRelease
 import com.android.purebilibili.feature.video.ui.overlay.PlaybackDebugInfo
 import com.android.purebilibili.feature.video.viewmodel.resolvePlaybackCompletionRepeatMode
@@ -709,13 +704,6 @@ class VideoPlayerState(
     /** 当前解码视频格式，供需要严格旁路 HDR 的输出效果使用。 */
     private val _videoInputFormat = MutableStateFlow<Format?>(null)
     val videoInputFormat: StateFlow<Format?> = _videoInputFormat.asStateFlow()
-    private val _diagnosticEvents = MutableStateFlow<List<String>>(emptyList())
-    val diagnosticEvents: StateFlow<List<String>> = _diagnosticEvents.asStateFlow()
-    private var networkFailureMedia: Triple<String, Long, String>? = null
-    private val networkFailures = ArrayDeque<Pair<Long, PlaybackHttpLoadFailure>>()
-    private var terminalFailureAccount: String? = null
-    val pendingUserAction: StateFlow<PendingPlaybackUserAction?> =
-        PlaybackUserActionTracker.stateFor(player)
     private var pendingResumeIntentAfterBuffering = false
     
     // 📱 竖屏全屏模式状态
@@ -736,72 +724,6 @@ class VideoPlayerState(
     private var currentArtist: String = ""
     private var currentCoverUrl: String = ""
     private var currentBitmap: Bitmap? = null
-
-    private fun appendDiagnosticEvent(event: String) {
-        val positionLabel = FormatUtils.formatDuration(player.currentPosition.coerceAtLeast(0L))
-        val diagnosticsEnabled = com.android.purebilibili.core.store.PlayerSettingsCache
-            .isPlayerDiagnosticLoggingEnabled()
-        val formattedEvent = "$positionLabel | $event"
-        _diagnosticEvents.update { current ->
-            com.android.purebilibili.feature.video.ui.overlay.resolvePlaybackDiagnosticEvents(
-                current = current,
-                event = formattedEvent,
-                diagnosticsEnabled = diagnosticsEnabled
-            )
-        }
-    }
-
-    fun recordDiagnosticEvent(event: String) {
-        appendDiagnosticEvent(event)
-    }
-
-    internal fun playbackNetworkReport(
-        bvid: String,
-        cid: Long,
-        quality: Int?,
-        videoUrl: String,
-        audioUrl: String?,
-        refreshError: VideoLoadError?,
-    ): String {
-        val activeMedia = PlayerHistorySessions.forPlayer(player).boundMedia()
-        val reportCid = cid.takeIf { it > 0L } ?: activeMedia?.takeIf { it.first == bvid }?.second ?: 0L
-        val reportMedia = bvid to reportCid
-        val account = com.android.purebilibili.data.repository.videoPlaybackAccountScope()
-        val currentError = player.playerError.takeIf { activeMedia == reportMedia && terminalFailureAccount == account }
-        val recentRequests = if (networkFailureMedia == Triple(bvid, reportCid, account)) {
-            networkFailures.map { (time, failure) ->
-                PlaybackDiagnosticEvent(time, failure.describe(videoUrl, audioUrl))
-            }
-        } else {
-            emptyList()
-        }
-        val terminalRequest = currentError?.playbackHttpLoadFailure()?.describe(videoUrl, audioUrl)
-        val recoverySteps = playbackRecoveryUpdates.value?.takeIf {
-            it.bvid == bvid && it.cid == reportCid && it.accountScope == account
-        }?.steps.orEmpty()
-        val timeline = mergePlaybackRecoveryTimeline(recoverySteps, recentRequests)
-        return buildPlaybackNetworkReport(
-            bvid = bvid,
-            cid = reportCid,
-            quality = quality,
-            networkType = NetworkUtils.getNetworkTypeLabel(context),
-            playerErrorCode = currentError?.errorCodeName,
-            refreshError = refreshError,
-            requests = listOfNotNull(terminalRequest).filter { request -> timeline.none { it.message == request } },
-            timeline = timeline,
-            apiTransport = com.android.purebilibili.core.network.PlaybackApiTransportDiagnostics.recent(bvid, reportCid, account),
-            transportRecoveries = listOfNotNull(
-                videoUrl.takeIf { it.isNotBlank() }?.let {
-                    com.android.purebilibili.core.network.PlaybackTransportRecoveryDiagnostics.recent(it, account)
-                        ?.let { result -> "视频轨道 ${result.describe()}" }
-                },
-                audioUrl?.let {
-                    com.android.purebilibili.core.network.PlaybackTransportRecoveryDiagnostics.recent(it, account)
-                        ?.let { result -> "音频轨道 ${result.describe()}" }
-                },
-            ),
-        )
-    }
 
     private val playerListener = object : Player.Listener {
         override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
@@ -844,13 +766,6 @@ class VideoPlayerState(
             val currentPlaybackState = player.playbackState
             val currentPlayWhenReady = player.playWhenReady
             val currentPositionMs = player.currentPosition
-            PlaybackUserActionTracker.resolveIfResponded(
-                player = player,
-                playbackState = currentPlaybackState,
-                playWhenReady = currentPlayWhenReady,
-                isPlaying = isPlaying,
-                currentPositionMs = currentPositionMs
-            )
             _debugInfo.update { current ->
                 applyPlaybackStateDebugInfo(
                     current = current,
@@ -859,7 +774,6 @@ class VideoPlayerState(
                     isPlaying = isPlaying
                 )
             }
-            appendDiagnosticEvent("isPlaying=$isPlaying")
             Logger.d(
                 "VideoPlayerState",
                 "USER_DBG onIsPlayingChanged: isPlaying=$isPlaying, " +
@@ -890,13 +804,6 @@ class VideoPlayerState(
             val currentPlayWhenReady = player.playWhenReady
             val currentIsPlaying = player.isPlaying
             val currentPositionMs = player.currentPosition
-            PlaybackUserActionTracker.resolveIfResponded(
-                player = player,
-                playbackState = playbackState,
-                playWhenReady = currentPlayWhenReady,
-                isPlaying = currentIsPlaying,
-                currentPositionMs = currentPositionMs
-            )
             _debugInfo.update { current ->
                 applyPlaybackStateDebugInfo(
                     current = current,
@@ -905,7 +812,6 @@ class VideoPlayerState(
                     isPlaying = currentIsPlaying
                 )
             }
-            appendDiagnosticEvent("state=${resolvePlaybackStateDebugLabel(playbackState)}")
             Logger.d(
                 "VideoPlayerState",
                 "USER_DBG onPlaybackStateChanged: state=$playbackState, " +
@@ -926,7 +832,6 @@ class VideoPlayerState(
                 )
             ) {
                 pendingResumeIntentAfterBuffering = false
-                appendDiagnosticEvent("bufferingRecovery -> resumePlayback")
                 Logger.d(
                     "VideoPlayerState",
                     "USER_DBG buffering recovered with lost play intent, resuming: " +
@@ -957,13 +862,6 @@ class VideoPlayerState(
             val currentPlaybackState = player.playbackState
             val currentIsPlaying = player.isPlaying
             val currentPositionMs = player.currentPosition
-            PlaybackUserActionTracker.resolveIfResponded(
-                player = player,
-                playbackState = currentPlaybackState,
-                playWhenReady = playWhenReady,
-                isPlaying = currentIsPlaying,
-                currentPositionMs = currentPositionMs
-            )
             _debugInfo.update { current ->
                 applyPlaybackStateDebugInfo(
                     current = current,
@@ -972,7 +870,6 @@ class VideoPlayerState(
                     isPlaying = currentIsPlaying
                 )
             }
-            appendDiagnosticEvent("playWhenReady=$playWhenReady reason=$reason")
             Logger.d(
                 "VideoPlayerState",
                 "USER_DBG onPlayWhenReadyChanged: playWhenReady=$playWhenReady, reason=$reason, " +
@@ -981,13 +878,6 @@ class VideoPlayerState(
         }
 
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
-            networkFailureMedia?.let { history ->
-                val media = PlayerHistorySessions.forPlayer(player).boundMedia()
-                if (media == null || history.first != media.first || history.second != media.second) {
-                    networkFailureMedia = null
-                    networkFailures.clear()
-                }
-            }
             // 单曲重播也会回调到这里，但它没有换媒体源。若清掉首帧标志，封面状态机
             // 会重新盖住仍在输出的视频画面，而重复播放不一定再次派发首帧事件。
             if (shouldResetFirstFrameForMediaItemTransition(reason)) {
@@ -996,7 +886,6 @@ class VideoPlayerState(
                     applyMediaTransitionFirstFrameReset(current = current)
                 }
             }
-            appendDiagnosticEvent("mediaItemTransition reason=$reason")
             Logger.d(
                 "VideoPlayerState",
                 "USER_DBG onMediaItemTransition: reason=$reason, mediaId=${mediaItem?.mediaId}"
@@ -1004,43 +893,18 @@ class VideoPlayerState(
         }
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-            terminalFailureAccount = com.android.purebilibili.data.repository.videoPlaybackAccountScope()
             val errorCodeName = error.errorCodeName
-            val errorMessage = error.playbackHttpLoadFailure()?.describe()
             _debugInfo.update { current ->
                 applyPlaybackLoadErrorDebugInfo(
                     current = current,
                     errorCodeName = errorCodeName,
-                    message = errorMessage
+                    message = null
                 )
             }
-            appendDiagnosticEvent("playerError=$errorCodeName")
         }
     }
 
     private val analyticsListener = object : AnalyticsListener {
-        override fun onLoadError(
-            eventTime: AnalyticsListener.EventTime,
-            loadEventInfo: LoadEventInfo,
-            mediaLoadData: MediaLoadData,
-            error: java.io.IOException,
-            wasCanceled: Boolean,
-        ) {
-            if (eventTime.timeline != eventTime.currentTimeline ||
-                eventTime.windowIndex != eventTime.currentWindowIndex
-            ) return
-            val media = PlayerHistorySessions.forPlayer(player).boundMedia() ?: return
-            val failure = error.playbackHttpLoadFailure(mediaLoadData.trackType, loadEventInfo.uri) ?: return
-            val key = Triple(media.first, media.second, com.android.purebilibili.data.repository.videoPlaybackAccountScope())
-            if (key != networkFailureMedia) {
-                networkFailureMedia = key
-                networkFailures.clear()
-            }
-            if (networkFailures.size == 16) networkFailures.removeFirst()
-            networkFailures.addLast(eventTime.realtimeMs to failure)
-            appendDiagnosticEvent("mediaLoadError ${failure.describe()}")
-        }
-
         override fun onVideoInputFormatChanged(
             eventTime: AnalyticsListener.EventTime,
             format: Format,
@@ -1092,7 +956,6 @@ class VideoPlayerState(
                     eventSummary = "video decoder initialized"
                 )
             }
-            appendDiagnosticEvent("videoDecoder=$decoderName")
         }
 
         override fun onAudioDecoderInitialized(
@@ -1111,7 +974,6 @@ class VideoPlayerState(
                     eventSummary = "audio decoder initialized"
                 )
             }
-            appendDiagnosticEvent("audioDecoder=$decoderName")
         }
 
         override fun onRenderedFirstFrame(
@@ -1122,7 +984,6 @@ class VideoPlayerState(
             _debugInfo.update { current ->
                 applyRenderedFirstFrameDebugInfo(current = current)
             }
-            appendDiagnosticEvent("firstFrameRendered")
         }
 
         override fun onDroppedVideoFrames(
@@ -1137,7 +998,6 @@ class VideoPlayerState(
                 )
             }
             if (droppedFrames > 0) {
-                appendDiagnosticEvent("droppedFrames=$droppedFrames")
             }
         }
 
@@ -1165,7 +1025,6 @@ class VideoPlayerState(
                     eventSummary = "video codec error"
                 )
             }
-            appendDiagnosticEvent("videoCodecError=${videoCodecError.javaClass.simpleName}")
             Logger.e("VideoPlayerState", "Video codec error", videoCodecError)
         }
 
@@ -1179,7 +1038,6 @@ class VideoPlayerState(
                     eventSummary = "audio codec error"
                 )
             }
-            appendDiagnosticEvent("audioCodecError=${audioCodecError.javaClass.simpleName}")
             Logger.e("VideoPlayerState", "Audio codec error", audioCodecError)
         }
 
@@ -1193,7 +1051,6 @@ class VideoPlayerState(
                     eventSummary = "audio sink error"
                 )
             }
-            appendDiagnosticEvent("audioSinkError=${audioSinkError.javaClass.simpleName}")
             Logger.e("VideoPlayerState", "Audio sink error", audioSinkError)
         }
     }
@@ -1270,7 +1127,6 @@ class VideoPlayerState(
         _videoInputFormat.value = null
         _apiDimension.value = null
         _debugInfo.value = PlaybackDebugInfo()
-        _diagnosticEvents.value = emptyList()
         _isVerticalVideo.value = false
         _verticalVideoSource.value = VerticalVideoSource.UNKNOWN
         // 不重置 _isPortraitFullscreen，保持竖屏全屏状态
@@ -1290,7 +1146,6 @@ class VideoPlayerState(
         player.removeAnalyticsListener(analyticsListener)
         playerListenersAttached = false
         if (!miniPlayerManager.isPlayerRetainedByPage(player)) {
-            PlaybackUserActionTracker.clear(player)
         }
     }
 
@@ -1551,12 +1406,8 @@ fun rememberVideoPlayerState(
                         )
                         // 非小窗/PiP/后台模式下暂停
                         player.pause()
-                        holder.recordDiagnosticEvent("lifecyclePause -> pausePlayback")
                         com.android.purebilibili.core.util.Logger.d("VideoPlayerState", " ON_PAUSE: 暂停播放")
                     } else {
-                        holder.recordDiagnosticEvent(
-                            "lifecyclePause -> keepPlayback mini=$isMiniMode pip=$isPip bg=$isBackgroundAudio"
-                        )
                         com.android.purebilibili.core.util.Logger.d("VideoPlayerState", "🎵 ON_PAUSE: 保持播放 (miniMode=$isMiniMode, pip=$isPip, bg=$isBackgroundAudio, leaveHint=$hasRecentUserLeaveHint)")
                     }
                     com.android.purebilibili.core.util.Logger.d("VideoPlayerState", " ON_PAUSE: pos=$savedPosition, wasPlaying=$wasPlaying, bgAudio=$wasBackgroundAudio")
@@ -1565,7 +1416,6 @@ fun rememberVideoPlayerState(
                 // 避免重复处理导致 savedTrackParams 被覆盖
                 androidx.lifecycle.Lifecycle.Event.ON_RESUME -> {
                     if (!lifecyclePlaybackSessionActive) {
-                        holder.recordDiagnosticEvent("lifecycleResume -> skipInactiveSession")
                         return@LifecycleEventObserver
                     }
                     playbackReturnState.resume(PlaybackPauseOwner.LIFECYCLE)
@@ -1591,7 +1441,6 @@ fun rememberVideoPlayerState(
                     if (resumeDecision.shouldRestoreVolume) {
                         com.android.purebilibili.core.player.PlayerVolumeController
                             .applyPreferredVolume(player)
-                        holder.recordDiagnosticEvent("lifecycleResume -> restoreVolume")
                         com.android.purebilibili.core.util.Logger.d(
                             "VideoPlayerState",
                             "🔊 ON_RESUME: Restored player volume to avoid silent playback"
@@ -1613,11 +1462,9 @@ fun rememberVideoPlayerState(
                              }
                              player.playWhenReady = true
                              player.play()
-                             holder.recordDiagnosticEvent("lifecycleResume -> resumePlayback")
                              com.android.purebilibili.core.util.Logger.d("VideoPlayerState", " ON_RESUME: Resuming playback")
                         }
                     } else {
-                        holder.recordDiagnosticEvent("lifecycleResume -> skipResume")
                         com.android.purebilibili.core.util.Logger.d("VideoPlayerState", " ON_RESUME: Player already running or was not playing, skipping resume")
                     }
                     
@@ -1676,9 +1523,6 @@ fun rememberVideoPlayerState(
                     "VideoPlayerState",
                     "❌ Player error: code=${error.errorCode}($errorCodeName), message=${error.message}, cause=$causeName",
                     error
-                )
-                holder.recordDiagnosticEvent(
-                    "playerError code=$errorCodeName cause=${causeName ?: "unknown"}"
                 )
 
                 val currentState = viewModel.uiState.value
@@ -1813,7 +1657,6 @@ fun rememberVideoPlayerState(
                     player.pause()
                 }
                 suspendedByInactiveSession = true
-                holder.recordDiagnosticEvent("sessionInactive -> suspendLocalPlayback")
                 Logger.d(
                     "VideoPlayerState",
                     "🔇 Session inactive: suspend local playback request=$bvid/$cid"
@@ -1824,7 +1667,6 @@ fun rememberVideoPlayerState(
         if (ownedByPlaybackHandoff && player.volume <= 0.001f) {
             // A transferred stream stays audible, but retains its current paused/playing state.
             PlayerVolumeController.applyPreferredVolume(player)
-            holder.recordDiagnosticEvent("playbackHandoffOwnsSession -> restoreVolume")
         }
         val playbackCanResume = playbackSessionActive && entryTransitionFinished
         if (playbackCanResume) {
@@ -1836,7 +1678,6 @@ fun rememberVideoPlayerState(
             if (playbackReturnState.resolveAutoPlay(bvid, cid, false)) {
                 player.playWhenReady = true
                 player.play()
-                holder.recordDiagnosticEvent("sessionActive -> resumeAfterSuspend")
                 Logger.d(
                     "VideoPlayerState",
                     "🔊 Session active again: resume local playback request=$bvid/$cid"

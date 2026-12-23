@@ -51,15 +51,12 @@ import com.android.purebilibili.core.ui.components.UserLevelBadge
 import com.android.purebilibili.core.ui.components.UserVipBadge
 import com.android.purebilibili.core.ui.components.resolveUserVipBadgeLabel
 import com.android.purebilibili.core.ui.popup.appGlassDrawerSurface
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.rememberAppDrawerVisualPolicy
 import com.android.purebilibili.feature.home.UserState
-import dev.chrisbanes.haze.HazeState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SwapHoriz
 import kotlinx.coroutines.launch
 import java.io.File
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 
 /**
  * 首页侧边栏 - 优化版 (带毛玻璃效果)
@@ -81,10 +78,10 @@ fun MineSideDrawer(
     onSettingsClick: () -> Unit,
     onProfileClick: (Dp) -> Unit,
     onAccountSwitchClick: (() -> Unit)? = null,
-    hazeState: HazeState? = null, // 毛玻璃效果状态
+ // 毛玻璃效果状态
     isBlurEnabled: Boolean = true, // [新增] 模糊开关状态
     bottomOverlayHeight: Dp = AppSpacingTokens.None,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     liquidGlassEnabled: Boolean = false,
     liquidGlassTuning: LiquidGlassTuning = resolveLiquidGlassTuning(progress = 0.5f),
     skinBackgroundImagePath: String? = null,
@@ -124,7 +121,7 @@ fun MineSideDrawer(
     val isDark = com.android.purebilibili.core.ui.isAppInDarkTheme()
 
     val liquidGlassActive = liquidGlassEnabled && miuixBackdrop != null
-    val blurActive = hazeState != null && isBlurEnabled && !liquidGlassActive
+    val blurActive = false && isBlurEnabled && !liquidGlassActive
     val drawerMotionBudget = resolveDrawerMotionBudget(
         isDrawerTransitionRunning = drawerState.currentValue != drawerState.targetValue
     )
@@ -190,12 +187,7 @@ fun MineSideDrawer(
                         forceLowBlurBudget = forceLowBlurBudget,
                     )
                 } else if (effectiveBlurActive) {
-                    Modifier.unifiedBlur(
-                        hazeState = requireNotNull(hazeState),
-                        enabled = true,
-                        shape = drawerShape,
-                        forceLowBudget = forceLowBlurBudget
-                    )
+                    Modifier
                 } else Modifier
             )
     ) {

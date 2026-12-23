@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.sp
 import com.android.purebilibili.core.store.ChapterBarPosition
 import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.util.FormatUtils
-import com.android.purebilibili.data.model.response.SponsorProgressMarker
 import com.android.purebilibili.data.model.response.VideoshotData
 import com.android.purebilibili.data.model.response.ViewPoint
 import com.android.purebilibili.feature.video.progress.PbpRidgeSample
@@ -60,7 +59,6 @@ internal fun PlayerControlProgressBar(
     onSeekDragCancel: () -> Unit,
     videoshotData: VideoshotData?,
     viewPoints: List<ViewPoint>,
-    sponsorMarkers: List<SponsorProgressMarker>,
     pbpRidgeSamples: List<PbpRidgeSample>,
     currentChapterProvider: () -> String?,
     onChapterClick: () -> Unit,
@@ -103,7 +101,6 @@ internal fun PlayerControlProgressBar(
         onSeekDragCancel = onSeekDragCancel,
         videoshotData = videoshotData,
         viewPoints = viewPoints,
-        sponsorMarkers = sponsorMarkers,
         pbpRidgeSamples = pbpRidgeSamples,
         abLoopPointAMs = abLoopPointAMs,
         abLoopPointBMs = abLoopPointBMs,

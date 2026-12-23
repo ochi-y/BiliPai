@@ -14,9 +14,6 @@ import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3HorizontalDivider
 import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3Surface
 import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3VerticalDivider
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixHorizontalDivider
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixSurface
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixVerticalDivider
 
 @Composable
 fun AppSurface(
@@ -29,8 +26,7 @@ fun AppSurface(
     border: BorderStroke? = null,
     content: @Composable () -> Unit,
 ) {
-    when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> AppMaterial3Surface(
+    AppMaterial3Surface(
             modifier = modifier,
             shape = shape,
             color = color,
@@ -40,17 +36,6 @@ fun AppSurface(
             border = border,
             content = content,
         )
-        AppUiStyle.MIUIX -> AppMiuixSurface(
-            // Miuix Surface has no tonal-elevation role; do not reinterpret it as a shadow.
-            modifier = modifier,
-            shape = shape,
-            color = color,
-            contentColor = contentColor,
-            shadowElevation = shadowElevation,
-            border = border,
-            content = content,
-        )
-    }
 }
 
 @Composable
@@ -67,8 +52,7 @@ fun AppSurface(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit,
 ) {
-    when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> AppMaterial3Surface(
+    AppMaterial3Surface(
             onClick = onClick,
             modifier = modifier,
             enabled = enabled,
@@ -81,20 +65,6 @@ fun AppSurface(
             interactionSource = interactionSource,
             content = content,
         )
-        AppUiStyle.MIUIX -> AppMiuixSurface(
-            // Miuix Surface has no tonal-elevation role; do not reinterpret it as a shadow.
-            onClick = onClick,
-            modifier = modifier,
-            enabled = enabled,
-            shape = shape,
-            color = color,
-            contentColor = contentColor,
-            shadowElevation = shadowElevation,
-            border = border,
-            interactionSource = interactionSource,
-            content = content,
-        )
-    }
 }
 
 @Composable
@@ -103,18 +73,11 @@ fun AppHorizontalDivider(
     thickness: Dp = Dp.Unspecified,
     color: Color = Color.Unspecified,
 ) {
-    when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> AppMaterial3HorizontalDivider(
+    AppMaterial3HorizontalDivider(
             modifier = modifier,
             thickness = thickness,
             color = color,
         )
-        AppUiStyle.MIUIX -> AppMiuixHorizontalDivider(
-            modifier = modifier,
-            thickness = thickness,
-            color = color,
-        )
-    }
 }
 
 @Composable
@@ -123,16 +86,9 @@ fun AppVerticalDivider(
     thickness: Dp = Dp.Unspecified,
     color: Color = Color.Unspecified,
 ) {
-    when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> AppMaterial3VerticalDivider(
+    AppMaterial3VerticalDivider(
             modifier = modifier,
             thickness = thickness,
             color = color,
         )
-        AppUiStyle.MIUIX -> AppMiuixVerticalDivider(
-            modifier = modifier,
-            thickness = thickness,
-            color = color,
-        )
-    }
 }

@@ -32,8 +32,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.WeakHashMap
 import com.android.purebilibili.R
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.AppHapticScene
 import com.android.purebilibili.core.ui.components.AppText
@@ -165,7 +163,7 @@ fun WebViewScreen(
         }
 
         val darkTheme = isAppInDarkTheme()
-        val miuix = LocalAppUiStyle.current == AppUiStyle.MIUIX
+        val miuix = false
         val theme = LocalAppThemeConfig.current
         val glass = if (sheetHeightFraction == null) theme.liquidGlassEnabled else theme.popupGlassEnabled
         val surface = AppSurfaceTokens.surface()

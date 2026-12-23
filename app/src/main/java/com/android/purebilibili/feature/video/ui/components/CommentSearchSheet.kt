@@ -58,8 +58,6 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.android.purebilibili.core.ui.LocalComponentMotionEnabled
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.animation.EntranceGroup
 import com.android.purebilibili.core.ui.animation.entrance
 import com.android.purebilibili.core.ui.UserAvatarCornerMarkBadge
@@ -82,7 +80,6 @@ import com.android.purebilibili.feature.video.viewmodel.FullCommentSearchUiState
 import com.android.purebilibili.feature.home.components.bottomBarMatchedCaptureOverflow
 import com.android.purebilibili.feature.home.components.biliPaiFloatingDockShell
 import com.android.purebilibili.feature.home.components.BottomBarLiquidSegmentedControl
-import top.yukonga.miuix.kmp.blur.Backdrop
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
 import com.android.purebilibili.core.ui.AppStatusPillBus
@@ -137,7 +134,7 @@ fun CommentSearchSheet(
     onCommentClick: (ReplyItem) -> Unit,
     onSubReplyClick: (ReplyItem, Long) -> Unit = { _, _ -> },
     onDismiss: () -> Unit,
-    miuixBackdrop: Backdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -328,9 +325,7 @@ fun CommentSearchSheet(
                                 .bottomBarMatchedCaptureOverflow(captureSafeInset)
                                 .then(filterBackdropSource.modifier)
                                 .background(
-                                    if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-                                        MaterialTheme.colorScheme.surfaceContainer
-                                    } else MaterialTheme.colorScheme.surfaceContainerLow
+                                    MaterialTheme.colorScheme.surfaceContainerLow
                                 ),
                         )
                     }
@@ -489,7 +484,7 @@ private fun CommentSearchSegmentedDock(
     items: List<String>,
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
-    miuixBackdrop: Backdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     liquidGlassEnabled: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -516,7 +511,7 @@ private fun CommentSearchResultRow(
     searchQuery: String,
     isUp: Boolean,
     modifier: Modifier = Modifier,
-    miuixBackdrop: Backdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     liquidGlassEnabled: Boolean = false,
     avatarListState: LazyListState? = null,
     onClick: () -> Unit,

@@ -15,7 +15,7 @@ import com.android.purebilibili.data.model.response.PlayUrlData
 import com.android.purebilibili.data.model.response.ViewInfo
 import com.android.purebilibili.data.repository.VideoRepository
 import com.android.purebilibili.core.util.VideoTrackCapabilities
-import com.android.purebilibili.plugin.sdk.PlaybackCdnPlugin
+import com.android.purebilibili.core.contracts.PlaybackCdnPlugin
 import com.android.purebilibili.feature.plugin.PlaybackCdnPreference
 import com.android.purebilibili.feature.plugin.CdnSpeedTest
 import com.android.purebilibili.feature.video.playback.audio.collectAudioStreamCandidates

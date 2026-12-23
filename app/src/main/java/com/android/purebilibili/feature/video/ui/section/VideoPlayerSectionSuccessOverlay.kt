@@ -44,7 +44,7 @@ import com.android.purebilibili.feature.video.playback.session.cancelPlaybackSee
 import com.android.purebilibili.feature.video.playback.session.startPlaybackSeekInteraction
 import com.android.purebilibili.feature.video.playback.session.updatePlaybackSeekInteraction
 import com.android.purebilibili.feature.video.progress.PbpRidgeSample
-import com.android.purebilibili.feature.video.ui.components.LocalPlaybackRecoveryUpdate
+
 import com.android.purebilibili.feature.video.ui.components.PlayerAspectRatioSession
 import com.android.purebilibili.feature.video.ui.components.PlayerPanelViewportState
 import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
@@ -58,7 +58,6 @@ import com.android.purebilibili.feature.video.viewmodel.CommentSubjectKey
 import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackUiState
 import com.android.purebilibili.feature.video.viewmodel.resolveReplyCount
 import com.android.purebilibili.feature.video.viewmodel.withEngagementUiState
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.emptyFlow
@@ -77,7 +76,6 @@ internal class VideoPlayerSuccessOverlayRuntime(
     val localDensity: Density,
     val configuration: Configuration,
     val adaptiveInfo: AppWindowAdaptiveInfo,
-    val playerInsightMode: PlayerSettingsStore.PlayerInsightMode,
     val measuredPlayerViewportSize: MutableState<IntSize>,
     val playerHostSizePx: IntSize,
     val uiLayoutWidthDp: Int,
@@ -120,7 +118,6 @@ internal class VideoPlayerSuccessOverlayRuntime(
     val endDrawerReservedWidthProvider: () -> Dp,
     val onShowEndDrawer: (Int) -> Unit,
     val onDismissEndDrawer: () -> Unit,
-    val overlayDrawerHazeState: HazeState,
     val lockHaptic: (HapticType) -> Unit,
     val onBottomControlsSizeChanged: (Int) -> Unit,
     val onPersistentChapterBarHeightChanged: (Int) -> Unit,
@@ -207,16 +204,7 @@ internal fun BoxScope.VideoPlayerSectionSuccessOverlay(
         playerState = playerState,
         danmakuManager = runtime.danmakuManager,
         activeDanmakuScope = runtime.activeDanmakuScope,
-        sponsorSegment = state.sponsorSegment,
-        showSponsorSkipButton = state.showSponsorSkipButton,
         suppressTransientOverlaysForTransition = suppressTransientOverlaysForTransition,
-        onSponsorSkip = actions.onSponsorSkip,
-        onSponsorDismiss = actions.onSponsorDismiss,
-        onSponsorVote = actions.onSponsorVote,
-        sponsorContributionState = state.sponsorContributionState,
-        onSponsorContributionEdit = actions.onSponsorContributionEdit,
-        onSponsorContributionSubmit = actions.onSponsorContributionSubmit,
-        onSponsorContributionCancel = actions.onSponsorContributionCancel,
         showPlayerFeedback = runtime.showPlayerFeedback,
         showDanmakuPoolSheet = runtime.showDanmakuPoolSheet,
         likedDanmakuIdsFlow = actions.likedDanmakuIds,
@@ -245,22 +233,6 @@ private fun VideoPlayerOverlayContentBridge(
 
     // Read diagnostics in this restart scope so updates do not invalidate the
     // surface, cover, subtitles, and gesture setup in the parent player.
-    // 仅在开启播放洞察模式时订阅高频 debugInfo，避免带宽估算/丢帧回调导致整个播放浮层持续重组。
-    val debugInfoFlow = remember(playerState, runtime.playerInsightMode) {
-        if (runtime.playerInsightMode != PlayerSettingsStore.PlayerInsightMode.OFF) {
-            playerState.debugInfo
-        } else {
-            emptyFlow()
-        }
-    }
-    val debugInfo by debugInfoFlow.collectAsStateWithLifecycle(
-        initialValue = PlaybackDebugInfo(),
-    )
-    val diagnosticEvents by playerState.diagnosticEvents.collectAsStateWithLifecycle()
-    val pendingUserAction by playerState.pendingUserAction.collectAsStateWithLifecycle()
-    val playerDiagnosticLoggingEnabled by remember(context) {
-        SettingsManager.getPlayerDiagnosticLoggingEnabled(context)
-    }.collectAsStateWithLifecycle(initialValue = true)
     val displayedCommentCount by remember(
         state.commentStateHandle,
         uiState.info.aid,
@@ -294,14 +266,9 @@ private fun VideoPlayerOverlayContentBridge(
         qualityIds = uiState.qualityIds,
         switchableQualityIds = uiState.switchableQualityIds,
         isScreenLocked = runtime.isScreenLocked,
-        insightMode = runtime.playerInsightMode,
-        debugInfo = debugInfo,
         playerViewportSize = runtime.measuredPlayerViewportSize.value,
         viewportWidthDpOverride = runtime.uiLayoutWidthDp,
-        diagnosticEvents = diagnosticEvents,
-        pendingUserAction = pendingUserAction,
         hasPendingSeekResume = runtime.pendingSeekPosition != null,
-        playerDiagnosticLoggingEnabled = playerDiagnosticLoggingEnabled,
         isQualitySwitching = uiState.isQualitySwitching,
         isBuffering = runtime.isBuffering,
         startupLoadingActive = runtime.startupLoadingCandidate && LocalPlaybackRecoveryUpdate.current?.finished != false,
@@ -309,7 +276,6 @@ private fun VideoPlayerOverlayContentBridge(
         suppressTransientOverlaysForTransition = state.suppressTransientOverlaysForTransition,
         isLoggedIn = uiState.isLoggedIn,
         isVip = uiState.isVip,
-        sponsorContributionAvailable = state.sponsorContributionState.showsMarkAction,
         danmakuEnabled = runtime.danmakuEnabled,
         danmakuComposerVisible = state.danmakuComposerVisible,
         isSendingDanmakuComposer = state.isSendingDanmakuComposer,
@@ -374,8 +340,6 @@ private fun VideoPlayerOverlayContentBridge(
         danmakuTimeOffsetMs = runtime.danmakuManager.timeOffsetMs,
         videoshotData = state.videoshotData,
         viewPoints = state.viewPoints,
-        sponsorMarkers = state.sponsorMarkers,
-        sponsorSegmentInfo = state.sponsorSegmentInfo,
         pbpRidgeSamples = runtime.pbpRidgeSamples,
         isVerticalVideo = state.isVerticalVideo,
         isSeekScrubbing = runtime.seekSliderMoving && runtime.gestureMode != VideoGestureMode.Seek,
@@ -400,8 +364,6 @@ private fun VideoPlayerOverlayContentBridge(
         endDrawerReservedWidthProvider = runtime.endDrawerReservedWidthProvider,
         relatedVideos = state.relatedVideos,
         ugcSeason = state.ugcSeason,
-        aiSummary = uiState.aiSummary,
-        aiSummaryPrompt = uiState.aiSummaryPrompt,
         isFollowed = state.isFollowed,
         followStatusKnown = state.followStatusKnown,
         isLiked = state.isLiked,
@@ -419,7 +381,6 @@ private fun VideoPlayerOverlayContentBridge(
         pages = uiState.info.pages,
         currentPageIndex = currentPageIndex,
         hasExternalPlaylist = state.hasExternalPlaylist,
-        drawerHazeState = runtime.overlayDrawerHazeState,
         statusBarBackdropHeight = state.contentTopInset,
         landscapeCommentPanelVisible = state.landscapeCommentPanelVisible,
         landscapeCommentPanelOnLeft = state.landscapeCommentPanelOnLeft,
@@ -446,9 +407,6 @@ private fun VideoPlayerOverlayContentBridge(
         },
         onBottomControlsSizeChanged = runtime.onBottomControlsSizeChanged,
         onPersistentChapterBarHeightChanged = runtime.onPersistentChapterBarHeightChanged,
-        onOpenSponsorContributionEditor = actions.onOpenSponsorContributionEditor,
-        onSponsorSegmentSkip = actions.onSponsorSegmentSkip,
-        onSponsorContributionMarkWholeVideo = actions.onSponsorContributionMarkWholeVideo,
         onDanmakuInputClick = actions.onDanmakuInputClick,
         onDanmakuTimeOffsetMsChange = { offsetMs ->
             runtime.danmakuManager.updateTimeOffsetMs(offsetMs)

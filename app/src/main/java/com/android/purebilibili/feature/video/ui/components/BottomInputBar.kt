@@ -92,7 +92,6 @@ import com.android.purebilibili.feature.home.components.BottomBarMatchedReusable
 import com.android.purebilibili.feature.home.components.resolveFloatingDockGeometryScale
 import com.android.purebilibili.feature.home.components.resolveSharedBottomBarCapsuleShape
 import com.android.purebilibili.feature.settings.rememberSettingsHomeConfiguration
-import top.yukonga.miuix.kmp.blur.Backdrop
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import androidx.compose.ui.res.stringResource
@@ -224,7 +223,7 @@ internal fun BottomInputBar(
     onCoinClick: () -> Unit,
     onShareClick: () -> Unit,
     onCommentClick: () -> Unit,
-    backdrop: Backdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     isScrollInProgressProvider: () -> Boolean = { false },
     scrollPositionProvider: () -> Pair<Int, Int>? = { null },
     showActionButtons: Boolean = true,
@@ -369,7 +368,7 @@ internal fun CommentEntryBarContent(
 @Composable
 private fun FloatingLiquidBottomInputBar(
     modifier: Modifier,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     isLiked: Boolean,
     likeStatusKnown: Boolean,
     isFavorited: Boolean,

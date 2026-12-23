@@ -1349,50 +1349,6 @@ object VideoRepository {
     }
 
 
-    private fun buildAiSummaryParams(
-        bvid: String,
-        cid: Long,
-        upMid: Long
-    ): Map<String, String> {
-        val params = linkedMapOf(
-            "bvid" to bvid,
-            "cid" to cid.toString()
-        )
-        if (upMid > 0L) {
-            params["up_mid"] = upMid.toString()
-        }
-        return params
-    }
-
-    private fun logAiSummaryPreflight(
-        bvid: String,
-        cid: Long,
-        upMid: Long
-    ) {
-        val hasSess = !TokenManager.sessDataCache.isNullOrEmpty()
-        val hasCsrf = !TokenManager.csrfCache.isNullOrEmpty()
-        val hasBuvid = !TokenManager.buvid3Cache.isNullOrEmpty()
-        val hasAccessToken = !TokenManager.accessTokenCache.isNullOrEmpty()
-        com.android.purebilibili.core.util.Logger.i(
-            "VideoRepo",
-            "🤖 AI Summary preflight: bvid=$bvid cid=$cid upMidPresent=${upMid > 0L} hasSess=$hasSess hasCsrf=$hasCsrf hasBuvid=$hasBuvid hasAccessToken=$hasAccessToken"
-        )
-    }
-
-    private fun logAiSummaryResponse(
-        bvid: String,
-        cid: Long,
-        diagnosis: AiSummaryFetchDiagnosis,
-        hasModelResult: Boolean,
-        summaryLength: Int,
-        outlineCount: Int
-    ) {
-        com.android.purebilibili.core.util.Logger.i(
-            "VideoRepo",
-            "🤖 AI Summary response: bvid=$bvid cid=$cid status=${diagnosis.status} reason=${diagnosis.reason} rootCode=${diagnosis.rootCode} dataCode=${diagnosis.dataCode} stid=${diagnosis.stid ?: ""} hasModelResult=$hasModelResult summaryLength=$summaryLength outlineCount=$outlineCount retryLater=${diagnosis.shouldRetryLater}"
-        )
-    }
-
     /** 取流复用启动恢复的持久密钥及并发刷新，避免另开 nav 请求和串行重试。 */
     private suspend fun getWbiKeys(): Pair<String, String> = WbiKeyManager.getWbiKeys().getOrThrow()
 

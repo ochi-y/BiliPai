@@ -96,9 +96,6 @@ import com.android.purebilibili.core.ui.components.AppIconButton
 import com.android.purebilibili.core.ui.components.AppDropdownMenu
 import com.android.purebilibili.core.ui.components.AppDropdownMenuItem
 import com.android.purebilibili.core.ui.components.AppSurface
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.feature.video.ui.gesture.GestureLevelOverlayContent
 import com.android.purebilibili.feature.video.ui.gesture.detectEdgeSafeDragGestures
 import com.android.purebilibili.feature.video.ui.gesture.detectPlayerTapGestures
@@ -141,8 +138,6 @@ import com.android.purebilibili.core.ui.common.copyOnLongPress
 import androidx.lifecycle.compose.currentStateAsState
 import java.util.Date
 import java.util.Locale
-import dev.chrisbanes.haze.HazeState
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.ContainerLevel
 import androidx.navigationevent.NavigationEventInfo
@@ -666,7 +661,6 @@ private fun FullscreenPlayerOverlayContent(
     val visibleBottomControlsHeightPx = with(density) {
         resolveFullscreenVisibleBottomControlsGestureExclusionHeightDp().dp.toPx()
     }
-    val overlayHazeState = rememberRecoverableHazeState()
     // 原生与玻璃共用：播放位置只在控制层消费，不作为全屏外壳的 remember 键。
     // 控件隐藏时保留进度采样供手势使用，但不因位置更新重组外壳。
     val displayedProgressState = remember(player) {
@@ -699,7 +693,7 @@ private fun FullscreenPlayerOverlayContent(
                 alpha = 1f - progress * 0.12f
             }
             .background(Color.Black)
-            .hazeSourceCompat(overlayHazeState)
+
             .focusRequester(rootFocusRequester)
             .onPreviewKeyEvent { event ->
                 val nativeEvent = event.nativeKeyEvent
@@ -1178,9 +1172,7 @@ private fun FullscreenPlayerOverlayContent(
             val useTextureSurface = com.android.purebilibili.feature.video.ui.components.rememberCompatibleVideoTextureSurface(
                 exoPlayer, miniPlayerManager.cachedUiState?.currentQuality ?: 0,
             )
-            com.android.purebilibili.core.ui.foldable.ReportActiveFoldableSurfaceView(
-                active = !useTextureSurface,
-            )
+
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -1324,7 +1316,6 @@ private fun FullscreenPlayerOverlayContent(
                     },
                     seekTime = if (gestureMode == FullscreenGestureMode.Seek) seekPreviewPosition else null,
                     duration = duration,
-                    hazeState = overlayHazeState,
                     // Level overlays (esp. MIUIX edge rails) need full-size host for side alignment.
                     modifier = if (gestureMode == FullscreenGestureMode.Seek) {
                         Modifier.align(Alignment.Center)
@@ -1854,7 +1845,6 @@ private fun GestureIndicator(
     value: Float,
     seekTime: Long?,
     duration: Long,
-    hazeState: HazeState? = null,
     modifier: Modifier = Modifier
 ) {
     val playerChromeProfile = rememberAppPlayerChromeProfile()
@@ -1863,13 +1853,7 @@ private fun GestureIndicator(
     if (mode == FullscreenGestureMode.Seek) {
         AppSurface(
             modifier = modifier.then(
-                if (hazeState != null) {
-                    Modifier.unifiedBlur(
-                        hazeState = hazeState,
-                        shape = overlayShape,
-                        surfaceType = BlurSurfaceType.OVERLAY
-                    )
-                } else {
+                run {
                     Modifier
                 }
             ),

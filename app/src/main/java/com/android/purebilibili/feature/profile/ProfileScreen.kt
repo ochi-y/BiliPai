@@ -53,7 +53,6 @@ import com.android.purebilibili.navigation3.rememberSystemWindowNavigationContro
 import com.android.purebilibili.core.ui.components.appVerticalScroll as verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -119,13 +118,9 @@ import com.android.purebilibili.core.ui.transition.LocalDynamicImagePreviewTextV
 import com.android.purebilibili.core.ui.rememberNativeCardContainerTransition
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.size.Scale
 import java.io.File
@@ -210,7 +205,6 @@ import com.android.purebilibili.core.ui.wallpaper.WallpaperTransform
 import com.android.purebilibili.feature.home.components.cards.WallpaperPaletteRequest
 import com.android.purebilibili.feature.home.components.cards.WallpaperPaletteStore
 import com.android.purebilibili.core.util.LocalWindowSizeClass
-import com.android.purebilibili.core.util.WindowWidthSizeClass
 import com.android.purebilibili.core.ui.components.AppPreference
 import com.android.purebilibili.core.ui.components.AppPreferenceGridItem
 import com.android.purebilibili.core.ui.components.AppSegmentOption
@@ -228,7 +222,6 @@ import com.android.purebilibili.feature.settings.rememberSettingsVector
 import com.android.purebilibili.feature.space.resolveSpaceAggregateVideoId
 import com.android.purebilibili.feature.space.resolveSpaceBannerAlignment
 import com.android.purebilibili.feature.space.resolveSpaceBannerColorFilter
-import com.android.purebilibili.feature.plugin.rememberSponsorFeedBadgeLabel
 import com.android.purebilibili.core.ui.common.contentTabPagerGestures
 import com.android.purebilibili.core.ui.common.rememberContentTabPager
 import com.android.purebilibili.core.ui.components.AppHorizontalPager
@@ -236,13 +229,6 @@ import androidx.compose.foundation.pager.PagerState
 import com.android.purebilibili.feature.settings.AppThemeMode
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
-import com.android.purebilibili.core.ui.blur.recoverableBlurEnabled
-import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
-import dev.chrisbanes.haze.HazeState
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -260,7 +246,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.grid.items
-import com.android.purebilibili.core.ui.adaptive.AppHingePaneLayout
 import com.android.purebilibili.core.ui.motion.emphasizedEnterTween
 import com.android.purebilibili.core.ui.motion.emphasizedExitTween
 import com.android.purebilibili.core.util.AppHingeOrientation
@@ -407,7 +392,6 @@ internal fun ProfileScreen(
     onCommentSourceClick: (String) -> Unit = {},
     onSearchClick: () -> Unit = {},
     onHistoryClick: () -> Unit,
-    onPersonalRecapClick: (() -> Unit)? = null,
     showHistoryService: Boolean = true,
     onFavoriteClick: () -> Unit,
     onSubscriptionClick: () -> Unit = {},
@@ -456,7 +440,6 @@ internal fun ProfileScreen(
             onSettingsClick = onSettingsClick,
             onSearchClick = onSearchClick,
             onHistoryClick = onHistoryClick,
-            onPersonalRecapClick = onPersonalRecapClick,
             showHistoryService = showHistoryService,
             onFavoriteClick = onFavoriteClick,
             onSubscriptionClick = onSubscriptionClick,
@@ -494,7 +477,6 @@ private fun ProfileScreenContent(
     onSettingsClick: () -> Unit,
     onSearchClick: () -> Unit = {},
     onHistoryClick: () -> Unit,
-    onPersonalRecapClick: (() -> Unit)? = null,
     showHistoryService: Boolean = true,
     onFavoriteClick: () -> Unit,
     onSubscriptionClick: () -> Unit = {},
@@ -602,14 +584,6 @@ private fun ProfileScreenContent(
 
     // [Blur] Haze State: only expose a source when the platform and runtime guard
     // can actually render it; otherwise every top bar keeps its solid fallback.
-    val hazeState = if (headerBlurEnabled &&
-        shouldAllowRenderEffectBackedHazeEffect(Build.VERSION.SDK_INT) &&
-        !isLowBlurBudgetForced()
-    ) {
-        rememberRecoverableHazeState()
-    } else {
-        null
-    }
     var profileScrollToTopRequestId by remember { mutableIntStateOf(0) }
     StatusBarScrollToTopHandler(enabled = isCurrentPage && !showAccountSwitchDialog && !initialEditAccount) {
         profileScrollToTopRequestId += 1
@@ -676,7 +650,6 @@ private fun ProfileScreenContent(
 
     LaunchedEffect(Unit) {
         //  [埋点] 页面浏览追踪
-        com.android.purebilibili.core.util.AnalyticsHelper.logScreenView("ProfileScreen")
     }
 
     if (showAccountSwitchDialog) {
@@ -802,7 +775,6 @@ private fun ProfileScreenContent(
                         },
                         onBack = onBack,
                         onSettingsClick = onSettingsClick,
-                        hazeState = hazeState,
                         // [New] 传递点击头部去登录的回调 (需修改 MobileProfileContent 支持)
                         onHeaderClick = onGoToLogin,
                         paddingValues = PaddingValues(0.dp), // 全屏
@@ -1028,7 +1000,6 @@ private fun ProfileScreenContent(
                                     } else {
                                         0.82f
                                     },
-                                    hazeState = null,
                                     hazeEnabled = false
                                 )
                                 }
@@ -1160,7 +1131,6 @@ private fun ProfileScreenContent(
                             },
                             onAccountManageClick = { showAccountSwitchDialog = true },
                             onHistoryClick = onHistoryClick,
-                            onPersonalRecapClick = onPersonalRecapClick,
                             showHistoryService = showHistoryService,
                             onFavoriteClick = onFavoriteClick,
                             onSubscriptionClick = onSubscriptionClick,
@@ -1186,7 +1156,6 @@ private fun ProfileScreenContent(
                             privacyModeEnabled = privacyModeEnabled,
                             onPrivacyClick = togglePrivacyMode,
                             onThemeClick = toggleThemeMode,
-                            hazeState = hazeState,
                             paddingValues = padding,
                             isTablet = windowSizeClass.shouldUseSplitLayout,
                             scrollToTopRequestId = profileScrollToTopRequestId,
@@ -1469,7 +1438,6 @@ private fun ProfileSpaceContent(
     onLogout: () -> Unit,
     onAccountManageClick: () -> Unit,
     onHistoryClick: () -> Unit,
-    onPersonalRecapClick: (() -> Unit)? = null,
     showHistoryService: Boolean,
     onFavoriteClick: () -> Unit,
     onSubscriptionClick: () -> Unit,
@@ -1491,7 +1459,6 @@ private fun ProfileSpaceContent(
     privacyModeEnabled: Boolean,
     onPrivacyClick: () -> Unit,
     onThemeClick: () -> Unit,
-    hazeState: HazeState?,
     paddingValues: PaddingValues,
     isTablet: Boolean,
     scrollToTopRequestId: Int = 0,
@@ -1958,7 +1925,6 @@ private fun ProfileSpaceContent(
                         favoriteFolderShortcuts = favoriteFolderShortcuts,
                         onDownloadClick = onDownloadClick,
                         onHistoryClick = onHistoryClick,
-                        onPersonalRecapClick = onPersonalRecapClick,
                         onSubscriptionClick = onSubscriptionClick,
                         onWatchLaterClick = onWatchLaterClick,
                         onFavoriteClick = onFavoriteClick,
@@ -2008,7 +1974,7 @@ private fun ProfileSpaceContent(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (hazeState != null) Modifier.hazeSourceCompat(hazeState) else Modifier)
+                    .then(Modifier)
                     .padding(paddingValues)
                     .then(
                         when (LocalVerticalPhoneDockSpace.current?.placement) {
@@ -2022,26 +1988,7 @@ private fun ProfileSpaceContent(
                         },
                     ),
             ) {
-                if (useVerticalHingePanes) {
-                    AppHingePaneLayout(
-                        modifier = Modifier.fillMaxSize(),
-                        primaryContent = {
-                            renderLeftRail(
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 16.dp),
-                            )
-                        },
-                        secondaryContent = {
-                            renderRightFeed(
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 12.dp),
-                            )
-                        },
-                        applyPaneParallax = true,
-                    )
-                } else {
+
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
@@ -2051,7 +1998,7 @@ private fun ProfileSpaceContent(
                         renderLeftRail(Modifier.widthIn(min = railMinWidthDp.dp, max = railMaxWidthDp.dp))
                         renderRightFeed(Modifier.weight(1f))
                     }
-                }
+
             }
         } else {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -2059,7 +2006,7 @@ private fun ProfileSpaceContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .profileProgressiveBackdrop(progressiveTopChrome)
-                    .then(if (hazeState != null) Modifier.hazeSourceCompat(hazeState) else Modifier)
+                    .then(Modifier)
                     .then(
                         if (globalWallpaperVisible) Modifier.sharedGlobalWallpaperBackground(Color.Transparent)
                         else Modifier.background(colorScheme.surface)
@@ -2131,7 +2078,6 @@ private fun ProfileSpaceContent(
                                     favoriteFolderShortcuts = favoriteFolderShortcuts,
                                     onDownloadClick = onDownloadClick,
                                     onHistoryClick = onHistoryClick,
-                                    onPersonalRecapClick = onPersonalRecapClick,
                                     onSubscriptionClick = onSubscriptionClick,
                                     onWatchLaterClick = onWatchLaterClick,
                                     onFavoriteClick = onFavoriteClick,
@@ -2310,7 +2256,7 @@ private fun ProfilePinnedSpaceTopBar(
     onWallpaperClick: () -> Unit,
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier,
-    topBarBackdrop: top.yukonga.miuix.kmp.blur.Backdrop? = null,
+    topBarBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     photoFractionProvider: () -> Float = { 0f },
 ) {
     val openLedger = LocalProfileLedgerNavigation.current
@@ -2652,7 +2598,6 @@ private fun ProfileQuickAccessDashboard(
     favoriteFolderShortcuts: List<ProfileFavoriteFolderShortcut>,
     onDownloadClick: () -> Unit,
     onHistoryClick: () -> Unit,
-    onPersonalRecapClick: (() -> Unit)? = null,
     onSubscriptionClick: () -> Unit,
     onWatchLaterClick: () -> Unit,
     onFavoriteClick: () -> Unit,
@@ -2714,13 +2659,6 @@ private fun ProfileQuickAccessDashboard(
             }
         }
         ProfileAnnualReportCard(contentColor)
-        if (onPersonalRecapClick != null) {
-            ProfileReportCard(
-                BiliPaiNavKey.PersonalRecap, Icons.Outlined.BarChart,
-                stringResource(R.string.history_activity_stats),
-                stringResource(R.string.profile_stats_recap_subtitle), contentColor, onPersonalRecapClick,
-            )
-        }
         if (favoriteFolderShortcuts.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -4057,7 +3995,6 @@ private fun ProfileVideoList(
                 ) {
                     videos.forEach { video ->
                         key(video.bvid, video.aid) {
-                            val sponsorStatusLabel = rememberSponsorFeedBadgeLabel(video.bvid)
                             Box(modifier = Modifier.videoListBoundsAnimation(
                                 scope = this@LookaheadScope,
                                 targetModifier = Modifier.width(cardWidth),
@@ -4089,7 +4026,7 @@ private fun ProfileVideoList(
                                         },
                                         coverOverlayContent = {
                                             com.android.purebilibili.core.ui.components.VideoStatusBadges(
-                                                labels = video.statusLabels + listOfNotNull(sponsorStatusLabel),
+                                                labels = video.statusLabels,
                                                 modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
                                             )
                                             com.android.purebilibili.feature.home.components.cards.VideoCardCoverDurationText(
@@ -4817,7 +4754,7 @@ private data class ProfileProgressiveTopChrome(
     val source: ChromeBackdropSource?,
     val enabled: Boolean,
 ) {
-    val backdrop: top.yukonga.miuix.kmp.blur.Backdrop?
+    val backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?
         get() = source?.takeIf { it.isReady }?.backdrop
 }
 
@@ -4999,7 +4936,6 @@ private fun MobileProfileContent(
     scrollBehavior: TopAppBarScrollBehavior,
     onBack: () -> Unit,
     onSettingsClick: () -> Unit,
-    hazeState: HazeState? = null,
     onHeaderClick: () -> Unit = {}, // [New] Support header click for guest login
     paddingValues: PaddingValues = PaddingValues(0.dp),
     scrollToTopRequestId: Int = 0,
@@ -5167,7 +5103,7 @@ private fun MobileProfileContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .profileProgressiveBackdrop(progressiveTopChrome)
-                    .then(if (hazeState != null) Modifier.hazeSourceCompat(hazeState) else Modifier)
+                    .then(Modifier)
                     .globalWallpaperAwareBackground(MaterialTheme.colorScheme.surface),
             ) {
                 captureBackground()
@@ -5628,7 +5564,6 @@ private fun ProfileWallpaperSheetActionRow(
 @Composable
 private fun ProfileWallpaperActionCard(
     isImmersive: Boolean,
-    hazeState: HazeState? = null,
     onOfficialWallpaperClick: () -> Unit,
     onLocalAlbumClick: () -> Unit,
     onResetWallpaperClick: () -> Unit,
@@ -5733,7 +5668,6 @@ private fun ProfileWallpaperActionCard(
                             secondaryColor = Color.Transparent,
                             enabled = action.enabled,
                             blurEnabled = blurEnabled,
-                            hazeState = hazeState,
                             borderColor = buttonBorderColor,
                             onClick = action.onClick
                         )
@@ -5759,7 +5693,6 @@ private fun ProfileWallpaperActionButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     blurEnabled: Boolean = false,
-    hazeState: HazeState? = null,
     borderColor: Color = Color.Transparent,
     modifier: Modifier = Modifier
 ) {
@@ -5772,11 +5705,8 @@ private fun ProfileWallpaperActionButton(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (blurEnabled && hazeState != null) {
-                    Modifier.unifiedBlur(
-                        hazeState = hazeState,
-                        shape = shape
-                    )
+                if (blurEnabled && false) {
+                    Modifier
                 } else {
                     Modifier
                 }

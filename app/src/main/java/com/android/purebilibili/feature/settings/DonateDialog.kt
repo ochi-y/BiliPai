@@ -282,7 +282,7 @@ private fun DonateDialogContent(
                 window.setWindowAnimations(originalAnimations)
             }
         }
-        ModalWindowBlurBehindEffect(progress = entranceProgress)
+
         AppPopupWindowHost {
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.matchParentSize()

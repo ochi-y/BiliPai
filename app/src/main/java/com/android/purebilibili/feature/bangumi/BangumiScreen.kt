@@ -50,12 +50,6 @@ import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.globalWallpaperAwareBackground
 import com.android.purebilibili.core.ui.globalWallpaperAwareChromeColor
 import com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
-import com.android.purebilibili.core.ui.blur.recoverableBlurEnabled
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
-import com.android.purebilibili.core.ui.blur.unifiedBlur
-import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
 import com.android.purebilibili.core.ui.resolveTopChromeRenderMode
 import com.android.purebilibili.core.ui.TopChromeRenderMode
@@ -172,12 +166,7 @@ private fun BangumiHubScreen(
             !themeConfig.liquidGlassEnabled
     val lowBlurBudget = isLowBlurBudgetForced()
     val headerBlurRequested = themeConfig.headerBlurEnabled
-    val hazeState = if (
-        headerBlurRequested &&
-        !lowBlurBudget &&
-        shouldAllowRenderEffectBackedHazeEffect(Build.VERSION.SDK_INT)
-    ) rememberRecoverableHazeState() else null
-    val hazeReady = hazeState?.let { recoverableBlurEnabled(it) } == true
+    val hazeReady = false
     val progressiveRequested = themeConfig.progressiveTopBlurEnabled && !headerBlurRequested
     val progressiveBlur = shouldUseBiliPaiProgressiveTopBlur(
         enabled = progressiveRequested,
@@ -225,9 +214,9 @@ private fun BangumiHubScreen(
                     else globalWallpaperAwareChromeColor(MaterialTheme.colorScheme.background)
                 ).then(
                     if (hazeActive) {
-                        hazeState?.let {
+                        run {
                             Modifier
-                                .unifiedBlur(hazeState = it, surfaceType = BlurSurfaceType.HEADER)
+
                                 .background(AppSurfaceTokens.cardContainer().copy(alpha = AppSurfaceTokens.FrostedScrimAlpha))
                         } ?: Modifier
                     } else {
@@ -357,9 +346,7 @@ private fun BangumiHubScreen(
                     .fillMaxSize()
                     .then(chromeSource?.modifier ?: Modifier)
                     .then(
-                        if (hazeState != null &&
-                            com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current
-                        ) Modifier.hazeSourceCompat(hazeState) else Modifier
+                        Modifier
                     )
                     .globalWallpaperAwareBackground(MaterialTheme.colorScheme.background),
             ) {

@@ -10,9 +10,6 @@ import android.view.View
 import com.android.purebilibili.app.StatusBarScrollToTopHandler
 import com.android.purebilibili.navigation3.BiliPaiNavKey
 
-import com.android.purebilibili.core.plugin.BuiltinPluginIds
-
-
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
@@ -34,7 +31,6 @@ import androidx.compose.foundation.lazy.grid.*
 import com.android.purebilibili.core.ui.rememberHomeStaggeredGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.*  // 🌊 瀑布流布局
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 import com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource
 import com.android.purebilibili.feature.home.components.refreshOverlayGlassEnabled
 import com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed
@@ -117,7 +113,6 @@ import com.android.purebilibili.feature.home.components.HomeHeader
 import com.android.purebilibili.feature.home.components.HomeRefreshIndicator
 import com.android.purebilibili.feature.home.components.nativeMd3TopTabSelectionSpec
 import com.android.purebilibili.feature.home.components.HomeInteractionMotionBudget
-import com.android.purebilibili.feature.home.components.rememberHomeUiSkinDecoration
 import com.android.purebilibili.feature.home.components.resolveHomeInteractionMotionBudget
 import com.android.purebilibili.feature.home.components.resolveHomeDrawerScrimAlpha
 import com.android.purebilibili.feature.home.components.resolveTopTabStyle
@@ -146,8 +141,6 @@ import com.android.purebilibili.core.ui.LoadingAnimation
 import com.android.purebilibili.core.ui.ErrorState as ModernErrorState
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.AppSpacingTokens
-import dev.chrisbanes.haze.HazeState
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
 import com.android.purebilibili.core.ui.LocalSharedTransitionScope  //  共享过渡
 import com.android.purebilibili.core.ui.LocalSharedTransitionEnabled
 import com.android.purebilibili.core.ui.transition.LocalVideoCardSharedElementSourceRoute
@@ -169,8 +162,6 @@ import com.android.purebilibili.core.ui.animation.LocalAppNavigationEntranceRead
 import com.android.purebilibili.core.store.CardRemovalDissolveMode
 import com.android.purebilibili.core.ui.animation.animationPreset
 import com.android.purebilibili.core.ui.animation.gl.isThanosEffectSupported
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
-import com.android.purebilibili.core.ui.blur.recoverableBlurEnabled
 import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
 import com.android.purebilibili.core.util.WindowHeightSizeClass
 import com.android.purebilibili.core.util.VideoDetailPresentationMode
@@ -224,8 +215,8 @@ enum class HomeScrollRequest {
 // 首页只有一个可见消费者；Channel 保证底栏重选/双击事件不会在暂停采集时丢失。
 val LocalHomeScrollChannel = compositionLocalOf<Channel<HomeScrollRequest>?> { null }
 
-/** Wallpaper-only LayerBackdrop used by video-card info surfaces. */
-val LocalHomeWallpaperBackdrop = staticCompositionLocalOf<MiuixBackdrop?> { null }
+/** Wallpaper-only androidx.compose.ui.graphics.layer.GraphicsLayer used by video-card info surfaces. */
+val LocalHomeWallpaperBackdrop = staticCompositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
 val LocalHomeWallpaperBackdropReady = staticCompositionLocalOf { false }
 val LocalHomeWallpaperIsStatic = staticCompositionLocalOf { false }
 internal val LocalHomeWallpaperViewport = staticCompositionLocalOf { IntSize.Zero }
@@ -302,7 +293,7 @@ internal fun HomeScreen(
     onStoryClick: () -> Unit = {},  //  [新增] 竖屏短视频
     onPluginsClick: () -> Unit = {},
     onSpaceClick: (Long) -> Unit = {},
-    globalHazeState: dev.chrisbanes.haze.HazeState? = null,  //  [新增] 全局底栏模糊状态
+  //  [新增] 全局底栏模糊状态
     isTopLevelActive: Boolean = true,
     /** 首页是否在屏幕上。图片加载只看这个，不看数据同步是否就绪。 */
     pageOnScreen: Boolean = isTopLevelActive,
@@ -349,8 +340,6 @@ internal fun HomeScreen(
     val messageBadgeMode = remember(context) {
         com.android.purebilibili.core.store.MessageCenterPreferences.messageBadgeMode(context)
     }
-    val uiSkinState = com.android.purebilibili.core.plugin.skin.LocalUiSkinState.current
-    val homeUiSkinDecoration = rememberHomeUiSkinDecoration(uiSkinState)
     val overlayMotionSpec = remember { resolveHomeOverlayMotionSpec() }
     val homeSettings = com.android.purebilibili.feature.settings.rememberSettingsHomeConfiguration()
     val useRegularHomeGrid = !homeSettings.showFullVideoCardContent
@@ -400,23 +389,7 @@ internal fun HomeScreen(
     // 确保 pagerState 在所有作用域均可见，以便传给 HomeHeader
     val subscriptionRevision by com.android.purebilibili.core.plugin.feed.SubscriptionFeedStore.revision
         .collectAsStateWithLifecycle()
-    val installedPlugins by com.android.purebilibili.core.plugin.PluginManager.pluginsFlow
-        .collectAsStateWithLifecycle()
-    val isSubscriptionPluginPersistedEnabled by remember(context) {
-        com.android.purebilibili.core.plugin.PluginStore.isEnabledFlow(context, BuiltinPluginIds.SUBSCRIPTION_FEED)
-    }.collectAsStateWithLifecycle(initialValue = false)
-    val subscriptionFeedsEnabled = remember(
-        subscriptionRevision,
-        installedPlugins,
-        isSubscriptionPluginPersistedEnabled,
-        homeTopTabSettings,
-    ) {
-        com.android.purebilibili.core.plugin.feed.isSubscriptionPluginOrFeedEnabled(
-            context = context,
-            installedPlugins = installedPlugins,
-            isPluginPersistedEnabled = isSubscriptionPluginPersistedEnabled,
-        )
-    }
+    val subscriptionFeedsEnabled = false
     val topTabEntries = remember(homeTopTabSettings, subscriptionFeedsEnabled, windowSizeClass.widthSizeClass) {
         resolveHomeTopTabsForWindow(
             customOrderIds = homeTopTabSettings.orderIds,
@@ -988,8 +961,6 @@ internal fun HomeScreen(
     // 当使用滑动动画时，Theme.kt 的 SideEffect 可能不会重新执行
     val wallpaperBackdropState = rememberHomeWallpaperBackdropState(
         context = context,
-        homeUiSkinDecoration = homeUiSkinDecoration,
-        uiSkinState = uiSkinState,
         homeWallpaperUri = homeWallpaperUri,
         homeWallpaperIsStatic = homeWallpaperIsStatic,
         homeWallpaperSelection = homeWallpaperSelection,
@@ -1389,10 +1360,8 @@ internal fun HomeScreen(
     val pinchHudNeedsBackdrop = chromeBackdrop.pinchHudNeedsBackdrop
     val homeMiuixBackdropSource = chromeBackdrop.homeMiuixBackdropSource
     val readyHomeMiuixBackdrop = chromeBackdrop.readyHomeMiuixBackdrop
-    val hazeState = chromeBackdrop.hazeState
     val headerUsesHomeHaze = chromeBackdrop.headerUsesHomeHaze
     val recordHomeHaze = chromeBackdrop.recordHomeHaze
-    val readyHomeHaze = chromeBackdrop.readyHomeHaze
     val videoPreviewPeekSession = chromeBackdrop.videoPreviewPeekSession
     val scaffoldLayout: @Composable () -> Unit = {
         CompositionLocalProvider(
@@ -1450,9 +1419,7 @@ internal fun HomeScreen(
                             .then(homeMiuixBackdropSource?.modifier ?: Modifier)
                             // 首页使用 Pager + Lazy 子层，source 挂在外层容器更稳定。
                             .then(
-                                if (readyHomeHaze != null) {
-                                    Modifier.hazeSourceCompat(state = readyHomeHaze)
-                                } else {
+                                run {
                                     Modifier
                                 }
                             )
@@ -1478,12 +1445,12 @@ internal fun HomeScreen(
                                 isTopLevelActive = isTopLevelActive,
                                 hideTopTabs = effectiveHomeSettings.hideTopTabs
                             )
-                        com.android.purebilibili.core.ui.adaptive.AppHingeSafeContent(
+                        androidx.compose.foundation.layout.BoxWithConstraints(
                             modifier = Modifier.responsiveContentWidth(maxWidth = contentWidth).fillMaxSize(),
                         ) {
                             val requestedGridColumns = effectiveGridColumns
                             val effectiveGridColumns = if (appWindowAdaptiveInfo.shouldAvoidHinge) {
-                                com.android.purebilibili.core.ui.adaptive.resolveHingeSafeFeedColumns(
+                                com.android.purebilibili.core.ui.adaptive.resolveFeedColumnsForWidth(
                                     requestedGridColumns, maxWidth.value,
                                     if (isSingleColumnMode) 280 else homeSettings.homeFeedCardWidthPreset.minCardWidthDp ?: 180,
                                 )
@@ -1885,16 +1852,11 @@ internal fun HomeScreen(
                                       .then(skeletonAnimationGate.modifier)
                                       .zIndex(0f)
                                        .graphicsLayer {
-                                           translationY = when (pullRefreshIndicatorStyle) {
-                                               AppPullRefreshIndicatorStyle.MIUIX_NATIVE -> 0f
-                                               AppPullRefreshIndicatorStyle.MATERIAL_DEFAULT ->
-                                                   resolveMd3PullContentOffsetPx(
+                                           translationY = resolveMd3PullContentOffsetPx(
                                                        distanceFraction = pullRefreshState.distanceFraction,
                                                        indicatorThresholdPx = PullToRefreshDefaults.PositionalThreshold.toPx(),
                                                        gapPx = 12.dp.toPx(),
                                                    )
-                                               else -> calculateDragOffset()
-                                           }
                                        }
                                        .homeFeedPinchZoom(
                                            enabled = !isSingleColumnMode && homeSettings.gridColumnPinchEnabled,
@@ -2093,7 +2055,7 @@ internal fun HomeScreen(
                         }
                         } // Close page backdrop exposure provider
                 } // Close HorizontalPager lambda
-                        } // Close AppHingeSafeContent
+                        }
             } // Close Box wrapper
                     } // Close wallpaper and feed work provider
         } // Close Scaffold lambda
@@ -2181,7 +2143,6 @@ internal fun HomeScreen(
             selectHomeTopTab = ::selectHomeTopTab,
             requestHomeScrollToTop = ::requestHomeScrollToTop,
             onPartitionClick = onPartitionClick,
-            readyHomeHaze = readyHomeHaze,
             headerUsesHomeHaze = headerUsesHomeHaze,
             isRefreshing = isRefreshing,
             readyHomeMiuixBackdrop = readyHomeMiuixBackdrop,
@@ -2194,7 +2155,7 @@ internal fun HomeScreen(
             isHeaderTransitionRunning = isHeaderTransitionRunning,
             forceLowBlurBudget = forceLowBlurBudget,
             homeInteractionMotionBudget = homeInteractionMotionBudget,
-            homeUiSkinDecoration = homeUiSkinDecoration,
+            homeUiSkinDecoration = null,
             listTopPadding = listTopPadding,
             homeListBottomPadding = homeListBottomPadding,
             isLiquidGlassEnabled = isLiquidGlassEnabled,
@@ -2273,11 +2234,10 @@ internal fun HomeScreen(
             onSettingsClick = onSettingsClick,
             onDrawerProfileClick = onDrawerProfileClick,
             onAccountSwitchClick = onAccountSwitchClick,
-            readyHomeHaze = readyHomeHaze,
             readyHomeMiuixBackdrop = readyHomeMiuixBackdrop,
             isLiquidGlassEnabled = isLiquidGlassEnabled,
             homeLiquidGlassTuning = homeLiquidGlassTuning,
-            homeUiSkinDecoration = homeUiSkinDecoration,
+            homeUiSkinDecoration = null,
             content = scaffoldLayout,
         )
         HomeFeedActionOverlays(
@@ -2696,7 +2656,7 @@ private fun HomeScreenCategoryPageHost(
     )
     val onTodayWatchModeChange = remember(viewModel) { { mode: TodayWatchMode -> viewModel.switchTodayWatchMode(mode) } }
     val onTodayWatchStrategyChange = remember(viewModel) {
-        { strategy: com.android.purebilibili.plugin.sdk.RecommendationStrategy ->
+        { strategy: com.android.purebilibili.core.contracts.RecommendationStrategy ->
             viewModel.switchTodayWatchStrategy(strategy)
         }
     }
@@ -2944,10 +2904,9 @@ private fun BoxScope.HomeChromeOverlayHost(
     selectHomeTopTab: (Int) -> Unit,
     requestHomeScrollToTop: () -> Unit,
     onPartitionClick: () -> Unit,
-    readyHomeHaze: HazeState?,
     headerUsesHomeHaze: Boolean,
     isRefreshing: Boolean,
-    readyHomeMiuixBackdrop: MiuixBackdrop?,
+    readyHomeMiuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     effectiveHomeSettings: com.android.purebilibili.core.store.HomeSettings,
     homeSettings: com.android.purebilibili.core.store.HomeSettings,
     topTabsCollapsedForHeader: Boolean,
@@ -2963,8 +2922,8 @@ private fun BoxScope.HomeChromeOverlayHost(
     isLiquidGlassEnabled: Boolean,
     isHeaderBlurEnabled: Boolean,
     isBottomBarBlurEnabled: Boolean,
-    sleepReminderBackdrop: MiuixBackdrop?,
-    pinchHudBackdrop: MiuixBackdrop?,
+    sleepReminderBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
+    pinchHudBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     homeLiquidGlassTuning: LiquidGlassTuning,
     sleepReminderBannerVisibleState: MutableState<Boolean>,
     sleepReminderBannerHeightPxState: MutableIntState,
@@ -3044,7 +3003,6 @@ private fun BoxScope.HomeChromeOverlayHost(
                     onCategorySelected = selectHomeTopTab,
                     onCategoryReselected = requestHomeScrollToTop,
                     onPartitionClick = onPartitionClick,
-                    hazeState = readyHomeHaze.takeIf { headerUsesHomeHaze },
                     isRefreshing = isRefreshing,
                     pullProgress = 0f,
                     pagerState = pagerState,
@@ -3072,7 +3030,6 @@ private fun BoxScope.HomeChromeOverlayHost(
         isHeaderBlurEnabled = isHeaderBlurEnabled,
         isBottomBarBlurEnabled = isBottomBarBlurEnabled,
         backdrop = sleepReminderBackdrop,
-        hazeState = readyHomeHaze.takeIf { headerUsesHomeHaze },
         liquidGlassTuning = homeLiquidGlassTuning,
         bannerVisibleState = sleepReminderBannerVisibleState,
         bannerHeightPxState = sleepReminderBannerHeightPxState,
@@ -3104,7 +3061,6 @@ private fun BoxScope.HomeChromeOverlayHost(
         currentCategory = currentCategory,
         onVideoClick = wrappedOnVideoClick,
         onDismissVideoCallback = onDismissVideoCallback,
-        hazeState = readyHomeHaze,
         miuixBackdrop = readyHomeMiuixBackdrop,
         backgroundBlurEnabled = homeChromeBlurEnabled,
     )
@@ -3279,15 +3235,10 @@ private fun HomeFeedFeedbackEffects(
     }
     //  [埋点] 页面浏览追踪
     LaunchedEffect(Unit) {
-        com.android.purebilibili.core.util.AnalyticsHelper.logScreenView("HomeScreen")
     }
 
     //  [埋点] 分类切换追踪
     LaunchedEffect(currentCategory) {
-        com.android.purebilibili.core.util.AnalyticsHelper.logCategoryView(
-            categoryName = currentCategory.label,
-            categoryId = currentCategory.tid
-        )
     }
 }
 
@@ -3438,8 +3389,7 @@ private fun HomeDrawerHost(
     onSettingsClick: () -> Unit,
     onDrawerProfileClick: (Dp) -> Unit,
     onAccountSwitchClick: (() -> Unit)?,
-    readyHomeHaze: HazeState?,
-    readyHomeMiuixBackdrop: MiuixBackdrop?,
+    readyHomeMiuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     isLiquidGlassEnabled: Boolean,
     homeLiquidGlassTuning: LiquidGlassTuning,
     homeUiSkinDecoration: HomeUiSkinDecoration?,
@@ -3477,7 +3427,6 @@ private fun HomeDrawerHost(
                     onSettingsClick = onSettingsClick,
                     onProfileClick = onDrawerProfileClick,
                     onAccountSwitchClick = onAccountSwitchClick,
-                    hazeState = readyHomeHaze,
                     isBlurEnabled = isHeaderBlurEnabled,
                     bottomOverlayHeight = drawerBottomOverlayHeight,
                     miuixBackdrop = readyHomeMiuixBackdrop,
@@ -3620,14 +3569,12 @@ private class HomeWallpaperBackdropState(
     val wallpaperTransform: com.android.purebilibili.core.ui.wallpaper.WallpaperTransform,
     val localCardWallpaperPalette: WallpaperPalette?,
     val homeWallpaperBackdropSource: com.android.purebilibili.core.ui.blur.ChromeBackdropSource?,
-    val readyHomeWallpaperBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    val readyHomeWallpaperBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
 )
 
 @Composable
 private fun rememberHomeWallpaperBackdropState(
     context: android.content.Context,
-    homeUiSkinDecoration: com.android.purebilibili.feature.home.components.HomeUiSkinDecoration?,
-    uiSkinState: com.android.purebilibili.core.plugin.skin.UiSkinState,
     homeWallpaperUri: String,
     homeWallpaperIsStatic: Boolean,
     homeWallpaperSelection: com.android.purebilibili.core.store.home.HomeWallpaperSelection,
@@ -3642,29 +3589,7 @@ private fun rememberHomeWallpaperBackdropState(
 ): HomeWallpaperBackdropState {
     val backgroundColor = AppSurfaceTokens.chromeBackground()
     val isLightBackground = remember(backgroundColor) { backgroundColor.luminance() > 0.5f }
-    val sampledTopSkinLuminance by com.android.purebilibili.core.plugin.skin.rememberSkinRegionLuminance(
-        filePath = homeUiSkinDecoration?.topAtmosphereImagePath,
-        topFraction = 0f,
-        bottomFraction = 0.28f,
-    )
-    val useDarkStatusBarIcons = remember(
-        homeUiSkinDecoration,
-        isLightBackground,
-        sampledTopSkinLuminance,
-        uiSkinState.tonePolicy,
-    ) {
-        val fgTint = homeUiSkinDecoration?.topForegroundTint ?: Color.Unspecified
-        resolveHomeStatusBarDarkIcons(
-            hasTopSkinArtwork = !homeUiSkinDecoration?.topAtmosphereImagePath.isNullOrBlank(),
-            skinColorMode = homeUiSkinDecoration?.colorMode,
-            topSkinTintIsLight = homeUiSkinDecoration?.topAtmosphereTint?.luminance()?.let { it > 0.5f }
-                ?: isLightBackground,
-            defaultBackgroundIsLight = isLightBackground,
-            sampledTopArtworkLuminance = sampledTopSkinLuminance,
-            skinForegroundLuminance = if (fgTint != Color.Unspecified) fgTint.luminance() else null,
-            tonePolicy = uiSkinState.tonePolicy,
-        )
-    }
+    val useDarkStatusBarIcons = isLightBackground
     val homeWallpaperBackdropAppearance = remember(
         homeWallpaperUri,
         homeSettings.homeWallpaperEffectMode,
@@ -3812,10 +3737,7 @@ private fun rememberHomeTopChromeMetricsState(
         resolveHomeTopPresetStyle(topChromePolicy, homeSettings.topTabLabelMode)
     }
     val homeTopSearchMetrics = resolveHomeTopSearchRowMetrics(
-        configuredHeight = if (appUiStyle == com.android.purebilibili.core.theme.AppUiStyle.MIUIX &&
-            !homeSettings.homeSearchGlassEnabled
-        ) maxOf(homeTopPresetStyle.searchBarHeight, top.yukonga.miuix.kmp.basic.SearchBarDefaults.InputFieldMinHeight)
-            else homeTopPresetStyle.searchBarHeight,
+        configuredHeight = homeTopPresetStyle.searchBarHeight,
         configuredTabsSpacing = homeTopPresetStyle.searchToTabsSpacing,
         bottomBarSearchEnabled = homeSettings.isBottomBarSearchEnabled,
         hideTopTabs = effectiveHomeSettings.hideTopTabs,
@@ -3928,11 +3850,9 @@ private class HomeChromeBackdropState(
     val sleepReminderNeedsBackdrop: Boolean,
     val pinchHudNeedsBackdrop: Boolean,
     val homeMiuixBackdropSource: com.android.purebilibili.core.ui.blur.ChromeBackdropSource?,
-    val readyHomeMiuixBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
-    val hazeState: dev.chrisbanes.haze.HazeState?,
+    val readyHomeMiuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     val headerUsesHomeHaze: Boolean,
     val recordHomeHaze: Boolean,
-    val readyHomeHaze: dev.chrisbanes.haze.HazeState?,
     val videoPreviewPeekSession: VideoPreviewPeekSession,
 )
 
@@ -4024,19 +3944,12 @@ private fun rememberHomeChromeBackdropState(
             uiStyle = appUiStyle,
             liquidGlassEnabled = isLiquidGlassEnabled,
         ) && (!progressiveTopBlurEnabled || isHeaderBlurEnabled)
-    val hazeState = if (shouldCaptureHomeHaze &&
-        shouldAllowRenderEffectBackedHazeEffect(Build.VERSION.SDK_INT) &&
-        !com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced()
-    ) {
-        rememberRecoverableHazeState(initialBlurEnabled = true)
-    } else null
     val headerUsesHomeHaze =
         topChromeMaterialMode != com.android.purebilibili.feature.home.components.TopTabMaterialMode.PLAIN &&
             !progressiveTopBlurEnabled
     val recordHomeHaze = homeChromeRecordingAllowed && (
         (headerMounted && headerUsesHomeHaze) || (drawerMounted && isHeaderBlurEnabled) || previewNeedsBackdrop
         )
-    val readyHomeHaze = hazeState?.takeIf { recordHomeHaze && recoverableBlurEnabled(it) }
     val videoPreviewPeekSession = remember { VideoPreviewPeekSession() }
     LaunchedEffect(targetVideoItem) {
         if (targetVideoItem == null) {
@@ -4050,10 +3963,8 @@ private fun rememberHomeChromeBackdropState(
         pinchHudNeedsBackdrop = pinchHudNeedsBackdrop,
         homeMiuixBackdropSource = homeMiuixBackdropSource,
         readyHomeMiuixBackdrop = readyHomeMiuixBackdrop,
-        hazeState = hazeState,
         headerUsesHomeHaze = headerUsesHomeHaze,
         recordHomeHaze = recordHomeHaze,
-        readyHomeHaze = readyHomeHaze,
         videoPreviewPeekSession = videoPreviewPeekSession,
     )
 }

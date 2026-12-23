@@ -11,7 +11,7 @@ data class SettingsTabletLayoutPolicy(
 fun shouldUseSettingsSplitLayout(
     widthDp: Int,
     hasVerticalSeparatingHinge: Boolean = false,
-): Boolean = widthDp >= 840 || (hasVerticalSeparatingHinge && widthDp >= 600)
+): Boolean = false
 
 fun shouldRenderSettingsSinglePaneContent(
     widthDp: Int,

@@ -35,13 +35,7 @@ import com.android.purebilibili.core.ui.rememberAppBackIcon
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.globalWallpaperAwareBackground
 import com.android.purebilibili.core.ui.globalWallpaperAwareChromeColor
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
-import com.android.purebilibili.core.ui.blur.recoverableBlurEnabled
 import com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
-import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
 import com.android.purebilibili.core.store.HomeSettings
 import com.android.purebilibili.core.store.SettingsManager
@@ -96,10 +90,7 @@ private fun WeeklySeriesContent(
     val layoutDirection = LocalLayoutDirection.current
     val themeConfig = LocalAppThemeConfig.current
     val lowBlurBudget = isLowBlurBudgetForced()
-    val hazeState = if (themeConfig.headerBlurEnabled && !lowBlurBudget &&
-        shouldAllowRenderEffectBackedHazeEffect(android.os.Build.VERSION.SDK_INT)
-    ) rememberRecoverableHazeState() else null
-    val hazeActive = hazeState?.let { recoverableBlurEnabled(it) } == true
+    val hazeActive = false
     val progressiveRequested = shouldUseBiliPaiProgressiveTopBlur(
         enabled = themeConfig.progressiveTopBlurEnabled && !themeConfig.headerBlurEnabled,
         hasBackdrop = true,
@@ -129,7 +120,7 @@ private fun WeeklySeriesContent(
                 extendBelowBounds = false,
                 modifier = if (hazeActive) {
                     Modifier
-                        .unifiedBlur(hazeState = requireNotNull(hazeState), surfaceType = BlurSurfaceType.HEADER)
+
                         .background(chromeColor.copy(alpha = AppSurfaceTokens.FrostedScrimAlpha))
                 } else Modifier,
             ) {
@@ -158,9 +149,7 @@ private fun WeeklySeriesContent(
                 .fillMaxSize()
                 .then(chromeSource?.modifier ?: Modifier)
                 .then(
-                    if (hazeState != null &&
-                        com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current
-                    ) Modifier.hazeSourceCompat(hazeState) else Modifier
+                    Modifier
                 )
                 .globalWallpaperAwareBackground(pageColor)
                 .padding(

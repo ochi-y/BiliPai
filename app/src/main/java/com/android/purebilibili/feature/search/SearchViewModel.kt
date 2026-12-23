@@ -6,11 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.android.purebilibili.core.database.AppDatabase
 import com.android.purebilibili.core.database.entity.SearchHistory
-import com.android.purebilibili.core.plugin.BuiltinPluginIds
-import com.android.purebilibili.core.plugin.PluginManager
-import com.android.purebilibili.feature.plugin.AdFilterPlugin
 import com.android.purebilibili.feature.plugin.filterVideoTagMatchesCachedAndPrefetch
-import com.android.purebilibili.feature.plugin.filterVideoTagMatchesFromCache
 import com.android.purebilibili.data.model.response.SearchArticleItem
 import com.android.purebilibili.data.model.response.SearchLiveUserItem
 import com.android.purebilibili.data.model.response.SearchPhotoItem
@@ -18,7 +14,7 @@ import com.android.purebilibili.data.model.response.SearchTopicItem
 import com.android.purebilibili.data.model.response.VideoItem
 import com.android.purebilibili.data.model.response.SearchUpItem
 import com.android.purebilibili.data.model.response.SearchType
-import com.android.purebilibili.plugin.sdk.FeedKind
+import com.android.purebilibili.core.contracts.FeedKind
 import com.android.purebilibili.data.model.response.BangumiSearchItem
 import com.android.purebilibili.data.model.response.LiveRoomSearchItem
 import com.android.purebilibili.data.model.response.MatchContestInfo
@@ -307,13 +303,6 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
                         _uiState.update { it.copy(suggestions = emptyList()) }
                     }
                 }
-        }
-        viewModelScope.launch {
-            PluginManager.awaitPluginReady(BuiltinPluginIds.AD_FILTER)
-            val plugin = PluginManager.getPlugin(AdFilterPlugin::class) ?: return@launch
-            plugin.tagLookupUpdates.collectLatest {
-                reFilterResolvedSearchTagContent()
-            }
         }
     }
 
@@ -631,7 +620,6 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
         if (updateDraft) saveHistory(normalizedKeyword)
-        com.android.purebilibili.core.util.AnalyticsHelper.logSearch(normalizedKeyword)
 
         val filters = _uiState.value
         val session = SearchPagingSession(
@@ -816,48 +804,6 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private suspend fun reFilterResolvedSearchTagContent() {
-        val plugin = PluginManager.getEnabledPlugin(AdFilterPlugin::class) ?: return
-        if (!plugin.hasVideoTagRules()) return
-        val snapshot = _uiState.value
-        if (!snapshot.showResults || snapshot.submittedQuery.isBlank()) return
-        val sessionId = snapshot.searchSessionId
-        val query = snapshot.submittedQuery
-        val videos = snapshot.videoItemsForTagBackfill()
-        if (videos.isEmpty()) return
-        val visible = withContext(Dispatchers.Default) {
-            filterVideoTagMatchesFromCache(
-                items = videos,
-                bvid = { it.bvid },
-                asVideoItem = { it },
-            )
-        }
-        if (visible.size == videos.size) return
-        val allowed = visible.mapTo(hashSetOf()) { it.bvid }
-        val blocked = videos.asSequence()
-            .map { it.bvid }
-            .filter { it !in allowed }
-            .toSet()
-        if (blocked.isEmpty()) return
-        val current = _uiState.value
-        if (
-            current.searchSessionId != sessionId ||
-            current.submittedQuery != query ||
-            !current.showResults
-        ) return
-        resolvedBlockedVideoBvids = resolvedBlockedVideoBvids + blocked
-        _uiState.update { state ->
-            if (
-                state.searchSessionId != sessionId ||
-                state.submittedQuery != query ||
-                !state.showResults
-            ) {
-                state
-            } else {
-                state.withoutBlockedVideoTags(blocked)
-            }
-        }
-    }
 
     private fun mergeSearchChunks(chunks: List<SearchPageChunk>): SearchResultPageUiState {
         val last = chunks.lastOrNull()?.page ?: return SearchResultPageUiState()

@@ -120,16 +120,10 @@ import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.LocalComponentMotionEnabled
 import com.android.purebilibili.core.ui.LocalPredictiveBackGestureEnabled
 import com.android.purebilibili.core.ui.ModalWindowBackHandler
-import com.android.purebilibili.core.ui.ModalWindowBlurBehindEffect
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
 import com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
-import com.android.purebilibili.core.ui.blur.recoverableBlurEnabled
 import com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource
 import com.android.purebilibili.core.ui.blur.resolveHomeChromeLiquidGlassEnabled
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
 import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
@@ -141,8 +135,6 @@ import com.android.purebilibili.core.ui.rememberAppHapticFeedback
 import com.android.purebilibili.core.ui.rememberVisualWorkActive
 import com.android.purebilibili.core.ui.popup.appGlassDrawerSurface
 import com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderConfig
-import dev.chrisbanes.haze.HazeState
-import top.yukonga.miuix.kmp.blur.Backdrop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -732,10 +724,7 @@ internal fun AboutDevelopersHoneycombCard(
     val cardExposed = !fullscreenOpen || avatarOwner == HoneycombAvatarOwner.HANDOFF
     val blurAllowed = cardExposed && !lowBlurBudget && LocalChromeBackdropRecordingAllowed.current &&
         shouldAllowRenderEffectBackedHazeEffect(Build.VERSION.SDK_INT)
-    val hazeState = if (blurAllowed) {
-        rememberRecoverableHazeState(userEnabled = true, initialBlurEnabled = true)
-    } else null
-    val hazeReady = hazeState != null && recoverableBlurEnabled(hazeState)
+    val hazeReady = false && false
     val cardContainerColor = AppSurfaceTokens.cardContainer()
     val primaryColor = MaterialTheme.colorScheme.primary
     val dark = isAppInDarkTheme()
@@ -803,7 +792,7 @@ internal fun AboutDevelopersHoneycombCard(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .then(if (hazeState != null) Modifier.hazeSourceCompat(hazeState) else Modifier)
+                        .then(Modifier)
                         .drawWithCache {
                             val glowRadius = size.minDimension * 0.56f
                             val glowBrush = Brush.radialGradient(
@@ -882,7 +871,6 @@ internal fun AboutDevelopersHoneycombCard(
                 ) {
                     AboutHoneycombResetButton(
                         visibleProvider = { isOffCenterState.value },
-                        hazeState = hazeState,
                         hazeReady = hazeReady,
                         motionEnabled = motionEnabled,
                         onClick = {
@@ -898,7 +886,6 @@ internal fun AboutDevelopersHoneycombCard(
                     AboutHoneycombHudIconButton(
                         icon = Icons.Outlined.OpenInFull,
                         contentDescription = stringResource(R.string.w16b_dev_open_fs),
-                        hazeState = hazeState,
                         hazeReady = hazeReady,
                         onClick = {
                             controlsHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -916,7 +903,6 @@ internal fun AboutDevelopersHoneycombCard(
                     AboutHoneycombFocusPill(
                         nodes = nodes,
                         nearestIndexProvider = { nearestIndexState.value },
-                        hazeState = hazeState,
                         hazeReady = hazeReady,
                         motionEnabled = motionEnabled,
                         modifier = Modifier
@@ -961,11 +947,10 @@ internal fun AboutDevelopersHoneycombCard(
 @Composable
 private fun AboutHoneycombResetButton(
     visibleProvider: () -> Boolean,
-    hazeState: HazeState?,
     hazeReady: Boolean,
     motionEnabled: Boolean,
     onClick: () -> Unit,
-    backdrop: Backdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ) {
     AnimatedVisibility(
         visible = visibleProvider(),
@@ -985,7 +970,6 @@ private fun AboutHoneycombResetButton(
         AboutHoneycombHudIconButton(
             icon = Icons.Outlined.MyLocation,
             contentDescription = stringResource(R.string.w16b_dev_recenter),
-            hazeState = hazeState,
             hazeReady = hazeReady,
             onClick = onClick,
             backdrop = backdrop,
@@ -1223,9 +1207,8 @@ private fun AboutDevelopersHoneycombCanvas(
 
 @Composable
 private fun Modifier.honeycombHudPillSurface(
-    hazeState: HazeState?,
     hazeReady: Boolean,
-    backdrop: Backdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ): Modifier {
     val dark = isAppInDarkTheme()
     if (backdrop != null) {
@@ -1250,14 +1233,7 @@ private fun Modifier.honeycombHudPillSurface(
     } else {
         AppSurfaceTokens.divider().copy(alpha = 0.50f)
     }
-    val blurModifier = if (hazeState != null && hazeReady) {
-        Modifier.unifiedBlur(
-            hazeState = hazeState,
-            enabled = true,
-            shape = CircleShape,
-            surfaceType = BlurSurfaceType.GENERIC,
-        )
-    } else {
+    val blurModifier = run {
         Modifier
     }
     return this
@@ -1271,16 +1247,15 @@ private fun Modifier.honeycombHudPillSurface(
 private fun AboutHoneycombHudIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
-    hazeState: HazeState?,
     hazeReady: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    backdrop: Backdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ) {
     Box(
         modifier = modifier
             .size(36.dp)
-            .honeycombHudPillSurface(hazeState = hazeState, hazeReady = hazeReady, backdrop = backdrop)
+            .honeycombHudPillSurface( hazeReady = hazeReady, backdrop = backdrop)
             .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -1297,7 +1272,6 @@ private fun AboutHoneycombHudIconButton(
 private fun AboutHoneycombFocusPill(
     nodes: List<HoneycombNode>,
     nearestIndexProvider: () -> Int,
-    hazeState: HazeState?,
     hazeReady: Boolean,
     motionEnabled: Boolean,
     modifier: Modifier = Modifier,
@@ -1310,7 +1284,7 @@ private fun AboutHoneycombFocusPill(
     Row(
         modifier = modifier
             .widthIn(max = 280.dp)
-            .honeycombHudPillSurface(hazeState = hazeState, hazeReady = hazeReady)
+            .honeycombHudPillSurface( hazeReady = hazeReady)
             .clickable(enabled = interactive, role = Role.Button, onClickLabel = localizedString(R.string.w16b_dev_open_gh_fmt, "打开 ${developer.name} 的 GitHub", developer.name)) {
                 uriHandler.openUri(developer.profileUrl)
             }
@@ -1434,11 +1408,6 @@ private fun AboutHoneycombFullscreenDialog(
             }
         }
 
-        ModalWindowBlurBehindEffect(
-            enabled = blurAllowed,
-            progress = { progress },
-        )
-
         AppPopupWindowHost {
             val scrimAlpha = if (blurAllowed) {
                 if (dark) 0.62f else 0.72f
@@ -1454,10 +1423,7 @@ private fun AboutHoneycombFullscreenDialog(
                 rememberChromeBackdropSource(backdropBackground = scrimColor)
             } else null
             val hudBackdrop = hudSource?.takeIf { it.isReady }?.backdrop
-            val hazeState = if (settled && visualWorkActive && blurAllowed && (!recordHudBackdrop || detailsVisible)) {
-                rememberRecoverableHazeState(userEnabled = true, initialBlurEnabled = true)
-            } else null
-            val hazeReady = hazeState != null && recoverableBlurEnabled(hazeState)
+            val hazeReady = false && false
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1629,7 +1595,7 @@ private fun AboutHoneycombFullscreenDialog(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .then(if (hazeState != null) Modifier.hazeSourceCompat(hazeState) else Modifier)
+                        .then(Modifier)
                         // Record the stage as a sibling of the HUD so its controls never sample themselves.
                         .then(hudSource?.modifier ?: Modifier)
                         .drawWithCache {
@@ -1701,7 +1667,7 @@ private fun AboutHoneycombFullscreenDialog(
                     Box(
                         modifier = Modifier
                             .weight(1f, fill = false)
-                            .honeycombHudPillSurface(hazeState = hazeState, hazeReady = hazeReady, backdrop = hudBackdrop)
+                            .honeycombHudPillSurface( hazeReady = hazeReady, backdrop = hudBackdrop)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {
                         AppText(
@@ -1720,7 +1686,6 @@ private fun AboutHoneycombFullscreenDialog(
                     ) {
                         AboutHoneycombResetButton(
                             visibleProvider = { interactive && isOffCenterState.value },
-                            hazeState = hazeState,
                             hazeReady = hazeReady,
                             backdrop = hudBackdrop,
                             motionEnabled = motionEnabled,
@@ -1738,7 +1703,6 @@ private fun AboutHoneycombFullscreenDialog(
                             modifier = Modifier
                                 .size(36.dp)
                                 .honeycombHudPillSurface(
-                                    hazeState = hazeState,
                                     hazeReady = hazeReady,
                                     backdrop = hudBackdrop,
                                 )
@@ -1760,7 +1724,6 @@ private fun AboutHoneycombFullscreenDialog(
                         AboutHoneycombHudIconButton(
                             icon = Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.w16b_dev_close_fs),
-                            hazeState = hazeState,
                             hazeReady = hazeReady,
                             backdrop = hudBackdrop,
                             onClick = {
@@ -1775,7 +1738,6 @@ private fun AboutHoneycombFullscreenDialog(
                     AboutHoneycombFocusPill(
                         nodes = nodes,
                         nearestIndexProvider = { nearestIndexState.value },
-                        hazeState = hazeState,
                         hazeReady = hazeReady,
                         motionEnabled = motionEnabled,
                         interactive = interactive,

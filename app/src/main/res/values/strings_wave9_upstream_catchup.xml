@@ -11,7 +11,6 @@
     <string name="w9u_podcast_preview_off_full">当前：仅音频封面（默认不解码视频轨，更省电省流量）</string>
     <string name="w9u_podcast_preview_requires_style">切换到「播客随听」界面后生效；默认仅音频封面不解码视频轨</string>
     <string name="w9u_require_stop_playback_off">关闭“离开播放页后停止”后生效</string>
-    <string name="w9u_require_header_blur_off">关闭顶栏磨砂后生效</string>
     <string name="w9u_music_ui_style_album">专辑封面</string>
     <string name="w9u_music_ui_style_podcast">播客随听</string>
     <string name="w9u_podcast_card_preview_short">卡片视频预览</string>
@@ -33,11 +32,9 @@
     <string name="w9u_music_menu_cover_style">切换封面</string>
     <string name="w9u_music_menu_cover_motion">封面律动</string>
     <string name="w9u_music_menu_lyrics_style">歌词界面</string>
-    <string name="w9u_music_menu_theme_color">背景主题色</string>
     <string name="w9u_music_menu_title_collapse">折叠标题</string>
     <string name="w9u_music_menu_layout_auto">自动布局</string>
     <string name="w9u_music_menu_layout_split">双栏分屏</string>
-    <string name="w9u_music_menu_layout_tabletop">悬停模式</string>
     <string name="w9u_music_menu_lyrics_search">搜索歌词</string>
     <string name="w9u_music_menu_subtitle_settings">字幕 / 歌词设置</string>
     <string name="w9u_music_menu_favorite">收藏</string>

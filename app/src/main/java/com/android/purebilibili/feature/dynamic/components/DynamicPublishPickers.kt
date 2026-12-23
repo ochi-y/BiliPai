@@ -28,8 +28,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import com.android.purebilibili.core.plugin.skin.LocalUiSkinState
-import com.android.purebilibili.core.plugin.skin.toSkinEmotePackage
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.AppDialogAction
 import com.android.purebilibili.core.ui.AppShapes
@@ -226,28 +224,24 @@ internal fun DynamicEmotePanel(
     enabled: Boolean = true,
     onSelected: (String) -> Unit,
 ) {
-    val uiSkinState = LocalUiSkinState.current
-    val skinEmotePkg = remember(uiSkinState) { uiSkinState.toSkinEmotePackage() }
     var emotes by remember { mutableStateOf(DynamicEmoteCatalog.snapshot()) }
     var remotePackages by remember { mutableStateOf(DynamicEmoteCatalog.snapshotPackages()) }
-    val packages = remember(skinEmotePkg, remotePackages) {
-        listOfNotNull(skinEmotePkg) + remotePackages
+    val packages = remotePackages
+    var selectedPackageId by remember {
+        mutableStateOf(packages.firstOrNull()?.id)
     }
-    var selectedPackageId by remember(skinEmotePkg?.id) {
-        mutableStateOf(skinEmotePkg?.id ?: packages.firstOrNull()?.id)
-    }
-    var loading by remember { mutableStateOf(emotes.isEmpty() && skinEmotePkg == null) }
+    var loading by remember { mutableStateOf(emotes.isEmpty()) }
     val sessionKey = DynamicEmoteCatalog.currentSessionKey()
     LaunchedEffect(sessionKey) {
         loading = true
         emotes = DynamicEmoteCatalog.ensureLoaded()
         remotePackages = DynamicEmoteCatalog.snapshotPackages()
         if (packages.none { it.id == selectedPackageId }) {
-            selectedPackageId = skinEmotePkg?.id ?: remotePackages.firstOrNull()?.id
+            selectedPackageId = remotePackages.firstOrNull()?.id
         }
         loading = false
     }
-    if (emotes.isEmpty() && skinEmotePkg == null) {
+    if (emotes.isEmpty()) {
         androidx.compose.foundation.layout.Box(modifier, contentAlignment = Alignment.Center) {
             AppText(stringResource(if (loading) R.string.w11_loading_emojis_dots else R.string.w11_no_emojis))
         }

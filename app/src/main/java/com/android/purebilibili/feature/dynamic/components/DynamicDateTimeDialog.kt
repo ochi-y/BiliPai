@@ -22,8 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.AppSpacingTokens
@@ -53,7 +51,7 @@ internal fun DynamicDateTimeDialog(
     var month by remember { mutableStateOf((initial.get(Calendar.MONTH) + 1).toString()) }
     var day by remember { mutableStateOf(initial.get(Calendar.DAY_OF_MONTH).toString()) }
     val time = rememberTimePickerState(initial.get(Calendar.HOUR_OF_DAY), initial.get(Calendar.MINUTE), is24Hour = true)
-    val useWheel = LocalAppUiStyle.current == AppUiStyle.MIUIX || LocalAppThemeConfig.current.liquidGlassEnabled
+    val useWheel = false || LocalAppThemeConfig.current.liquidGlassEnabled
     var hourScrolling by remember { mutableStateOf(false) }
     var minuteScrolling by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }

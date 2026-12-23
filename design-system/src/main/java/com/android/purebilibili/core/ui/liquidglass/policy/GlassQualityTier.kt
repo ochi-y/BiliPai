@@ -13,7 +13,6 @@ import com.android.purebilibili.core.ui.adaptive.DeviceThermalBudgetState
 import com.android.purebilibili.core.ui.adaptive.DeviceThermalTier
 import com.android.purebilibili.core.ui.blur.LocalAppLowBlurBudgetForced
 import com.android.purebilibili.core.ui.blur.LocalFoldableChromeBackdropPaused
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
 /**
  * 液态玻璃四档连续运行预算：
@@ -74,7 +73,7 @@ fun ProvideGlassQualityTier(
     val thermalTierState = DeviceThermalBudgetState.tierFlow.collectAsState()
     val foldablePausedState = rememberUpdatedState(LocalFoldableChromeBackdropPaused.current)
     val transitionSafeState = rememberUpdatedState(transitionSafe)
-    val runtimeShaderSupported = remember { isRuntimeShaderSupported() }
+    val runtimeShaderSupported = remember { false }
     val qualityTierState = remember(lowBlurForcedState, thermalTierState, runtimeShaderSupported) {
         derivedStateOf {
             resolveGlassQualityTier(

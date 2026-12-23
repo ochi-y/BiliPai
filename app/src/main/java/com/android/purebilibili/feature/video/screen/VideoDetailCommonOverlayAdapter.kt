@@ -8,7 +8,6 @@ import com.android.purebilibili.feature.video.ui.components.InteractiveChoiceOve
 import com.android.purebilibili.feature.video.viewmodel.VideoEngagementUiState
 import com.android.purebilibili.feature.video.viewmodel.VideoEngagementViewModel
 import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackViewModel
-import dev.chrisbanes.haze.HazeState
 
 @Composable
 internal fun VideoDetailCommonOverlayAdapter(
@@ -20,7 +19,6 @@ internal fun VideoDetailCommonOverlayAdapter(
     queueTitle: String,
     playlist: List<PlaylistItem>,
     playlistCurrentIndex: Int,
-    hazeState: HazeState,
     queuePresentation: ExternalPlaylistQueueSheetPresentation,
     onDismissQueue: () -> Unit,
     onVideoSelected: (Int, PlaylistItem) -> Unit,
@@ -47,7 +45,6 @@ internal fun VideoDetailCommonOverlayAdapter(
         title = queueTitle,
         playlist = playlist,
         currentIndex = playlistCurrentIndex,
-        hazeState = hazeState,
         presentation = queuePresentation,
         onDismiss = onDismissQueue,
         onVideoSelected = onVideoSelected,

@@ -54,7 +54,6 @@ import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.blur.ChromeBackdropSource
 import com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
 import com.android.purebilibili.core.ui.blur.shouldAllowRuntimeShaderBackedHazeEffect
 import com.android.purebilibili.core.ui.rememberAppChevronUpIcon
 import com.android.purebilibili.data.model.response.BgmInfo
@@ -77,9 +76,6 @@ import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackUiState
 import com.android.purebilibili.feature.video.viewmodel.withEngagementUiState
 import com.android.purebilibili.feature.video.viewmodel.toEngagementSeed
 import com.android.purebilibili.feature.video.player.PlaylistItem
-import dev.chrisbanes.haze.HazeState
-import com.android.purebilibili.core.ui.blur.hazeEffectCompat
-import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
@@ -268,7 +264,6 @@ internal fun VideoDetailPhoneSuccessContentLayer(
     context: Context,
     sortPreferenceScope: CoroutineScope,
     playerState: VideoPlayerState,
-    hazeState: HazeState,
     detailContentVisible: Boolean,
     relatedContentReady: Boolean = true,
     isLeaving: Boolean,
@@ -427,7 +422,7 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                                             showExternalPlaylistQueueBarOnCurrentTab &&
                                             !floatingLiquidBottomInputBar
                                     ) {
-                                        Modifier.hazeSourceCompat(hazeState)
+                                        Modifier
                                     } else Modifier
                                 )
                                 .commentThreadNavigationBlur {
@@ -488,14 +483,8 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                                         pageControl = commentState.pageControl,
                                         pinnedReplyIds = commentState.pinnedReplyIds,
                                     ),
-                                    noteState = VideoContentNoteState(
-                                        aiSummary = success.aiSummary,
-                                        aiSummaryPrompt = success.aiSummaryPrompt,
-                                        videoNoteState = success.videoNoteState,
-                                    ),
                                     presentationState = VideoContentPresentationState(
                                         contentBackdrop = contentBackdrop,
-                                        sponsorVideoLabel = success.sponsorVideoLabel,
                                         danmakuEnabled = danmakuEnabledForDetail,
                                         transitionEnabled = transitionEnabled,
                                         isQuickReturnLimitedForSharedElements = isQuickReturnLimitedForSharedElements,
@@ -582,22 +571,6 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                                         onReportComment = commentActions.reportComment,
                                         onToggleTopComment = commentActions.toggleTopComment,
                                         onCheckCommentFraud = commentActions.checkCommentFraud,
-                                    ),
-                                    noteActions = VideoContentNoteActions(
-                                        onRetryAiSummary = playbackActions.retryAiSummary,
-                                        onCreateNoteDraftFromAiSummary = playbackActions.createVideoNoteDraftFromAiSummary,
-                                        onOpenVideoNoteEditor = playbackActions.openVideoNoteEditor,
-                                        onCloseVideoNoteEditor = playbackActions.closeVideoNoteEditor,
-                                        onVideoNoteDocumentChange = playbackActions.updateVideoNoteEditorDocument,
-                                        onInsertVideoNoteTimestamp = playbackActions.currentVideoNoteTimestamp,
-                                        onVideoNoteTimestampClick = playbackActions.seekTo,
-                                        onSaveVideoNote = playbackActions.saveVideoNote,
-                                        onDeleteVideoNote = playbackActions.deleteVideoNote,
-                                        onRetryVideoNote = playbackActions.retryVideoNote,
-                                        onLoadMorePublicVideoNotes = playbackActions.loadMorePublicVideoNotes,
-                                        onPublicVideoNoteClick = { cvid, _ ->
-                                            onOpenBilibiliLink?.invoke("https://www.bilibili.com/read/cv$cvid")
-                                        },
                                     ),
                                     uiActions = VideoContentUiActions(
                                         onSelectedTabChange = onSelectedTabChange,
@@ -688,7 +661,6 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                                 title = externalPlaylistQueueTitle,
                                 videoCount = playlistItems.size,
                                 onClick = onShowExternalPlaylistQueueSheet,
-                                hazeState = hazeState,
                                 liquidGlassEnabled = floatingLiquidBottomInputBar,
                                 backdrop = bottomInputBarBackdrop,
                                 isScrollInProgressProvider = {
@@ -719,9 +691,8 @@ private fun ExternalPlaylistQueueCollapsedBar(
     title: String,
     videoCount: Int,
     onClick: () -> Unit,
-    hazeState: HazeState,
     liquidGlassEnabled: Boolean,
-    backdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     isScrollInProgressProvider: () -> Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -758,10 +729,7 @@ private fun ExternalPlaylistQueueCollapsedBar(
             .clip(shape)
             .then(
                 if (useHazeEffect) {
-                    Modifier.hazeEffectCompat(
-                        state = hazeState,
-                        style = HazeMaterials.ultraThin()
-                    )
+                    Modifier
                 } else {
                     Modifier
                 }

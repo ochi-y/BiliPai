@@ -156,7 +156,7 @@ internal fun InlineVideoStatusBarBackdrop(
                 )
                 .graphicsLayer { alpha = 1f - state.collapseProgress.value },
         ) {
-            // 直接在局部坐标系做 GPU 高斯模糊，避免转场期暂停 Chrome Backdrop 录制或父级缩放平移时失效/错位。
+            // 直接在局部坐标系做 GPU 高斯模糊，避免转场期暂停 Chrome androidx.compose.ui.graphics.layer.GraphicsLayer 录制或父级缩放平移时失效/错位。
             Box(
                 modifier = Modifier
                     .matchParentSize()

@@ -18,12 +18,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.R
-import com.android.purebilibili.feature.video.ui.overlay.PlayerHingePaneLayout
 import com.android.purebilibili.core.util.AppFoldPosture
 import com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo
 
 /** 只包含直播间背景，顶栏玻璃不得采样包含自身的页面录制。 */
-internal val LocalLiveRoomHeaderBackdrop = compositionLocalOf<top.yukonga.miuix.kmp.blur.Backdrop?> { null }
+internal val LocalLiveRoomHeaderBackdrop = compositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
 
 /** 直播间的窗口布局。播放器、聊天与发送入口由调用方接入同一份房间状态。 */
 @Composable
@@ -66,27 +65,7 @@ internal fun LiveRoomLayout(
                 (liveBackdrop ?: com.android.purebilibili.core.ui.blur.LocalFloatingChromeBackdrop.current)
         ) {
         // 全屏悬停态（Tabletop）由播放器内部将画面收进上半屏、控制条留于下半屏，避免整屏下黑。
-        if (hasObstructingHinge && !tabletopFullscreen) {
-            PlayerHingePaneLayout(
-                modifier = Modifier.fillMaxSize(),
-                primaryContent = {
-                    Column(Modifier.fillMaxSize().focusGroup()) {
-                        if (!isFullscreen) roomHeader()
-                        Box(Modifier.weight(1f).fillMaxWidth()) { movablePlayer() }
-                    }
-                },
-                secondaryContent = if (!isFullscreen) ({
-                    if (superChat == null) {
-                        Box(Modifier.fillMaxSize().focusGroup()) { interaction(false, true) }
-                    } else {
-                        Column(Modifier.fillMaxSize().focusGroup()) {
-                            superChat()
-                            Box(Modifier.weight(1f).fillMaxWidth()) { interaction(false, true) }
-                        }
-                    }
-                }) else null,
-            )
-        } else {
+
             // 播放器固定在同一组合位置；横竖屏和全屏只改变测量及放置，不释放视频输出。
             val split = mode == LiveRoomLayoutMode.LandscapeSplit
             val vertical = mode == LiveRoomLayoutMode.PortraitVerticalOverlay
@@ -161,7 +140,7 @@ internal fun LiveRoomLayout(
                     footerPlaceable.place(0, height - footerHeight)
                 }
             }
-        }
+
         }
     }
 }

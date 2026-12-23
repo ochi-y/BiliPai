@@ -6,10 +6,10 @@ import androidx.compose.ui.Modifier
 import com.android.purebilibili.core.ui.transition.navigationBlurBlend
 import com.android.purebilibili.core.ui.transition.resolveQuantizedNavigationBlurBlendFrame
 import com.android.purebilibili.core.ui.adaptive.MotionTier
-import top.yukonga.miuix.kmp.nav.transition.NavRole
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
-import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import com.android.purebilibili.navigation.runtimehost.transition.NavRole
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransition
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitionScope
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitions
 
 internal fun biliPaiMiuixNavTransition(
     animation: BiliPaiPredictiveBackAnimationStyle,
@@ -33,7 +33,7 @@ internal fun biliPaiMiuixNavTransition(
         BiliPaiPredictiveBackAnimationStyle.MIUIX -> if (progressControlEnabled) {
             miuixPredictiveBackProgressTransition(maxPreviewFraction)
         } else {
-            NavTransitions.MiuixDefault
+            NavTransitions.Default
         }
         BiliPaiPredictiveBackAnimationStyle.AOSP -> AospNavTransition
         BiliPaiPredictiveBackAnimationStyle.SCALE -> scaleNavTransition(exitDirection)

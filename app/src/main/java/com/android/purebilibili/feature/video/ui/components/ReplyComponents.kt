@@ -2,7 +2,6 @@ package com.android.purebilibili.feature.video.ui.components
 
 import com.android.purebilibili.feature.comment.rememberCommentLikeFeedback
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
-import com.android.purebilibili.core.plugin.skin.assetPath
 
 import com.android.purebilibili.R
 import com.android.purebilibili.navigation3.BiliPaiNavKey
@@ -1792,34 +1791,7 @@ fun ReplyItemView(
     } else {
         null
     }
-    val uiSkinState = com.android.purebilibili.core.plugin.skin.LocalUiSkinState.current
-    val selfAccountMid = TokenManager.midCache ?: 0L
-    val currentReplyMemberMid = remember(item.member.mid, item.mid) { resolveReplyMemberMid(item) }
-    val localSkinCommentVisual = remember(
-        showResolvedIdentityDecorations,
-        currentReplyMemberMid,
-        selfAccountMid,
-        uiSkinState,
-    ) {
-        if (!showResolvedIdentityDecorations || selfAccountMid <= 0L || currentReplyMemberMid != selfAccountMid) {
-            null
-        } else {
-            val commentBgPath = uiSkinState.assetPath(
-                com.android.purebilibili.core.plugin.skin.UiSkinSurface.COMMENT_CARD
-            ) { it.commentCardBgImage }
-            if (commentBgPath.isNullOrBlank()) {
-                null
-            } else {
-                val skinColors = uiSkinState.activeSkin?.manifest?.colors
-                FanGroupTagVisual(
-                    fanNumber = uiSkinState.customFanNumber,
-                    cardBgImageUrl = java.io.File(commentBgPath).toURI().toString(),
-                    fanColorHex = skinColors?.commentFanNoColor ?: skinColors?.fanNoColor ?: "",
-                )
-            }
-        }
-    }
-    val biliPaiDecoration = localSkinCommentVisual ?: fanGroupVisual
+    val biliPaiDecoration = fanGroupVisual
     val replyOfficialBadge = remember(item.member.officialVerify) {
         resolveOfficialVerifyBadge(
             type = item.member.officialVerify.type,

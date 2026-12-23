@@ -1,7 +1,6 @@
 package com.android.purebilibili.feature.video.ui.section
 
 import com.android.purebilibili.core.util.FormatUtils
-import com.android.purebilibili.data.model.response.AiSummaryData
 import com.android.purebilibili.data.model.response.ViewInfo
 import com.android.purebilibili.data.model.response.VideoStaff
 import java.util.Locale
@@ -38,26 +37,6 @@ private val CURRENT_AFFAIRS_TITLE_KEYWORDS = listOf(
     "巴以",
     "选举"
 )
-
-internal fun shouldShowAiSummaryEntry(
-    aiSummary: AiSummaryData?,
-    isAiSummaryEntryEnabled: Boolean
-): Boolean {
-    return isAiSummaryEntryEnabled && hasAiSummaryContent(aiSummary)
-}
-
-internal fun hasAiSummaryContent(aiSummary: AiSummaryData?): Boolean {
-    val modelResult = aiSummary?.modelResult ?: return false
-    if (aiSummary.code != 0) return false
-    return modelResult.summary.isNotBlank() || modelResult.outline.isNotEmpty()
-}
-
-internal fun shouldShowVideoNoteEntry(
-    isVideoLoaded: Boolean,
-    aid: Long
-): Boolean {
-    return isVideoLoaded && aid > 0L
-}
 
 internal fun shouldShowInlineOwnerIdentity(showOwnerAvatar: Boolean): Boolean {
     return !showOwnerAvatar
@@ -115,13 +94,6 @@ internal fun resolveCreatorTeamMembers(info: ViewInfo): List<VideoStaff> {
     val owner = info.staff.firstOrNull { it.mid == info.owner.mid }
         ?: VideoStaff(mid = info.owner.mid, name = info.owner.name, face = info.owner.face, title = com.android.purebilibili.core.network.NetworkModule.appContext?.getString(com.android.purebilibili.R.string.w10v_up_short) ?: "UP主")
     return listOf(owner) + info.staff.filter { it.mid != info.owner.mid }
-}
-
-/** 恰饭徽标超过该字数时改为标题上方独立一行，避免挤压标题。 */
-private const val SPONSOR_LABEL_INLINE_MAX_LENGTH = 10
-
-internal fun shouldStackSponsorLabelAboveTitle(label: String): Boolean {
-    return label.length > SPONSOR_LABEL_INLINE_MAX_LENGTH
 }
 
 internal fun shouldEmphasizePrecisePublishTime(

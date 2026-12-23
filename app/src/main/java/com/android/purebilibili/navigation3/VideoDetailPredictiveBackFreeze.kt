@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.awaitCancellation
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitionScope
 
 /** 预测返回只锁住页面状态，不录制或替换整页像素。 */
 internal val LocalVideoDetailPredictiveBackFrozen = compositionLocalOf { false }

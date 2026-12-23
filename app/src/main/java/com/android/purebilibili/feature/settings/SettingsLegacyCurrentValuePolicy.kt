@@ -1,9 +1,7 @@
 package com.android.purebilibili.feature.settings
 
 import android.content.Context
-import com.android.purebilibili.core.theme.AppUiStyle
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import com.android.purebilibili.core.util.localizedString
 import com.android.purebilibili.R
@@ -17,7 +15,7 @@ internal fun legacySettingsCurrentValue(
     state: SettingsUiState,
 ): String = when (settingId) {
     "legacy.001", "legacy.038" -> listOf(
-        if (state.themeSelection == AppUiStyle.MIUIX) "Miuix" else "Material 3",
+        "Material 3",
         state.themeMode.label,
     ).joinToString(" · ")
     "legacy.002", "legacy.046" -> state.homeFeedCardWidthPreset.label
@@ -48,16 +46,6 @@ internal fun legacySettingsCurrentValue(
     else -> ""
 }
 
-internal fun resolveSettingsAssistantContextValue(
-    result: SettingsSearchResult,
-    state: SettingsUiState,
-): String {
-    val directoryValue = settingsItemById(result.settingId)?.readState?.invoke(state).orEmpty()
-    if (directoryValue.isNotBlank()) return directoryValue
-    val legacyValue = legacySettingsCurrentValue(result.settingId, state)
-    if (legacyValue.isNotBlank()) return legacyValue
-    return playbackSettingStateValue(result.settingId, state)
-}
 
 // These category results summarize a specific preference. Use the same owner as its control.
 internal fun legacySettingsValueFlow(context: Context, id: String): Flow<String>? {
@@ -68,26 +56,4 @@ internal fun legacySettingsValueFlow(context: Context, id: String): Flow<String>
     }
     val item = settingsItemById(source) ?: return null
     return item.observeValue?.invoke(context)?.map { "${item.title} · $it" }
-}
-
-private val assistantLiveSettings = setOf(
-    "playback.background_playback_enabled",
-    "playback.stop_playback_on_exit",
-    "playback.mini_player_mode",
-    "playback.audio_focus_enabled",
-    "playback.loudness_normalization_enabled",
-    "playback.sleep_timer_fade_out_enabled",
-    "playback.remember_last_playback_speed",
-    "playback.auto_play_enabled",
-    "playback.auto_highest_quality_enabled",
-    "playback.data_saver_mode",
-    "playback.wifi_quality",
-    "playback.mobile_quality",
-)
-
-internal suspend fun SettingsAssistantContextEntry.withLiveValue(context: Context): SettingsAssistantContextEntry {
-    val source = if (settingId in assistantLiveSettings) {
-        settingsItemById(settingId)?.observeValue?.invoke(context)
-    } else legacySettingsValueFlow(context, settingId)
-    return source?.firstOrNull()?.let { copy(currentValue = it) } ?: this
 }

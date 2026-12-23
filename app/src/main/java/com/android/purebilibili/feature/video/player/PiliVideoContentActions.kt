@@ -20,7 +20,6 @@ import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.feature.video.ui.components.PlayerNativeMenuTheme
 import com.android.purebilibili.data.model.response.Page
-import com.android.purebilibili.data.model.response.PublicVideoNoteItem
 import com.android.purebilibili.data.model.response.ViewInfo
 import com.android.purebilibili.data.repository.ActionRepository
 import com.android.purebilibili.data.repository.VideoRepository
@@ -30,14 +29,6 @@ import com.android.purebilibili.feature.download.DownloadQualityDialog
 import com.android.purebilibili.feature.download.DownloadStreamUnavailableException
 import com.android.purebilibili.feature.download.observeDownloadStreamResolution
 import com.android.purebilibili.feature.download.DownloadTask
-import com.android.purebilibili.feature.video.note.VideoNoteBlock
-import com.android.purebilibili.feature.video.note.VideoNoteContentCodec
-import com.android.purebilibili.feature.video.note.VideoNoteEditorDocument
-import com.android.purebilibili.feature.video.note.VideoNoteLoadStatus
-import com.android.purebilibili.feature.video.note.VideoNotePublicPreview
-import com.android.purebilibili.feature.video.note.VideoNoteUiState
-import com.android.purebilibili.feature.video.note.buildVideoNoteShareText
-import com.android.purebilibili.feature.video.note.resolveVideoNoteEditableDocument
 import com.android.purebilibili.feature.video.usecase.VideoPlaybackUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -88,7 +79,6 @@ private fun rememberPiliVideoContentActionsForIdentity(
     val activePages by rememberUpdatedState(pages)
     val activeTitle by rememberUpdatedState(title)
     var metadata by remember { mutableStateOf<ViewInfo?>(null) }
-    var noteState by remember { mutableStateOf(VideoNoteUiState()) }
     var showNotes by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var publicPage by remember { mutableStateOf(1) }
@@ -116,18 +106,6 @@ private fun rememberPiliVideoContentActionsForIdentity(
         require(cid > 0L && (info.cid == cid || info.pages.any { it.cid == cid })) { context.getString(R.string.w10b_part_not_found) }
         metadata = info
         return info
-    }
-    fun share(document: VideoNoteEditorDocument) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, document.title.ifBlank { activeTitle })
-            putExtra(Intent.EXTRA_TEXT, buildVideoNoteShareText(activeTitle, bvid, document))
-        }
-        try {
-            context.startActivity(Intent.createChooser(intent, context.getString(R.string.w10b_share_video_note)))
-        } catch (_: android.content.ActivityNotFoundException) {
-            feedback(context.getString(R.string.w10b_no_app_share_note))
-        }
     }
     PlayerNativeMenuTheme {
     coverToSave?.let { targetUrl ->
@@ -267,21 +245,3 @@ private fun rememberPiliVideoContentActionsForIdentity(
         }
     )
 }
-
-internal fun buildPiliVideoNoteTimestamp(cid: Long, pages: List<Page>, positionMs: Long): VideoNoteBlock.Timestamp? {
-    if (cid <= 0L) return null
-    val index = pages.indexOfFirst { it.cid == cid }
-    if (pages.isNotEmpty() && index < 0) return null
-    return VideoNoteBlock.Timestamp(
-        seconds = positionMs.coerceAtLeast(0L) / 1000L,
-        cid = cid,
-        index = index.coerceAtLeast(0),
-        cidCount = pages.size.coerceAtLeast(1)
-    )
-}
-
-private fun PublicVideoNoteItem.toPiliPreview() = VideoNotePublicPreview(
-    cvid = cvid, title = title, summary = summary, authorName = author?.name.orEmpty(),
-    authorMid = author?.mid ?: 0L, authorFace = author?.face.orEmpty(), authorLevel = author?.level ?: 0,
-    authorSenior = (author?.isSeniorMember ?: 0) == 1, pubtime = pubtime, webUrl = webUrl, likes = likes
-)

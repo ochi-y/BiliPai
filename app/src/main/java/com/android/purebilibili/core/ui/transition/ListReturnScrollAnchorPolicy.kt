@@ -11,7 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.yield
 import kotlin.math.abs
-import top.yukonga.miuix.kmp.nav.core.LocalNavEntryContentVisible
+import com.android.purebilibili.navigation.runtimehost.core.LocalNavEntryContentVisible
 
 /**
  * 列表页离开前冻结的滚动锚点，用于二级详情页（如 VideoDetail）一镜到底返回后

@@ -20,8 +20,6 @@ import com.android.purebilibili.core.store.BottomBarSearchLayoutMode
 import com.android.purebilibili.core.store.HomeFeedCardWidthPreset
 import com.android.purebilibili.core.store.LiquidGlassMode
 import com.android.purebilibili.core.store.LiquidGlassAdvancedSettings
-import com.android.purebilibili.core.store.LiquidGlassReadabilityMode
-import com.android.purebilibili.core.store.home.LiquidGlassSettingsStore
 import com.android.purebilibili.core.store.allManagedAppIconLauncherAliases
 import com.android.purebilibili.core.store.resolveDefaultLiquidGlassStrength
 import com.android.purebilibili.core.store.resolveLegacyLiquidGlassProgress
@@ -76,7 +74,6 @@ data class SettingsUiState(
     val themeMode: AppThemeMode = AppThemeMode.FOLLOW_SYSTEM,
     val darkThemeSchedule: DarkThemeSchedule = DarkThemeSchedule(),
     val darkThemeStyle: DarkThemeStyle = DarkThemeStyle.DEFAULT,
-    val appLanguage: AppLanguage = AppLanguage.FOLLOW_SYSTEM,
     val dynamicColor: Boolean = true,
     val md3ColorSource: Md3ColorSource = Md3ColorSource.FOLLOW_WALLPAPER,
     val md3CustomColorHex: String = "#007AFF",
@@ -119,8 +116,6 @@ data class SettingsUiState(
     val doubleTapLike: Boolean = true,
 
     //  空降助手
-    val sponsorBlockEnabled: Boolean = false,
-    val sponsorBlockAutoSkip: Boolean = true,
     // [新增] 触感反馈
     val hapticFeedbackEnabled: Boolean = true,
     val topBarLiquidGlassEnabled: Boolean = false,
@@ -153,7 +148,6 @@ private data class CoreSettings(
     val themeMode: AppThemeMode,
     val darkThemeSchedule: DarkThemeSchedule,
     val darkThemeStyle: DarkThemeStyle,
-    val appLanguage: AppLanguage,
     val dynamicColor: Boolean,
     val md3ColorSource: Md3ColorSource,
     val md3CustomColorHex: String,
@@ -223,8 +217,6 @@ data class ExperimentalSettings(
     val prefetchVideo: Boolean,
     val doubleTapLike: Boolean,
     //  空降助手
-    val sponsorBlockEnabled: Boolean,
-    val sponsorBlockAutoSkip: Boolean
 )
 
 private data class BaseSettings(
@@ -233,7 +225,6 @@ private data class BaseSettings(
     val themeMode: AppThemeMode,
     val darkThemeSchedule: DarkThemeSchedule,
     val darkThemeStyle: DarkThemeStyle,
-    val appLanguage: AppLanguage,
     val dynamicColor: Boolean,
     val md3ColorSource: Md3ColorSource,
     val md3CustomColorHex: String,
@@ -313,16 +304,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     // 设置目的地退出不取消已接受的编辑；串行写入保持连续操作的提交顺序。
     private val navigationEditMutex = Mutex()
 
-    fun saveBottomBarConfiguration(order: List<String>, visible: Set<String>) {
-        val savedOrder = order.toList()
-        val savedVisible = visible.toSet()
-        viewModelScope.launch {
-            navigationEditMutex.withLock {
-                SettingsManager.setBottomBarConfiguration(context, savedOrder, savedVisible)
-            }
-        }
-    }
-
     fun saveTopTabConfiguration(order: List<String>, visible: Set<String>) {
         val savedOrder = order.toList()
         val savedVisible = visible.toSet()
@@ -379,7 +360,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         SettingsManager.getHwDecode(context).asAnyFlow(),
         SettingsManager.getThemeMode(context).asAnyFlow(),
         SettingsManager.getDarkThemeStyle(context).asAnyFlow(),
-        SettingsManager.getAppLanguage(context).asAnyFlow(),
         SettingsManager.getDynamicColor(context).asAnyFlow(),
         SettingsManager.getMd3ColorSource(context).asAnyFlow(),
         SettingsManager.getMd3CustomColorHex(context).asAnyFlow(),
@@ -397,17 +377,16 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             themeSelection = values[0] as AppUiStyle,
             hwDecode = values[1] as Boolean,
             themeMode = values[2] as AppThemeMode,
-            darkThemeSchedule = values[11] as DarkThemeSchedule,
+            darkThemeSchedule = values[10] as DarkThemeSchedule,
             darkThemeStyle = values[3] as DarkThemeStyle,
-            appLanguage = values[4] as AppLanguage,
-            dynamicColor = values[5] as Boolean,
-            md3ColorSource = values[6] as Md3ColorSource,
-            md3CustomColorHex = values[7] as String,
-            seedPaletteStyle = values[13] as SeedPaletteStyle,
-            colorStyle = values[8] as PaletteStyle,
-            colorSpec = values[9] as ColorSpec.SpecVersion,
-            colorContrast = values[12] as Contrast,
-            bgPlay = values[10] as Boolean
+            dynamicColor = values[4] as Boolean,
+            md3ColorSource = values[5] as Md3ColorSource,
+            md3CustomColorHex = values[6] as String,
+            seedPaletteStyle = values[12] as SeedPaletteStyle,
+            colorStyle = values[7] as PaletteStyle,
+            colorSpec = values[8] as ColorSpec.SpecVersion,
+            colorContrast = values[11] as Contrast,
+            bgPlay = values[9] as Boolean
         )
     }
     
@@ -610,16 +589,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         SettingsManager.getAutoSkipOpEd(context),
         SettingsManager.getPrefetchVideo(context),
         SettingsManager.getDoubleTapLike(context),
-        SettingsManager.getSponsorBlockEnabled(context),
-        SettingsManager.getSponsorBlockAutoSkip(context)
     ) { values ->
         ExperimentalSettings(
             auto1080p = values[0],
             autoSkipOpEd = values[1],
             prefetchVideo = values[2],
             doubleTapLike = values[3],
-            sponsorBlockEnabled = values[4],
-            sponsorBlockAutoSkip = values[5]
         )
     }
     
@@ -631,7 +606,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             themeMode = core.themeMode,
             darkThemeSchedule = core.darkThemeSchedule,
             darkThemeStyle = core.darkThemeStyle,
-            appLanguage = core.appLanguage,
             dynamicColor = core.dynamicColor,
             md3ColorSource = core.md3ColorSource,
             md3CustomColorHex = core.md3CustomColorHex,
@@ -699,7 +673,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             themeMode = settings.themeMode,
             darkThemeSchedule = settings.darkThemeSchedule,
             darkThemeStyle = settings.darkThemeStyle,
-            appLanguage = settings.appLanguage,
             dynamicColor = settings.dynamicColor,
             md3ColorSource = settings.md3ColorSource,
             md3CustomColorHex = settings.md3CustomColorHex,
@@ -757,8 +730,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             prefetchVideo = experimental.prefetchVideo,
             doubleTapLike = experimental.doubleTapLike,
             //  空降助手
-            sponsorBlockEnabled = experimental.sponsorBlockEnabled,
-            sponsorBlockAutoSkip = experimental.sponsorBlockAutoSkip
         )
     }.stateIn(
         scope = viewModelScope,
@@ -835,47 +806,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val lastAppearanceChange = MutableStateFlow<AppearanceUndo?>(null)
     internal val appearanceUndo = lastAppearanceChange.asStateFlow()
 
-    internal fun applyAppearanceRecipe(recipe: AppearanceSceneRecipe) = applySceneRecipe { context ->
-        var undo: AppearanceUndo? = null
-        val cached = try {
-            editAppearanceRecipe(context, recipe) { undo = applyAppearancePreferences(it, recipe) }
-        } catch (error: IOException) {
-            reportRecipeFailure(error)
-            return@applySceneRecipe
-        }
-        if (undo != null) lastAppearanceChange.value = undo
-        com.android.purebilibili.core.util.AnalyticsHelper.logRecipeApplied(
-            category = "appearance", recipeId = recipe.name.lowercase(),
-        )
-        AppStatusPillBus.showOrToast(context, when {
-            !cached -> context.getString(R.string.recipe_cache_warning)
-            undo == null -> context.getString(R.string.recipe_unchanged)
-            else -> recipe.summaryToast
-        })
-    }
-
-    internal fun undoAppearanceRecipe(change: AppearanceUndo) = applySceneRecipe { context ->
-        if (lastAppearanceChange.value !== change) return@applySceneRecipe
-        var restored = false
-        val cached = try {
-            editAppearanceRecipe(context, change.recipe) { restored = change.restore(it) }
-        } catch (error: IOException) {
-            reportRecipeFailure(error)
-            return@applySceneRecipe
-        }
-        lastAppearanceChange.value = null
-        val message = when {
-            !restored -> R.string.recipe_undo_conflict
-            !cached -> R.string.recipe_cache_warning
-            else -> R.string.recipe_restored
-        }
-        AppStatusPillBus.showOrToast(context, context.getString(message))
-    }
-
-    internal fun clearAppearanceUndo() {
-        lastAppearanceChange.value = null
-    }
-
     private fun reportRecipeFailure(error: IOException) {
         com.android.purebilibili.core.util.Logger.e("SettingsViewModel", "Appearance preference write failed", error)
         AppStatusPillBus.showOrToast(context, context.getString(R.string.recipe_save_failed))
@@ -892,7 +822,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setThemePresentation(selection: AppUiStyle, liquidGlassEnabled: Boolean) {
         viewModelScope.launch {
             SettingsManager.setThemePresentation(context, selection, liquidGlassEnabled)
-            com.android.purebilibili.core.util.AnalyticsHelper.logSettingChange("ui_style", selection.name.lowercase())
         }
     }
 
@@ -908,18 +837,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setThemeMode(mode: AppThemeMode) { 
         viewModelScope.launch { 
             SettingsManager.setThemeMode(context, mode, disableSchedule = true)
-            com.android.purebilibili.core.util.AnalyticsHelper.logSettingChange("theme_mode", mode.name.lowercase())
         } 
     }
     fun setDarkThemeStyle(style: DarkThemeStyle) {
         viewModelScope.launch {
             SettingsManager.setDarkThemeStyle(context, style)
-            com.android.purebilibili.core.util.AnalyticsHelper.logSettingChange("dark_theme_style", style.name.lowercase())
-        }
-    }
-    fun setAppLanguage(appLanguage: AppLanguage) {
-        viewModelScope.launch {
-            SettingsManager.setAppLanguage(context, appLanguage)
         }
     }
     fun setAppIconStyle(iconStyle: AppIconStyle) {
@@ -1048,53 +970,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     //  [新增] 底栏显示模式 (0=图标+文字, 1=仅图标, 2=仅文字)
     fun setBottomBarLabelMode(mode: Int) { viewModelScope.launch { SettingsManager.setBottomBarLabelMode(context, mode) } }
     
-
-
-    fun toggleHeaderBlur(value: Boolean) {
-        viewModelScope.launch {
-            val resolved = resolveTopBarBlurToggleState(
-                enableHeaderBlur = value,
-                currentProgressiveTopBlurEnabled = state.value.progressiveTopBlurEnabled
-            )
-            SettingsManager.setTopBarVisualEffects(
-                context = context,
-                headerBlurEnabled = resolved.headerBlurEnabled,
-                progressiveTopBlurEnabled = resolved.progressiveTopBlurEnabled
-            )
-        }
-    }
-    fun toggleProgressiveTopBlur(value: Boolean) {
-        viewModelScope.launch {
-            val resolved = resolveProgressiveTopBlurToggleState(
-                enableProgressiveTopBlur = value,
-                currentHeaderBlurEnabled = state.value.headerBlurEnabled
-            )
-            SettingsManager.setTopBarVisualEffects(
-                context = context,
-                headerBlurEnabled = resolved.headerBlurEnabled,
-                progressiveTopBlurEnabled = resolved.progressiveTopBlurEnabled
-            )
-        }
-    }
     fun toggleProgressiveTopFade(value: Boolean) {
         viewModelScope.launch {
             SettingsManager.setProgressiveTopFadeEnabled(context, value)
         }
     }
     fun toggleHeaderCollapse(value: Boolean) { viewModelScope.launch { SettingsManager.setHeaderCollapseEnabled(context, value) } }
-    fun toggleBottomBarBlur(value: Boolean) {
-        viewModelScope.launch {
-            val resolved = resolveBottomBarBlurToggleState(
-                enableBottomBarBlur = value,
-                currentLiquidGlassEnabled = state.value.bottomBarLiquidGlassEnabled
-            )
-            SettingsManager.setBottomBarVisualEffects(
-                context = context,
-                blurEnabled = resolved.bottomBarBlurEnabled,
-                liquidGlassEnabled = resolved.liquidGlassEnabled
-            )
-        }
-    }
+
     fun setBlurIntensity(intensity: BlurIntensity) { viewModelScope.launch { SettingsManager.setBlurIntensity(context, intensity) } }  //  模糊强度设置
     
     //  [新增] 卡片进场动画开关
@@ -1106,12 +988,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun toggleLiveSurfaceCardTransition(value: Boolean) {
         viewModelScope.launch {
             SettingsManager.setLiveSurfaceCardTransitionEnabled(context, value)
-        }
-    }
-
-    fun toggleVideoTransitionRealtimeBlur(value: Boolean) {
-        viewModelScope.launch {
-            SettingsManager.setVideoTransitionRealtimeBlurEnabled(context, value)
         }
     }
 
@@ -1132,9 +1008,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun togglePrefetchVideo(value: Boolean) { viewModelScope.launch { SettingsManager.setPrefetchVideo(context, value) } }
     fun toggleDoubleTapLike(value: Boolean) { viewModelScope.launch { SettingsManager.setDoubleTapLike(context, value) } }
     
-    //  [新增] 空降助手
-    fun toggleSponsorBlock(value: Boolean) { viewModelScope.launch { SettingsManager.setSponsorBlockEnabled(context, value) } }
-    fun toggleSponsorBlockAutoSkip(value: Boolean) { viewModelScope.launch { SettingsManager.setSponsorBlockAutoSkip(context, value) } }
     
     // [New] Splash Screen
     fun toggleSplashEnabled(value: Boolean) { viewModelScope.launch { SettingsManager.setSplashEnabled(context, value) } }
@@ -1164,13 +1037,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setBottomBarSearchLayoutMode(mode: BottomBarSearchLayoutMode) {
         viewModelScope.launch {
             SettingsManager.setBottomBarSearchLayoutMode(context, mode)
-        }
-    }
-
-    fun toggleAndroidNativeLiquidGlass(enabled: Boolean) {
-        viewModelScope.launch {
-            SettingsManager.setAndroidNativeLiquidGlassEnabled(context, enabled)
-            com.android.purebilibili.core.util.AnalyticsHelper.logSettingChange("liquid_glass", enabled.toString())
         }
     }
 
@@ -1212,33 +1078,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun applyLiquidGlassPreset(preset: com.android.purebilibili.core.store.LiquidGlassAdvancedPreset) {
-        viewModelScope.launch {
-            SettingsManager.setLiquidGlassAdvancedSettings(
-                context,
-                com.android.purebilibili.core.store.resolveLiquidGlassAdvancedPreset(preset),
-                presetProgress = when (preset) {
-                    com.android.purebilibili.core.store.LiquidGlassAdvancedPreset.READABLE ->
-                        com.android.purebilibili.core.store.READABLE_GLASS_PRESET_PROGRESS
-                    com.android.purebilibili.core.store.LiquidGlassAdvancedPreset.BALANCED ->
-                        com.android.purebilibili.core.store.BALANCED_GLASS_PRESET_PROGRESS
-                    com.android.purebilibili.core.store.LiquidGlassAdvancedPreset.CLASSIC_FROSTED ->
-                        com.android.purebilibili.core.store.CLASSIC_FROSTED_GLASS_PROGRESS
-                    else -> null
-                },
-            )
-        }
-    }
-
     fun setLiquidGlassAdvancedSettings(settings: LiquidGlassAdvancedSettings) {
         viewModelScope.launch {
             SettingsManager.setLiquidGlassAdvancedSettings(context, settings)
-        }
-    }
-
-    fun setLiquidGlassReadabilityMode(mode: LiquidGlassReadabilityMode) {
-        viewModelScope.launch {
-            LiquidGlassSettingsStore.setReadabilityMode(context, mode)
         }
     }
 

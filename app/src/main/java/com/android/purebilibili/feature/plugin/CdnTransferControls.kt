@@ -1,6 +1,6 @@
 package com.android.purebilibili.feature.plugin
 
-import com.android.purebilibili.plugin.sdk.Plugin
+import com.android.purebilibili.core.contracts.Plugin
 
 interface CdnTransferControls : Plugin {
     fun canUseParallelDownload(): Boolean

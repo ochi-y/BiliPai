@@ -58,7 +58,6 @@ import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.ui.LocalAppPopupWindowHostRenderer
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
-import com.android.purebilibili.core.ui.ModalWindowBlurBehindEffect
 import com.android.purebilibili.core.ui.appContentDialogWidth
 import com.android.purebilibili.core.ui.appDialogBackMotion
 import com.android.purebilibili.core.ui.currentAppSemanticIconFamily
@@ -66,13 +65,6 @@ import com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull
 import com.android.purebilibili.core.ui.resolveAppContentDialogLayoutPolicy
 import com.android.purebilibili.core.ui.resolveAppContentDialogProperties
 import kotlin.math.round
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import com.android.purebilibili.core.ui.toCachedImageVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.CallOutMenu
-import top.yukonga.miuix.kmp.icon.symbol.Ok as NativeCheck
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.preference.WindowSpinnerPreference
 
 enum class AppSingleChoicePresentation(val storageValue: String) {
     WINDOW_POPUP("window_popup"),
@@ -227,7 +219,7 @@ fun <T> AppSingleChoicePreference(
                         AppGlassChoiceValueText(
                             text = selectedLabel.orEmpty(),
                             // Match the corresponding native preference value; glass only changes the control surface.
-                            style = if (LocalAppUiStyle.current == AppUiStyle.MIUIX ||
+                            style = if (false ||
                                 com.android.purebilibili.core.ui.rememberResolvedAppListItemStyle() == com.android.purebilibili.core.ui.AppListItemStyle.NATIVE
                             ) {
                                 MaterialTheme.typography.bodySmall
@@ -241,10 +233,10 @@ fun <T> AppSingleChoicePreference(
                             val useMiuixIcons = phosphorUnfold == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
                             Icon(
                                 imageVector = phosphorUnfold
-                                    ?: if (useMiuixIcons) MiuixIcons.Symbol.CallOutMenu.toCachedImageVector(SymbolWeights.Light) else Icons.Default.UnfoldMore,
+                                    ?: Icons.Default.UnfoldMore,
                                 contentDescription = null,
                                 tint = AppContentColors.secondaryText(),
-                                modifier = if (useMiuixIcons) Modifier.size(width = 10.dp, height = 16.dp) else Modifier.size(16.dp),
+                                modifier = Modifier.size(16.dp),
                             )
                         }
                     }
@@ -263,56 +255,6 @@ fun <T> AppSingleChoicePreference(
         return
     }
 
-    if (presentation == AppSingleChoicePresentation.WINDOW_POPUP &&
-        LocalAppUiStyle.current == AppUiStyle.MIUIX
-    ) {
-        val selectedIndex = options.indexOfFirst { it.value == selectedValue }
-        val dropdownItems = remember(options, optionLeading) {
-            options.map { option ->
-                DropdownItem(
-                    text = option.label,
-                    summary = option.description,
-                    icon = if (optionLeading != null) {
-                        { iconModifier -> Box(modifier = iconModifier) { optionLeading(option.value) } }
-                    } else null,
-                )
-            }
-        }
-        val menuHaptic = com.android.purebilibili.core.ui.rememberAppHapticFeedback(com.android.purebilibili.core.ui.AppHapticScene.MENUS)
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalHapticFeedback provides menuHaptic) {
-            WindowSpinnerPreference(
-                items = dropdownItems,
-                selectedIndex = selectedIndex,
-                title = title,
-                summary = subtitle,
-                enabled = enabled,
-                modifier = modifier.alpha(if (enabled) 1f else 0.6f),
-                startAction = leadingContent ?: icon?.let { imageVector ->
-                    {
-                        if (useColorfulPreferenceIcons() || com.android.purebilibili.core.ui.rememberResolvedAppIconStyle() == com.android.purebilibili.core.ui.AppIconStyle.THEME_CONTAINER) {
-                            AppPreferenceLeadingIcon(title = title, imageVector = imageVector)
-                        } else {
-                            // Keep the original spinner renderer outside Miuix settings.
-                            Icon(
-                                imageVector = imageVector,
-                                contentDescription = null,
-                                tint = rememberAdaptivePreferenceIconTint(iconTint),
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
-                    }
-                },
-                onSelectedIndexChange = { index ->
-                    options.getOrNull(index)?.value?.let { requestedValue ->
-                        if (shouldDispatchAppChoiceSelection(selectedValue, requestedValue)) {
-                            onValueChange(requestedValue)
-                        }
-                    }
-                },
-            )
-        }
-        return
-    }
 
     // MD3 预设或居中弹窗模式：统一样式渲染条目，保证列表间距与弹出样式无关。
     // 「跟随选项弹出」时点击条目在锚点处展开 MD3 DropdownMenu。
@@ -373,7 +315,7 @@ fun <T> AppSingleChoicePreference(
                                         val useMiuixIcons = phosphorCheck == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
                                         Icon(
                                             imageVector = phosphorCheck
-                                                ?: if (useMiuixIcons) MiuixIcons.Symbol.NativeCheck.toCachedImageVector() else Icons.Default.Check,
+                                                ?: Icons.Default.Check,
                                             contentDescription = null,
                                             tint = AppContentColors.link(),
                                             modifier = if (useMiuixIcons || phosphorCheck != null) Modifier.size(20.dp) else Modifier,
@@ -655,7 +597,7 @@ private fun PreferenceGlassDialog(
     ) {
         val back = remember { AppDialogBackState() }
         AppDialogPredictiveBackHandler(back, onBackCompleted = onDismissRequest)
-        ModalWindowBlurBehindEffect(progress = { 1f - back.progress })
+
         AppPopupStatusPillHost()
         AppPopupSurface(
             type = AppPopupSurfaceType.DIALOG,

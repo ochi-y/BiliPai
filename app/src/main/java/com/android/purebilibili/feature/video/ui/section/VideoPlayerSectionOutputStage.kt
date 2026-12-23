@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.ui.PlayerView
 import com.android.purebilibili.core.store.SettingsManager
-import com.android.purebilibili.core.ui.foldable.ReportActiveFoldableSurfaceView
 import com.android.purebilibili.core.ui.transition.LocalVideoCardTransitionBackgroundState
 import com.android.purebilibili.core.ui.transition.VideoCardTransitionBackgroundPhase
 import com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo
@@ -117,10 +116,6 @@ internal fun VideoPlayerOutputStage(
             params.useTextureSurface
     }
 
-    // 诊断日志开关变化频率极低；在此局部收集，只影响本区域的重组。
-    val playerDiagnosticLoggingEnabled by remember(context) {
-        SettingsManager.getPlayerDiagnosticLoggingEnabled(context)
-    }.collectAsStateWithLifecycle(initialValue = true)
     val currentVideoInfo = (params.uiState as? VideoPlaybackUiState.Success)?.info
     val miniPlayerMotion = LocalVideoMiniPlayerMotion.current
     val returnFrameCapture = miniPlayerMotion ?: LocalVideoWindowReturnCapture.current
@@ -259,10 +254,6 @@ internal fun VideoPlayerOutputStage(
                 measuredPlayerViewportSize = params.measuredPlayerViewportSize,
                 viewportPlacement = params.viewportPlacement,
                 isTransitionActive = isTransitionActiveState.value,
-            )
-
-            ReportActiveFoldableSurfaceView(
-                active = params.isPlayerSurfaceReady && !params.useTextureSurface,
             )
 
             // Keep the viewport and cover mounted while the persisted surface choice loads.

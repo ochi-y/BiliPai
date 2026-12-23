@@ -121,10 +121,7 @@ import com.android.purebilibili.core.ui.AppStatusPillBus
 internal fun resolveDynamicDetailBottomBarColor(
     uiStyle: AppUiStyle,
     colorScheme: ColorScheme,
-): Color = when (uiStyle) {
-    AppUiStyle.MIUIX -> colorScheme.background
-    AppUiStyle.MATERIAL3 -> colorScheme.surface
-}
+): Color = colorScheme.surface
 
 @Composable
 private fun DynamicDetailCommentDock(
@@ -285,7 +282,7 @@ fun DynamicDetailScreen(
     //  [新增] 大屏/横屏及折叠屏铰链避让分栏：右栏评论列表
     val commentListState = rememberLazyListState()
     val dynamicAdaptiveInfo = com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo.current
-    val useSplitLayout = LocalWindowSizeClass.current.shouldUseSplitLayout || dynamicAdaptiveInfo.shouldAvoidHinge
+    val useSplitLayout = false
     val activeCommentListState = if (useSplitLayout) commentListState else detailListState
     val bottomBarMode = rememberSettingsNavigationConfiguration().bottomBarVisibilityMode
     val autoHideCommentBar = bottomBarMode == SettingsManager.BottomBarVisibilityMode.SCROLL_HIDE

@@ -6,14 +6,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastRoundToInt
-import top.yukonga.miuix.kmp.nav.runtime.boundedNavGestureProgress
-import top.yukonga.miuix.kmp.nav.transition.NavMotion
-import top.yukonga.miuix.kmp.nav.transition.NavSettlePhase
-import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
-import top.yukonga.miuix.kmp.nav.transition.NavTransitions
-import top.yukonga.miuix.kmp.nav.transition.navDirectionalTransition
+import com.android.purebilibili.navigation.runtimehost.runtime.boundedNavGestureProgress
+import com.android.purebilibili.navigation.runtimehost.transition.NavMotion
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettlePhase
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettleSpec
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransition
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitionScope
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransitions
+import com.android.purebilibili.navigation.runtimehost.transition.navDirectionalTransition
 
 internal const val MIUIX_PREDICTIVE_BACK_DEFAULT_MAX_PROGRESS_PERCENT = 100
 internal const val MIUIX_PREDICTIVE_BACK_SETTLE_DURATION_MILLIS = 300
@@ -97,8 +97,8 @@ internal fun miuixPredictiveBackProgressTransition(maxPreviewFraction: Float): N
         }
     }
     return navDirectionalTransition(
-        push = NavTransitions.MiuixDefault,
-        pop = NavTransitions.MiuixDefault,
+        push = NavTransitions.Default,
+        pop = NavTransitions.Default,
         predictivePop = pop,
     )
 }

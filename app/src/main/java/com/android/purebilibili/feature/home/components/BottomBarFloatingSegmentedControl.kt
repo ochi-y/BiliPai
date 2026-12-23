@@ -45,9 +45,6 @@ import com.android.purebilibili.core.ui.wallpaper.LocalGlobalWallpaperBackdropSo
 import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.components.clipLiquidDockScrollContent
 import com.android.purebilibili.feature.home.components.miuix.DampedDragTrackingMode
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 
 /**
  * Reuse wrapper around [FloatingBottomBar]. No local drawBackdrop / lens / vibrancy.
@@ -71,7 +68,7 @@ internal fun BottomBarFloatingSegmentedControl(
     liquidGlassEffectsEnabled: Boolean,
     dragSelectionEnabled: Boolean,
     longPressDragSelectionEnabled: Boolean,
-    miuixBackdrop: Backdrop?,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     containerColorOverride: Color? = null,
     selectedTextColorOverride: Color?,
     unselectedTextColorOverride: Color?,

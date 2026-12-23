@@ -102,7 +102,6 @@ import com.android.purebilibili.core.ui.components.AppDropdownMenu
 import com.android.purebilibili.core.ui.components.AppDropdownMenuItem
 import com.android.purebilibili.core.ui.components.AppSmallFloatingActionButton
 import com.android.purebilibili.core.ui.components.AppLiquidGlassBackToTopButton
-import top.yukonga.miuix.kmp.blur.Backdrop
 import com.android.purebilibili.core.ui.AdaptivePullToRefreshBox
 import com.android.purebilibili.core.store.AppNavigationSettings
 import com.android.purebilibili.core.ui.LocalBottomBarContentPadding
@@ -146,9 +145,6 @@ import com.android.purebilibili.feature.home.components.BottomBarMatchedDockVisi
 import com.android.purebilibili.core.util.animateScrollToTop
 import com.android.purebilibili.core.util.resolveScrollToTopPlan
 import kotlinx.coroutines.channels.Channel
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
-import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -190,7 +186,6 @@ fun DynamicScreen(
     onLoginClick: () -> Unit = {},
     onHomeClick: () -> Unit = {},
     publishSkinDecoration: com.android.purebilibili.feature.home.components.DynamicPublishSkinDecoration? = null,
-    globalHazeState: dev.chrisbanes.haze.HazeState? = null  // [新增] 全局底栏模糊状态
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -567,17 +562,8 @@ fun DynamicScreen(
     val shouldShowHorizontalUserList = upListVisible && displayMode.isHorizontalUserList()
 
     val appThemeConfig = com.android.purebilibili.core.ui.LocalAppThemeConfig.current
-    // 顶部高斯模糊使用独立 Haze 源；液态玻璃的 Backdrop 渐进模糊仍单独由
+    // 顶部高斯模糊使用独立 Haze 源；液态玻璃的 androidx.compose.ui.graphics.layer.GraphicsLayer 渐进模糊仍单独由
     // DynamicTopBarWithTabs 根据安卓原生液态玻璃开关控制。
-    val dynamicTopBarHazeState = if (
-        (appThemeConfig.liquidGlassEnabled || appThemeConfig.headerBlurEnabled) &&
-            shouldAllowRenderEffectBackedHazeEffect(Build.VERSION.SDK_INT) &&
-            !com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced()
-    ) {
-        rememberRecoverableHazeState(initialBlurEnabled = true)
-    } else {
-        null
-    }
     val scope = rememberCoroutineScope()
     val onDynamicTopActionsCollapsedChange: (Boolean) -> Unit = { collapsed ->
         scope.launch {
@@ -832,7 +818,6 @@ fun DynamicScreen(
     }
     //  [埋点] 页面浏览追踪
     LaunchedEffect(Unit) {
-        com.android.purebilibili.core.util.AnalyticsHelper.logScreenView("DynamicScreen")
     }
 
     //  [修改] 加载更多 - 区分全部动态和用户动态
@@ -1005,7 +990,7 @@ fun DynamicScreen(
             val modeExitFadeSpec = AppMotionTokens.standardSpec<Float>()
             val modeMotionEnabled = com.android.purebilibili.core.ui.LocalComponentMotionEnabled.current &&
                 !com.android.purebilibili.core.ui.LocalSystemReduceMotion.current
-            var activeDynamicBackdrop by remember { mutableStateOf<Backdrop?>(null) }
+            var activeDynamicBackdrop by remember { mutableStateOf<androidx.compose.ui.graphics.layer.GraphicsLayer?>(null) }
             AnimatedContent(
                 targetState = displayMode,
                 transitionSpec = {
@@ -1106,11 +1091,7 @@ fun DynamicScreen(
                                         dynamicDockSource?.modifier ?: Modifier
                                     )
                                     .then(
-                                        if (dynamicTopBarHazeState != null &&
-                                            com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current
-                                        ) {
-                                            Modifier.hazeSourceCompat(state = dynamicTopBarHazeState)
-                                        } else {
+                                        run {
                                             Modifier
                                         }
                                     )
@@ -1275,7 +1256,6 @@ fun DynamicScreen(
                                     onActionDockCollapsedChange = onDynamicTopActionsCollapsedChange,
                                     publishSkinDecoration = publishSkinDecoration,
                                     dockBackdrop = dynamicDockBackdrop,
-                                    hazeState = dynamicTopBarHazeState,
                                     indicatorPositionProvider = dynamicTabIndicatorPositionProvider,
                                     isScrollInProgressProvider = dynamicTabScrollInProgressProvider,
                                 )
@@ -1326,11 +1306,7 @@ fun DynamicScreen(
                                     dynamicDockSource?.modifier ?: Modifier
                                 )
                                 .then(
-                                    if (dynamicTopBarHazeState != null &&
-                                        com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current
-                                    ) {
-                                        Modifier.hazeSourceCompat(state = dynamicTopBarHazeState)
-                                    } else {
+                                    run {
                                         Modifier
                                     }
                                 )
@@ -1504,7 +1480,6 @@ fun DynamicScreen(
                                     onActionDockCollapsedChange = onDynamicTopActionsCollapsedChange,
                                     publishSkinDecoration = publishSkinDecoration,
                                     dockBackdrop = dynamicDockBackdrop,
-                                    hazeState = dynamicTopBarHazeState,
                                     indicatorPositionProvider = dynamicTabIndicatorPositionProvider,
                                     isScrollInProgressProvider = dynamicTabScrollInProgressProvider,
                                     shouldShowHorizontalUserList = shouldShowHorizontalUserList,
@@ -1935,7 +1910,7 @@ internal fun DynamicList(
 
     val dynamicHorizontalArrangement = Arrangement.spacedBy(resolveDynamicTimelineHorizontalSpacing())
 
-    com.android.purebilibili.core.ui.adaptive.AppHingeSafeContent(
+    androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = modifier
             .responsiveContentWidth(maxWidth = resolveDynamicTimelineMaxWidth())
             .fillMaxSize(),

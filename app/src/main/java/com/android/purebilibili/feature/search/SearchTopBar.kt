@@ -48,7 +48,6 @@ import com.android.purebilibili.feature.home.components.resolveFloatingDockGeome
 import com.android.purebilibili.feature.home.components.resolveHomeTopEdgeButtonShape
 import com.android.purebilibili.core.ui.adaptive.MotionTier
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 import com.android.purebilibili.core.ui.rememberAppTopChromePolicy
 import com.android.purebilibili.core.ui.rememberAppBackIcon
 import com.android.purebilibili.core.ui.rememberAppClearIcon
@@ -79,7 +78,7 @@ fun SearchTopBar(
     onExitMotionFinished: (Int) -> Unit = {},
     isScrollInProgressProvider: () -> Boolean = { false },
     liquidGlassEnabled: Boolean = false,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     includeStatusBarPadding: Boolean = true,
     trailingActions: (@Composable RowScope.() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -124,7 +123,6 @@ fun SearchTopBar(
         return homeTopBottomBarMatchedSurface(
             renderMode = glassRenderMode,
             shape = shape,
-            hazeState = null,
             miuixBackdrop = miuixBackdrop,
             liquidGlassStyle = com.android.purebilibili.core.store.LiquidGlassStyle.CLASSIC,
             liquidGlassTuning = liquidGlassRenderConfig.tuning,
@@ -377,8 +375,7 @@ private fun SearchTopBarInputField(
     val contentColor = AppSurfaceTokens.onSurface()
     val placeholderColor = AppSurfaceTokens.onSurfaceVariantSummary()
     val focusBorderColor = AppSurfaceTokens.primary()
-    val nativeMiuix = com.android.purebilibili.core.theme.LocalAppUiStyle.current ==
-        com.android.purebilibili.core.theme.AppUiStyle.MIUIX
+    val nativeMiuix = false
     val isGlassInput = containerColor.alpha <= 0.001f
     val textStyle = searchInputTextStyle().copy(
         color = contentColor,
@@ -427,9 +424,7 @@ private fun SearchTopBarInputField(
                     hasSelection = !state.selection.collapsed,
                     hasComposition = state.composition != null,
                 )
-                val clearButtonSize = if (nativeMiuix) {
-                    top.yukonga.miuix.kmp.basic.IconButtonDefaults.MinHeight
-                } else {
+                val clearButtonSize = run {
                     32.dp
                 }
                 val endPadding = if (hasText) {

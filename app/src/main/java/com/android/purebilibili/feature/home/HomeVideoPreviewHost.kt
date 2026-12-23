@@ -18,9 +18,7 @@ import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.core.ui.motion.AppMotionEasing
 import com.android.purebilibili.data.model.response.VideoItem
 import com.android.purebilibili.feature.video.share.VideoSharePayload
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 /** 预览、分享和封面保存的动作留在独立宿主，导航只通过视频点击回调上交。 */
 @Composable
@@ -32,8 +30,7 @@ internal fun HomeVideoPreviewHost(
     downloadSelection: HomeDownloadSelection,
     onVideoClick: (HomeVideoClickRequest) -> Unit,
     onDismissVideoCallback: (VideoItem) -> Unit,
-    hazeState: HazeState?,
-    miuixBackdrop: Backdrop?,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     backgroundBlurEnabled: Boolean,
 ) {
     val context = LocalContext.current
@@ -130,7 +127,6 @@ internal fun HomeVideoPreviewHost(
                     targetVideoItemState.value = null
                 },
                 onGetPreviewUrl = { bvid, cid -> viewModel.getPreviewVideoUrl(bvid, cid) },
-                hazeState = hazeState,
                 miuixBackdrop = miuixBackdrop,
                 backgroundBlurEnabled = backgroundBlurEnabled,
                 modifier = Modifier.fillMaxSize(),

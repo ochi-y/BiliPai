@@ -174,7 +174,6 @@ fun MessageNotificationSettingsScreen(
     }
 
     LaunchedEffect(context) {
-        com.android.purebilibili.core.util.AnalyticsHelper.logScreenView("MessageNotificationSettingsScreen")
     }
 
     DisposableEffect(lifecycleOwner, context) {
@@ -311,10 +310,6 @@ fun MessageNotificationSettingsScreen(
                             ),
                         ),
                         onValueChange = { mode ->
-                            com.android.purebilibili.core.util.AnalyticsHelper.logSettingChange(
-                                "message_notification_mode",
-                                mode.name.lowercase(),
-                            )
                             scope.launch {
                                 persistAndSync {
                                     MessageNotificationSettingsStore.setMode(context, mode)

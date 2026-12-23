@@ -28,18 +28,12 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppContentColors
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.VerticalScrollBar
-import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
-import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import com.android.purebilibili.R
 import com.android.purebilibili.core.util.localizedString
 
 /** 菜单右侧滚动提示共用正文状态；无溢出时不占触摸区域。 */
-@OptIn(ExperimentalScrollBarApi::class)
 @Composable
 internal fun AppMenuScrollbar(
     scrollState: ScrollState,
@@ -47,14 +41,6 @@ internal fun AppMenuScrollbar(
     glass: Boolean = false,
 ) {
     if (scrollState.viewportSize <= 0 || scrollState.maxValue <= 0 || scrollState.maxValue == Int.MAX_VALUE) return
-    if (!glass && LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        VerticalScrollBar(
-            adapter = rememberScrollBarAdapter(scrollState),
-            modifier = modifier.fillMaxHeight(),
-            trackPadding = PaddingValues(vertical = 16.dp),
-        )
-        return
-    }
     val thumbColor = AppContentColors.primaryText().copy(alpha = 0.28f)
     val scope = rememberCoroutineScope()
     var heightPx by remember { mutableIntStateOf(0) }

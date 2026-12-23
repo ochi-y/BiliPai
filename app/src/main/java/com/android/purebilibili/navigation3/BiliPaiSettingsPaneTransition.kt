@@ -2,9 +2,9 @@ package com.android.purebilibili.navigation3
 
 import androidx.compose.animation.core.LinearEasing
 import com.android.purebilibili.feature.settings.isSettingsSubtreeRoute
-import top.yukonga.miuix.kmp.nav.transition.NavMotion
-import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
-import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
+import com.android.purebilibili.navigation.runtimehost.transition.NavMotion
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettleSpec
+import com.android.purebilibili.navigation.runtimehost.transition.navGraphicsTransition
 
 /**
  * 平板双栏设置内切换面板时不播放整屏转场：列表壳在每个设置目的地内自渲染，

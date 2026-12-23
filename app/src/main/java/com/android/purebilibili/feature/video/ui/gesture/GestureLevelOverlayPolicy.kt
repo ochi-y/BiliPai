@@ -69,7 +69,6 @@ fun resolveGestureLevelOverlayStyle(
     presentation: AppTopTabPresentation,
     uiStyle: AppUiStyle = AppUiStyle.MATERIAL3,
 ): GestureLevelOverlayStyle {
-    if (uiStyle == AppUiStyle.MIUIX) return GestureLevelOverlayStyle.Miuix
     return when (presentation) {
         AppTopTabPresentation.TONAL_CAPSULE -> GestureLevelOverlayStyle.Miuix
         AppTopTabPresentation.MOVING_CAPSULE -> GestureLevelOverlayStyle.Ios

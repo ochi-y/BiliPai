@@ -130,19 +130,12 @@ fun TopControlBar(
     onLikeLongClick: (() -> Unit)? = null,
     onFavoriteLongClick: (() -> Unit)? = null,
     isDisliked: Boolean = false,
-    showSponsorSubmitButton: Boolean = false,
-    sponsorSubmitDescription: String = stringResource(R.string.w9v_entry_sponsor_contribute),
-    onSponsorSubmitClick: (() -> Unit)? = null,
-    showSponsorSegmentsButton: Boolean = false,
-    onSponsorSegmentsClick: (() -> Unit)? = null,
     onCommentClick: (() -> Unit)? = null,
     onRelatedVideosClick: (() -> Unit)? = null,
-    onAiSummaryClick: (() -> Unit)? = null,
     coinCount: Long? = null,
     shareCount: Long? = null,
     commentsVisible: Boolean = false,
     relatedVideosVisible: Boolean = false,
-    aiSummaryVisible: Boolean = false,
     simplifiedPortrait: Boolean = false,
     authorKey: String = "",
     authorName: String = "",
@@ -371,18 +364,6 @@ fun TopControlBar(
                                 Spacer(Modifier.width(10.dp))
                             }
                             if (clockVisible) HeaderStatusText(currentTime)
-                        }
-                        if (!simplifiedPortrait && !isFileSource && showSponsorSubmitButton && onSponsorSubmitClick != null &&
-                            showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.SPONSOR)
-                        ) {
-                            HeaderButton(sponsorSubmitDescription, onSponsorSubmitClick) {
-                                PiliPlusDanmakuGlyph("\uE814", sponsorSubmitDescription, Color.White, 20.dp)
-                            }
-                        }
-                        if (!simplifiedPortrait && showSponsorSegmentsButton && onSponsorSegmentsClick != null &&
-                            showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.SPONSOR)
-                        ) {
-                            HeaderButton(stringResource(R.string.w9v_entry_sponsor_segments), onSponsorSegmentsClick) { HeaderAdvertisementIcon() }
                         }
                         if (!simplifiedPortrait && policy.showDanmakuActions) {
                             if (onSendDanmakuClick != null &&

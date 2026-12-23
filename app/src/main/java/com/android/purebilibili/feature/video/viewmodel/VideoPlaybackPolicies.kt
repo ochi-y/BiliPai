@@ -3,14 +3,9 @@
 package com.android.purebilibili.feature.video.viewmodel
 
 import androidx.media3.common.Player
-import com.android.purebilibili.plugin.sdk.SkipAction
-import com.android.purebilibili.core.plugin.PlayerPluginSessionEntry
-import com.android.purebilibili.core.plugin.SponsorBlockSessionApi
 import com.android.purebilibili.data.model.VideoLoadError
 import com.android.purebilibili.data.model.response.*
-import com.android.purebilibili.feature.video.state.PlaybackDiagnosticEvent
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidate
-import com.android.purebilibili.feature.plugin.SponsorBlockVideoSnapshot
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidate
 import com.android.purebilibili.feature.video.controller.QualityPermissionResult
 import com.android.purebilibili.feature.video.usecase.*
 import kotlinx.coroutines.channels.Channel
@@ -78,82 +73,7 @@ data class CommentMentionSearchUiState(
     val errorMessage: String? = null
 )
 
-data class SponsorSkipUiState(
-    val visible: Boolean = false,
-    val segmentId: String? = null,
-    val skipToMs: Long = 0L,
-    val label: String? = null
-)
-
-internal data class SponsorContributionRequest(
-    val plugin: SponsorBlockSessionApi,
-    val entry: PlayerPluginSessionEntry,
-    val bvid: String,
-    val cid: Long,
-    val durationMs: Long,
-)
-
-internal fun reduceSponsorSkipUiState(
-    previous: SponsorSkipUiState,
-    action: SkipAction?
-): SponsorSkipUiState {
-    return when (action) {
-        null -> previous
-        is SkipAction.ShowButton -> SponsorSkipUiState(
-            visible = true,
-            segmentId = action.segmentId,
-            skipToMs = action.skipToMs,
-            label = action.label
-        )
-
-        else -> previous.copy(
-            visible = false,
-            segmentId = null,
-            skipToMs = 0L,
-            label = null
-        )
-    }
-}
-
-internal fun shouldResumePlaybackAfterSponsorBlockSkip(
-    playWhenReadyBeforeSkip: Boolean
-): Boolean {
-    // 空降助手跳过是用户启用的连续播放能力；跳过后保持暂停会让每个片段都需要再点一次播放。
-    return true
-}
-
-internal const val PUBLIC_VIDEO_NOTE_PAGE_SIZE = 10
-
-internal fun resolveSponsorBlockSkipTargetPositionMs(
-    requestedPositionMs: Long,
-    durationMs: Long,
-): Long {
-    val safeRequestedPositionMs = requestedPositionMs.coerceAtLeast(0L)
-    if (durationMs <= 0L) return safeRequestedPositionMs
-
-    // 所有类别都可能覆盖视频末尾。跳到实际结尾以进入正常完成流程，
-    // 不再拉回结尾前一秒，避免重播已跳过的尾段或将短视频跳回开头。
-    return safeRequestedPositionMs.coerceAtMost(durationMs)
-}
-
-internal fun buildSponsorBlockVideoSnapshot(currentState: VideoPlaybackUiState): SponsorBlockVideoSnapshot? {
-    val success = currentState as? VideoPlaybackUiState.Success ?: return null
-    val info = success.info
-    return SponsorBlockVideoSnapshot(
-        videoTitle = info.title,
-        bvid = info.bvid,
-        cid = info.cid,
-        videoCoverUrl = info.pic,
-        upName = info.owner.name,
-        upFaceUrl = info.owner.face,
-        upMid = info.owner.mid
-    )
-}
-
-internal data class AudioModePlaylist(
-    val items: List<PlaylistItem>,
-    val startIndex: Int
-)
+internal data class AudioModePlaylist(val items: List<PlaylistItem>, val startIndex: Int)
 
 internal fun resolveUgcSeasonEpisodeIndex(
     episodes: List<UgcEpisode>,
@@ -356,7 +276,7 @@ internal data class PlaybackCdnFallbackState(
     val selectedAudioUrl: String? = null,
     val fallbackVideoUrl: String? = null,
     val fallbackAudioUrl: String? = null,
-    val fallbackCandidates: List<com.android.purebilibili.plugin.sdk.PlaybackCdnCandidate> = emptyList(),
+    val fallbackCandidates: List<com.android.purebilibili.core.contracts.PlaybackCdnCandidate> = emptyList(),
     val regionLabel: String? = null,
     val usesCustomRule: Boolean = false,
     val fallbackConsumed: Boolean = false
@@ -400,7 +320,7 @@ internal fun buildPlaybackCdnFallbackState(
     originalAudioUrl: String?,
     regionLabel: String?,
     audioFallbackUrl: String? = null,
-    fallbackCandidates: List<com.android.purebilibili.plugin.sdk.PlaybackCdnCandidate> = emptyList(),
+    fallbackCandidates: List<com.android.purebilibili.core.contracts.PlaybackCdnCandidate> = emptyList(),
     usesCustomRule: Boolean = false
 ): PlaybackCdnFallbackState {
     val fallbackAudioUrl = when {
@@ -410,10 +330,10 @@ internal fun buildPlaybackCdnFallbackState(
     }
     val candidates = fallbackCandidates.ifEmpty {
         listOf(
-            com.android.purebilibili.plugin.sdk.PlaybackCdnCandidate(
+            com.android.purebilibili.core.contracts.PlaybackCdnCandidate(
                 videoUrl = originalVideoUrl,
                 audioUrl = fallbackAudioUrl,
-                source = com.android.purebilibili.plugin.sdk.PlaybackCdnCandidateSource.ORIGINAL
+                source = com.android.purebilibili.core.contracts.PlaybackCdnCandidateSource.ORIGINAL
             )
         )
     }
@@ -505,12 +425,10 @@ internal data class PlaybackRecoveryUpdate(
     val finished: Boolean = false,
     val successMessage: String = w10bStr(R.string.w10b_resumed_playback, "已恢复播放"),
     val updatedAtMs: Long = android.os.SystemClock.elapsedRealtime(),
-    val steps: List<PlaybackDiagnosticEvent> = listOf(PlaybackDiagnosticEvent(updatedAtMs, message)),
 ) {
     fun advance(message: String, elapsedMs: Long, finished: Boolean = false): PlaybackRecoveryUpdate =
         copy(
             message = message, finished = finished, updatedAtMs = elapsedMs,
-            steps = steps.takeLast(31) + PlaybackDiagnosticEvent(elapsedMs, message),
         )
 }
 
@@ -1070,8 +988,8 @@ internal fun clearSubtitleFields(state: VideoPlaybackUiState.Success): VideoPlay
 }
 
 internal fun clearTransientPlaybackPreviewData(state: VideoPlaybackUiState.Success): VideoPlaybackUiState.Success {
-    return if (state.videoshotData == null && state.aiSummary == null && state.aiSummaryPrompt == null) state
-    else state.copy(videoshotData = null, aiSummary = null, aiSummaryPrompt = null)
+    return if (state.videoshotData == null) state
+    else state.copy(videoshotData = null,  )
 }
 
 internal fun shouldApplyVideoshotResult(

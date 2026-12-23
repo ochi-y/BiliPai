@@ -37,47 +37,6 @@ data class EncodedVideoNoteContent(
     val contentLength: Int
 )
 
-enum class VideoNoteLoadStatus {
-    IDLE,
-    LOADING,
-    READY,
-    ERROR
-}
-
-data class VideoNoteUiState(
-    val status: VideoNoteLoadStatus = VideoNoteLoadStatus.IDLE,
-    val forbidNoteEntrance: Boolean = false,
-    val privateNoteId: String? = null,
-    val privateNoteTitle: String = "",
-    val privateNoteSummary: String = "",
-    val privateNoteDocument: VideoNoteEditorDocument? = null,
-    val publicNoteCount: Int = 0,
-    val publicNotes: List<VideoNotePublicPreview> = emptyList(),
-    val publicNotesLoadingMore: Boolean = false,
-    val publicNotesEnd: Boolean = false,
-    val editorVisible: Boolean = false,
-    val editorDocument: VideoNoteEditorDocument = VideoNoteEditorDocument(),
-    val editorFromAiSummary: Boolean = false,
-    val saving: Boolean = false,
-    val deleting: Boolean = false,
-    val errorMessage: String? = null,
-    val feedbackMessage: String? = null
-)
-
-data class VideoNotePublicPreview(
-    val cvid: Long,
-    val title: String,
-    val summary: String,
-    val authorName: String,
-    val authorMid: Long = 0L,
-    val authorFace: String = "",
-    val authorLevel: Int = 0,
-    val authorSenior: Boolean = false,
-    val pubtime: String = "",
-    val webUrl: String,
-    val likes: Int
-)
-
 fun formatVideoNoteTimestamp(seconds: Long): String {
     val safeSeconds = seconds.coerceAtLeast(0L)
     val minutes = safeSeconds / 60

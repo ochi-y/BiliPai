@@ -12,7 +12,7 @@ private fun dynamicDescriptions() = mapOf(
     "content.focus_viewing_hide_stats" to localizedString(R.string.w16b_cd_focus_watch_sub, "隐藏互动数字"),
     "appearance.theme_role_overrides.enabled" to listOf(
         resolveAdvancedPaletteSubtitle(com.android.purebilibili.core.theme.AppUiStyle.MATERIAL3),
-        resolveAdvancedPaletteSubtitle(com.android.purebilibili.core.theme.AppUiStyle.MIUIX),
+        resolveAdvancedPaletteSubtitle(com.android.purebilibili.core.theme.AppUiStyle.MATERIAL3),
     ).joinToString("；"),
     "navigation.visibility_mode" to SettingsManager.BottomBarVisibilityMode.entries.joinToString("；") { it.description },
     "notification.enabled" to localizedString(R.string.w16a_ddesc_bg_msg, "应用关闭后定期检查新消息；未登录时不检查。请先开启通知权限；系统通知或通知渠道已关闭"),

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.CompositionLocalProvider
@@ -53,7 +52,6 @@ import com.android.purebilibili.core.ui.LocalComponentMotionEnabled
 import com.android.purebilibili.core.ui.LocalSystemReduceMotion
 import com.android.purebilibili.core.ui.LocalVisualWorkAllowed
 import com.android.purebilibili.core.ui.adaptive.MotionTier
-import com.android.purebilibili.core.ui.blur.FloatingChromeBackdropDemand
 import com.android.purebilibili.core.ui.motion.AppMotionTokens
 import com.android.purebilibili.core.ui.transition.resolveVideoCardTransitionChromeReveal
 import com.android.purebilibili.core.ui.transition.videoCardTransitionChromeReveal
@@ -74,14 +72,12 @@ import com.android.purebilibili.feature.home.components.verticalPhoneDockProtect
 import com.android.purebilibili.feature.profile.AccountSwitchDialog
 import com.android.purebilibili.navigation3.BiliPaiNavKey
 import com.android.purebilibili.navigation3.legacyRouteToBiliPaiNavKey
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.blur.Backdrop
 import com.android.purebilibili.R
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.core.ui.AppStatusPillBus
@@ -188,8 +184,7 @@ internal fun AppNavigationBottomBarDock(
     navMotionSpec: AppNavigationMotionSpec,
     finalBottomBarVisible: Boolean,
     isBottomBarBlurEnabled: Boolean,
-    mainHazeState: HazeState?,
-    bottomBarBackdrop: Backdrop?,
+    bottomBarBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidGlassRenderConfig: LiquidGlassRenderConfig,
     isBottomBarFloating: Boolean,
     phoneDockPlacement: PhoneDockPlacement,
@@ -316,7 +311,6 @@ internal fun AppNavigationBottomBarDock(
                                 onSearchKeywordSubmit = onSearchKeywordSubmit,
                                 bottomBarSearchSuggestionEnabled = bottomBarSearchSuggestionEnabled,
                                 searchLaunchKey = bottomBarSearchLaunchKey,
-                                hazeState = if (isBottomBarBlurEnabled) mainHazeState else null,
                                 isFloating = true,
                                 phoneDockPlacement = phoneDockPlacement,
                                 dockInteractive = finalBottomBarVisible && !driveBottomBarByProgress,
@@ -361,7 +355,6 @@ internal fun AppNavigationBottomBarDock(
                             onSearchKeywordSubmit = onSearchKeywordSubmit,
                             bottomBarSearchSuggestionEnabled = bottomBarSearchSuggestionEnabled,
                             searchLaunchKey = bottomBarSearchLaunchKey,
-                            hazeState = if (isBottomBarBlurEnabled) mainHazeState else null,
                             isFloating = false,
                             labelMode = bottomBarLabelMode,
                             visibleItems = visibleBottomBarItems,

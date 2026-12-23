@@ -18,7 +18,6 @@ import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.LocalComponentMotionEnabled
 import com.android.purebilibili.core.ui.LocalSystemReduceMotion
-import com.android.purebilibili.core.ui.motion.adaptiveMiuixPressFeedback
 
 /** 自绘小入口的轻按压：玻璃形变独立启用，原生路径保留各自的点击指示。 */
 @Composable
@@ -44,10 +43,6 @@ fun Modifier.appGentleActionClickable(
             scaleX = scale.value
             scaleY = scale.value
         }
-        .adaptiveMiuixPressFeedback(
-            enabled = enabled && motionEnabled,
-            interactionSource = interactionSource,
-        )
         .appElasticPress(
             enabled = enabled && motionEnabled && glass,
             state = elasticState,

@@ -1,6 +1,5 @@
 package com.android.purebilibili.core.store
 
-import com.android.purebilibili.BuildConfig
 import com.android.purebilibili.core.ui.AppIconStyle
 import com.android.purebilibili.core.ui.AppListItemStyle
 import com.android.purebilibili.core.ui.components.AppSingleChoicePresentation
@@ -11,7 +10,6 @@ import com.android.purebilibili.core.theme.AppUiScalePreset
 import com.android.purebilibili.core.theme.AndroidNativeVariant
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.UiPreset
-import com.android.purebilibili.feature.settings.AppLanguage
 import com.android.purebilibili.feature.settings.AppThemeMode
 import com.android.purebilibili.feature.settings.DarkThemeSchedule
 import com.android.purebilibili.feature.settings.DarkThemeStyle
@@ -28,18 +26,10 @@ import kotlinx.coroutines.flow.Flow
 import com.android.purebilibili.R
 import com.android.purebilibili.core.util.localizedString
 
-internal const val DEFAULT_CRASH_TRACKING_ENABLED = true
-internal const val DEFAULT_ANALYTICS_ENABLED = true
 internal const val DEFAULT_QUALITY_SWITCH_FAILURE_DIALOG_ENABLED = true
 internal const val DEFAULT_QUALITY_SWITCH_FAILURE_DIALOG_ONCE_ENABLED = false
 internal const val DEFAULT_DASH_SEGMENT_REQUESTS_ENABLED = false
 
-internal fun resolveDefaultPlayerDiagnosticLoggingEnabled(isDebugBuild: Boolean): Boolean {
-    return !isDebugBuild
-}
-
-internal val DEFAULT_PLAYER_DIAGNOSTIC_LOGGING_ENABLED: Boolean =
-    resolveDefaultPlayerDiagnosticLoggingEnabled(BuildConfig.DEBUG)
 
 /**
  *  首页设置合并类 - 减少 HomeScreen 重组次数
@@ -785,7 +775,7 @@ enum class HomeCardBadgeEffectMode(
 
 /**
  * Card info strip (title + UP under cover) glass — independent of cover badge pills.
- * Realtime blur (Haze) and realtime liquid glass (LayerBackdrop) are separate modes.
+ * Realtime blur (Haze) and realtime liquid glass (androidx.compose.ui.graphics.layer.GraphicsLayer) are separate modes.
  */
 enum class HomeCardInfoGlassMode(
     val value: Int,
@@ -1320,11 +1310,6 @@ enum class HomeCardBackgroundMode {
     }
 }
 
-internal fun resolveHomeCardFrostedGlassEnabled(
-    storedValue: Boolean?,
-    legacyCombinedValue: Boolean?,
-): Boolean = storedValue ?: legacyCombinedValue ?: false
-
 enum class SettingsIconGlyphs {
     ORIGINAL,
     PHOSPHOR_GLOBAL,
@@ -1347,7 +1332,6 @@ data class AppThemeSettings(
     val themeMode: AppThemeMode = AppThemeMode.FOLLOW_SYSTEM,
     val darkThemeSchedule: DarkThemeSchedule = DarkThemeSchedule(),
     val darkThemeStyle: DarkThemeStyle = DarkThemeStyle.DEFAULT,
-    val appLanguage: AppLanguage = AppLanguage.FOLLOW_SYSTEM,
     val md3ColorSource: Md3ColorSource = Md3ColorSource.FOLLOW_WALLPAPER,
     val md3CustomColorHex: String = "#007AFF",
     val themeRoleOverrides: ThemeRoleOverrides = ThemeRoleOverrides(),
@@ -1825,8 +1809,8 @@ data class AppNavigationSettings(
     val settingsContainerMorphEnabled: Boolean = true,
     val liquidIndicatorWobbleEnabled: Boolean = true,
     // 编辑器保留原始配置，不能用运行时过滤后的可见项或生效策略反写用户选择。
-    val bottomBarOrder: List<String> = listOf("HOME", "DYNAMIC", "HISTORY", "LISTEN_VIDEO", "PROFILE"),
-    val bottomBarVisibleTabs: Set<String> = setOf("HOME", "DYNAMIC", "HISTORY", "LISTEN_VIDEO", "PROFILE"),
+    val bottomBarOrder: List<String> = orderedVisibleTabIds,
+    val bottomBarVisibleTabs: Set<String> = orderedVisibleTabIds.toSet(),
     val savedBottomBarVisibilityMode: SettingsManager.BottomBarVisibilityMode = bottomBarVisibilityMode,
     val phoneDockPlacement: com.android.purebilibili.core.store.navigation.PhoneDockPlacement =
         com.android.purebilibili.core.store.navigation.PhoneDockPlacement.Horizontal,
@@ -1834,34 +1818,6 @@ data class AppNavigationSettings(
         com.android.purebilibili.core.store.navigation.SidebarPlacement.Left,
     val startupBottomTabId: String = "",
 )
-
-internal data class BottomTabMigrationResult(
-    val order: List<String>,
-    val visible: Set<String>,
-    val markComplete: Boolean
-)
-
-internal fun resolveListenVideoBottomTabMigration(
-    order: List<String>,
-    visible: Set<String>,
-    migrationComplete: Boolean
-): BottomTabMigrationResult {
-    if (migrationComplete) {
-        return BottomTabMigrationResult(order, visible, markComplete = false)
-    }
-    if ("LISTEN_VIDEO" in order || "LISTEN_VIDEO" in visible || visible.size >= 5) {
-        return BottomTabMigrationResult(order, visible, markComplete = true)
-    }
-    val insertionIndex = order.indexOf("PROFILE").takeIf { it >= 0 } ?: order.size
-    val migratedOrder = order.toMutableList().apply {
-        add(insertionIndex, "LISTEN_VIDEO")
-    }
-    return BottomTabMigrationResult(
-        order = migratedOrder,
-        visible = visible + "LISTEN_VIDEO",
-        markComplete = true
-    )
-}
 
 data class HomeTopTabSettings(
     val orderIds: List<String> = listOf("RECOMMEND", "FOLLOW", "POPULAR", "LIVE", "GAME"),

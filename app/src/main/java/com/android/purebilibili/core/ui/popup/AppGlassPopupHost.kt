@@ -34,9 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import com.android.purebilibili.core.ui.AppSemanticIconFamily
 import com.android.purebilibili.core.ui.currentAppSemanticIconFamily
 import com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull
-import com.android.purebilibili.core.ui.toCachedImageVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok as NativeCheck
 import com.android.purebilibili.core.store.home.GlassMotionStyle
 import com.android.purebilibili.core.store.home.LiquidGlassSettingsStore
 import androidx.compose.ui.platform.LocalContext
@@ -116,8 +113,6 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -147,11 +142,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.BackdropEffectScope
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.colorControls
-import top.yukonga.miuix.kmp.blur.drawBackdrop
 
 /** 液态玻璃弹窗与页面的安全边距。 */
 private val PopupScreenMargin = 16.dp
@@ -190,7 +180,7 @@ private const val MenuLensScale = 0.5f
 /**
  * 页面与播放器的同窗玻璃菜单宿主。
  *
- * 玻璃卡片必须与页面内容同窗渲染（miuix-blur 的 Backdrop 图层不能跨平台窗口读取），
+ * 玻璃卡片必须与页面内容同窗渲染（miuix-blur 的 androidx.compose.ui.graphics.layer.GraphicsLayer 图层不能跨平台窗口读取），
  * 页面内容只录制一次供屏幕与玻璃重放，弹窗是采样源之外的兄弟层。
  * 宿主仅在液态玻璃可用时装配；玻璃关闭时不提供 presenter，
  * 单选条目保持 Miuix 滚轮 / MD3 菜单 / 居中弹窗的原生路径不变。
@@ -689,7 +679,7 @@ private fun AppGlassChoicePopupOverlay(
     request: AppSingleChoicePopupRequest,
     tuning: LiquidGlassTuning,
     controller: AppGlassChoicePopupController,
-    backdrop: Backdrop,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer,
     backdropReady: Boolean,
     onFinished: (Int) -> Unit,
     bottomInset: Dp,
@@ -989,7 +979,7 @@ private class WholeMenuItemViewport {
 @Composable
 private fun AppGlassChoicePopupCard(
     request: AppSingleChoicePopupRequest,
-    backdrop: Backdrop,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer,
     backdropReady: Boolean,
     tuning: LiquidGlassTuning,
     morph: PopupMorphState,
@@ -1104,7 +1094,6 @@ private fun AppGlassChoicePopupCard(
         mediaBackdrop = request.menu?.backdrop?.invoke() != null,
         tuning = tuning,
     )
-    val materialBlur = com.android.purebilibili.feature.home.components.rememberMaterialBackdropBlur(tuning)
     val settleReducedMotion = com.android.purebilibili.core.ui.LocalSystemReduceMotion.current ||
         !com.android.purebilibili.core.ui.LocalComponentMotionEnabled.current
 
@@ -1161,7 +1150,6 @@ private fun AppGlassChoicePopupCard(
             refractionHeightPx = refractionHeightPx,
             refractionAmountPx = refractionAmountPx,
             shouldDrawLens = shouldDrawLens,
-            materialBlur = materialBlur,
             sourceSnapshotAvailable = sourceSnapshotAvailable,
             panelSurfaceSource = panelSurfaceSource,
             modifier = Modifier.matchParentSize(),
@@ -1277,12 +1265,8 @@ private fun AppGlassChoicePopupCard(
                                     text = option.label,
                                     tapToCopyEnabled = false,
                                     // 保持各主题原生菜单的字号和字重，玻璃只改变弹窗材质。
-                                    style = if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-                                        MaterialTheme.typography.bodyMedium
-                                    } else MaterialTheme.typography.bodyLarge,
-                                    fontWeight = if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-                                        FontWeight.Medium
-                                    } else null,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = null,
                                     color = AppContentColors.primaryText(),
                                 )
                                 option.description?.let { description ->
@@ -1301,7 +1285,7 @@ private fun AppGlassChoicePopupCard(
                                 val useMiuixIcons = phosphorCheck == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
                                 Icon(
                                     imageVector = phosphorCheck
-                                        ?: if (useMiuixIcons) MiuixIcons.Symbol.NativeCheck.toCachedImageVector() else Icons.Default.Check,
+                                        ?: Icons.Default.Check,
                                     contentDescription = null,
                                     tint = AppContentColors.primaryText(),
                                     modifier = Modifier.size(20.dp),

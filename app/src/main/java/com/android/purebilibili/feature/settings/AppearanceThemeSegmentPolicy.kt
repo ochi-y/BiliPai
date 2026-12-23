@@ -194,9 +194,7 @@ internal fun shouldShowMd3PaletteStyleControls(source: Md3ColorSource): Boolean 
     source != Md3ColorSource.FOLLOW_WALLPAPER
 
 internal fun resolveAdvancedPaletteSubtitle(uiStyle: AppUiStyle): String =
-    if (uiStyle == AppUiStyle.MIUIX) {
-        localizedString(R.string.w16a_custom_palette_card_desc, "自定义明暗模式的背景、文字与控件色，卡片层次随背景调整")
-    } else {
+    run {
         localizedString(R.string.w16a_custom_palette_desc, "自定义明暗模式的背景、文字与控件色")
     }
 
@@ -233,19 +231,5 @@ internal fun resolveDarkThemeStyleSegmentOptions(
     return listOf(
         AppSegmentOption(DarkThemeStyle.DEFAULT, defaultLabel),
         AppSegmentOption(DarkThemeStyle.AMOLED, amoledLabel)
-    )
-}
-
-internal fun resolveAppLanguageSegmentOptions(
-    followSystemLabel: String = localizedString(R.string.w15_ob_follow_sys, "跟随系统"),
-    simplifiedChineseLabel: String = localizedString(R.string.app_language_simplified_chinese, "简体中文"),
-    traditionalChineseLabel: String = localizedString(R.string.app_language_traditional_chinese, "繁體中文"),
-    englishLabel: String = localizedString(R.string.w16a_lang_english, "英语")
-): List<AppSegmentOption<AppLanguage>> {
-    return listOf(
-        AppSegmentOption(AppLanguage.FOLLOW_SYSTEM, followSystemLabel),
-        AppSegmentOption(AppLanguage.SIMPLIFIED_CHINESE, simplifiedChineseLabel),
-        AppSegmentOption(AppLanguage.TRADITIONAL_CHINESE_TAIWAN, traditionalChineseLabel),
-        AppSegmentOption(AppLanguage.ENGLISH, englishLabel)
     )
 }

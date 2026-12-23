@@ -57,10 +57,6 @@ object LiquidGlassSettingsStore {
             ProgressiveBlurRenderer.fromValue(it[progressiveBlurRendererPreferencesKey] ?: 0)
         }.distinctUntilChanged()
 
-    suspend fun setProgressiveBlurRenderer(context: Context, renderer: ProgressiveBlurRenderer) {
-        context.settingsDataStore.edit { it[progressiveBlurRendererPreferencesKey] = renderer.value }
-    }
-
     fun observeDockMotionStyle(context: Context): Flow<GlassMotionStyle> =
         context.settingsDataStore.data.map {
             GlassMotionStyle.fromValue(it[glassDockMotionStylePreferencesKey] ?: GlassMotionStyle.STANDARD.value)

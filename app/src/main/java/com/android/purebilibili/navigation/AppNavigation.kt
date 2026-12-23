@@ -1,6 +1,9 @@
 // 文件路径: navigation/AppNavigation.kt
 package com.android.purebilibili.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import com.android.purebilibili.feature.home.components.cards.WallpaperPalette
 import com.android.purebilibili.core.ui.wallpaper.WallpaperTransform
 import androidx.compose.runtime.State
@@ -11,13 +14,8 @@ import kotlinx.coroutines.flow.first
 import android.app.Activity
 import android.app.Application
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
-import android.net.Uri
 import android.os.SystemClock
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.WindowInsets
@@ -60,7 +58,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.material3.MaterialTheme
@@ -71,10 +68,8 @@ import com.android.purebilibili.app.LocalStatusBarScrollToTopEnabled
 import com.android.purebilibili.core.ui.components.LocalAppGlassMenuActive
 import com.android.purebilibili.feature.video.player.isXiaomiHyperIslandDevice
 import com.android.purebilibili.feature.article.ArticleDetailScreen
-import com.android.purebilibili.feature.article.shouldUseArticleNoOpRouteTransition
 import com.android.purebilibili.feature.home.components.LinkedDockPhase
 import com.android.purebilibili.feature.home.HomeVideoClickRequest
-import com.android.purebilibili.feature.home.HomeVideoClickSource
 import com.android.purebilibili.feature.home.HomeCategory
 import com.android.purebilibili.feature.home.PopularSubCategory
 import com.android.purebilibili.feature.home.HomeScreen
@@ -84,7 +79,6 @@ import com.android.purebilibili.navigation3.isPlaybackWindowKey
 import com.android.purebilibili.feature.home.HomeViewModel
 import com.android.purebilibili.core.util.applyPlayerRequestedOrientation
 import com.android.purebilibili.core.util.WindowHeightSizeClass
-import com.android.purebilibili.core.ui.foldable.FoldableHingePaneSide
 import com.android.purebilibili.core.ui.wallpaper.LocalHomeWallpaperSelection
 import com.android.purebilibili.core.ui.wallpaper.LocalWallpaperPlaybackCoordinator
 import com.android.purebilibili.core.ui.wallpaper.WallpaperPlaybackCoordinator
@@ -102,7 +96,6 @@ import com.android.purebilibili.feature.login.LoginScreen
 import com.android.purebilibili.feature.home.components.resolveHomeTopAvatarInnerSize
 import com.android.purebilibili.feature.profile.ProfileAvatarEntrance
 import com.android.purebilibili.feature.profile.ProfileScreen
-import com.android.purebilibili.feature.profile.AccountSwitchDialog
 import com.android.purebilibili.feature.search.ArticleNavigationTarget
 import com.android.purebilibili.feature.search.resolveArticleNavigationTarget
 import com.android.purebilibili.feature.search.SearchEntryMotionSource
@@ -111,20 +104,10 @@ import com.android.purebilibili.feature.search.BOTTOM_BAR_SUGGEST_LIMIT
 import com.android.purebilibili.feature.search.SearchSuggestionKind
 import com.android.purebilibili.feature.search.SearchSuggestionUiModel
 import com.android.purebilibili.feature.search.loadGlobalBottomBarSuggestions
-import com.android.purebilibili.feature.settings.SettingsScreen
-import com.android.purebilibili.feature.settings.resolveSettingsCategoryNavKey
-import com.android.purebilibili.feature.settings.resolveSettingsSearchNavigation
-import com.android.purebilibili.feature.settings.screen.SettingsCategoryScreen
-import com.android.purebilibili.feature.settings.screen.SettingsSearchScreen
-import com.android.purebilibili.feature.settings.screen.SettingsTabletNavEntryShell
-import com.android.purebilibili.feature.settings.AppearanceSettingsScreen
-import com.android.purebilibili.feature.settings.PlaybackSettingsScreen
 import com.android.purebilibili.feature.settings.SettingsViewModel
 import com.android.purebilibili.feature.settings.SettingsViewModelFactory
 import com.android.purebilibili.feature.settings.SettingsSharedContainerSources
 import com.android.purebilibili.feature.settings.LocalSettingsContainerOwner
-import com.android.purebilibili.feature.settings.share.SettingsShareViewModel
-import com.android.purebilibili.feature.settings.share.SettingsShareViewModelFactory
 import com.android.purebilibili.feature.list.CommonListScreen
 import com.android.purebilibili.feature.list.HistoryViewModel
 import com.android.purebilibili.feature.list.LikedVideosViewModel
@@ -149,7 +132,6 @@ import com.android.purebilibili.feature.dynamic.searchDynamicAuthors
 import com.android.purebilibili.feature.dynamic.toSearchSuggestionUiModel
 import com.android.purebilibili.feature.dynamic.components.ImagePreviewOverlayHost
 import com.android.purebilibili.feature.dynamic.components.ImagePreviewPageMotion
-import com.android.purebilibili.feature.live.shouldStopLivePlaybackOnRouteDispose
 import com.android.purebilibili.core.util.CardPositionManager
 import com.android.purebilibili.core.util.HomeCoverReturnPrefetch
 import com.android.purebilibili.core.util.HomeCoverViewport
@@ -163,7 +145,6 @@ import com.android.purebilibili.core.ui.transition.LocalPredictiveBackBackground
 import com.android.purebilibili.core.ui.transition.LocalVideoCardSharedElementSourceRoute
 import com.android.purebilibili.core.ui.transition.LocalVideoCardTransitionBackgroundState
 import com.android.purebilibili.core.ui.adaptive.toAdaptiveFoldPosture
-import com.android.purebilibili.core.ui.adaptive.HingeOcclusionInputShield
 import com.android.purebilibili.core.ui.transition.LocalVideoSharedTransitionSpeedSettings
 import com.android.purebilibili.core.ui.transition.LocalVideoTransitionAdaptiveInfo
 import com.android.purebilibili.core.ui.transition.VideoTransitionAdaptiveInfo
@@ -182,7 +163,6 @@ import com.android.purebilibili.core.ui.transition.shouldDriveVideoCardTransitio
 import com.android.purebilibili.core.ui.transition.isVideoCardTransitionBottomBarSource
 import com.android.purebilibili.core.ui.transition.resolveVideoCardTransitionChromeBottomBarRoute
 import com.android.purebilibili.core.ui.transition.resolveVideoCardTransitionChromeReveal
-import com.android.purebilibili.core.ui.transition.videoCardTransitionChromeReveal
 import com.android.purebilibili.core.ui.transition.resolveVideoCardTransitionBackgroundScaleReduction
 import com.android.purebilibili.core.ui.transition.resolveVideoCardTransitionBackgroundSource
 import com.android.purebilibili.core.ui.transition.resolveVideoCardTransitionExposure
@@ -201,16 +181,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
-import com.android.purebilibili.core.ui.blur.shouldAllowRuntimeShaderBackedHazeEffect
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.CompositionLocalProvider
-// [LayerBackdrop] miuix-blur 用于全局底栏真实背景折射。
+// [androidx.compose.ui.graphics.layer.GraphicsLayer] miuix-blur 用于全局底栏真实背景折射。
 import com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource
 import com.android.purebilibili.core.ui.LocalSetBottomBarVisible
 import com.android.purebilibili.core.ui.LocalBottomBarVisible
@@ -222,38 +198,28 @@ import com.android.purebilibili.core.ui.motion.emphasizedExitTween
 import com.android.purebilibili.core.ui.motion.softLandingSpring
 import com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo
 import com.android.purebilibili.core.util.LocalWindowSizeClass
-import com.android.purebilibili.core.util.VideoDetailPresentationInput
-import com.android.purebilibili.core.util.VideoDetailPresentationMode
 import com.android.purebilibili.core.util.resolveCompanionPaneWidthFraction
-import com.android.purebilibili.core.util.resolveVideoDetailPresentation
 import com.android.purebilibili.core.util.resolveDockPlacementForLayout
 import com.android.purebilibili.core.util.shouldUseSidebarNavigationForLayout
 // import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass (Removed)
 // import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass (Removed)
 // import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass (Removed)
 // import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi (Removed)
-import com.android.purebilibili.feature.home.components.FrostedBottomBar
 import com.android.purebilibili.feature.home.components.BottomNavItem
 import com.android.purebilibili.feature.home.components.BottomBarSuggestionConfig
 import com.android.purebilibili.feature.home.components.BottomBarSuggestionSource
 import com.android.purebilibili.feature.home.components.LocalBottomBarSuggestionConfig
 import com.android.purebilibili.feature.home.components.resolveBottomBarSuggestionSource
-import com.android.purebilibili.feature.home.components.BottomBarMatchedDockEdge
-import com.android.purebilibili.feature.home.components.BottomBarMatchedDockVisibility
 import com.android.purebilibili.feature.home.components.LiquidGlassRenderConfig
 import com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderConfig
 import com.android.purebilibili.feature.home.components.LocalVerticalPhoneDockSpace
 import com.android.purebilibili.feature.home.components.VerticalPhoneDockSpace
 import com.android.purebilibili.feature.home.components.resolveVerticalPhoneDockWidth
 import com.android.purebilibili.feature.home.components.resolveLiquidGlassTuning
-import com.android.purebilibili.feature.home.components.rememberBottomBarUiSkinDecoration
-import com.android.purebilibili.feature.home.components.rememberDynamicPublishSkinDecoration
-import com.android.purebilibili.feature.home.components.rememberHomeUiSkinDecoration
 import com.android.purebilibili.feature.profile.shouldShowProfileHistoryService
 import com.android.purebilibili.core.store.AppNavigationSettings
 import com.android.purebilibili.core.store.navigation.PhoneDockPlacement
 import com.android.purebilibili.core.store.AccountSessionStore
-import com.android.purebilibili.core.store.HomeWallpaperEffectScope
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.store.navigation.NavigationSettingsStore
 import com.android.purebilibili.core.store.resolveEffectiveHomeSettings
@@ -265,8 +231,6 @@ import com.android.purebilibili.navigation3.shouldUseOpaqueVideoChildBackground
 import com.android.purebilibili.feature.settings.SettingsRootCategory
 import com.android.purebilibili.feature.settings.canonicalSettingsRootCategory
 import com.android.purebilibili.feature.settings.screen.settingsHasPersistentPanes
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.navigation3.BiliPaiProgrammaticBackDispatcher
 import com.android.purebilibili.navigation3.BiliPaiNavCardSourceDirection
 import com.android.purebilibili.navigation3.BiliPaiNavEntryContentRole
@@ -306,31 +270,19 @@ import com.android.purebilibili.navigation3.predictiveback.BiliPaiPredictiveBack
 import com.android.purebilibili.navigation3.resolveInitialBiliPaiBackStack
 import com.android.purebilibili.navigation3.toLegacyRoute
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier // 确保 Modifier 被导入
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.foundation.layout.Box // 确保 Box 被导入
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize // 确保 fillMaxSize 被导入
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.draw.clip
 import com.android.purebilibili.feature.home.components.FrostedSideBar
 import com.android.purebilibili.feature.privacy.PrivacyAuthenticationReason
 import com.android.purebilibili.feature.privacy.PrivacyAuthenticationRequest
 import com.android.purebilibili.feature.privacy.PrivacyAuthenticationResult
-import com.android.purebilibili.feature.privacy.PrivacyNavigationTarget
 import com.android.purebilibili.feature.privacy.isPrivacyProtectedNavigationTarget
 import com.android.purebilibili.feature.privacy.shouldRequirePrivacyAuthentication
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.core.util.localizedString
 import com.android.purebilibili.core.ui.AppStatusPillBus
@@ -368,7 +320,7 @@ fun AppNavigation(
     ) -> Unit = { _, onResult ->
         onResult(PrivacyAuthenticationResult.Failure(localizedString(R.string.w15_priv_no_lock, "请先设置系统锁屏后再解锁隐私内容")))
     },
-    mainHazeState: dev.chrisbanes.haze.HazeState? = null, //  全局 Haze 状态
+ //  全局 Haze 状态
     bulletinController: com.android.purebilibili.core.ui.components.AppBulletinController? = null,
     onBrandFeedbackBottomInsetChanged: (androidx.compose.ui.unit.Dp) -> Unit = {},
     entryDialogsBlocked: Boolean = false,
@@ -520,10 +472,6 @@ fun AppNavigation(
             navigationIconCrossScaleEnabled = homeSettings.navigationIconCrossScaleEnabled,
         )
     }
-    val uiSkinState = com.android.purebilibili.core.plugin.skin.LocalUiSkinState.current
-    val bottomBarUiSkinDecoration = rememberBottomBarUiSkinDecoration(uiSkinState)
-    val homeUiSkinDecoration = rememberHomeUiSkinDecoration(uiSkinState)
-    val dynamicPublishSkinDecoration = rememberDynamicPublishSkinDecoration(uiSkinState)
     val appearance = remember(homeSettings) {
         resolveAppNavigationAppearance(
             homeSettings = homeSettings,
@@ -937,7 +885,7 @@ fun AppNavigation(
                 wallpaperViewport.value.width,
                 wallpaperViewport.value.height,
             ) {
-                // LayerBackdrop retains its recorded source between page switches. Recreate
+                // androidx.compose.ui.graphics.layer.GraphicsLayer retains its recorded source between page switches. Recreate
                 // that source when the app viewport changes (rotation / fold / window resize)
                 // so destinations never replay a layer recorded at the previous orientation.
                 // 静态壁纸固定视口边界，开启离屏光栅化可将模糊与 4 层遮罩合成为单张纹理供后续帧复用。
@@ -974,7 +922,7 @@ fun AppNavigation(
         val aboutEntry = currentNavigation3Key as? BiliPaiNavKey.SettingsCategory
         val customAboutCoversWallpaper = !wallpaperIsStatic && exposeGlobalHomeWallpaperChrome &&
             aboutEntry != null && canonicalSettingsRootCategory(aboutEntry.category) == SettingsRootCategory.SYSTEM_ABOUT &&
-            LocalAppUiStyle.current == AppUiStyle.MIUIX && !settingsHasPersistentPanes()
+            false && !settingsHasPersistentPanes()
         val opaqueVideoChildCoversWallpaper = !wallpaperIsStatic && exposeGlobalHomeWallpaperChrome &&
             currentNavigation3Key != null && shouldUseOpaqueVideoChildBackground(currentNavigation3Key, navigation3BackStack)
         val bottomBarItemColors = appNavigationSettings.bottomBarItemColors
@@ -1025,7 +973,7 @@ fun AppNavigation(
         fun shouldReplaceVideoChain(): Boolean = returnHomeFromVideoChain &&
             (navigation3BackStack.lastOrNull() is BiliPaiNavKey.VideoDetail ||
                 companionVideoDetailKey != null && navigation3BackStack.lastOrNull() == companionSourceKey)
-        val companionCanSplit = companionState.companionCanSplit
+        val companionCanSplit = false
         val companionVisibleMode = companionState.companionVisibleMode
         val companionVideoDetailVisible = companionState.companionVideoDetailVisible
         val companionVideoFillsWindow = companionState.companionVideoFillsWindow
@@ -1041,7 +989,7 @@ fun AppNavigation(
         }
         // [修复] 平板模式下(宽度>=600dp)，进入设置页(Settings.route)时隐藏底栏
         // 因为平板设置页使用 SplitLayout，已经有自己的内部导航结构，不需要底栏
-        val isTabletLayout = windowSizeClass.isTablet
+        val isTabletLayout = false
         val navMotionSpec = remember(isTabletLayout, cardTransitionEnabled) {
             resolveAppNavigationMotionSpec(
                 isTabletLayout = isTabletLayout,
@@ -2488,7 +2436,7 @@ fun AppNavigation(
             bottomBarMountGate = bottomBarMountGate,
             useSideNavigation = useSideNavigation,
             usesFloatingDock = usesFloatingDock,
-            hasBottomBarUiSkinDecoration = bottomBarUiSkinDecoration != null,
+            hasBottomBarUiSkinDecoration = false,
             phoneDockPlacement = phoneDockPlacement,
             onBrandFeedbackBottomInsetChanged = onBrandFeedbackBottomInsetChanged,
         )
@@ -2741,7 +2689,7 @@ fun AppNavigation(
             homeFeedScrollInProgressState.value = false
         }
 
-        // [LayerBackdrop] Create backdrop for bottom bar refraction effect.
+        // [androidx.compose.ui.graphics.layer.GraphicsLayer] Create backdrop for bottom bar refraction effect.
         // Capture the wallpaper and navigation content together so transparent wallpaper-aware
         // pages feed the same background into the floating dock as Home.
         // 网页有独立渲染树；玻璃和原生模糊都不能由祖先再次把它录入背景层。
@@ -2803,7 +2751,6 @@ fun AppNavigation(
             wallpaperPalette = wallpaperPalette,
             showUpBadges = showUpBadges,
             showUpAvatars = showUpAvatars,
-            mainHazeState = mainHazeState,
             homeScrollChannel = homeScrollChannel,
             dynamicScrollChannel = dynamicScrollChannel,
             scrollOffsetState = scrollOffsetState,
@@ -3023,11 +2970,10 @@ fun AppNavigation(
                                     DynamicScrollRequest.SCROLL_TO_TOP_AND_REFRESH
                                 )
                             },
-                            hazeState = if (isBottomBarBlurEnabled) mainHazeState else null,
                             visibleItems = visibleBottomBarItems,
                             itemColorIndices = bottomBarItemColors,
                             itemLabels = bottomBarItemLabels,
-                            uiSkinDecoration = bottomBarUiSkinDecoration,
+                            uiSkinDecoration = null,
                             sidebarExpanded = appNavigationSettings.sidebarExpanded,
                             isRightSidebar = isRightSidebar,
                             onSidebarExpandedChange = { expanded ->
@@ -3069,7 +3015,7 @@ fun AppNavigation(
                 ) {
                 // ===== 内容层 (hazeSource) =====
                 // 这个 Box 包裹全局壁纸和所有导航内容，作为底栏模糊/折射的源
-                // [LayerBackdrop] Apply layerBackdrop before the bottom bar sibling so the dock
+                // [androidx.compose.ui.graphics.layer.GraphicsLayer] Apply layerBackdrop before the bottom bar sibling so the dock
                 // captures wallpaper + page content, but never captures itself.
                 Box(
                     modifier = Modifier
@@ -3078,10 +3024,10 @@ fun AppNavigation(
                         // [Fix] 将内容标记为全局底栏模糊的源
                         // 必须添加 hazeSource，否则底栏的 hazeEffect 无法获取背景内容，导致模糊失效
                         .then(
-                            if (navigationBackdropCaptureEnabled && isBottomBarBlurEnabled && mainHazeState != null &&
+                            if (navigationBackdropCaptureEnabled && isBottomBarBlurEnabled && false &&
                                 (!isVideoDetailDestination || recordBottomBarBackdrop)
                             ) {
-                                Modifier.hazeSourceCompat(mainHazeState)
+                                Modifier
                             } else {
                                 Modifier
                             }
@@ -3599,12 +3545,6 @@ fun AppNavigation(
                         onLogout = {
                             coroutineScope.launch {
                                 com.android.purebilibili.data.repository.SessionRepository.signOut(context)
-                                com.android.purebilibili.core.util.AnalyticsHelper.syncUserContext(
-                                    mid = null,
-                                    isVip = false,
-                                    privacyModeEnabled = SettingsManager.isPrivacyModeEnabledSync(context)
-                                )
-                                com.android.purebilibili.core.util.AnalyticsHelper.logLogout()
                                 homeViewModel.refresh()
                             }
                         },
@@ -3676,7 +3616,6 @@ fun AppNavigation(
                         onSpaceClick = { mid ->
                             pushNavigation3Target(BiliPaiNavKey.Space(mid))
                         },
-                        globalHazeState = mainHazeState,
                         // 保留首页布局供卡片落位，过渡结束后再恢复 Pager/锚点及业务工作。
                         // 玻璃与原生材质共用活跃门控，不改变各自布局和视觉参数。
                         isTopLevelActive = isBottomPagerPageActive && !hasPendingExternalNavigation &&
@@ -3723,24 +3662,12 @@ fun AppNavigation(
                     CommonListScreen(
                         viewModel = historyViewModel,
                         onBack = { performSystemBackAction() },
-                        globalHazeState = mainHazeState,
                         scrollToTopChannel = historyScrollChannel,
                         isCurrentPage = isBottomPagerPageActive,
                         initialSearchQuery = historySearchKey?.query.orEmpty(),
                         isSearchDestination = historySearchKey != null,
                         onOpenSearchDestination = null,
                         listScopedSearchChannel = historyListScopedSearchChannel.takeIf { isBottomPagerHosted },
-                        onRecapUpsClick = { window, stats ->
-                            pushNavigation3Key(
-                                BiliPaiNavKey.PersonalRecapUps(
-                                    window = window,
-                                    stats = stats.copy(watchTimestampsMs = emptyList()),
-                                )
-                            )
-                        },
-                        onOpenPersonalRecap = {
-                            pushNavigation3Key(BiliPaiNavKey.PersonalRecap)
-                        },
                         onUpClick = { mid -> pushNavigation3Target(BiliPaiNavKey.Space(mid)) },
                         onVideoClick = { lookupKey, cid, cover, isVertical ->
                             val historyItem = historyViewModel.getHistoryItem(lookupKey)
@@ -3907,8 +3834,7 @@ fun AppNavigation(
                         onBack = { pushNavigation3Target(BiliPaiNavKey.Home) },
                         onLoginClick = { pushNavigation3Key(BiliPaiNavKey.Login) },
                         onHomeClick = { pushNavigation3Target(BiliPaiNavKey.Home) },
-                        publishSkinDecoration = dynamicPublishSkinDecoration,
-                        globalHazeState = mainHazeState
+                        publishSkinDecoration = null,
                     )
                 }
 
@@ -4151,7 +4077,6 @@ fun AppNavigation(
                             if ((account.mid ?: 0L) > 0L) navigateToSystemCardWindowOrPush(report)
                             else pushNavigation3Key(BiliPaiNavKey.Login)
                         },
-                        onPersonalRecapClick = { pushNavigation3Key(BiliPaiNavKey.PersonalRecap) },
                         showHistoryService = shouldShowProfileHistoryService(
                             visibleBottomBarItems.map { it.name }
                         ),
@@ -4197,10 +4122,6 @@ fun AppNavigation(
                             }
                         },
                         onBangumiMoreClick = { navigateFromProfile(BiliPaiNavKey.Bangumi(initialType = 1)) },
-                        skinBackgroundImagePath = homeUiSkinDecoration?.profileBackgroundImagePath,
-                        skinSquaredBackgroundImagePath = homeUiSkinDecoration?.profileSquaredBackgroundImagePath,
-                        skinVideoBackgroundPath = homeUiSkinDecoration?.profileVideoBackgroundPath,
-                        skinVideoPlayMode = homeUiSkinDecoration?.profileVideoPlayMode,
                         deferImmersiveRenderBudget = bottomPagerRenderBudget.deferProfileImmersiveBackground,
                         scrollToTopChannel = profileScrollChannel
                     )
@@ -4669,7 +4590,6 @@ fun AppNavigation(
                             )
                         },
                         viewModel = watchLaterViewModel,
-                        globalHazeState = mainHazeState,
                         isCurrentPage = isBottomPagerPageActive,
                         scrollToTopChannel = watchLaterScrollChannel
                     )
@@ -4710,7 +4630,6 @@ fun AppNavigation(
                                 )
                             )
                         },
-                        globalHazeState = mainHazeState
                     )
                 }
 
@@ -4763,7 +4682,6 @@ fun AppNavigation(
                     CommonListScreen(
                         viewModel = favoriteViewModel,
                         onBack = { performSystemBackAction() },
-                        globalHazeState = mainHazeState,
                         scrollToTopChannel = if (key == BiliPaiNavKey.FavoriteSubscribed) {
                             favoriteSubscribedScrollChannel
                         } else {
@@ -4858,7 +4776,6 @@ fun AppNavigation(
                     CommonListScreen(
                         viewModel = likedVideosViewModel,
                         onBack = { performSystemBackAction() },
-                        globalHazeState = mainHazeState,
                         onVideoClick = { bvid, cid, cover, isVertical ->
                             navigateToVideoInNavigation3(
                                 bvid = bvid,
@@ -5239,7 +5156,7 @@ fun AppNavigation(
                                     .calculateBottomPadding(),
                                 reserveBottomBar = mainHostBottomBarVisible,
                                 isBottomBarFloating = usesFloatingDock,
-                                hasUiSkinDecoration = bottomBarUiSkinDecoration != null,
+                                hasUiSkinDecoration = false,
                                 isVerticalDock = phoneDockPlacement != PhoneDockPlacement.Horizontal,
                             )
                             CompositionLocalProvider(
@@ -5321,8 +5238,6 @@ fun AppNavigation(
                         }
                         BiliPaiNavEntryContentRole.HOME ->
                             RenderHomeEntryContent(key, isBottomPagerPageActive, isBottomPagerPageVisibleDuringNavigation)
-                        BiliPaiNavEntryContentRole.PERSONAL_RECAP,
-                        BiliPaiNavEntryContentRole.PERSONAL_RECAP_UPS,
                         BiliPaiNavEntryContentRole.AICU_QUERY,
                         BiliPaiNavEntryContentRole.ACCOUNT_LEDGER,
                         BiliPaiNavEntryContentRole.FOLLOWING,
@@ -5378,7 +5293,6 @@ fun AppNavigation(
                         BiliPaiNavEntryContentRole.PROCESS_MEMORY,
                         BiliPaiNavEntryContentRole.PERFORMANCE_HISTORY,
                         BiliPaiNavEntryContentRole.SETTINGS_SEARCH,
-                        BiliPaiNavEntryContentRole.SETTINGS_ASSISTANT,
                         BiliPaiNavEntryContentRole.OPEN_SOURCE_LICENSES,
                         BiliPaiNavEntryContentRole.APPEARANCE_SETTINGS,
                         BiliPaiNavEntryContentRole.HOME_SETTINGS,
@@ -5395,8 +5309,6 @@ fun AppNavigation(
                         BiliPaiNavEntryContentRole.CONTENT_FILTER_HISTORY,
                         BiliPaiNavEntryContentRole.JS_PLUGIN_CONTENT,
                         BiliPaiNavEntryContentRole.EXTERNAL_MEDIA,
-                        BiliPaiNavEntryContentRole.BOTTOM_BAR_SETTINGS,
-                        BiliPaiNavEntryContentRole.SETTINGS_SHARE,
                         BiliPaiNavEntryContentRole.TIPS_SETTINGS,
                         BiliPaiNavEntryContentRole.KEYBOARD_SHORTCUTS_SETTINGS,
                         BiliPaiNavEntryContentRole.GAMEPAD_CONTROL_SETTINGS,
@@ -5408,7 +5320,6 @@ fun AppNavigation(
                                 isBottomPagerHosted = isBottomPagerHosted,
                                 settingsViewModelProvider = { settingsViewModel },
                                 application = application,
-                                mainHazeState = mainHazeState,
                                 navigation3BackStack = navigation3BackStack,
                                 onReplaceBackStack = ::replaceNavigation3BackStack,
                                 onSystemBack = performSystemBackAction,
@@ -5719,7 +5630,6 @@ fun AppNavigation(
                     navMotionSpec = navMotionSpec,
                     finalBottomBarVisible = finalBottomBarVisible,
                     isBottomBarBlurEnabled = isBottomBarBlurEnabled,
-                    mainHazeState = mainHazeState,
                     bottomBarBackdrop = bottomBarBackdrop,
                     liquidGlassRenderConfig = liquidGlassRenderConfig,
                     isBottomBarFloating = isBottomBarFloating,
@@ -5744,7 +5654,7 @@ fun AppNavigation(
                     collapseLinkedPlaybackDock = collapseLinkedPlaybackDock,
                     mainBottomPagerState = mainBottomPagerState,
                     bottomPagerDraggingProvider = bottomPagerDraggingProvider,
-                    bottomBarUiSkinDecoration = bottomBarUiSkinDecoration,
+                    bottomBarUiSkinDecoration = null,
                     linkedDockPhase = linkedDockPhase,
                     onLinkedDockPhaseChange = { linkedDockPhase = it },
                     isTopLevelDestination = currentNavigation3Key == BiliPaiNavKey.MainHost,
@@ -6185,7 +6095,7 @@ private fun androidx.compose.foundation.layout.BoxScope.AppNavigationGlobalOverl
     performSystemBackAction: () -> Unit,
     bottomBarContentPadding: androidx.compose.ui.unit.Dp,
     appBulletinController: com.android.purebilibili.core.ui.components.AppBulletinController,
-    bottomBarBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    bottomBarBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     bulletinBlurAllowed: Boolean,
     floatingBackdropDemand: com.android.purebilibili.core.ui.blur.FloatingChromeBackdropDemand,
     companionSessionVisible: Boolean,
@@ -6224,12 +6134,6 @@ private fun androidx.compose.foundation.layout.BoxScope.AppNavigationGlobalOverl
         pageMotion = imagePreviewPageMotion,
     )
 
-    HingeOcclusionInputShield(
-        adaptiveInfo = appWindowAdaptiveInfo,
-        modifier = Modifier
-            .fillMaxSize()
-            .zIndex(101f),
-    )
 
     com.android.purebilibili.core.performance.ProcessMemoryOverlayHost(
         canShow = canShowProcessMemoryOverlay,
@@ -6769,18 +6673,7 @@ private fun rememberAppNavigationCompanionPaneState(
     val returnHomeFromVideoChain by remember(context) {
         NavigationSettingsStore.getReturnHomeFromVideoChain(context)
     }.collectAsStateWithLifecycle(initialValue = false)
-    val companionCanSplit = companionVideoDetailKey?.let { key ->
-        resolveVideoDetailPresentation(
-            VideoDetailPresentationInput(
-                isExpandedWindow = windowSizeClass.isExpandedScreen &&
-                    windowSizeClass.heightSizeClass != WindowHeightSizeClass.Compact,
-                foldPosture = appWindowAdaptiveInfo.posture,
-                isVerticalVideo = key.initialVertical,
-                requestsLandscapeFullscreen = key.fullscreen,
-                shouldAvoidHinge = appWindowAdaptiveInfo.shouldAvoidHinge,
-            )
-        ) == VideoDetailPresentationMode.COMPANION_PANE
-    } == true
+    val companionCanSplit = false
     val companionVisibleMode = companionPaneState.visibleMode(companionCanSplit, companionImmersivePlayback)
     val companionVideoDetailVisible = companionSessionVisible &&
         companionVisibleMode != CompanionPaneMode.Feed
@@ -6845,7 +6738,7 @@ private class AppNavigationBottomBarBackdropState(
     val bulletinBlurAllowed: Boolean,
     val recordBottomBarBackdrop: Boolean,
     val bottomBarBackdropSource: com.android.purebilibili.core.ui.blur.ChromeBackdropSource?,
-    val bottomBarBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    val bottomBarBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     val componentMotionEnabled: Boolean,
 )
 
@@ -6940,7 +6833,7 @@ private fun AppNavigationChromeCompositionLocals(
     componentMotionEnabled: Boolean,
     systemReduceMotion: Boolean,
     videoCardSourceTrackingEnabled: Boolean,
-    bottomBarBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    bottomBarBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     floatingBackdropDemand: com.android.purebilibili.core.ui.blur.FloatingChromeBackdropDemand,
     appBulletinController: com.android.purebilibili.core.ui.components.AppBulletinController,
     onPushKey: (BiliPaiNavKey, (() -> Unit)?) -> Unit,
@@ -6958,7 +6851,6 @@ private fun AppNavigationChromeCompositionLocals(
     wallpaperPalette: WallpaperPalette?,
     showUpBadges: Boolean,
     showUpAvatars: Boolean,
-    mainHazeState: dev.chrisbanes.haze.HazeState?,
     homeScrollChannel: kotlinx.coroutines.channels.Channel<com.android.purebilibili.feature.home.HomeScrollRequest>,
     dynamicScrollChannel: kotlinx.coroutines.channels.Channel<DynamicScrollRequest>,
     scrollOffsetState: androidx.compose.runtime.MutableFloatState,
@@ -7019,8 +6911,6 @@ private fun AppNavigationChromeCompositionLocals(
             homeSettings.videoCardLongPressActionEnabled,
         com.android.purebilibili.core.ui.LocalVideoCardOpenUpSpace provides
             homeSettings.videoCardOpenUpSpace,
-        com.android.purebilibili.core.ui.LocalMainHazeState provides mainHazeState,
-        com.android.purebilibili.core.ui.LocalWallpaperHazeState provides null,
         com.android.purebilibili.feature.home.LocalHomeScrollChannel provides homeScrollChannel,
         LocalDynamicScrollChannel provides dynamicScrollChannel,
         com.android.purebilibili.feature.home.LocalHomeScrollOffset provides scrollOffsetState,

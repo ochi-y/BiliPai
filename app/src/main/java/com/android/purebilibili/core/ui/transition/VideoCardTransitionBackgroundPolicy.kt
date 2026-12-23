@@ -832,54 +832,6 @@ internal data class VideoCardTransitionNavBackdropFrame(
     val useLightScrimTint: Boolean,
 )
 
-internal fun shouldShowVideoCardTransitionNavBackdrop(
-    cardTransitionEnabled: Boolean,
-    exposure: VideoCardTransitionExposure,
-    isVideoDetailOnStack: Boolean,
-    isReturningToVideoDetail: Boolean = false,
-): Boolean {
-    if (!cardTransitionEnabled || isReturningToVideoDetail) return false
-    val decision = resolveVideoCardTransitionRenderDecision(exposure)
-    // pop 提交后栈顶已是来源页，但共享壳仍在 overlay 中回收；背景必须留到 Returning 结束。
-    if (exposure == VideoCardTransitionExposure.Returning) return decision.drawNavBackdrop
-    if (!isVideoDetailOnStack) return false
-    return decision.drawNavBackdrop
-}
-
-internal fun resolveVideoCardTransitionNavBackdropFrame(
-    progress: Float,
-    phase: VideoCardTransitionBackgroundPhase,
-    isLightBackground: Boolean,
-): VideoCardTransitionNavBackdropFrame {
-    val clamped = progress.coerceIn(0f, 1f)
-    val scrimAlpha = when (phase) {
-        VideoCardTransitionBackgroundPhase.OPENING,
-        VideoCardTransitionBackgroundPhase.HELD,
-        VideoCardTransitionBackgroundPhase.RETURNING ->
-            resolveVideoCardTransitionScrimAlpha(
-                progress = clamped,
-                isLightBackground = isLightBackground,
-                motionTier = MotionTier.Normal,
-            )
-        else -> 0f
-    }
-    return VideoCardTransitionNavBackdropFrame(
-        scrimAlpha = scrimAlpha,
-        useLightScrimTint = isLightBackground,
-    )
-}
-
-internal fun resolveVideoCardTransitionNavBackdropColor(
-    baseBackgroundColor: Color,
-    frame: VideoCardTransitionNavBackdropFrame,
-): Color {
-    return resolveVideoCardTransitionScaleGapFillColor(
-        isLightBackground = frame.useLightScrimTint,
-        scrimAlpha = frame.scrimAlpha,
-        baseBackgroundColor = baseBackgroundColor,
-    )
-}
-
 /**
  * 景深 scale<1 时，缩放层四周会露出父级/窗口底色。
  * 用与 blur scrim 同向的不透明填充盖住空隙，避免预测性返回读成右侧白条。

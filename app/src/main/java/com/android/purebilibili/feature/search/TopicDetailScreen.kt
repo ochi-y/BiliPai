@@ -84,17 +84,12 @@ import com.android.purebilibili.feature.dynamic.components.DynamicFeedSkeletonCa
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.R
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.rememberAppChromeLiquidGlassEnabled
 import com.android.purebilibili.core.util.responsiveContentWidth
 import com.android.purebilibili.data.model.response.DynamicPublishTopic
 import com.android.purebilibili.feature.dynamic.components.DynamicAdaptiveSegmentedControl
 import com.android.purebilibili.feature.dynamic.components.DynamicPublishComposer
-import com.android.purebilibili.feature.home.components.BottomBarMatchedReusableLiquidDock
 import com.android.purebilibili.feature.home.components.resolveFloatingDockGeometryScale
-import top.yukonga.miuix.kmp.basic.Button as MiuixButton
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.android.purebilibili.core.ui.AppStatusPillBus
 
 @Composable
@@ -458,7 +453,7 @@ private fun TopicSortControl(
 @Composable
 private fun TopicParticipateButton(
     liquidGlassEnabled: Boolean,
-    backdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -467,62 +462,7 @@ private fun TopicParticipateButton(
         .height(52.dp)
     val topicIcon = painterResource(R.drawable.ms_tag_24)
 
-    when (
-        resolveTopicParticipateChrome(
-            uiStyle = LocalAppUiStyle.current,
-            liquidGlassEnabled = liquidGlassEnabled,
-        )
-    ) {
-        TopicParticipateChrome.LIQUID_GLASS_DOCK -> BottomBarMatchedReusableLiquidDock(
-            shape = AppShapes.container(ContainerLevel.Pill),
-            modifier = buttonModifier,
-            backdrop = backdrop,
-            reuseEnabled = true,
-            useNeutralLiquidContainer = true,
-            drawShellLens = true,
-            shellLensIntensity = resolveFloatingDockGeometryScale(52f),
-            captureShellForContent = false,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(AppShapes.container(ContainerLevel.Pill))
-                    .appActionClickable(onClick = onClick)
-                    .padding(horizontal = AppSpacingTokens.Medium),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AppIcon(
-                    painter = topicIcon,
-                    contentDescription = null,
-                    tint = AppContentColors.accent(),
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(AppSpacingTokens.Small))
-                AppText(
-                    text = stringResource(R.string.w8h_topic_join),
-                    color = AppContentColors.accent(),
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-
-        TopicParticipateChrome.MIUIX_COMPACT_BUTTON -> MiuixButton(
-            onClick = onClick,
-            modifier = buttonModifier.appElasticPress(),
-            insideMargin = PaddingValues(horizontal = AppSpacingTokens.Medium),
-        ) {
-            AppIcon(
-                painter = topicIcon,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(AppSpacingTokens.Small))
-            AppText(stringResource(R.string.w8h_topic_join), fontWeight = FontWeight.SemiBold)
-        }
-
-        TopicParticipateChrome.MATERIAL_EXTENDED_FAB ->
-            androidx.compose.material3.ExtendedFloatingActionButton(
+    androidx.compose.material3.ExtendedFloatingActionButton(
             onClick = onClick,
             icon = {
                 AppIcon(
@@ -534,7 +474,6 @@ private fun TopicParticipateButton(
             text = { AppText(stringResource(R.string.w8h_topic_join), fontWeight = FontWeight.SemiBold) },
             modifier = buttonModifier,
         )
-    }
 }
 
 @Composable

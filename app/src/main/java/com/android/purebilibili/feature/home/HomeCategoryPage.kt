@@ -67,7 +67,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import java.util.Calendar
 import androidx.compose.runtime.*
-import com.android.purebilibili.core.ui.blur.ChromeBackdropSource
 import com.android.purebilibili.core.ui.components.LocalPageImageLoadingAllowed
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.core.ui.rememberVisualWorkActive
@@ -109,9 +108,6 @@ import com.android.purebilibili.data.model.response.VideoItem
 import com.android.purebilibili.feature.home.components.BottomBarLiquidSegmentedControl
 import com.android.purebilibili.feature.home.components.HomeHeroCarousel
 import com.android.purebilibili.feature.home.components.HomeHeroCarouselImmersive
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.android.purebilibili.feature.home.components.cards.ElegantVideoCard
 import com.android.purebilibili.feature.home.components.cards.LocalHomeScrollTickProvider
 import com.android.purebilibili.feature.home.components.cards.LocalHomeCardVisibility
@@ -319,7 +315,7 @@ internal fun HomeCategoryPageContent(
     todayWatchCollapsed: Boolean = false,
     todayWatchCardConfig: TodayWatchCardUiConfig = TodayWatchCardUiConfig(),
     onTodayWatchModeChange: (TodayWatchMode) -> Unit = {},
-    onTodayWatchStrategyChange: (com.android.purebilibili.plugin.sdk.RecommendationStrategy) -> Unit = {},
+    onTodayWatchStrategyChange: (com.android.purebilibili.core.contracts.RecommendationStrategy) -> Unit = {},
     onTodayWatchCollapsedChange: (Boolean) -> Unit = {},
     onTodayWatchRefresh: () -> Unit = {},
     onTodayWatchUpClick: (Long) -> Unit = {},
@@ -1347,7 +1343,7 @@ internal fun PopularSubCategorySegmentedControl(
     modifier: Modifier = Modifier,
     indicatorPositionProvider: (() -> Float)? = null,
     isScrollInProgressProvider: () -> Boolean = { false },
-    contentBackdrop: MiuixBackdrop? = null,
+    contentBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ) {
     val subCategories = PopularSubCategory.entries
     val selectedIndex = subCategories.indexOf(selectedSubCategory).coerceAtLeast(0)
@@ -1445,7 +1441,7 @@ private fun TodayWatchModeSegmentedControl(
     enabled: Boolean,
     onModeChange: (TodayWatchMode) -> Unit,
     modifier: Modifier = Modifier,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ) {
     val modes = TodayWatchMode.entries
     val selectedIndex = modes.indexOf(selectedMode).coerceAtLeast(0)
@@ -1492,7 +1488,7 @@ private fun TodayWatchPlanCard(
     showUpBadges: Boolean,
     showUpAvatars: Boolean,
     onModeChange: (TodayWatchMode) -> Unit,
-    onStrategyChange: (com.android.purebilibili.plugin.sdk.RecommendationStrategy) -> Unit = {},
+    onStrategyChange: (com.android.purebilibili.core.contracts.RecommendationStrategy) -> Unit = {},
     onCollapsedChange: (Boolean) -> Unit,
     onRefresh: () -> Unit,
     onUpClick: (Long) -> Unit,
@@ -1514,7 +1510,6 @@ private fun TodayWatchPlanCard(
     val todayWatchBackdrop = todayWatchBackdropSource?.takeIf { it.isReady }?.backdrop
     val haptics = rememberAppHapticFeedback(AppHapticScene.CONTROLS)
     val reduceMotion = com.android.purebilibili.core.ui.LocalSystemReduceMotion.current
-    var showTasteSheet by remember { mutableStateOf(false) }
     var durationFilter by remember(selectedMode, plan?.generatedAt) {
         mutableStateOf(TodayWatchDurationFilter.ALL)
     }
@@ -1617,19 +1612,6 @@ private fun TodayWatchPlanCard(
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (!collapsed) {
-                                AppIconButton(
-                                    onClick = { showTasteSheet = true },
-                                    modifier = Modifier.size(32.dp),
-                                ) {
-                                    AppIcon(
-                                        imageVector = Icons.Outlined.Tune,
-                                        contentDescription = stringResource(R.string.w8h_today_watch_taste_desc),
-                                        tint = AppContentColors.secondaryText(),
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            }
                             if (!collapsed && visibleQueue.isNotEmpty()) {
                                 AppIconButton(
                                     enabled = !isLoading,
@@ -1978,19 +1960,6 @@ private fun TodayWatchPlanCard(
         }
     }
 
-    if (showTasteSheet) {
-        TodayWatchTasteSheet(
-            mode = selectedMode,
-            currentStrategy = cardConfig.strategy,
-            onStrategyChange = onStrategyChange,
-            onUpClick = onUpClick,
-            onUndoCreator = onUndoCreator,
-            onUndoVideo = onUndoVideo,
-            onUndoKeyword = onUndoKeyword,
-            onClearAllNegativeFeedback = onClearAllNegativeFeedback,
-            onDismiss = { showTasteSheet = false },
-        )
-    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

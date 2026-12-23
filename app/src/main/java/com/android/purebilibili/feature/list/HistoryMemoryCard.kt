@@ -35,62 +35,6 @@ import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.R
 import androidx.compose.ui.res.stringResource
 
-/**
- * 历史页顶部轻量入口条：将完整的「观看与阅读统计」独立至专属页面，保持历史列表清爽。
- */
-@Composable
-internal fun HistoryRecapEntryBanner(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    AppSurface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.container(ContainerLevel.Card),
-        color = AppSurfaceTokens.cardContainer(),
-        tonalElevation = 0.dp,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            AppIcon(
-                imageVector = Icons.Outlined.BarChart,
-                contentDescription = null,
-                tint = AppContentColors.accent(),
-                modifier = Modifier.size(20.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                AppText(
-                    text = stringResource(R.string.w13_recap_entry_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppContentColors.primaryText(),
-                )
-                AppText(
-                    text = stringResource(R.string.w13_recap_entry_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppContentColors.secondaryText(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            AppIcon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                contentDescription = null,
-                tint = AppContentColors.secondaryText().copy(alpha = 0.7f),
-                modifier = Modifier.size(14.dp),
-            )
-        }
-    }
-}
-
-/**
- * 「那年今日 / 往日重温」轻量拾遗卡片，不弹窗、不红点、可随时关闭。
- */
 @Composable
 internal fun HistoryMemoryCard(
     pick: HistoryMemoryPick,

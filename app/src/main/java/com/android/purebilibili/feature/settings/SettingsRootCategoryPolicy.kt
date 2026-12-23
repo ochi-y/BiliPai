@@ -175,7 +175,6 @@ internal fun canonicalSettingsRootCategory(category: SettingsRootCategory): Sett
 internal fun resolveSettingsRootCategoryOrder(): List<SettingsRootCategory> = listOf(
     SettingsRootCategory.PLAYBACK_QUALITY,
     SettingsRootCategory.HOME_RECOMMENDATION,
-    SettingsRootCategory.NAVIGATION_INTERACTION,
     SettingsRootCategory.PRIVACY_PERMISSION,
     SettingsRootCategory.STORAGE_BACKUP,
     SettingsRootCategory.SYSTEM_ABOUT,

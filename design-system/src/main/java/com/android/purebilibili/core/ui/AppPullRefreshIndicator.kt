@@ -49,16 +49,10 @@ data class AppPullRefreshProfile(
 
 fun resolveAppPullRefreshProfile(
     renderer: PresetPrimitiveRenderer,
-): AppPullRefreshProfile = when (renderer) {
-    PresetPrimitiveRenderer.MIUIX_BRIDGED -> AppPullRefreshProfile(
-        AppPullRefreshMotionStyle.PLATFORM,
-        AppPullRefreshIndicatorStyle.MIUIX_NATIVE,
-    )
-    PresetPrimitiveRenderer.MATERIAL3 -> AppPullRefreshProfile(
+): AppPullRefreshProfile = AppPullRefreshProfile(
         AppPullRefreshMotionStyle.PLATFORM,
         AppPullRefreshIndicatorStyle.MATERIAL_DEFAULT,
     )
-}
 
 @Composable
 fun rememberAppPullRefreshProfile(): AppPullRefreshProfile =
@@ -66,10 +60,7 @@ fun rememberAppPullRefreshProfile(): AppPullRefreshProfile =
 
 internal fun resolveAppPullRefreshIndicatorRenderer(
     uiStyle: AppUiStyle,
-): AppPullRefreshIndicatorRenderer = when (uiStyle) {
-    AppUiStyle.MIUIX -> AppPullRefreshIndicatorRenderer.MIUIX
-    AppUiStyle.MATERIAL3 -> AppPullRefreshIndicatorRenderer.MATERIAL3
-}
+): AppPullRefreshIndicatorRenderer = AppPullRefreshIndicatorRenderer.MATERIAL3
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,23 +69,12 @@ fun AppPullRefreshLoadingIndicator(
     isRefreshing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    when (rememberPresetPrimitiveRenderer()) {
-        PresetPrimitiveRenderer.MATERIAL3 -> PullToRefreshDefaults.Indicator(
+    PullToRefreshDefaults.Indicator(
             state = state,
             isRefreshing = isRefreshing,
             modifier = modifier,
             color = AppContentColors.accent(),
         )
-
-        PresetPrimitiveRenderer.MIUIX_BRIDGED -> {
-            MiuixContinuousPullRefreshIndicator(
-                state = state,
-                isRefreshing = isRefreshing,
-                color = AppContentColors.accent(),
-                modifier = modifier,
-            )
-        }
-    }
 }
 
 /** Miuix 下拉弧线张力扫角：拉距 0..1 连续生长至 280°，越界继续按渐近橡皮筋逼近 305°。 */
@@ -125,107 +105,15 @@ fun resolveMiuixPullIndicatorScale(
     )
 }
 
-/**
- * 单一绘制节点的 Miuix 连续下拉刷新指示器：
- * 下拉拉伸与松手旋转共享同一个弧线节点，消除“松手硬切组件”造成的闪跳；
- * 仅在 `isRefreshing && visualWorkActive` 期间运行旋转动画，静止与隐藏时零开销。
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun MiuixContinuousPullRefreshIndicator(
-    state: PullToRefreshState,
-    isRefreshing: Boolean,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    val visualWorkActive = rememberVisualWorkActive()
-    val reducedMotion = LocalSystemReduceMotion.current || !LocalComponentMotionEnabled.current
-    val spinActive = isRefreshing && visualWorkActive && !reducedMotion
-    // 保持 State 引用仅在 drawBehind 阶段读取，避免刷新旋转期间每帧触发组合期重组。
-    val spinAngleState: State<Float>? = if (spinActive) {
-        val transition = rememberInfiniteTransition(label = "miuix_pull_refresh_spin")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 820, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "miuix_pull_refresh_angle",
-        )
-    } else {
-        null
-    }
-    Box(
-        modifier = modifier
-            .padding(top = 12.dp)
-            .size(36.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Spacer(
-            modifier = Modifier
-                .size(22.dp)
-                .graphicsLayer {
-                    val fraction = state.distanceFraction
-                    val scale = resolveMiuixPullIndicatorScale(fraction, isRefreshing)
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = if (isRefreshing) 1f else (fraction * 1.4f).coerceIn(0f, 1f)
-                }
-                .drawBehind {
-                    val fraction = state.distanceFraction
-                    if (!isRefreshing && fraction <= 0.01f) return@drawBehind
-                    val strokeWidth = 2.4.dp.toPx()
-                    val diameter = size.minDimension - strokeWidth
-                    val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
-                    val arcSize = Size(diameter, diameter)
-                    val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    drawArc(
-                        color = color.copy(alpha = 0.16f),
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = stroke,
-                    )
-                    val sweep = resolveMiuixPullArcSweepDegrees(fraction, isRefreshing)
-                    val startAngle = if (isRefreshing) {
-                        -90f + (spinAngleState?.value ?: 0f)
-                    } else {
-                        -90f + fraction.coerceAtLeast(0f) * 120f
-                    }
-                    drawArc(
-                        color = color,
-                        startAngle = startAngle,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = stroke,
-                    )
-                },
-        )
-    }
-}
-
 @Composable
 fun AppPullRefreshLoadingIndicator(
     modifier: Modifier = Modifier,
     color: Color = AppSurfaceTokens.primary(),
 ) {
-    when (rememberPresetPrimitiveRenderer()) {
-        PresetPrimitiveRenderer.MIUIX_BRIDGED -> AdaptiveLoadingIndicator(
-            modifier = modifier,
-            size = AppSpacingTokens.ExtraLarge - AppSpacingTokens.Micro,
-            color = color,
-            strokeWidth = AppSpacingTokens.Micro,
-        )
-        PresetPrimitiveRenderer.MATERIAL3 -> AdaptiveLoadingIndicator(
+    AdaptiveLoadingIndicator(
             modifier = modifier,
             size = AppSpacingTokens.DoubleExtraLarge + AppSpacingTokens.ExtraSmall,
             color = color,
             density = AdaptiveLoadingDensity.PAGE,
         )
-    }
 }

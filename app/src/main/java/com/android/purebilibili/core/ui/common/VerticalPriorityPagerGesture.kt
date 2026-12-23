@@ -12,12 +12,8 @@ import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.pager.PagerDefaults
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
-import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import com.android.purebilibili.core.ui.components.ScrollBoundaryFeedback
-import com.android.purebilibili.core.ui.components.appMiuixPagerGesture
 import com.android.purebilibili.core.ui.components.rememberScrollBoundaryFeedback
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.remember
@@ -176,15 +172,6 @@ internal fun Modifier.verticalPriorityHorizontalPagerSwipe(
     onEdgeBackwardSwipe: (() -> Boolean)? = null,
 ): Modifier = composed {
     if (!enabled || (state.pageCount < 2 && onEdgeBackwardSwipe == null)) return@composed this
-    // Non-list surfaces can retain Miuix's cross-axis takeover behavior.
-    if (!forceVerticalPriority && LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        if (shouldYield()) return@composed this
-        return@composed appMiuixPagerGesture(
-            state = state,
-            flingBehavior = PagerDefaults.flingBehavior(state, snapAnimationSpec = PagerNavigationSpringSpec),
-            reverseLayout = reverseLayout,
-        )
-    }
 
     val boundaryFeedback = rememberScrollBoundaryFeedback(state)
     val liquidGlassEnabled = LocalAppThemeConfig.current.liquidGlassEnabled

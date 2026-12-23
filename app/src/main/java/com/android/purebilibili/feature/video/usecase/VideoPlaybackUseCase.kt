@@ -40,8 +40,6 @@ import com.android.purebilibili.data.repository.vipVideoQualityIds
 import com.android.purebilibili.core.player.PlaybackProgressManager
 import com.android.purebilibili.core.player.resolvePlaybackCompletionPositionMs
 import com.android.purebilibili.feature.video.controller.QualityManager
-import com.android.purebilibili.feature.video.playback.session.PlaybackUserActionTracker
-import com.android.purebilibili.feature.video.ui.overlay.PlaybackUserActionType
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -254,17 +252,13 @@ internal fun playPlayerFromUserAction(player: Player) {
         Logger.d("VideoPlaybackUseCase", "USER_DBG playPlayerFromUserAction restart from beginning")
         player.seekTo(0L)
     }
-    playPlayerForUserIntent(player, trackUserAction = true)
+    playPlayerForUserIntent(player)
 }
 
 internal fun pausePlayerFromUserAction(player: Player) {
     Logger.d("VideoInputTrace") {
         "pause_callback state=${player.playbackState} playing=${player.isPlaying} playWhenReady=${player.playWhenReady}"
     }
-    PlaybackUserActionTracker.recordAction(
-        player = player,
-        type = PlaybackUserActionType.PAUSE
-    )
     player.pause()
 }
 
@@ -286,15 +280,8 @@ internal fun applyPlaybackButtonUserAction(
 
 private fun playPlayerForUserIntent(
     player: Player,
-    trackUserAction: Boolean,
     ensurePlayWhenReady: Boolean = true
 ) {
-    if (trackUserAction) {
-        PlaybackUserActionTracker.recordAction(
-            player = player,
-            type = PlaybackUserActionType.PLAY
-        )
-    }
     Logger.d(
         "VideoPlaybackUseCase",
         "USER_DBG playPlayerFromUserAction before: " +
@@ -363,7 +350,6 @@ internal fun seekPlayerFromUserAction(
     if (shouldResume) {
         playPlayerForUserIntent(
             player = player,
-            trackUserAction = false,
             ensurePlayWhenReady = false
         )
     }

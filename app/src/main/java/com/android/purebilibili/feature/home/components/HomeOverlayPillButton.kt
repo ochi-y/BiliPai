@@ -15,12 +15,8 @@ import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.ContainerLevel
-import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.blur.LocalAppGlassContainer
-import com.android.purebilibili.core.ui.blur.resolveHomeChromeLiquidGlassEnabled
 import com.android.purebilibili.core.ui.components.AppButton
-import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 @Composable
 internal fun refreshOverlayGlassEnabled(): Boolean =
@@ -30,7 +26,7 @@ internal fun refreshOverlayGlassEnabled(): Boolean =
 @Composable
 internal fun HomeOverlayPillButton(
     onClick: () -> Unit,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {

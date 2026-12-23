@@ -36,9 +36,6 @@ import androidx.compose.material.icons.outlined.Close
 import com.android.purebilibili.core.ui.AppSemanticIconFamily
 import com.android.purebilibili.core.ui.currentAppSemanticIconFamily
 import com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull
-import com.android.purebilibili.core.ui.toCachedImageVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1 as NativeClose
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -83,10 +80,6 @@ import com.android.purebilibili.core.ui.motion.AppMotionTokens
 import com.android.purebilibili.core.ui.renderer.glass.AppGlassTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.colorControls
-import top.yukonga.miuix.kmp.blur.drawBackdrop
 import kotlin.math.abs
 
 enum class AppBulletinTone {
@@ -202,7 +195,7 @@ fun AppFloatingBulletinHost(
     controller: AppBulletinController,
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
-    backdrop: Backdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     allowRealtimeBlur: Boolean = true,
     onAcquireBackdrop: ((Any) -> Unit)? = null,
     onReleaseBackdrop: ((Any) -> Unit)? = null,
@@ -274,7 +267,7 @@ fun AppFloatingBulletinHost(
 @Composable
 private fun AppFloatingBulletinCard(
     spec: AppBulletinSpec,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     glassEnabled: Boolean,
     reduceMotion: Boolean,
     onAction: () -> Unit,
@@ -420,7 +413,7 @@ private fun AppFloatingBulletinCard(
                     text = spec.message,
                     tapToCopyEnabled = false,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (uiStyle == AppUiStyle.MIUIX) FontWeight.Medium else null,
+                    fontWeight = null,
                     color = AppContentColors.primaryText(),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -454,9 +447,7 @@ private fun AppFloatingBulletinCard(
             ) {
                 val phosphorClose = rememberAppPhosphorIconOrNull("Close")
                 AppIcon(
-                    imageVector = phosphorClose ?: if (currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX) {
-                        MiuixIcons.Symbol.NativeClose.toCachedImageVector()
-                    } else {
+                    imageVector = phosphorClose ?: run {
                         Icons.Outlined.Close
                     },
                     contentDescription = stringResource(R.string.ds_dismiss_bulletin),
@@ -473,18 +464,7 @@ private fun AppFloatingBulletinCard(
         Box(
             modifier = containerModifier
                 .clip(shape)
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { shape },
-                    effects = {
-                        blur(blurPx)
-                        colorControls(
-                            brightness = 0f,
-                            saturation = if (isDark) 1.5f else 1.7f,
-                        )
-                    },
-                    onDrawSurface = { drawRect(glassSurfaceColor) },
-                )
+
                 .border(
                     width = AppGlassTokens.SpecularBorderWidth,
                     color = AppGlassTokens.cardRimColor(isDark),

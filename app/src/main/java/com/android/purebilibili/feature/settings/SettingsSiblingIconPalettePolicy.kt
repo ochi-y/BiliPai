@@ -3,8 +3,6 @@ package com.android.purebilibili.feature.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppEntryIconPalette
 
 /**
@@ -45,7 +43,7 @@ internal fun rememberSettingsSiblingIconTints(
     siblingCount: Int,
     paletteOffset: Int = 0,
 ): List<Color> {
-    val colorful = LocalAppUiStyle.current == AppUiStyle.MIUIX
+    val colorful = false
     return remember(siblingCount, paletteOffset, colorful) {
         resolveSettingsSiblingIconTints(siblingCount, paletteOffset, colorful)
     }

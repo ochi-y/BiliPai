@@ -10,12 +10,10 @@ import android.view.View
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.analytics.AnalyticsListener
-import com.android.purebilibili.core.ui.foldable.ReportActiveFoldableSurfaceView
 import com.android.purebilibili.feature.video.ui.components.cancelPlayerViewViewportRefresh
 import com.android.purebilibili.feature.video.ui.components.schedulePlayerViewViewportRefresh
 import com.android.purebilibili.feature.video.util.captureVideoScreenshot
 
-import com.android.purebilibili.feature.video.ui.components.GlassSpeedNumber
 import com.android.purebilibili.feature.video.ui.components.PlayerFeedbackNumber
 import com.android.purebilibili.feature.video.ui.components.playerFeedbackSurface
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -146,7 +144,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
@@ -190,11 +187,10 @@ import com.android.purebilibili.core.player.SeekTickHapticPolicy
 import com.android.purebilibili.core.ui.AppHapticScene
 import com.android.purebilibili.core.util.HapticType
 import com.android.purebilibili.core.util.rememberHapticFeedback
-import com.android.purebilibili.core.plugin.PluginManager
 import com.android.purebilibili.core.store.DanmakuSettings
 import com.android.purebilibili.core.util.NetworkUtils
 import com.android.purebilibili.core.util.VideoTrackCapabilities
-import com.android.purebilibili.plugin.sdk.PlaybackCdnPlugin
+import com.android.purebilibili.core.contracts.PlaybackCdnPlugin
 import com.android.purebilibili.feature.plugin.PlaybackCdnPreference
 import com.android.purebilibili.core.store.DanmakuSettingsScope
 import com.android.purebilibili.core.store.PlaybackCompletionBehavior
@@ -375,7 +371,7 @@ private fun PortraitVideoNativeSurface(
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
-    ReportActiveFoldableSurfaceView(active = !params.preferTexture)
+
     BoxWithConstraints(modifier = modifier) {
         val expectedWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
         val expectedHeight = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
@@ -765,9 +761,7 @@ fun PortraitVideoPager(
     val portraitCdnPreferenceValue by remember(context) { SettingsManager.getPlaybackCdnPreference(context) }
         .collectAsStateWithLifecycle(initialValue = PlaybackCdnPreference.DEFAULT.storageValue)
     val portraitCdnPreference = PlaybackCdnPreference.fromStorageValue(portraitCdnPreferenceValue)
-    val portraitPlaybackCdnPlugin = remember {
-        PluginManager.getEnabledPlugins(PlaybackCdnPlugin::class).firstOrNull()
-    }
+    val portraitPlaybackCdnPlugin: PlaybackCdnPlugin? = null
     val recommendationShuffleSeed = remember(initialInfo.bvid, initialInfo.aid) {
         resolvePortraitRecommendationShuffleSeed(
             initialBvid = initialInfo.bvid,
@@ -2432,14 +2426,9 @@ fun PortraitVideoPager(
     }
     // 折叠屏 Book/Tabletop 存在铰链时将 9:16 短视频收进首个安全屏，避免画面从正中被折痕切开；
     // 通过 movableContentOf 保持 Pager 与播放器实例连续，避免半折↔全展销毁重建导致封面闪现。
-    if (pagerAdaptiveInfo.shouldAvoidHinge && !isInPipMode) {
-        com.android.purebilibili.core.ui.adaptive.AppHingePaneLayout(
-            modifier = Modifier.fillMaxSize().background(Color.Black),
-            primaryContent = movablePortraitPagerContent,
-        )
-    } else {
+
         movablePortraitPagerContent()
-    }
+
 
 }
 
@@ -4765,7 +4754,6 @@ private fun VideoPageItem(
                 )
             }
         }
-        val diagnosticLoggingEnabled = portraitPlayerSettings.diagnosticLoggingEnabled
         val displayedCommentCount by remember(
             portraitCommentStateHandle, activeAid, bvid, portraitDetailInfo,
         ) {
@@ -4779,10 +4767,6 @@ private fun VideoPageItem(
         val portraitOverlayState = com.android.purebilibili.feature.video.ui.overlay.VideoPlayerOverlayState(
                 player = exoPlayer,
                 title = title,
-                playerDiagnosticLoggingEnabled = diagnosticLoggingEnabled && isCurrentPage &&
-                    isPlayerReadyForThisVideo && isPortraitPlaybackAllowed &&
-                    playerLifecycleState.isAtLeast(Lifecycle.State.RESUMED) &&
-                    !isInPipMode && !entryTransitionInProgress,
                 debugInfo = com.android.purebilibili.feature.video.ui.overlay.PlaybackDebugInfo(
                     firstFrame = if (hasRenderedFirstFrame) "rendered" else "",
                 ),
@@ -5635,8 +5619,6 @@ internal fun resolvePortraitFavoriteAction(
         else -> PortraitFavoriteAction.OpenFavoriteFolders
     }
 }
-
-
 
 @Composable
 private fun PortraitUpperRegionDanmakuHost(

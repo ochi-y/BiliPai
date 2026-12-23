@@ -66,12 +66,6 @@ import kotlinx.coroutines.flow.update
 import com.android.purebilibili.core.store.CardRemovalDissolveMode
 import com.android.purebilibili.core.ui.animation.animationPreset
 import com.android.purebilibili.core.ui.animation.MaybeDissolvableVideoCard
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
-import dev.chrisbanes.haze.HazeState
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
-import com.android.purebilibili.core.ui.blur.unifiedBlur
-import com.android.purebilibili.core.ui.blur.recoverableBlurEnabled
-import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -166,7 +160,6 @@ import com.android.purebilibili.feature.personal.PersonalMediaCardSkeleton
 import com.android.purebilibili.feature.home.components.cards.HorizontalVideoStatRow
 import com.android.purebilibili.feature.home.components.BiliPaiImmersiveTopBar
 import com.android.purebilibili.feature.home.components.shouldUseBiliPaiProgressiveTopBlur
-import com.android.purebilibili.feature.plugin.rememberSponsorFeedBadgeLabel
 import com.android.purebilibili.core.util.CardPositionManager
 import com.android.purebilibili.feature.personal.PersonalCardBoundsHolder
 import kotlinx.coroutines.Dispatchers
@@ -1048,7 +1041,7 @@ fun WatchLaterScreen(
     isSearchDestination: Boolean = false,
     listScopedSearchChannel: Channel<String>? = null,
     viewModel: WatchLaterViewModel = viewModel(),
-    globalHazeState: HazeState? = null, // [新增]
+ // [新增]
     scrollToTopChannel: Channel<Unit>? = null,
     isCurrentPage: Boolean = true
 ) {
@@ -1058,7 +1051,6 @@ fun WatchLaterScreen(
     }
     LaunchedEffect(isCurrentPage) {
         if (isCurrentPage) {
-            com.android.purebilibili.core.util.AnalyticsHelper.logScreenView("WatchLaterScreen")
         }
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -1095,11 +1087,6 @@ fun WatchLaterScreen(
     )
     val pinchListColumns = gridColumnPreference.columns
     val appThemeConfig = com.android.purebilibili.core.ui.LocalAppThemeConfig.current
-    val hazeState = if (
-        appThemeConfig.headerBlurEnabled &&
-            shouldAllowRenderEffectBackedHazeEffect(Build.VERSION.SDK_INT) &&
-            !com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced()
-    ) rememberRecoverableHazeState() else null
     val watchLaterChromeSource = if (appThemeConfig.progressiveTopBlurEnabled || appThemeConfig.liquidGlassEnabled) {
         com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource()
     } else {
@@ -1112,7 +1099,7 @@ fun WatchLaterScreen(
     ) && !com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced()
     val fadeActive = appThemeConfig.progressiveTopFadeEnabled && !appThemeConfig.headerBlurEnabled
     val headerBlurActive = appThemeConfig.headerBlurEnabled &&
-        hazeState?.let { recoverableBlurEnabled(it) } == true &&
+        false &&
         !progressiveChromeActive
     val topChromePolicy = rememberAppTopChromePolicy()
     val systemReduceMotion = rememberSystemReduceMotion()
@@ -1465,12 +1452,9 @@ fun WatchLaterScreen(
                 fadeEnabled = fadeActive,
                 extendBelowBounds = false,
                 modifier = Modifier.fillMaxWidth().then(
-                    if (headerBlurActive && hazeState != null) {
+                    if (headerBlurActive && false) {
                         Modifier
-                            .unifiedBlur(
-                                hazeState = hazeState,
-                                surfaceType = com.android.purebilibili.core.ui.blur.BlurSurfaceType.HEADER,
-                            )
+
                             .background(
                                 AppSurfaceTokens.cardContainer()
                                     .copy(alpha = AppSurfaceTokens.FrostedScrimAlpha)
@@ -1711,11 +1695,7 @@ fun WatchLaterScreen(
                     .fillMaxSize()
                     .then(watchLaterChromeSource?.modifier ?: Modifier)
                     .then(
-                        if (hazeState != null &&
-                            com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current
-                        ) {
-                            Modifier.hazeSourceCompat(state = hazeState)
-                        } else {
+                        run {
                             Modifier
                         }
                     )
@@ -2154,7 +2134,6 @@ private fun WatchLaterVideoCard(
     } else {
         formatDuration(item.duration)
     }
-    val sponsorStatusLabel = rememberSponsorFeedBadgeLabel(item.bvid)
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val screenWidthPx = remember(configuration.screenWidthDp, density) {
@@ -2362,7 +2341,7 @@ private fun WatchLaterVideoCard(
         },
         coverOverlayContent = {
             VideoStatusBadges(
-                labels = item.statusLabels + listOfNotNull(sponsorStatusLabel),
+                labels = item.statusLabels,
                 modifier = Modifier.align(Alignment.TopEnd).padding(AppSpacingTokens.ExtraSmall),
             )
             PersonalVideoCardCoverMetadata(

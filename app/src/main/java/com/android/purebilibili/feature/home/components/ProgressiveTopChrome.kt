@@ -16,13 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
 import com.android.purebilibili.core.ui.wallpaper.resolveWallpaperProtectionAlpha
 import com.android.purebilibili.core.ui.wallpaper.sharedGlobalWallpaperBackground
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurColors
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
-import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.progressiveTextureBlurEffect
-import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 
 internal const val BILIPAI_PROGRESSIVE_TOP_BLUR_RADIUS_DP = 10f
 internal const val BILIPAI_PROGRESSIVE_TOP_BLUR_START_FRACTION = 0f
@@ -34,17 +27,6 @@ private val BiliPaiProgressiveTopBlurShape = RoundedCornerShape(
     bottomEnd = 28.dp,
 )
 
-/**
- * Shared progressive top blur gradient preset inspired by HyperIsland's top status bar design.
- * Smooth continuous falloff from status-bar top edge (0f) toward the clear edge.
- *
- * Preserves gradient = ProgressiveBlur.Top contract for policy tests.
- */
-internal val BILIPAI_PROGRESSIVE_TOP_BLUR_DEFAULT_GRADIENT: ProgressiveBlur = ProgressiveBlur.Top.copy(
-    startFraction = 0f,
-    endFraction = 1f,
-    curve = BILIPAI_PROGRESSIVE_TOP_BLUR_FALLOFF_CURVE,
-)
 
 internal fun shouldUseBiliPaiProgressiveTopBlur(
     enabled: Boolean,
@@ -79,98 +61,6 @@ internal fun resolveProgressiveTopBlurBottomExtension(
     0.dp
 }
 
-internal fun shouldExtendProgressiveTopBlurBelowTabs(
-    progressiveBlurEnabled: Boolean,
-    tabRowIncludedInBlur: Boolean,
-): Boolean = progressiveBlurEnabled && !tabRowIncludedInBlur
-
-/** 在调用处解析材质并复用绘制节点，避免每个顶栏再创建一层修饰器组合。 */
-@Composable
-internal fun Modifier.biliPaiProgressiveTopBlur(
-    backdrop: Backdrop?,
-    enabled: Boolean,
-    shape: Shape = BiliPaiProgressiveTopBlurShape,
-    blurRadiusDp: Float = BILIPAI_PROGRESSIVE_TOP_BLUR_RADIUS_DP,
-    gradient: ProgressiveBlur = BILIPAI_PROGRESSIVE_TOP_BLUR_DEFAULT_GRADIENT,
-    colors: BlurColors = BlurColors(),
-    progressiveCompositeEnabled: Boolean = true,
-): Modifier {
-    if (
-        !shouldUseBiliPaiProgressiveTopBlur(
-            enabled = enabled,
-            hasBackdrop = backdrop != null,
-            blurRadiusDp = blurRadiusDp,
-        )
-    ) {
-        return this
-    }
-    val source = requireNotNull(backdrop)
-    if (isLowBlurBudgetForced()) return this
-    // 渲染方案与玻璃开关独立，各主题保留自己的几何、底色和淡出参数。
-    // 自定义调色仍交给原有材质链，避免官方路径丢失扩展混色语义。
-    if (isOfficialProgressiveBlurSupported() && colors == BlurColors()) {
-        val renderer = com.android.purebilibili.core.ui.blur.LocalProgressiveBlurRenderer.current
-        if (renderer == com.android.purebilibili.core.store.home.ProgressiveBlurRenderer.ANDROID) {
-            val official = rememberOfficialProgressiveTopBlur(shape, blurRadiusDp, gradient)
-            if (official != null) return this.then(official)
-        }
-    }
-    val continuousSource = com.android.purebilibili.core.ui.blur.rememberContinuousBackdrop(source)
-    // 材质不变时复用形状和效果回调，避免无关重组重建渐进合成与清晰端效果。
-    // 尺寸与背景内容变化仍由绘制节点更新，不缓存画面帧。
-    val effect = remember(continuousSource, shape, blurRadiusDp, gradient, colors, progressiveCompositeEnabled) {
-        if (progressiveCompositeEnabled) Modifier.progressiveTextureBlur(
-            backdrop = continuousSource,
-            shape = shape,
-            blurRadius = blurRadiusDp,
-            gradient = gradient,
-            colors = colors,
-        ) else Modifier.drawBackdrop(
-            backdrop = continuousSource,
-            shape = { shape },
-            effects = {
-                // Omitting progressiveGradient avoids the downscaled multi-level composite.
-                // The effect itself still varies the blur radius continuously with height.
-                progressiveTextureBlurEffect(
-                    blurRadiusX = blurRadiusDp,
-                    gradient = gradient,
-                    colors = colors,
-                )
-            },
-        )
-    }
-    return this.then(effect)
-}
-
-/** Convenience overload that blends [surfaceColor] into the progressive blur shader pass. */
-@Composable
-internal fun Modifier.biliPaiProgressiveTopBlur(
-    backdrop: Backdrop?,
-    enabled: Boolean,
-    surfaceColor: Color,
-    shape: Shape = BiliPaiProgressiveTopBlurShape,
-    blurRadiusDp: Float = BILIPAI_PROGRESSIVE_TOP_BLUR_RADIUS_DP,
-    gradient: ProgressiveBlur = BILIPAI_PROGRESSIVE_TOP_BLUR_DEFAULT_GRADIENT,
-    progressiveCompositeEnabled: Boolean = true,
-): Modifier {
-    val blurColors = remember(surfaceColor) {
-        if (surfaceColor.alpha > 0.001f) {
-            BlurColors(blendColors = listOf(BlendColorEntry(color = surfaceColor)))
-        } else {
-            BlurColors()
-        }
-    }
-    return biliPaiProgressiveTopBlur(
-        backdrop = backdrop,
-        enabled = enabled,
-        shape = shape,
-        blurRadiusDp = blurRadiusDp,
-        gradient = gradient,
-        colors = blurColors,
-        progressiveCompositeEnabled = progressiveCompositeEnabled,
-    )
-}
-
 /** 仅在壁纸实际属于当前顶栏背景时取色，避免个人头图被全局壁纸染色。 */
 @androidx.compose.runtime.Composable
 internal fun currentTopChromeWallpaperPalette(surfaceColor: Color): com.android.purebilibili.feature.home.components.cards.WallpaperPalette? {
@@ -200,7 +90,7 @@ internal fun shouldApplyNonGlassProgressiveTopScrim(
  */
 @androidx.compose.runtime.Composable
 internal fun BiliPaiImmersiveTopBar(
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     enabled: Boolean,
     /** True only when a real Haze effect is attached and ready to render. */
     headerBlurActive: Boolean = false,
@@ -292,7 +182,7 @@ internal fun BiliPaiImmersiveTopBar(
                     .layout { measurable, constraints ->
                         val extension = resolveProgressiveTopBlurBottomExtension(
                             enabled = extendBelowBounds,
-                            endFraction = BILIPAI_PROGRESSIVE_TOP_BLUR_DEFAULT_GRADIENT.endFraction,
+                            endFraction = 1f,
                         ).roundToPx()
                         val extended = constraints.copy(
                             minHeight = constraints.minHeight + extension,
@@ -303,12 +193,7 @@ internal fun BiliPaiImmersiveTopBar(
                             placeable.placeRelative(0, 0)
                         }
                     }
-                    .biliPaiProgressiveTopBlur(
-                        backdrop = backdrop,
-                        enabled = active,
-                        shape = androidx.compose.ui.graphics.RectangleShape,
-                        progressiveCompositeEnabled = progressiveCompositeEnabled,
-                    )
+
                     .then(if (fadeBrush != null) Modifier.background(fadeBrush) else Modifier),
             )
         }

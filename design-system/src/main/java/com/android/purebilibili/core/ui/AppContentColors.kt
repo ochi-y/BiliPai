@@ -49,7 +49,7 @@ object AppContentColors {
     @Composable
     @ReadOnlyComposable
     fun onAccent(): Color = if (nativeInteractionColorsEnabled()) {
-        top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onPrimary
+        androidx.compose.material3.MaterialTheme.colorScheme.onPrimary
     } else MaterialTheme.colorScheme.onPrimary
 
     @Composable
@@ -84,7 +84,7 @@ private val LocalAppContentPalette = staticCompositionLocalOf<AppContentPalette?
 @Composable
 fun ProvideAppContentColors(
     nativeInteractionColors: Boolean = nativeInteractionColorsEnabled(),
-    miuixContentColors: Boolean = com.android.purebilibili.core.theme.LocalAppUiStyle.current == com.android.purebilibili.core.theme.AppUiStyle.MIUIX,
+    miuixContentColors: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // 主题可在运行时配置 Provider 外层组合，材质边界由主题显式传入。
@@ -110,7 +110,6 @@ private fun ProvideResolvedAppContentColors(miuixContentColors: Boolean, content
     CompositionLocalProvider(
         LocalAppContentPalette provides palette,
         androidx.compose.material3.LocalContentColor provides foreground,
-        top.yukonga.miuix.kmp.theme.LocalContentColor provides foreground,
         content = content,
     )
 }

@@ -34,7 +34,6 @@ import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import com.android.purebilibili.core.ui.components.appActionClickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -90,11 +89,8 @@ import com.android.purebilibili.navigation3.BiliPaiNavKey
 import com.android.purebilibili.navigation3.SystemWindowCardSource
 import com.android.purebilibili.navigation3.anchorModifier
 import com.android.purebilibili.navigation3.rememberSystemWindowControlSource
-import dev.chrisbanes.haze.HazeState
 import com.android.purebilibili.core.ui.blur.shouldAllowDirectHazeLiquidGlassFallback
 import com.android.purebilibili.core.ui.blur.shouldAllowHomeChromeLiquidGlass
-import com.android.purebilibili.core.ui.blur.resolveUnifiedBlurredEdgeTreatment
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.blur.BlurStyles
 import com.android.purebilibili.core.ui.blur.BlurIntensity
 import com.android.purebilibili.core.ui.blur.currentUnifiedBlurIntensity
@@ -116,20 +112,10 @@ import com.android.purebilibili.feature.home.resolveHomeTopTabPresentationHeight
 import com.android.purebilibili.feature.home.HomeGlassResolvedColors
 import com.android.purebilibili.feature.home.rememberHomeGlassChromeColors
 import com.android.purebilibili.feature.home.resolveHomeGlassChromeStyle
-import com.android.purebilibili.feature.home.resolveHomeGlassPillStyle
-import com.android.purebilibili.feature.home.components.liquid.vibrancy
 import com.android.purebilibili.core.store.resolveGlobalLiquidGlassReuseEnabled
 import com.android.purebilibili.core.store.resolveHomeHeaderBlurEnabled
 import com.android.purebilibili.navigation.resolveAppNavigationAppearance
 import java.io.File
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import com.android.purebilibili.core.ui.toCachedImageVector
-import top.yukonga.miuix.kmp.icon.symbol.Messages
-import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.blur.drawBackdrop as miuixDrawBackdrop
-import top.yukonga.miuix.kmp.blur.blur as miuixBlur
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 
 private const val HOME_HEADER_LIQUID_GLASS_ALPHA = 0.10f
 
@@ -140,18 +126,11 @@ internal data class HomeTopActionIcons(
 )
 
 internal fun resolveHomeTopActionIcons(iconFamily: AppSemanticIconFamily): HomeTopActionIcons =
-    when (iconFamily) {
-        AppSemanticIconFamily.MATERIAL -> HomeTopActionIcons(
+    HomeTopActionIcons(
             search = resolveAppSearchIcon(),
             settings = resolveAppSettingsIcon(),
             inbox = resolveAppInboxIcon(),
         )
-        AppSemanticIconFamily.MIUIX -> HomeTopActionIcons(
-            search = MiuixIcons.Symbol.Search.toCachedImageVector(),
-            settings = MiuixIcons.Symbol.Settings.toCachedImageVector(),
-            inbox = MiuixIcons.Symbol.Messages.toCachedImageVector(),
-        )
-    }
 
 internal data class HomeTopChromeMotionPolicy(
     val isScrolling: Boolean,
@@ -170,31 +149,6 @@ internal data class HomeTopLinkedBottomBarAppearance(
     val blurEnabled: Boolean,
     val liquidGlassEnabled: Boolean
 )
-
-internal fun shouldExportHomeTopActionIconThroughLiquidGlass(
-    usesMatchedTopControls: Boolean,
-    renderMode: HomeTopChromeRenderMode,
-    hasBackdrop: Boolean,
-): Boolean = usesMatchedTopControls &&
-    hasBackdrop &&
-    (
-        renderMode == HomeTopChromeRenderMode.LIQUID_GLASS_BACKDROP ||
-            renderMode == HomeTopChromeRenderMode.LIQUID_GLASS_HAZE
-    )
-
-internal fun resolveHomeSkinSearchSurfaceColor(
-    defaultSurfaceColor: Color,
-    skinTint: Color?,
-    useUnifiedTopPanel: Boolean
-): Color {
-    if (skinTint == null || useUnifiedTopPanel) return defaultSurfaceColor
-    val targetAlpha = defaultSurfaceColor.alpha.coerceAtLeast(0.72f)
-    return androidx.compose.ui.graphics.lerp(
-        start = defaultSurfaceColor.copy(alpha = targetAlpha),
-        stop = skinTint.copy(alpha = targetAlpha),
-        fraction = 0.36f
-    )
-}
 
 internal fun resolveHomeSkinTopTabContentColor(
     topAtmosphereTint: Color,
@@ -353,7 +307,6 @@ internal fun resolveHomeTopChromeRenderMode(
     materialMode: TopTabMaterialMode,
     isGlassSupported: Boolean,
     hasBackdrop: Boolean,
-    hasHazeState: Boolean,
     allowHazeLiquidGlassFallback: Boolean = true
 ): HomeTopChromeRenderMode {
     return when (materialMode) {
@@ -361,9 +314,9 @@ internal fun resolveHomeTopChromeRenderMode(
         TopTabMaterialMode.BLUR -> HomeTopChromeRenderMode.BLUR
         TopTabMaterialMode.LIQUID_GLASS -> when {
             isGlassSupported && hasBackdrop -> HomeTopChromeRenderMode.LIQUID_GLASS_BACKDROP
-            isGlassSupported && hasHazeState && allowHazeLiquidGlassFallback ->
+            isGlassSupported && false && allowHazeLiquidGlassFallback ->
                 HomeTopChromeRenderMode.LIQUID_GLASS_HAZE
-            hasHazeState -> HomeTopChromeRenderMode.BLUR
+            false -> HomeTopChromeRenderMode.BLUR
             else -> HomeTopChromeRenderMode.PLAIN
         }
     }
@@ -400,10 +353,6 @@ internal fun resolveHomeHeaderSurfaceAlpha(
     return BlurStyles.getBackgroundAlpha(blurIntensity)
 }
 
-internal fun resolveHomeTopBlurContainerAlpha(
-    blurIntensity: BlurIntensity
-): Float = BlurStyles.getBackgroundAlpha(blurIntensity)
-
 internal fun resolveHomeTopTabOverlayAlpha(
     materialMode: TopTabMaterialMode,
     isTabFloating: Boolean,
@@ -433,8 +382,7 @@ internal fun resolveHomeTopSearchBarHeight(
     nativeMiuixSearch: Boolean = false,
 ): Dp {
     val presetHeight = resolveHomeTopPresetStyle(chromePolicy, labelMode = 2).searchBarHeight
-    return if (nativeMiuixSearch) maxOf(presetHeight, top.yukonga.miuix.kmp.basic.SearchBarDefaults.InputFieldMinHeight)
-        else presetHeight
+    return presetHeight
 }
 
 internal data class HomeHeaderScrollLayout(
@@ -749,15 +697,6 @@ internal fun resolveHomeTopBlurContainerColors(
     )
 }
 
-internal fun resolveHomeTopBlurSurfaceType(
-    renderMode: HomeTopChromeRenderMode
-): BlurSurfaceType {
-    return when (renderMode) {
-        HomeTopChromeRenderMode.BLUR -> BlurSurfaceType.HEADER
-        else -> BlurSurfaceType.HEADER
-    }
-}
-
 internal fun resolveHomeTopContinuousSlabRenderMode(
     renderMode: HomeTopChromeRenderMode,
 ): HomeTopChromeRenderMode {
@@ -902,26 +841,17 @@ internal fun resolveHomeTopUnifiedLocalTabChromeRenderMode(
 internal fun resolveHomeTopTabDockChromeRenderMode(
     detachedTopTabDock: Boolean,
     localTabChromeRenderMode: HomeTopChromeRenderMode,
-    hasHazeState: Boolean,
 ): HomeTopChromeRenderMode {
     return if (
         detachedTopTabDock &&
         localTabChromeRenderMode == HomeTopChromeRenderMode.PLAIN &&
-        hasHazeState
+        false
     ) {
         HomeTopChromeRenderMode.BLUR
     } else {
         localTabChromeRenderMode
     }
 }
-
-internal fun shouldApplyHomeTopTabDockHaze(
-    embeddedInUnifiedPanel: Boolean,
-    continuousSlabRenderMode: HomeTopChromeRenderMode,
-): Boolean = !(
-    embeddedInUnifiedPanel &&
-        continuousSlabRenderMode == HomeTopChromeRenderMode.BLUR
-    )
 
 internal fun resolveHomeTopUnifiedTabSurfaceColor(
     tabContainerColor: Color,
@@ -1343,38 +1273,6 @@ private data class HomeTopChromeBackdropSpec(
     val whiteOverlayAlpha: Float
 )
 
-private fun resolveHomeTopChromeBackdropSpec(
-    tuning: LiquidGlassTuning,
-    scrollOffset: Float,
-    isDarkTheme: Boolean,
-    style: HomeTopChromeSurfaceStyle
-): HomeTopChromeBackdropSpec {
-    val refractionAmount = if (tuning.scrollCoupledRefractionAmount > 0f) {
-        tuning.refractionAmount + (
-            scrollOffset * style.refractionAmountScrollMultiplier * tuning.scrollCoupledRefractionAmount
-        ).coerceIn(0f, style.refractionAmountScrollCap * tuning.scrollCoupledRefractionAmount)
-    } else {
-        tuning.refractionAmount
-    }
-    val surfaceAlpha = if (tuning.scrollCoupledRefractionAmount > 0f) {
-        tuning.surfaceAlpha + (
-            scrollOffset * style.surfaceAlphaScrollMultiplier * tuning.scrollCoupledRefractionAmount
-        ).coerceIn(0f, style.surfaceAlphaScrollCap * tuning.scrollCoupledRefractionAmount)
-    } else {
-        tuning.surfaceAlpha
-    }
-    val whiteOverlayAlpha = if (isDarkTheme) {
-        tuning.whiteOverlayAlpha * style.darkThemeWhiteOverlayMultiplier
-    } else {
-        tuning.whiteOverlayAlpha
-    }
-    return HomeTopChromeBackdropSpec(
-        refractionAmount = refractionAmount,
-        surfaceAlpha = surfaceAlpha,
-        whiteOverlayAlpha = whiteOverlayAlpha
-    )
-}
-
 private fun resolveHomeTopChromeSurfaceColor(
     surfaceColor: Color,
     backdropSpec: HomeTopChromeBackdropSpec,
@@ -1392,8 +1290,7 @@ internal fun Modifier.homeTopChromeSurface(
     renderMode: HomeTopChromeRenderMode,
     shape: Shape,
     surfaceColor: Color,
-    hazeState: HazeState?,
-    miuixBackdrop: top.yukonga.miuix.kmp.blur.Backdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     liquidStyle: LiquidGlassStyle,
     liquidGlassTuning: LiquidGlassTuning? = null,
     liquidGlassPreset: BottomBarLiquidGlassPreset = BottomBarLiquidGlassPreset.BILIPAI_TUNED,
@@ -1415,7 +1312,6 @@ internal fun Modifier.homeTopChromeSurface(
         return this.homeTopBottomBarMatchedSurface(
             renderMode = renderMode,
             shape = shape,
-            hazeState = hazeState,
             miuixBackdrop = miuixBackdrop,
             liquidGlassStyle = liquidStyle,
             liquidGlassTuning = liquidGlassTuning,
@@ -1433,20 +1329,7 @@ internal fun Modifier.homeTopChromeSurface(
         HomeTopChromeRenderMode.LIQUID_GLASS_BACKDROP,
         HomeTopChromeRenderMode.LIQUID_GLASS_HAZE -> {
             this
-                .biliPaiProgressiveTopBlur(
-                    backdrop = miuixBackdrop,
-                    enabled = useProgressiveTopBlur,
-                    shape = shape,
-                    blurRadiusDp = liquidGlassTuning?.progressiveBlurRadius
-                        ?: BILIPAI_PROGRESSIVE_TOP_BLUR_RADIUS_DP,
-                    gradient = ProgressiveBlur.Top.copy(
-                        startFraction = liquidGlassTuning?.progressiveBlurStartFraction ?: 0f,
-                        endFraction = liquidGlassTuning?.progressiveBlurEndFraction
-                            ?: ProgressiveBlur.Top.endFraction,
-                        curve = liquidGlassTuning?.progressiveBlurCurve
-                            ?: BILIPAI_PROGRESSIVE_TOP_BLUR_FALLOFF_CURVE,
-                    ),
-                )
+
                 .background(if (useProgressiveTopBlur || useProgressiveTopFade) Color.Transparent else surfaceColor, shape)
         }
 
@@ -1458,46 +1341,19 @@ internal fun Modifier.homeTopChromeSurface(
             this
                 .then(
                     if (isProgressiveBlurActive) {
-                        Modifier.biliPaiProgressiveTopBlur(
-                            backdrop = miuixBackdrop,
-                            enabled = true,
-                            shape = shape,
-                            blurRadiusDp = liquidGlassTuning?.progressiveBlurRadius
-                                ?: BILIPAI_PROGRESSIVE_TOP_BLUR_RADIUS_DP,
-                            gradient = ProgressiveBlur.Top.copy(
-                                startFraction = liquidGlassTuning?.progressiveBlurStartFraction ?: 0f,
-                                endFraction = liquidGlassTuning?.progressiveBlurEndFraction
-                                    ?: ProgressiveBlur.Top.endFraction,
-                                curve = liquidGlassTuning?.progressiveBlurCurve
-                                    ?: BILIPAI_PROGRESSIVE_TOP_BLUR_FALLOFF_CURVE,
-                            ),
-                        )
+                        Modifier
                     } else if (miuixBackdrop != null && !useProgressiveTopFade &&
                         !isLowBlurBudgetForced(forceLowBlurBudget)
                     ) {
-                        // Miuix home captures only Backdrop; Haze is intentionally absent.
+                        // Miuix home captures only androidx.compose.ui.graphics.layer.GraphicsLayer; Haze is intentionally absent.
                         val density = LocalDensity.current
                         val blurRadiusPx = with(density) { 25.dp.toPx() }
                         val shapeBlock = remember(shape) { { shape } }
                         // 普通磨砂也保持效果回调身份，滚动引发的无关重组不重建效果缓存。
                         remember(miuixBackdrop, shapeBlock, blurRadiusPx) {
-                            Modifier.miuixDrawBackdrop(
-                                backdrop = miuixBackdrop,
-                                shape = shapeBlock,
-                                effects = { miuixBlur(blurRadiusPx, blurRadiusPx) },
-                            )
+                            Modifier
                         }
-                    } else if (hazeState != null && !useProgressiveTopFade) {
-                        Modifier.unifiedBlur(
-                            hazeState = hazeState,
-                            shape = shape,
-                            surfaceType = resolveHomeTopBlurSurfaceType(renderMode),
-                            motionTier = motionTier,
-                            isScrolling = isScrolling,
-                            isTransitionRunning = isTransitionRunning,
-                            forceLowBudget = forceLowBlurBudget
-                        )
-                    } else {
+                    } else run {
                         Modifier
                     }
                 )
@@ -1534,18 +1390,7 @@ private fun HomeTopRightActionButton(
             Modifier.matchParentSize()
         }
         Box(modifier = innerModifier, contentAlignment = Alignment.Center) {
-            if (nativeMiuix) {
-                top.yukonga.miuix.kmp.basic.IconButton(
-                    onClick = com.android.purebilibili.core.ui.components.appActionWithFeedback(onClick),
-                    modifier = Modifier
-                        .matchParentSize()
-                        .then(returnMotion)
-                        .then(descriptionModifier)
-                        .then(surfaceModifier),
-                    backgroundColor = Color.Transparent,
-                    content = content,
-                )
-            } else {
+            run {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
@@ -1640,13 +1485,13 @@ internal fun HomeHeader(
     onCategorySelected: (Int) -> Unit,
     onCategoryReselected: (() -> Unit)? = null,
     onPartitionClick: () -> Unit = {},  //  新增：分区按钮回调
-    hazeState: HazeState? = null,  // 保留参数兼容性，但不用于模糊
+  // 保留参数兼容性，但不用于模糊
     //  [新增] 下拉刷新状态
     isRefreshing: Boolean = false,
     pullProgress: Float = 0f,  // 0.0 ~ 1.0+ 下拉进度
     pagerState: androidx.compose.foundation.pager.PagerState? = null, // [New] PagerState for sync
     // Miuix is the single liquid-glass renderer for the home chrome.
-    miuixBackdrop: top.yukonga.miuix.kmp.blur.Backdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     homeSettings: com.android.purebilibili.core.store.HomeSettings? = null,
     topTabsVisible: Boolean = true,
     topTabsCollapsed: Boolean = false,
@@ -1808,7 +1653,7 @@ internal fun HomeHeader(
     val searchLiquidGlassEnabled = resolveHomeTopSearchLiquidGlassEnabled(
         homeSettings = homeSettings,
     )
-    val nativeMiuixSearch = LocalAppUiStyle.current == AppUiStyle.MIUIX && !searchLiquidGlassEnabled
+    val nativeMiuixSearch = false && !searchLiquidGlassEnabled
     // 搜索入口的磨砂与液态玻璃独立于顶栏渐进模糊和底栏磨砂。
     val searchChromeMaterialMode = resolveHomeTopChromeMaterialMode(
         isHeaderBlurEnabled = isHeaderBlurEnabled,
@@ -1846,7 +1691,7 @@ internal fun HomeHeader(
     )
     val embedTopTabsInUnifiedPanel = useUnifiedTopPanel && !useDetachedTopTabDock
     val enableTopTabSecondaryBlur = shouldEnableTopTabSecondaryBlur(
-        hasHeaderBlur = hazeState != null,
+        hasHeaderBlur = false,
         topTabMaterialMode = topChromeMaterialMode,
         isScrolling = isScrolling,
         isTransitionRunning = isTransitionRunning,
@@ -1877,7 +1722,6 @@ internal fun HomeHeader(
         materialMode = topChromeMaterialMode,
         isGlassSupported = isGlassSupported,
         hasBackdrop = miuixBackdrop != null,
-        hasHazeState = hazeState != null,
         allowHazeLiquidGlassFallback = allowHazeLiquidGlassFallback
     )
     val surfaceColor = AppSurfaceTokens.cardContainer()
@@ -1984,7 +1828,6 @@ internal fun HomeHeader(
             materialMode = effectiveTabMaterialMode,
             isGlassSupported = isGlassSupported,
             hasBackdrop = miuixBackdrop != null,
-            hasHazeState = hazeState != null,
             allowHazeLiquidGlassFallback = allowHazeLiquidGlassFallback
         )
         TopTabMaterialMode.BLUR -> if (enableTopTabSecondaryBlur) {
@@ -2010,7 +1853,7 @@ internal fun HomeHeader(
     // Until the feed source is ready, keep the tinted/blur fallback without recording ourselves.
     val topActionBackdrop = miuixBackdrop
     val topActionGlassActive = topChromeLiquidGlassEnabled && topActionBackdrop != null
-    val useNativeTopAction = LocalAppUiStyle.current == AppUiStyle.MIUIX && !topChromeLiquidGlassEnabled
+    val useNativeTopAction = false && !topChromeLiquidGlassEnabled
     val topActionElasticState = rememberAppElasticPressState(
         visualSize = resolveHomeTopSettingsButtonSize(topChromePolicy),
     )
@@ -2193,7 +2036,6 @@ internal fun HomeHeader(
                 isLightMode = isLightMode,
                 renderMode = topActionRenderMode,
             ),
-            hazeState = hazeState,
             miuixBackdrop = topActionBackdrop,
             liquidStyle = liquidStyle,
             liquidGlassTuning = liquidGlassTuning,
@@ -2308,14 +2150,7 @@ internal fun HomeHeader(
     val topTabDockChromeRenderMode = resolveHomeTopTabDockChromeRenderMode(
         detachedTopTabDock = useDetachedTopTabDock,
         localTabChromeRenderMode = unifiedLocalTabChromeRenderMode,
-        hasHazeState = hazeState != null,
     )
-    val topTabDockHazeState = hazeState.takeIf {
-        shouldApplyHomeTopTabDockHaze(
-            embeddedInUnifiedPanel = embedTopTabsInUnifiedPanel,
-            continuousSlabRenderMode = continuousSlabRenderMode,
-        )
-    }
     val effectiveTabSurfaceColor = if (useDetachedTopTabDock) {
         resolveHomeTopDetachedTabDockSurfaceColor(
             isLightMode = isLightMode,
@@ -2483,7 +2318,6 @@ internal fun HomeHeader(
             headerChromeColors = headerChromeColors,
             backgroundAlpha = backgroundAlpha,
             usesNativeContainerTreatment = usesNativeContainerTreatment,
-            hazeState = hazeState,
             miuixBackdrop = miuixBackdrop,
             liquidStyle = liquidStyle,
             liquidGlassTuning = liquidGlassTuning,
@@ -2522,8 +2356,6 @@ internal fun HomeHeader(
             effectiveTabChromeRenderMode = effectiveTabChromeRenderMode,
             hasIllustratedHeader = hasIllustratedHeader,
             effectiveTabSurfaceColor = effectiveTabSurfaceColor,
-            topTabDockHazeState = topTabDockHazeState,
-            hazeState = hazeState,
             miuixBackdrop = miuixBackdrop,
             liquidStyle = liquidStyle,
             liquidGlassTuning = liquidGlassTuning,
@@ -2645,7 +2477,6 @@ internal fun HomeHeader(
                                 renderMode = effectiveTopPanelChromeRenderMode,
                                 shape = unifiedPanelShape,
                                 surfaceColor = headerChromeColors.containerColor,
-                                hazeState = hazeState,
 
                                 miuixBackdrop = miuixBackdrop,
 
@@ -2760,7 +2591,6 @@ internal fun HomeHeader(
                             topChromeRenderMode = topChromeRenderMode,
                             localTopChromeRenderMode = localTopChromeRenderMode,
                             headerChromeColors = headerChromeColors,
-                            hazeState = hazeState,
                             miuixBackdrop = miuixBackdrop,
                             liquidStyle = liquidStyle,
                             liquidGlassTuning = liquidGlassTuning,
@@ -2870,8 +2700,7 @@ private fun HomeHeaderMaterialLayers(
     headerChromeColors: HomeGlassResolvedColors,
     backgroundAlpha: Float,
     usesNativeContainerTreatment: Boolean,
-    hazeState: HazeState?,
-    miuixBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidStyle: LiquidGlassStyle,
     liquidGlassTuning: LiquidGlassTuning,
     bottomBarLiquidGlassPreset: BottomBarLiquidGlassPreset,
@@ -2923,22 +2752,7 @@ private fun HomeHeaderMaterialLayers(
         maxOf(baseContinuousSlabHeight, protectionContentBottom + 32.dp)
     } else baseContinuousSlabHeight
     val protectionHeight = maxOf(continuousSlabHeight, protectionContentBottom + 32.dp)
-    // 只有非玻璃渐进顶栏限制模糊清晰端，分类保护另由遮罩承担；玻璃继续使用原始参数。
-    // 不依赖分类显隐插值，收起分类或交换搜索/分类顺序后仍在实际控件底部归零。
-    val continuousSlabTuning = if (nativeProgressiveLayout) {
-        val gradient = homeTopReadabilityBlurGradient(
-            gradient = ProgressiveBlur.Top.copy(
-                startFraction = liquidGlassTuning.progressiveBlurStartFraction,
-                endFraction = liquidGlassTuning.progressiveBlurEndFraction,
-                curve = liquidGlassTuning.progressiveBlurCurve,
-            ),
-            contentBottomFraction = (protectionContentBottom / continuousSlabHeight).coerceIn(0f, 1f),
-        )
-        liquidGlassTuning.copy(
-            progressiveBlurStartFraction = gradient.startFraction,
-            progressiveBlurEndFraction = gradient.endFraction,
-        )
-    } else liquidGlassTuning
+    val continuousSlabTuning = liquidGlassTuning
     val shouldRenderContinuousSlab = effectiveContinuousSlabRenderMode != HomeTopChromeRenderMode.PLAIN ||
         isProgressiveBlurActive ||
         isProgressiveFadeActive
@@ -2968,7 +2782,6 @@ private fun HomeHeaderMaterialLayers(
                         usesNativeContainerTreatment = usesNativeContainerTreatment,
                         renderMode = effectiveContinuousSlabRenderMode
                     ),
-                    hazeState = hazeState,
                     miuixBackdrop = miuixBackdrop,
                     liquidStyle = liquidStyle,
                     liquidGlassTuning = continuousSlabTuning,
@@ -3053,9 +2866,7 @@ private fun HomeHeaderTopTabsSlot(
     effectiveTabChromeRenderMode: HomeTopChromeRenderMode,
     hasIllustratedHeader: Boolean,
     effectiveTabSurfaceColor: Color,
-    topTabDockHazeState: HazeState?,
-    hazeState: HazeState?,
-    miuixBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidStyle: LiquidGlassStyle,
     liquidGlassTuning: LiquidGlassTuning,
     bottomBarLiquidGlassPreset: BottomBarLiquidGlassPreset,
@@ -3167,7 +2978,6 @@ private fun HomeHeaderTopTabsSlot(
                 } else {
                     effectiveTabSurfaceColor
                 },
-                hazeState = topTabDockHazeState,
                 miuixBackdrop = miuixBackdrop,
                 liquidStyle = liquidStyle,
                 liquidGlassTuning = liquidGlassTuning,
@@ -3233,7 +3043,6 @@ private fun HomeHeaderTopTabsSlot(
                         liquidGlassStyle = liquidStyle,
                         liquidGlassTuning = liquidGlassTuning,
                         liquidGlassPreset = bottomBarLiquidGlassPreset,
-                        hazeState = hazeState,
                         miuixBackdrop = miuixBackdrop,
                         skinPlainStyle = usePlainIllustratedTopTabs,
                         skinPlainContentColor = resolvedSkinHeaderForeground?.takeIf { usePlainIllustratedTopTabs },
@@ -3406,8 +3215,7 @@ private fun HomeHeaderSearchControlRow(
     topChromeRenderMode: HomeTopChromeRenderMode,
     localTopChromeRenderMode: HomeTopChromeRenderMode,
     headerChromeColors: HomeGlassResolvedColors,
-    hazeState: HazeState?,
-    miuixBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidStyle: LiquidGlassStyle,
     liquidGlassTuning: LiquidGlassTuning,
     bottomBarLiquidGlassPreset: BottomBarLiquidGlassPreset,
@@ -3499,7 +3307,6 @@ private fun HomeHeaderSearchControlRow(
                                 Modifier.homeTopBottomBarMatchedSurface(
                                     renderMode = topChromeRenderMode,
                                     shape = edgeButtonShape,
-                                    hazeState = hazeState,
                                     miuixBackdrop = miuixBackdrop,
                                     liquidGlassStyle = liquidStyle,
                                     liquidGlassTuning = liquidGlassTuning,
@@ -3520,7 +3327,6 @@ private fun HomeHeaderSearchControlRow(
                                             renderMode = localTopChromeRenderMode,
                                             shape = edgeButtonShape,
                                             surfaceColor = headerChromeColors.containerColor,
-                                            hazeState = hazeState,
                                             miuixBackdrop = miuixBackdrop,
                                             liquidStyle = liquidStyle,
                                             liquidGlassTuning = liquidGlassTuning,
@@ -3543,7 +3349,6 @@ private fun HomeHeaderSearchControlRow(
                                         renderMode = localTopChromeRenderMode,
                                         shape = edgeButtonShape,
                                         surfaceColor = headerChromeColors.containerColor,
-                                        hazeState = hazeState,
                                         miuixBackdrop = miuixBackdrop,
                                         liquidStyle = liquidStyle,
                                         liquidGlassTuning = liquidGlassTuning,
@@ -3585,8 +3390,7 @@ private fun HomeHeaderSearchControlRow(
                         .weight(1f)
                         .widthIn(max = AppSpacingTokens.TripleExtraLarge * 13 + AppSpacingTokens.Large)
                         // 原生搜索入口使用自身高度；玻璃与 MD3 继续使用紧凑边缘控件尺寸。
-                        .height(if (nativeMiuixSearch) top.yukonga.miuix.kmp.basic.SearchBarDefaults.InputFieldMinHeight
-                            else resolveHomeTopEdgeControlHeight())
+                        .height(resolveHomeTopEdgeControlHeight())
                         .then(searchLandingMotion)
                         .then(searchAnchor),
                 ) {
@@ -3615,7 +3419,6 @@ private fun HomeHeaderSearchControlRow(
                                             isLightMode = isLightMode,
                                             renderMode = HomeTopChromeRenderMode.BLUR,
                                         ),
-                                        hazeState = hazeState,
                                         miuixBackdrop = miuixBackdrop,
                                         liquidStyle = liquidStyle,
                                         liquidGlassTuning = liquidGlassTuning,

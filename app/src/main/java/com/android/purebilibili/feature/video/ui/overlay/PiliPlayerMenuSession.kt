@@ -212,7 +212,8 @@ fun rememberPiliPlayerMenuSession(
     val cdnPreference = remember(storedCdnPreference) {
         PlaybackCdnPreference.fromStorageValue(storedCdnPreference)
     }
-    val cdnLabels = PlaybackCdnPreference.entries.map { stringResource(it.displayNameRes) }
+    val cdnChoices = listOf(PlaybackCdnPreference.AUTO, PlaybackCdnPreference.BASE_URL, PlaybackCdnPreference.BACKUP_URL, PlaybackCdnPreference.ALI, PlaybackCdnPreference.COS, PlaybackCdnPreference.HW)
+    val cdnLabels = cdnChoices.map { stringResource(it.displayNameRes) }
     val originalVideos = remember(actions.videoUrlCandidates, videoUrl) {
         actions.videoUrlCandidates.ifEmpty { listOf(videoUrl) }.filter { it.isNotBlank() }
     }
@@ -378,9 +379,9 @@ fun rememberPiliPlayerMenuSession(
         onShowNotes = actions.onShowNotes,
         onDownloadVideo = actions.onDownloadVideo,
         cdnServiceLabels = cdnLabels,
-        currentCdnServiceIndex = cdnPreference.ordinal,
+        currentCdnServiceIndex = cdnChoices.indexOf(cdnPreference).coerceAtLeast(0),
         onCdnServiceSelected = if (player != null || actions.onReplacePlaybackSources != null) ({ index ->
-            PlaybackCdnPreference.entries.getOrNull(index)?.let { selected ->
+            cdnChoices.getOrNull(index)?.let { selected ->
                 runCatching { applyCdn(selected) }.onSuccess {
                     scope.launch { SettingsManager.setPlaybackCdnPreference(context, selected.storageValue) }
                 }.onFailure {

@@ -46,7 +46,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
 import com.android.purebilibili.core.ui.wallpaper.sharedGlobalWallpaperBackground
 import com.android.purebilibili.feature.video.ui.components.commentThreadNavigationBlur
 import com.android.purebilibili.feature.video.ui.components.rememberCommentDockBackdrop
@@ -150,9 +149,6 @@ fun ArticleDetailScreen(
     LaunchedEffect(bottomBarMode, compactBottomBar) { bottomBarScrollVisible = true }
     val bottomBarEnabled = bottomBarMode != com.android.purebilibili.core.store.SettingsManager.BottomBarVisibilityMode.ALWAYS_HIDDEN
     val bottomBarVisible = bottomBarEnabled && (!autoHideBottomBar || bottomBarScrollVisible)
-    val bottomBarHaze = if (bottomBarEnabled && !chromeConfig.liquidGlassEnabled && chromeConfig.bottomBarBlurEnabled) {
-        com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState()
-    } else null
     val readingPreferences by remember(readingContext) { ArticleReadingStore.observePreferences(readingContext) }
         .collectAsStateWithLifecycle(initialValue = remember(readingContext) { ArticleReadingStore.readPreferences(readingContext) })
     var showReadingSettings by remember { mutableStateOf(false) }
@@ -269,7 +265,6 @@ fun ArticleDetailScreen(
                     mergeOnScroll = autoHideBottomBar && !articleSubReplyState.visible,
                     compact = if (compactBottomBar) !bottomBarScrollVisible else null,
                     backdrop = bottomBarBackdrop?.backdrop,
-                    hazeState = bottomBarHaze,
                 )
             }
         },
@@ -327,12 +322,12 @@ fun ArticleDetailScreen(
         }
     ) { paddingValues ->
         // 遮挡铰链时整页内容落入最大安全区，软折痕允许跨越；长文保持居中单栏。
-        com.android.purebilibili.core.ui.adaptive.AppHingeSafeContent(
+        androidx.compose.foundation.layout.BoxWithConstraints(
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 alpha = if (uiState is ArticleDetailUiState.Loading) 1f else contentRevealAlpha.value
             }.then(bottomBarBackdrop?.modifier ?: Modifier)
-                .then(if (bottomBarHaze != null) Modifier.hazeSourceCompat(bottomBarHaze) else Modifier)
-                .then(if (bottomBarBackdrop != null || bottomBarHaze != null) {
+                .then(Modifier)
+                .then(if (bottomBarBackdrop != null || false) {
                     Modifier.sharedGlobalWallpaperBackground(MaterialTheme.colorScheme.background)
                 } else Modifier),
         ) {

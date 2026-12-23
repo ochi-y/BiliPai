@@ -29,8 +29,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
-import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
-import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 
 @Composable
 fun AppLazyRow(
@@ -62,7 +60,6 @@ fun AppLazyRow(
 }
 
 /** The scrollbar shares the list state; dragging never creates a second scroll model. */
-@OptIn(ExperimentalScrollBarApi::class)
 @Composable
 fun AppLazyColumn(
     modifier: Modifier = Modifier,
@@ -79,7 +76,7 @@ fun AppLazyColumn(
 ) {
     // 交互式玻璃面板由内容自己持有滚动状态，提示必须跟随同一状态。
     val showGlassScrollHint = LocalAppGlassMenuScrollableContent.current &&
-        LocalAppUiStyle.current != AppUiStyle.MIUIX &&
+        true &&
         userScrollEnabled && showScrollBar && LocalScrollBarAllowed.current
     val glassHintState = if (showGlassScrollHint) {
         rememberMenuScrollHintState(
@@ -117,22 +114,9 @@ fun AppLazyColumn(
                 modifier = Modifier.matchParentSize(),
             )
         }
-        if (LocalAppUiStyle.current == AppUiStyle.MIUIX && userScrollEnabled && showScrollBar && LocalScrollBarAllowed.current) {
-            Box(Modifier.matchParentSize()) {
-                AppListScrollBar(
-                    state = state,
-                    adapter = rememberScrollBarAdapter(state),
-                    itemCount = { state.layoutInfo.totalItemsCount },
-                    viewport = { state.layoutInfo.viewportSize },
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                    trackPadding = contentPadding, reverseLayout = reverseLayout,
-                )
-            }
-        }
     }
 }
 
-@OptIn(ExperimentalScrollBarApi::class)
 @Composable
 fun AppLazyVerticalGrid(
     columns: GridCells,
@@ -165,18 +149,6 @@ fun AppLazyVerticalGrid(
                 horizontalArrangement = horizontalArrangement, flingBehavior = flingBehavior,
                 userScrollEnabled = userScrollEnabled, overscrollEffect = overscrollEffect, content = content,
             )
-        }
-        if (LocalAppUiStyle.current == AppUiStyle.MIUIX && userScrollEnabled && showScrollBar && LocalScrollBarAllowed.current) {
-            Box(Modifier.matchParentSize()) {
-                AppListScrollBar(
-                    state = state,
-                    adapter = rememberScrollBarAdapter(state),
-                    itemCount = { state.layoutInfo.totalItemsCount },
-                    viewport = { state.layoutInfo.viewportSize },
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                    trackPadding = contentPadding, reverseLayout = reverseLayout,
-                )
-            }
         }
     }
 }

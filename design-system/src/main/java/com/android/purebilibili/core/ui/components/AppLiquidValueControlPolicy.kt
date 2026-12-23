@@ -32,14 +32,11 @@ internal fun appSwitchGeometry(
     style: AppUiStyle,
     checked: Boolean,
     hasThumbContent: Boolean,
-): AppSwitchGeometry = when (style) {
-    AppUiStyle.MATERIAL3 -> if (checked || hasThumbContent) {
+): AppSwitchGeometry = if (checked || hasThumbContent) {
         materialSwitchWithContent
     } else {
         materialSwitchWithoutContent
     }
-    AppUiStyle.MIUIX -> miuixSwitch
-}
 
 @Immutable
 internal data class AppSliderGeometry(
@@ -54,12 +51,7 @@ internal data class AppSliderGeometry(
 private val materialSlider = AppSliderGeometry(DpSize(4.dp, 44.dp), 16.dp, 2.dp, 2.dp, 8.dp)
 private val miuixSlider = AppSliderGeometry(DpSize(20.16.dp, 20.16.dp), 28.dp, 14.dp, 0.dp, 0.dp)
 
-internal fun appSliderGeometry(style: AppUiStyle): AppSliderGeometry = when (style) {
-    // Material3 SliderDefaults: 4x44dp handle and 16dp track.
-    AppUiStyle.MATERIAL3 -> materialSlider
-    // Miuix SliderDefaults.MinHeight track; resting knob diameter is 72% of it.
-    AppUiStyle.MIUIX -> miuixSlider
-}
+internal fun appSliderGeometry(style: AppUiStyle): AppSliderGeometry = materialSlider
 
 /** Pointer travel follows the visible thumb endpoints, including RTL and collapsed tracks. */
 internal fun resolveAppSliderPointerFraction(

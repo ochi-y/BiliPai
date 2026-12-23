@@ -50,24 +50,6 @@ fun resolveLiquidGlassDecision(
     )
 }
 
-/**
- * 裁决轨道槽位宽度模式：
- * - 固定底栏、图标导航、显式 `forceEqualWidth` 或关闭「动态长度」时使用等宽槽位；
- * - 纯文字标签在开启液态玻璃与「动态长度」时使用真实变宽槽位。
- */
-fun resolveGlassSlotWidthMode(
-    useGlassSurface: Boolean,
-    dynamicLengthEnabled: Boolean,
-    forceEqualWidth: Boolean,
-    hasFixedIconLayout: Boolean = false,
-): SlotWidthMode = if (
-    useGlassSurface && dynamicLengthEnabled && !forceEqualWidth && !hasFixedIconLayout
-) {
-    SlotWidthMode.VARIABLE
-} else {
-    SlotWidthMode.EQUAL
-}
-
 /** 场景级设置通道，由应用根部注入；默认全开，兼容未显式注入的预览与单测。 */
 val LocalAppLiquidGlassSceneSettings = compositionLocalOf { AppLiquidGlassSettings() }
 

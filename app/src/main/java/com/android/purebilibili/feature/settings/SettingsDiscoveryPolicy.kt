@@ -143,12 +143,6 @@ internal val SETTINGS_HIDDEN_GEMS: List<SettingsHiddenGem>
     ),
 )
 
-internal fun filterAppearanceRecipesForApi(
-    sdkInt: Int = Build.VERSION.SDK_INT,
-): List<AppearanceSceneRecipe> = AppearanceSceneRecipe.entries.filter { recipe ->
-    !recipe.requiresAndroid13 || sdkInt >= Build.VERSION_CODES.TIRAMISU
-}
-
 internal fun resolveNextHiddenGemIndex(currentIndex: Int, total: Int): Int {
     if (total <= 1) return 0
     val safeCurrent = ((currentIndex % total) + total) % total
@@ -205,31 +199,6 @@ data class CustomizedSettingSummary(
     val currentValue: String,
     val defaultValue: String,
 )
-
-internal fun collectCustomizedAppearanceSettings(
-    uiStyleLabel: String,
-    isDefaultUiStyle: Boolean,
-    themeModeLabel: String,
-    isFollowSystemTheme: Boolean,
-    amoledDarkEnabled: Boolean,
-    liquidGlassEnabled: Boolean,
-    colorSource: Md3ColorSource,
-    focusViewingHideStatsEnabled: Boolean,
-    scheduleEnabled: Boolean,
-): List<CustomizedSettingSummary> = buildList {
-    if (!isDefaultUiStyle) add(CustomizedSettingSummary(localizedString(R.string.appearance_ui_preset_title, "界面风格"), uiStyleLabel, "Material 3"))
-    if (!isFollowSystemTheme) add(CustomizedSettingSummary(localizedString(R.string.w16a_disc_theme_mode, "深浅主题"), themeModeLabel, localizedString(R.string.w15_ob_follow_sys, "跟随系统")))
-    if (amoledDarkEnabled) add(CustomizedSettingSummary(localizedString(R.string.w16a_disc_dark_style, "深色模式风格"), localizedString(R.string.w16a_dark_amoled_spaced, "AMOLED 纯黑"), localizedString(R.string.dark_theme_style_default, "普通黑")))
-    if (liquidGlassEnabled) add(enabledSetting(localizedString(R.string.w15_ob_step_glass, "液态玻璃")))
-    if (scheduleEnabled) add(enabledSetting(localizedString(R.string.appearance_dark_schedule_title, "定时深色模式")))
-    if (colorSource != Md3ColorSource.FOLLOW_WALLPAPER) {
-        add(CustomizedSettingSummary(
-            localizedString(R.string.appearance_color_source_title, "主题颜色来源"),
-            colorSource.label, Md3ColorSource.FOLLOW_WALLPAPER.label,
-        ))
-    }
-    if (focusViewingHideStatsEnabled) add(enabledSetting(localizedString(R.string.w16a_disc_focus_watch, "专注观赏（隐藏互动数字）")))
-}
 
 private fun enabledSetting(title: String) = CustomizedSettingSummary(
     title, localizedString(R.string.notify_enabled, "已开启"), localizedString(R.string.w9v_already_off, "已关闭"),

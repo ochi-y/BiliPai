@@ -84,7 +84,6 @@ import com.android.purebilibili.data.model.response.HistoryBusiness
 import com.android.purebilibili.data.model.response.HistoryItem
 import com.android.purebilibili.feature.home.components.cards.resolveVideoCardCoverOverlayTextShadow
 import com.android.purebilibili.feature.home.components.cards.HorizontalVideoCardFrame
-import com.android.purebilibili.feature.plugin.rememberSponsorFeedBadgeLabel
 import com.android.purebilibili.feature.personal.PersonalCardSelectMask
 import com.android.purebilibili.core.util.localizedString
 
@@ -202,7 +201,6 @@ internal fun HistoryPersonalCard(
     val lfmtContext = androidx.compose.ui.platform.LocalContext.current
     val video = item.videoItem
     val context = LocalContext.current
-    val sponsorStatusLabel = rememberSponsorFeedBadgeLabel(video.bvid)
     val coverShape = AppShapes.mediaCover()
     val containerTarget = if (batchMode) null else resolveHistoryCardContainerTarget(item)
     val usesVideoTransition = !batchMode && containerTarget == null && item.business != HistoryBusiness.ARTICLE
@@ -370,7 +368,7 @@ internal fun HistoryPersonalCard(
             },
             coverOverlayContent = {
                 VideoStatusBadges(
-                    labels = video.statusLabels + listOfNotNull(sponsorStatusLabel),
+                    labels = video.statusLabels,
                     modifier = Modifier.align(Alignment.TopEnd).padding(AppSpacingTokens.ExtraSmall),
                 )
                 HistoryCoverMetadata(
@@ -423,7 +421,7 @@ internal fun HistoryPersonalCard(
         },
         coverOverlayContent = {
             VideoStatusBadges(
-                labels = video.statusLabels + listOfNotNull(sponsorStatusLabel),
+                labels = video.statusLabels,
                 modifier = Modifier.align(Alignment.TopEnd).padding(AppSpacingTokens.ExtraSmall),
             )
             HistoryCoverMetadata(

@@ -49,7 +49,7 @@ internal fun OfficialQrAuthorizationContent(
         state = state, onConfirm = viewModel::confirm, onReset = viewModel::reset,
         modifier = modifier,
         scanner = {
-            BiliPaiTransferScanner(
+            LoginQrScanner(
                 onCode = viewModel::scan, onError = viewModel::scannerFailed, singleShot = true, acceptAnyQr = true,
                 modifier = Modifier.fillMaxWidth(),
                 previewModifier = Modifier

@@ -99,15 +99,7 @@ internal fun shouldUseLargeScreenVideoLayout(
     windowHeightDp: Float,
     horizontalAdaptationEnabled: Boolean,
     isFoldableCoverWindow: Boolean = false,
-): Boolean {
-    if (!horizontalAdaptationEnabled) return false
-    if (isFoldableCoverWindow) return false
-    if (windowWidthDp <= 0f || windowHeightDp <= 0f) return false
-    if (windowWidthDp < LARGE_SCREEN_VIDEO_MIN_DUAL_PANE_WIDTH_DP) return false
-    if (windowWidthDp / windowHeightDp >= LARGE_SCREEN_VIDEO_LANDSCAPE_RATIO) return true
-    val fullWidthPlayerHeight = windowWidthDp / LARGE_SCREEN_VIDEO_ASPECT_16_9
-    return fullWidthPlayerHeight >= LARGE_SCREEN_VIDEO_SQUARE_MIN_HEIGHT_FRACTION * windowHeightDp
-}
+): Boolean { return false }
 
 internal fun shouldUseDedicatedCollectionColumn(
     availableWidthDp: Float,

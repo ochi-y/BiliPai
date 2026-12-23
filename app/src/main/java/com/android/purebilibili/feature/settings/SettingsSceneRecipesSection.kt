@@ -42,15 +42,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.purebilibili.core.store.SettingsManager
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppAlertDialog
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.AppHapticScene
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.ContainerLevel
-import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppIconButton
 import com.android.purebilibili.core.ui.components.AppPreferenceDivider
@@ -76,165 +73,6 @@ private fun AppearanceSceneRecipe.semanticIcon(): ImageVector = when (this) {
 private fun PlaybackSceneRecipe.semanticIcon(): ImageVector = when (this) {
     PlaybackSceneRecipe.BINGE_IMMERSIVE -> Icons.Outlined.Movie
     PlaybackSceneRecipe.SPEED_RUNNER -> Icons.Outlined.Bolt
-}
-
-/**
- * 外观设置顶部场景化一键配方栏（受「配方与玩法引导」开关控制，默认开启）。
- */
-@Composable
-internal fun AppearanceSceneRecipesSection(
-    viewModel: SettingsViewModel,
-    palettes: ThemeOptionPreviewPalettes,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val guidesEnabled by remember(context) {
-        SettingsManager.getSettingsRecipeGuidesEnabled(context)
-    }.collectAsStateWithLifecycle(initialValue = true)
-    val undo by viewModel.appearanceUndo.collectAsStateWithLifecycle()
-    if (!guidesEnabled) {
-        undo?.let { AppearanceUndoButton(viewModel, it) }
-        return
-    }
-
-    val scope = rememberCoroutineScope()
-    val haptics = rememberAppHapticFeedback(AppHapticScene.CONTROLS)
-    val recipes = remember { filterAppearanceRecipesForApi() }
-    val uiStyle = LocalAppUiStyle.current
-    val themeConfig = LocalAppThemeConfig.current
-    val themeMode by remember(context) { SettingsManager.getThemeMode(context) }
-        .collectAsStateWithLifecycle(initialValue = AppThemeMode.FOLLOW_SYSTEM)
-    val darkThemeStyle by remember(context) { SettingsManager.getDarkThemeStyle(context) }
-        .collectAsStateWithLifecycle(initialValue = DarkThemeStyle.DEFAULT)
-    val colorSource by remember(context) { SettingsManager.getMd3ColorSource(context) }
-        .collectAsStateWithLifecycle(initialValue = Md3ColorSource.FOLLOW_WALLPAPER)
-    val schedule by remember(context) { SettingsManager.getDarkThemeSchedule(context) }
-        .collectAsStateWithLifecycle(initialValue = DarkThemeSchedule())
-    val customizedItems = remember(schedule.enabled, uiStyle, themeMode, darkThemeStyle, themeConfig.liquidGlassEnabled, colorSource, themeConfig.focusViewingHideStatsEnabled) {
-        collectCustomizedAppearanceSettings(
-            uiStyleLabel = if (uiStyle == AppUiStyle.MIUIX) "Miuix" else "Material 3",
-            isDefaultUiStyle = uiStyle == AppUiStyle.MATERIAL3,
-            themeModeLabel = themeMode.label,
-            isFollowSystemTheme = themeMode == AppThemeMode.FOLLOW_SYSTEM,
-            amoledDarkEnabled = darkThemeStyle == DarkThemeStyle.AMOLED,
-            liquidGlassEnabled = themeConfig.liquidGlassEnabled,
-            colorSource = colorSource,
-            focusViewingHideStatsEnabled = themeConfig.focusViewingHideStatsEnabled,
-            scheduleEnabled = schedule.enabled,
-        )
-    }
-    var showCustomizedDialog by remember { mutableStateOf(false) }
-    var confirmReset by remember { mutableStateOf(false) }
-    var pendingRecipe by rememberSaveable { mutableStateOf<AppearanceSceneRecipe?>(null) }
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        RecipeSectionHeader(
-            title = stringResource(R.string.w16b_recipe_app_title),
-            customizedCount = customizedItems.size,
-            onShowCustomized = { showCustomizedDialog = true },
-            onHide = {
-                scope.launch {
-                    SettingsManager.setSettingsRecipeGuidesEnabled(context, false)
-                    AppStatusPillBus.showOrToast(context, localizedString(R.string.w16b_recipe_hidden_msg, "已隐藏配方引导，可在使用技巧中重新开启"))
-                }
-            },
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            recipes.forEach { recipe ->
-                SceneRecipeCard(
-                    icon = recipe.semanticIcon(),
-                    title = recipe.title,
-                    subtitle = recipe.subtitle,
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        pendingRecipe = recipe
-                    },
-                    preview = { RecipeThumbnail(recipe, palettes) },
-                )
-            }
-            SceneRecipeCard(
-                icon = Icons.Outlined.Restore,
-                title = stringResource(R.string.w16b_recipe_reset_app),
-                subtitle = stringResource(R.string.w16b_recipe_m3_sys),
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    confirmReset = true
-                },
-            )
-        }
-        undo?.let { AppearanceUndoButton(viewModel, it) }
-    }
-
-    pendingRecipe?.let { recipe ->
-        AppearanceRecipeDialog(
-            recipe = recipe,
-            onDismiss = { pendingRecipe = null },
-            onApply = {
-                pendingRecipe = null
-                viewModel.applyAppearanceRecipe(recipe)
-            },
-        )
-    }
-
-    if (confirmReset) {
-        CustomizedSettingsSummaryDialog(
-            title = stringResource(R.string.w16b_recipe_reset_app),
-            items = customizedItems,
-            onDismiss = { confirmReset = false },
-            onReset = {
-                viewModel.applySceneRecipe { context ->
-                    SettingsManager.setThemePresentation(
-                        context,
-                        AppUiStyle.MATERIAL3,
-                        liquidGlassEnabled = false,
-                    )
-                    SettingsManager.setThemeMode(context, AppThemeMode.FOLLOW_SYSTEM, disableSchedule = true)
-                    SettingsManager.setDarkThemeStyle(context, DarkThemeStyle.DEFAULT)
-                    SettingsManager.setDynamicColor(context, true)
-                    SettingsManager.setFocusViewingHideStatsEnabled(context, false)
-                    viewModel.clearAppearanceUndo()
-                    AppStatusPillBus.showOrToast(context, localizedString(R.string.w16b_recipe_reset_app_msg, "已恢复默认外观风格"))
-                }
-            },
-        )
-    }
-
-    if (showCustomizedDialog) {
-        CustomizedSettingsSummaryDialog(
-            title = stringResource(R.string.w16b_recipe_custom_app),
-            items = customizedItems,
-            onDismiss = { showCustomizedDialog = false },
-        )
-    }
-}
-
-@Composable
-private fun RecipeThumbnail(recipe: AppearanceSceneRecipe, palettes: ThemeOptionPreviewPalettes) {
-    when (recipe) {
-        AppearanceSceneRecipe.NATIVE_MD3 -> SettingsOptionPreviewThumb(SettingsOptionPreview.ThemeStyle(false))
-        AppearanceSceneRecipe.FLUID_MIUIX -> SettingsOptionPreviewThumb(SettingsOptionPreview.ThemeStyle(true))
-        AppearanceSceneRecipe.MIDNIGHT_AMOLED -> ThemeOptionPreviewThumb(ThemeOptionPreviewKind.AMOLED, palettes)
-        AppearanceSceneRecipe.LIQUID_GLASS -> AppIcon(
-            imageVector = recipe.semanticIcon(), contentDescription = null,
-            tint = AppContentColors.accent(), modifier = Modifier.size(30.dp),
-        )
-    }
-}
-
-@Composable
-private fun AppearanceUndoButton(viewModel: SettingsViewModel, change: AppearanceUndo) {
-    AppTextButton(
-        onClick = { viewModel.undoAppearanceRecipe(change) },
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        AppText(stringResource(R.string.recipe_undo, change.recipe.title))
-    }
 }
 
 /**
@@ -345,10 +183,6 @@ internal fun PlaybackSceneRecipesSection(
                                     SettingsManager.setTwoFingerVerticalSpeedEnabled(context, true)
                                 }
                             }
-                            com.android.purebilibili.core.util.AnalyticsHelper.logRecipeApplied(
-                                category = "playback",
-                                recipeId = recipe.name.lowercase(),
-                            )
                             AppStatusPillBus.showOrToast(context, recipe.summaryToast)
                         }
                     },

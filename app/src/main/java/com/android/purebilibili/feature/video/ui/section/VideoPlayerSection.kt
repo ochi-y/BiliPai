@@ -16,7 +16,6 @@ import androidx.compose.animation.core.MutableTransitionState
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.core.ui.components.rememberContentImageDimFilter
 import com.android.purebilibili.core.ui.components.suppressGlobalImagePlaceholder
-import com.android.purebilibili.core.util.toUserFriendlyMessage
 
 import com.android.purebilibili.core.store.LongPressSpeedSlideMode
 import com.android.purebilibili.core.store.PlayerInteractionSettings
@@ -31,57 +30,33 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppText
 
 import com.android.purebilibili.feature.video.danmaku.DanmakuManager
 import com.android.purebilibili.feature.video.danmaku.rememberDanmakuManager
 import com.android.purebilibili.feature.video.danmaku.filterVisibleCommandDanmakuItems
-import com.android.purebilibili.feature.video.danmaku.resolveHotDanmakuSlotHeightPx
 import com.android.purebilibili.feature.video.player.MiniPlayerManager
 import com.android.purebilibili.feature.video.state.VideoPlayerState
-import com.android.purebilibili.feature.video.viewmodel.CommentSubjectKey
-import com.android.purebilibili.feature.video.viewmodel.resolveReplyCount
-import com.android.purebilibili.feature.video.viewmodel.withEngagementUiState
 import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackUiState
 import com.android.purebilibili.feature.video.ui.overlay.FullscreenDoubleTapAction
 import com.android.purebilibili.feature.video.ui.overlay.JumpAheadCandidate
 import com.android.purebilibili.feature.video.ui.overlay.InlineVideoStatusBarState
-import com.android.purebilibili.feature.video.ui.overlay.VideoPlayerOverlay
-import com.android.purebilibili.feature.video.ui.overlay.VideoPlayerOverlayState
-import com.android.purebilibili.feature.video.ui.overlay.VideoPlayerOverlayActions
-import com.android.purebilibili.feature.video.ui.overlay.hotDanmakuBarMinHeightPx
 import com.android.purebilibili.feature.video.ui.overlay.nextFullscreenSeekFeedbackEvent
 import com.android.purebilibili.feature.video.ui.overlay.resolveFullscreenDoubleTapAction
 import com.android.purebilibili.feature.video.ui.overlay.resolveLandscapeEndDrawerReservedWidthDp
 import com.android.purebilibili.feature.video.ui.overlay.resolveLandscapeEndDrawerLayoutPolicy
-import com.android.purebilibili.feature.video.ui.components.SponsorSkipButton
-import com.android.purebilibili.feature.video.ui.components.LocalPlaybackRecoveryUpdate
-import com.android.purebilibili.feature.video.ui.components.LocalCopyPlaybackRecoveryReport
-import com.android.purebilibili.feature.video.ui.components.SponsorContributionOverlay
+
 import com.android.purebilibili.feature.video.ui.components.DanmakuPoolSheet
-import com.android.purebilibili.feature.video.viewmodel.SponsorContributionUiState
 import com.android.purebilibili.feature.video.ui.components.TwoFingerSpeedFeedbackOverlay
 import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
 import com.android.purebilibili.feature.video.ui.components.applyPlayerViewResizeMode
-import com.android.purebilibili.feature.video.ui.components.resolvePlayerHandoffContentScale
-import com.android.purebilibili.feature.video.ui.components.resolvePlayerViewportAspectRatio
 import com.android.purebilibili.feature.video.ui.components.resolveSafeVideoAspectRatio
 import com.android.purebilibili.feature.video.ui.components.resolveVideoViewportLayout
-import com.android.purebilibili.feature.video.ui.components.schedulePlayerViewViewportRefresh
 import com.android.purebilibili.feature.video.ui.components.cancelPlayerViewViewportRefresh
-import com.android.purebilibili.feature.video.ui.components.shouldUseFillMaxPlayerViewport
 import com.android.purebilibili.feature.video.ui.components.toDanmakuMaskScaleMode
-import com.android.purebilibili.feature.video.ui.components.toFullscreenAspectRatio
 import com.android.purebilibili.feature.video.ui.components.toVideoAspectRatio
 import com.android.purebilibili.feature.video.ui.gesture.GestureLevelOverlayHost
 import com.android.purebilibili.feature.video.ui.gesture.SwipeSwitchEpisodeHint
@@ -89,51 +64,36 @@ import com.android.purebilibili.feature.video.ui.gesture.SwipeSwitchEpisodePrevi
 import com.android.purebilibili.feature.video.ui.gesture.SwipeToFullscreenHint
 import com.android.purebilibili.feature.video.ui.gesture.detectEdgeSafeDragGestures
 import com.android.purebilibili.feature.video.ui.gesture.detectPlayerTapGestures
-import com.android.purebilibili.feature.video.ui.gesture.LockedTwoFingerSpeedAxis
 import com.android.purebilibili.feature.video.ui.gesture.TwoFingerSpeedGestureMode
-import com.android.purebilibili.feature.video.ui.gesture.resolveLockedTwoFingerSpeedAxis
-import com.android.purebilibili.feature.video.ui.gesture.resolveTwoFingerGesturePlaybackSpeed
 import com.android.purebilibili.feature.video.ui.gesture.resolveTwoFingerSpeedGestureMode
-import com.android.purebilibili.feature.video.playback.policy.resolveDisplayedQualityId
-import com.android.purebilibili.core.ui.motion.AppMotionEasing
 import com.android.purebilibili.core.ui.LocalComponentMotionEnabled
 import com.android.purebilibili.core.ui.motion.continuityTween
-import com.android.purebilibili.core.ui.motion.emphasizedEnterTween
-import com.android.purebilibili.core.ui.motion.emphasizedExitTween
 import com.android.purebilibili.core.ui.transition.LocalVideoCardTransitionBackgroundState
 import com.android.purebilibili.core.ui.motion.rememberSystemReduceMotion
 import androidx.compose.runtime.withFrameNanos
-import com.android.purebilibili.core.ui.transition.VideoCardTransitionBackgroundPhase
 import com.android.purebilibili.core.ui.components.AppButton
 import com.android.purebilibili.core.ui.components.AppSurface
 import com.android.purebilibili.core.ui.components.AppIconButton
-import com.android.purebilibili.core.ui.components.AppTextButton
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
 import com.android.purebilibili.data.model.response.VideoshotData
 import com.android.purebilibili.data.model.response.ViewPoint
-import com.android.purebilibili.feature.video.progress.PbpProgressData
 import com.android.purebilibili.feature.video.progress.PbpRidgeSample
-import com.android.purebilibili.feature.video.ui.overlay.HotDanmakuBar
 import com.android.purebilibili.feature.video.progress.buildPbpRidgeSamples
 
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.pm.ActivityInfo
 import android.view.LayoutInflater
 import android.view.SurfaceView
 import android.view.TextureView
 import android.view.View
 import android.media.AudioManager
-import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
@@ -152,15 +112,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 // 🌈 Material Icons Extended - 亮度图标
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -173,19 +130,14 @@ import com.android.purebilibili.feature.video.ui.components.PlayerPanelViewportS
 import androidx.compose.ui.layout.layout
 import com.android.purebilibili.feature.video.ui.components.landscapeEndDrawerPadding
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -212,7 +164,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.purebilibili.core.player.rememberPlaybackWindowMinimumLifecycle
 import com.android.purebilibili.core.ui.LocalVisualWorkAllowed
 import com.android.purebilibili.core.ui.shouldKeepPlayerDanmakuWorkForReturn
@@ -223,7 +174,6 @@ import androidx.compose.ui.layout.ContentScale
 import com.android.purebilibili.feature.video.screen.videoInputDiagnostics
 import com.android.purebilibili.core.ui.LocalVideoDetailNavigationTransitionScope
 import com.android.purebilibili.core.ui.transition.LocalMiuixVideoCardTransitionState
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.common.PlaybackParameters
@@ -231,11 +181,9 @@ import androidx.media3.common.VideoSize
 import androidx.media3.ui.PlayerView
 import com.android.purebilibili.core.store.DanmakuSettings
 import com.android.purebilibili.core.store.DanmakuSettingsScope
-import com.android.purebilibili.core.store.FullscreenAspectRatio
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.ui.performance.TrackJankStateFlag
 import com.android.purebilibili.core.ui.performance.TrackJankStateValue
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.transition.LocalVideoSharedTransitionSpeedSettings
 import com.android.purebilibili.core.ui.transition.LocalVideoTransitionAdaptiveInfo
 import com.android.purebilibili.core.ui.transition.VideoSharedTransitionPlaybackIntent
@@ -245,43 +193,28 @@ import com.android.purebilibili.core.ui.transition.resolveVideoSharedCoverCacheK
 import com.android.purebilibili.core.ui.transition.resolveVideoSharedTransitionPlaybackIntent
 import com.android.purebilibili.core.ui.transition.resolveVideoSharedTransitionSourceCornerDp
 import com.android.purebilibili.core.ui.transition.resolveVideoSharedTransitionVisualSpec
-import com.android.purebilibili.core.ui.transition.videoSharedElementBoundsTransformSpec
 import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.core.util.homeCoverDecodePolicy
 import com.android.purebilibili.core.util.HapticType
 import com.android.purebilibili.core.util.Logger
-import com.android.purebilibili.core.util.applyPlayerRequestedOrientation
 import com.android.purebilibili.core.util.rememberHapticFeedback
-import com.android.purebilibili.feature.screenshot.AppScreenshotGestureBlockState
 import com.android.purebilibili.core.subtitle.SUBTITLE_GAP_HOLD_MS
 import com.android.purebilibili.feature.video.screen.LocalLargeScreenInWindowFullscreenMotion
 import com.android.purebilibili.feature.video.subtitle.SubtitleDisplayMode
 import com.android.purebilibili.feature.video.subtitle.normalizeSubtitleVerticalOffsetFraction
-import com.android.purebilibili.feature.video.subtitle.resolveSubtitleDisplayTextAt
-import com.android.purebilibili.feature.video.subtitle.shouldRenderPrimarySubtitle
-import com.android.purebilibili.feature.video.subtitle.shouldRenderSecondarySubtitle
 import com.android.purebilibili.feature.video.usecase.playPlayerFromUserAction
 import com.android.purebilibili.feature.video.usecase.seekPlayerFromUserAction
 import com.android.purebilibili.feature.video.usecase.togglePlayerPlaybackFromUserAction
-import com.android.purebilibili.feature.video.player.PlayerKeyAction
-import com.android.purebilibili.feature.video.player.calculateSeekTargetPositionMs
 import com.android.purebilibili.feature.video.player.rememberPlayerKeyboardFocusRequester
-import com.android.purebilibili.feature.video.player.resolvePlayerKeyAction
 import com.android.purebilibili.feature.video.ui.components.rememberVideoScreenshotAction
 import com.android.purebilibili.feature.video.playback.session.PlaybackSeekSessionState
-import com.android.purebilibili.feature.video.playback.session.SEEK_PLAYBACK_RECOVERY_DELAY_MS
-import com.android.purebilibili.feature.video.playback.session.shouldAttemptPlaybackRecoveryAfterSeek
 import com.android.purebilibili.feature.video.playback.session.cancelPlaybackSeekInteraction
 import com.android.purebilibili.feature.video.playback.session.commitPlaybackSeekInteraction
-import com.android.purebilibili.feature.video.playback.session.expirePendingPlaybackSeek
 import com.android.purebilibili.feature.video.playback.session.finishPlaybackSeekInteraction
 import com.android.purebilibili.feature.video.playback.session.resetPlaybackSeekSessionForActivePlayback
 import com.android.purebilibili.feature.video.playback.session.startPlaybackSeekInteraction
 import com.android.purebilibili.feature.video.playback.session.syncPlaybackSeekSession
 import com.android.purebilibili.feature.video.playback.session.updatePlaybackSeekInteraction
-import dev.chrisbanes.haze.HazeState
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -291,13 +224,11 @@ import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.feature.video.ui.overlay.LocalPlayerLevelGestureActive
 import com.android.purebilibili.feature.video.ui.overlay.LocalPlayerPageBackdrop
-import top.yukonga.miuix.kmp.blur.Backdrop
 import com.android.purebilibili.core.ui.AppStatusPillBus
 
 @Composable
 private fun PlaybackSourceError(
     onRetry: (() -> Unit)?,
-    onCopyReport: () -> Unit,
     recoveryMessage: String?,
     modifier: Modifier = Modifier,
 ) {
@@ -333,9 +264,6 @@ private fun PlaybackSourceError(
                         AppText("重试")
                     }
                 }
-                AppTextButton(onClick = onCopyReport, modifier = Modifier.heightIn(min = 48.dp)) {
-                    AppText("复制诊断")
-                }
             }
         }
     }
@@ -345,7 +273,7 @@ private fun PlaybackSourceError(
 internal fun VideoPlayerOverlayHost(
     panelViewport: PlayerPanelViewportState?,
     levelGestureActive: Boolean,
-    pageBackdropProvider: () -> Backdrop?,
+    pageBackdropProvider: () -> androidx.compose.ui.graphics.layer.GraphicsLayer?,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -838,26 +766,11 @@ internal fun VideoPlayerSection(
             it.accountScope == com.android.purebilibili.data.repository.videoPlaybackAccountScope()
     }
     val context = LocalContext.current
-    val copyPlaybackReport: () -> Unit = {
-        val media = state.uiState as? VideoPlaybackUiState.Success
-        val error = (state.uiState as? VideoPlaybackUiState.Error)?.takeIf { it.mediaSourceRefreshFailed }
-        val report = state.playerState.playbackNetworkReport(
-            bvid = state.bvid,
-            cid = currentCid,
-            quality = media?.currentQuality,
-            videoUrl = media?.playUrl.orEmpty(),
-            audioUrl = media?.audioUrl,
-            refreshError = error?.error,
-        )
-        com.android.purebilibili.core.ui.common.copyPlainTextToClipboard(context, report, "播放诊断")
-        AppStatusPillBus.showOrToast(context, "播放诊断已复制")
-    }
     CompositionLocalProvider(
         LocalPlayerFeedbackCapture provides remember { PlayerPageBackdropCapture() },
         LocalAmbientPresentation provides ambient,
         LocalAmbientController provides ambientController,
         LocalPlaybackRecoveryUpdate provides recovery,
-        LocalCopyPlaybackRecoveryReport provides copyPlaybackReport,
         com.android.purebilibili.core.ui.LocalAppThemeConfig provides themeConfig.copy(liquidGlassEnabled = themeConfig.playerGlassEnabled),
     ) {
         Box(modifier = modifier) {
@@ -865,7 +778,7 @@ internal fun VideoPlayerSection(
                 PlayerAmbientGlow(ambient, fullscreen = false, modifier = Modifier.matchParentSize())
             }
             VideoPlayerSectionContent(
-                state = state, actions = actions, onCopyPlaybackReport = copyPlaybackReport,
+                state = state, actions = actions,
             )
         }
     }
@@ -876,7 +789,6 @@ internal fun VideoPlayerSection(
 private fun VideoPlayerSectionContent(
     state: VideoPlayerSectionState,
     actions: VideoPlayerSectionActions,
-    onCopyPlaybackReport: () -> Unit,
 ) {
     val sharedSurfaceVisible = com.android.purebilibili.navigation3.LocalNavigationSharedSurfaceVisible.current
     val sharedTextureSurfaceVisible = com.android.purebilibili.navigation3.LocalNavigationSharedTextureSurfaceVisible.current
@@ -999,12 +911,6 @@ private fun VideoPlayerSectionContent(
         }
     }
 
-    val playerInsightMode by remember(context) {
-        com.android.purebilibili.core.store.SettingsManager.getPlayerInsightMode(context)
-    }.collectAsStateWithLifecycle(
-            initialValue = remember(context) { com.android.purebilibili.core.store.SettingsManager.getPlayerInsightModeSync(context) },
-            lifecycle = lifecycleOwner.lifecycle
-        )
 
     val playbackSpeedOptions by remember(context) {
         SettingsManager.getPlaybackSpeedOptions(context)
@@ -1470,7 +1376,6 @@ private fun VideoPlayerSectionContent(
     val abLoopController = hapticsAndDrawerState.abLoopController
     val danmakuTapCoordinates = hapticsAndDrawerState.danmakuTapCoordinates
     val danmakuTapEnabledState = hapticsAndDrawerState.danmakuTapEnabledState
-    val overlayDrawerHazeState = hapticsAndDrawerState.overlayDrawerHazeState
     var showDanmakuPoolSheet by hapticsAndDrawerState.showDanmakuPoolSheetState
     var showEndDrawer by hapticsAndDrawerState.showEndDrawerState
     val endDrawerCloseProgress = hapticsAndDrawerState.endDrawerCloseProgress
@@ -1623,7 +1528,6 @@ private fun VideoPlayerSectionContent(
     val recordOverlayDrawerHaze = isFullscreen ||
         showEndDrawer ||
         twoFingerSpeedFeedbackVisible ||
-        playerInsightMode != com.android.purebilibili.core.store.player.PlayerSettingsStore.PlayerInsightMode.OFF ||
         uiState is VideoPlaybackUiState.Error
 
     var rootModifier = Modifier
@@ -1631,7 +1535,7 @@ private fun VideoPlayerSectionContent(
         // Inline control docks may draw beyond the player viewport while being dragged.
         .then(if (isFullscreen) Modifier.clipToBounds() else Modifier)
         .background(Color.Black)
-        .then(if (recordOverlayDrawerHaze) Modifier.hazeSourceCompat(overlayDrawerHazeState) else Modifier)
+        .then(if (recordOverlayDrawerHaze) Modifier else Modifier)
     rootModifier = rememberVideoPlayerKeyboardModifier(
         rootModifier = rootModifier,
         context = context,
@@ -2106,7 +2010,6 @@ private fun VideoPlayerSectionContent(
             twoFingerSpeedFeedbackVisible = twoFingerSpeedFeedbackVisible,
             twoFingerFeedbackSpeed = twoFingerFeedbackSpeed,
             twoFingerSpeedMode = twoFingerSpeedMode,
-            overlayDrawerHazeState = overlayDrawerHazeState,
             zoomSnapHintText = zoomSnapHintText,
             isMultiTouchActive = isMultiTouchActive,
             scaleProvider = { scale },
@@ -2173,7 +2076,6 @@ private fun VideoPlayerSectionContent(
             contentTopInset = contentTopInset,
             coverLayerZIndex = coverLayerZIndex,
             onRetry = onReloadVideo.takeUnless { sourceRefreshError?.canRetry == false },
-            onCopyPlaybackReport = onCopyPlaybackReport,
         )
 
         if (uiState is VideoPlaybackUiState.Success && !isInPipMode) {
@@ -2188,7 +2090,6 @@ private fun VideoPlayerSectionContent(
                     localDensity = localDensity,
                     configuration = configuration,
                     adaptiveInfo = adaptiveInfo,
-                    playerInsightMode = playerInsightMode,
                     measuredPlayerViewportSize = measuredPlayerViewportSize,
                     playerHostSizePx = playerHostSizePx,
                     uiLayoutWidthDp = uiLayoutWidthDp,
@@ -2242,7 +2143,6 @@ private fun VideoPlayerSectionContent(
                         showEndDrawer = true
                     },
                     onDismissEndDrawer = { showEndDrawer = false },
-                    overlayDrawerHazeState = overlayDrawerHazeState,
                     lockHaptic = lockHaptic,
                     onBottomControlsSizeChanged = { measuredBottomControlsHeightPx = it },
                     onPersistentChapterBarHeightChanged = { persistentChapterBarHeightPx = it },
@@ -3939,7 +3839,6 @@ private fun BoxScope.VideoPlayerInteractiveFeedbackOverlays(
     twoFingerSpeedFeedbackVisible: Boolean,
     twoFingerFeedbackSpeed: Float,
     twoFingerSpeedMode: TwoFingerSpeedGestureMode,
-    overlayDrawerHazeState: HazeState,
     zoomSnapHintText: String?,
     isMultiTouchActive: Boolean,
     scaleProvider: () -> Float,
@@ -4087,7 +3986,6 @@ private fun BoxScope.VideoPlayerInteractiveFeedbackOverlays(
         visible = twoFingerSpeedFeedbackVisible && !isInPipMode,
         speed = twoFingerFeedbackSpeed,
         mode = twoFingerSpeedMode,
-        hazeState = overlayDrawerHazeState,
     )
 
     PlayerOrientationHint(
@@ -4347,14 +4245,12 @@ private fun BoxScope.VideoPlayerStartupStatus(
     contentTopInset: Dp,
     coverLayerZIndex: Float,
     onRetry: (() -> Unit)?,
-    onCopyPlaybackReport: () -> Unit,
 ) {
     val recovery = LocalPlaybackRecoveryUpdate.current
     if (mediaSourceFailed && overlaysAllowed) {
         PlaybackSourceError(
             onRetry = onRetry,
             recoveryMessage = recovery?.takeIf { it.finished }?.message,
-            onCopyReport = onCopyPlaybackReport,
             modifier = Modifier.align(Alignment.Center)
                 .zIndex(coverLayerZIndex + 1f),
         )
@@ -6990,7 +6886,6 @@ private class VideoPlayerHapticsAndDrawerState(
     val abLoopController: com.android.purebilibili.feature.video.playback.policy.PlayerAbLoopController,
     val danmakuTapCoordinates: MutableState<LayoutCoordinates?>,
     val danmakuTapEnabledState: State<Boolean>,
-    val overlayDrawerHazeState: dev.chrisbanes.haze.HazeState,
     val showDanmakuPoolSheetState: MutableState<Boolean>,
     val showEndDrawerState: MutableState<Boolean>,
     val endDrawerCloseProgress: MutableFloatState,
@@ -7046,7 +6941,6 @@ private fun rememberVideoPlayerHapticsAndDrawerState(
         danmakuHostActive && !isInPipMode && !suppressTransientOverlaysForTransition &&
             !forceCoverDuringReturnAnimation
     )
-    val overlayDrawerHazeState = com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState()
     val showDanmakuPoolSheetState = remember { mutableStateOf(false) }
     val showEndDrawerState = remember { mutableStateOf(false) }
     val endDrawerCloseProgress = remember { mutableFloatStateOf(1f) }
@@ -7105,7 +6999,6 @@ private fun rememberVideoPlayerHapticsAndDrawerState(
         abLoopController = abLoopController,
         danmakuTapCoordinates = danmakuTapCoordinates,
         danmakuTapEnabledState = danmakuTapEnabledState,
-        overlayDrawerHazeState = overlayDrawerHazeState,
         showDanmakuPoolSheetState = showDanmakuPoolSheetState,
         showEndDrawerState = showEndDrawerState,
         endDrawerCloseProgress = endDrawerCloseProgress,
@@ -7118,3 +7011,5 @@ private fun rememberVideoPlayerHapticsAndDrawerState(
         landscapeCommentReservedWidthDp = landscapeCommentReservedWidthDp,
     )
 }
+
+internal val LocalPlaybackRecoveryUpdate = androidx.compose.runtime.compositionLocalOf<com.android.purebilibili.feature.video.viewmodel.PlaybackRecoveryUpdate?> { null }

@@ -14,7 +14,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import top.yukonga.miuix.kmp.nav.gesture.NavFreeDragDriver
+import com.android.purebilibili.navigation.runtimehost.gesture.NavFreeDragDriver
 import kotlin.math.abs
 import kotlin.math.hypot
 

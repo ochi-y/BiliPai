@@ -222,7 +222,7 @@ internal fun PlayerSettingsRow(
         }
     }
     val nativeMiuix = isMiuixNonGlassEnabled()
-    val iconTint = if (nativeMiuix) AppContentColors.secondaryText() else MaterialTheme.colorScheme.onSurfaceVariant
+    val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
     val leading: @Composable () -> Unit = {
         if (icon == null) {
             PiliPlusDanmakuSettingsIcon(size = 20.dp, tint = iconTint)
@@ -232,16 +232,6 @@ internal fun PlayerSettingsRow(
     }
     val rowModifier = Modifier.fillMaxWidth()
         .then(if (onClick != null) Modifier.appActionClickable(onClick = onClick) else Modifier)
-    if (nativeMiuix) {
-        AppListItem(
-            modifier = rowModifier,
-            headlineContent = { AppText(title) },
-            supportingContent = subtitle?.takeIf { it.isNotBlank() }?.let { summary -> { AppText(summary) } },
-            leadingContent = leading,
-            trailingContent = trailing,
-        )
-        return
-    }
 
     Row(
         modifier = rowModifier
@@ -346,19 +336,6 @@ internal fun PlayerSettingsSelectionRow(
     val rowModifier = Modifier
         .fillMaxWidth()
         .appActionClickable(enabled = enabled) { if (!selected || allowSelectedClick) onClick() }
-    if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-        AppListItem(
-            modifier = rowModifier,
-            headlineContent = {
-                AppText(title, color = if (enabled) AppContentColors.primaryText() else AppContentColors.disabled())
-            },
-            supportingContent = subtitle?.let { summary -> { AppText(summary) } },
-            trailingContent = if (selected) ({
-                AppIcon(Icons.Outlined.Done, null, tint = AppContentColors.accent())
-            }) else null,
-        )
-        return
-    }
     ListItem(
         headlineContent = { Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)) },
         supportingContent = if (subtitle != null) ({ Text(subtitle, style = MaterialTheme.typography.bodySmall) }) else null,

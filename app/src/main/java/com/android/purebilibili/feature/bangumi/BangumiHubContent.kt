@@ -125,7 +125,6 @@ import com.android.purebilibili.feature.dynamic.components.ImagePreviewTextConte
 import com.android.purebilibili.navigation.animatePagerSelection
 import com.android.purebilibili.navigation.tabIndicatorPosition
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.blur.Backdrop
 import com.android.purebilibili.R
 import androidx.compose.ui.res.stringResource
 
@@ -200,7 +199,7 @@ internal fun BangumiHubContent(
     scrollToTopRequestId: Int = 0,
     listBottomPadding: Dp = 24.dp,
     listTopPadding: Dp = 0.dp,
-    tabBackdrop: Backdrop? = null,
+    tabBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     showFollowStatusTabs: Boolean = true,
     yieldChannelSwipeAtBoundary: Boolean = false,
 ) {
@@ -418,7 +417,7 @@ private fun BangumiHomeContent(
     onPreviewCover: (String, String) -> Unit,
     listBottomPadding: Dp,
     listTopPadding: Dp,
-    tabBackdrop: Backdrop?,
+    tabBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
 ) {
     val pageWorkActive = com.android.purebilibili.core.ui.rememberVisualWorkActive()
     val followRowState = rememberLazyListState()
@@ -562,7 +561,7 @@ private fun TimelineSection(
     onEpisodeClick: (Long, Long) -> Unit,
     onRetry: () -> Unit,
     onPreviewCover: (String, String) -> Unit,
-    tabBackdrop: Backdrop?,
+    tabBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
 ) {
     val today = state.days.firstOrNull { it.isToday == 1 } ?: state.days.firstOrNull()
     var selectedDate by rememberSaveable { mutableStateOf<String?>(null) }
@@ -871,7 +870,7 @@ private fun BangumiFollowContent(
     onUnfollowSingle: (Long) -> Unit,
     listBottomPadding: Dp,
     listTopPadding: Dp,
-    tabBackdrop: Backdrop?,
+    tabBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     showStatusTabs: Boolean,
 ) {
     val pageWorkActive = com.android.purebilibili.core.ui.rememberVisualWorkActive()
@@ -1084,7 +1083,7 @@ private fun BangumiSearchContent(
     onPreviewCover: (String, String) -> Unit,
     listBottomPadding: Dp,
     listTopPadding: Dp,
-    tabBackdrop: Backdrop?,
+    tabBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
 ) {
     val pageWorkActive = com.android.purebilibili.core.ui.rememberVisualWorkActive()
     val results = state.results

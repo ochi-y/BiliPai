@@ -20,8 +20,6 @@ import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3TabRow
 import com.android.purebilibili.core.ui.isMiuixNonGlassEnabled
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixSegmentedControl
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixTabRow
 
 data class AppSegmentOption<T>(
     val value: T,
@@ -113,20 +111,6 @@ fun shouldFillMaxWidthAppSegmentedControl(
     optionCount: Int,
     longestLabelLength: Int,
 ): Boolean = optionCount >= 2 || longestLabelLength >= 1
-
-fun shouldUseCompactMiuixTabRow(
-    optionCount: Int,
-    scrollable: Boolean,
-    compactWhenTwoOptions: Boolean,
-): Boolean = optionCount == 2 && !scrollable && compactWhenTwoOptions
-
-fun resolveCompactMiuixTabRowWidth(
-    viewportWidth: Dp,
-    minTabWidth: Dp,
-    optionCount: Int,
-    scrollable: Boolean,
-): Dp = if (optionCount == 2 && !scrollable) minTabWidth * 2 else viewportWidth
-
 
 internal data class AppTabSlotGeometry(
     val containerWidth: Dp,
@@ -226,42 +210,11 @@ internal fun shouldEqualizeMiuixNonGlassTabItems(
 /** Upstream Miuix TabRow itemSpacing. */
 internal const val MIUIX_NON_GLASS_TAB_ITEM_SPACING_DP = 9
 
-internal fun shouldStretchMiuixNonGlassTabRowToTrack(
-    compact: Boolean,
-    scrollable: Boolean,
-    optionCount: Int,
-): Boolean = compact && !scrollable && optionCount in 1..2
-
-internal fun resolveEqualMiuixNonGlassTabItemWidth(
-    longestLabelWidth: Dp,
-    minTabWidth: Dp,
-    horizontalContentPadding: Dp = AppSpacingTokens.Small,
-): Dp = maxOf(
-    AppChromeSizeTokens.MinimumTouchTarget,
-    minTabWidth,
-    longestLabelWidth + horizontalContentPadding * 2,
-)
-
-internal fun resolveMiuixTabMinWidth(
-    requestedMinWidth: Dp,
-    sharedMinWidth: Dp,
-    contentSizedItems: Boolean,
-): Dp = if (contentSizedItems) requestedMinWidth else sharedMinWidth
-
 /**
  * PiliPlus scrollable underlines hug the label. Material's 90dp floor, and the
  * 48–96dp touch floors used by pill tabs, leave a wide gap between short labels.
  */
 internal fun resolvePiliPlusScrollableUnderlineMinWidth(): Dp = 0.dp
-
-fun resolveMiuixNonGlassContentTabItemWidths(
-    labelWidths: List<Dp>,
-    minTabWidth: Dp,
-    maxTabWidth: Dp = 320.dp,
-    horizontalContentPadding: Dp = 24.dp,
-): List<Dp> = labelWidths.map { labelWidth ->
-    (labelWidth + horizontalContentPadding).coerceIn(minTabWidth, maxOf(minTabWidth, maxTabWidth))
-}
 
 fun resolveAppLiquidSegmentedControlSpec(
     itemCount: Int,
@@ -282,11 +235,6 @@ fun resolveAppLiquidSegmentedControlSpec(
         tapPressRefractionEnabled = false,
     )
 }
-
-fun resolveAppSegmentedLiquidGlassRequest(
-    forceLiquidIndicator: Boolean,
-    hasExternalBackdrop: Boolean,
-): Boolean? = if (forceLiquidIndicator && hasExternalBackdrop) true else null
 
 fun resolveAppSegmentedControlColors(
     usesMaterialColorTokens: Boolean,
@@ -313,30 +261,6 @@ fun resolveAppSegmentedControlColors(
         inactiveContentColor = miuixOnSurfaceVariantSummary,
     )
 }
-
-fun resolveAppMiuixSegmentedColors(
-    colors: AppSegmentedControlColors,
-): AppMiuixSegmentedColors = AppMiuixSegmentedColors(
-    backgroundColor = colors.outerContainerColor,
-    contentColor = colors.inactiveContentColor,
-    selectedBackgroundColor = colors.activeContainerColor,
-    selectedContentColor = colors.activeContentColor,
-)
-
-/** Only individual outlined items need opaque fills over scrolling chrome; the track stays clear. */
-fun shouldUseOpaqueMiuixTabBackdrop(nonGlassMiuix: Boolean, immersiveTopChrome: Boolean): Boolean =
-    nonGlassMiuix && immersiveTopChrome
-
-fun resolveAppMiuixTabTrackColor(
-    nonGlassMiuix: Boolean,
-    trackColor: Color,
-): Color = if (nonGlassMiuix) Color.Transparent else trackColor
-
-fun resolveAppMiuixTabContentColor(
-    nonGlassMiuix: Boolean,
-    inactiveContentColor: Color,
-    readableContentColor: Color,
-): Color = if (nonGlassMiuix) readableContentColor else inactiveContentColor
 
 fun <T> resolveAppSegmentedSelectionIndex(
     options: List<AppSegmentOption<T>>,
@@ -369,10 +293,8 @@ fun <T> AppNativeSegmentedControl(
     } else {
         AppSurfaceTokens.surfaceContainerHigh()
     }
-    val activeCardColor = if (isMiuixNonGlass) AppSurfaceTokens.selectionContainer()
-        else AppSurfaceTokens.primaryContainer()
-    val activeTextColor = if (isMiuixNonGlass) com.android.purebilibili.core.ui.AppContentColors.accent()
-        else AppSurfaceTokens.onPrimaryContainer()
+    val activeCardColor = AppSurfaceTokens.primaryContainer()
+    val activeTextColor = AppSurfaceTokens.onPrimaryContainer()
     val inactiveTextColor = com.android.purebilibili.core.ui.AppContentColors.secondaryText()
     val colors = resolveAppSegmentedControlColors(
         usesMaterialColorTokens = policy.usesMaterialColorTokens,
@@ -386,8 +308,7 @@ fun <T> AppNativeSegmentedControl(
         miuixOnSurfaceVariantSummary = inactiveTextColor,
     )
     AppExactTouchTargets {
-    when (resolveAppSegmentedRenderer(policy.usesNativeTabRow)) {
-        AppSegmentedRenderer.MATERIAL3 -> AppMaterial3SegmentedControl(
+    AppMaterial3SegmentedControl(
             options = options,
             selectedValue = selectedValue,
             enabled = enabled,
@@ -399,20 +320,6 @@ fun <T> AppNativeSegmentedControl(
             containerHorizontalPadding = containerHorizontalPadding,
             onSelectionChange = onSelectionChange,
         )
-        AppSegmentedRenderer.MIUIX -> AppMiuixSegmentedControl(
-            options = options,
-            selectedValue = selectedValue,
-            enabled = enabled,
-            colors = colors,
-            modifier = modifier,
-            indicatorPositionProvider = indicatorPositionProvider,
-            height = height,
-            itemWidth = itemWidth,
-            labelFontSize = labelFontSize,
-            containerHorizontalPadding = containerHorizontalPadding,
-            onSelectionChange = onSelectionChange,
-        )
-    }
     }
 }
 
@@ -453,7 +360,7 @@ fun <T> AppNativeTabRow(
     if (options.isEmpty()) return
     // This entry renders native controls even when the page also uses glass docks.
     // Label measurement and native slot spacing follow the renderer, not the glass switch.
-    val nativeMiuix = !forceMaterial3 && LocalAppUiStyle.current == AppUiStyle.MIUIX
+    val nativeMiuix = !forceMaterial3 && false
     val labels = androidx.compose.runtime.remember(options) { options.map { it.label } }
     val measurementLabels = androidx.compose.runtime.remember(options) {
         options.map { it.measurementLabel ?: it.label }
@@ -464,26 +371,11 @@ fun <T> AppNativeTabRow(
         (scrollable || (fixedItemWidth == null && options.size > 3))
     val labelContentMinWidth = if (fixedItemWidth != null) {
         fixedItemWidth
-    } else if (nativeMiuix && !useKnownScrollableMiuixContentWidths) {
-        val defaultLabelStyle = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.main.copy(
-            fontSize = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body1.fontSize,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-        )
-        val labelStyle = if (labelFontSize.isSpecified) defaultLabelStyle.copy(fontSize = labelFontSize) else defaultLabelStyle
-        rememberMeasuredTabMinWidth(
-            requestedMinWidth = AppChromeSizeTokens.MinimumTouchTarget,
-            labels = measurementLabels,
-            textStyle = labelStyle,
-        )
     } else AppChromeSizeTokens.MinimumTouchTarget
-    val resolvedLabelContentMinWidth = fixedItemWidth ?: if (nativeMiuix) {
-        labelContentMinWidth
-    } else {
+    val resolvedLabelContentMinWidth = fixedItemWidth ?: run {
         resolveLiquidGlassLabelContentMinWidth(measurementLabels)
     }
-    val readableMinTabWidth = fixedItemWidth ?: if (nativeMiuix) {
-        maxOf(minTabWidth, labelContentMinWidth)
-    } else {
+    val readableMinTabWidth = fixedItemWidth ?: run {
         resolveLiquidGlassTabMinWidth(minTabWidth, measurementLabels, allowLabelOverflow)
     }
     val compactItemWidth = maxOf(minTabWidth, readableMinTabWidth, resolvedLabelContentMinWidth)
@@ -511,10 +403,8 @@ fun <T> AppNativeTabRow(
     } else {
         AppSurfaceTokens.surfaceContainerHigh()
     }
-    val activeCardColor = if (isMiuixNonGlass) AppSurfaceTokens.selectionContainer()
-        else AppSurfaceTokens.primaryContainer()
-    val activeTextColor = if (isMiuixNonGlass) com.android.purebilibili.core.ui.AppContentColors.accent()
-        else AppSurfaceTokens.onPrimaryContainer()
+    val activeCardColor = AppSurfaceTokens.primaryContainer()
+    val activeTextColor = AppSurfaceTokens.onPrimaryContainer()
     val inactiveTextColor = com.android.purebilibili.core.ui.AppContentColors.secondaryText()
     val colors = resolveAppSegmentedControlColors(
         usesMaterialColorTokens = policy.usesMaterialColorTokens,
@@ -533,8 +423,7 @@ fun <T> AppNativeTabRow(
         compactItemWidth
     }
     AppExactTouchTargets {
-    when (if (forceMaterial3) AppSegmentedRenderer.MATERIAL3 else resolveAppSegmentedRenderer(policy.usesNativeTabRow)) {
-        AppSegmentedRenderer.MATERIAL3 -> AppMaterial3TabRow(
+    AppMaterial3TabRow(
             options = options,
             selectedValue = selectedValue,
             enabled = enabled,
@@ -554,45 +443,5 @@ fun <T> AppNativeTabRow(
             centerSelectedTab = centerSelectedTab,
             onSelectionChange = onSelectionChange,
         )
-        AppSegmentedRenderer.MIUIX -> AppMiuixTabRow(
-            options = options,
-            selectedValue = selectedValue,
-            enabled = enabled,
-            scrollable = effectiveScrollable,
-            // Content-sized tabs measure each label independently. A shared longest-label
-            // minimum would enlarge every short tab when a long collection title appears.
-            minTabWidth = resolveMiuixTabMinWidth(
-                requestedMinWidth = minTabWidth,
-                sharedMinWidth = targetTabWidth,
-                contentSizedItems = useContentSizedMiuixItems,
-            ),
-            colors = colors,
-            preferredCornerRadius = policy.preferredCornerRadius,
-            height = height,
-            fixedItemWidth = fixedItemWidth,
-            labelFontSize = labelFontSize,
-            containerHorizontalPadding = containerHorizontalPadding,
-            modifier = if (fixedItemWidth == null && shouldUseCompactMiuixTabRow(options.size, effectiveScrollable, compactMiuixWhenTwoOptions)) {
-                // 与实际渲染的间距一致，避免两个标签刚好放得下时误进入滚动布局。
-                val itemSpacing = if (isMiuixNonGlass) MIUIX_NON_GLASS_TAB_ITEM_SPACING_DP.dp
-                    else if (nativeMiuix) AppSpacingTokens.Small else 0.dp
-                modifier.width(
-                    compactItemWidth * options.size + containerHorizontalPadding * 2 +
-                        itemSpacing * (options.size - 1),
-                )
-            } else {
-                modifier
-            },
-            indicatorPositionProvider = indicatorPositionProvider,
-            equalizeScrollableItemWidths = equalizeMiuixNonGlassItems,
-            centerContent = centerContent,
-            contentSizedNonGlassItems = useContentSizedMiuixItems,
-            contentSizedNonGlassMaxItemWidth = contentSizedMiuixNonGlassMaxItemWidth,
-            drawNonGlassTrack = drawMiuixNonGlassTrack,
-            stretchToFill = forceEqualWidth,
-            centerSelectedTab = centerSelectedTab,
-            onSelectionChange = onSelectionChange,
-        )
-    }
     }
 }

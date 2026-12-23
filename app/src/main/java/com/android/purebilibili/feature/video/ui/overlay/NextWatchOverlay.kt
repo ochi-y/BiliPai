@@ -28,8 +28,6 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.Player
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.ui.components.AppIcon
@@ -179,12 +177,10 @@ private fun NextWatchCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val miuix = LocalAppUiStyle.current == AppUiStyle.MIUIX
-    val shape = if (miuix) AppShapes.container(ContainerLevel.Card) else androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
-    val container = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainerHigh
-        else MaterialTheme.colorScheme.surfaceContainerHigh
-    val content = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface
-        else AppContentColors.primaryText()
+    val miuix = false
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    val content = AppContentColors.primaryText()
     AppSurface(modifier = modifier, shape = shape, color = container, tonalElevation = 3.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(

@@ -143,7 +143,7 @@ internal fun AppTimedSlideSheet(
                 onBackCompleted = requestDismiss,
             )
         }
-        ModalWindowBlurBehindEffect(progress = { (progress.value * (1f - back.progress)).coerceIn(0f, 1f) })
+
         AppPopupWindowHost(enableWindowMaterial = false) {
             Box(Modifier.fillMaxSize()) {
                 Box(

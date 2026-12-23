@@ -79,12 +79,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.purebilibili.core.ui.AppModalBottomSheet
-import com.android.purebilibili.core.ui.isMiuixNonGlassEnabled
 import com.android.purebilibili.core.ui.components.AppNativeSegmentedControl
 import com.android.purebilibili.core.ui.components.AppSegmentOption
 import com.android.purebilibili.core.ui.components.AppCheckbox
-import com.android.purebilibili.core.ui.LocalAppThemeConfig
-import com.android.purebilibili.feature.home.components.BottomBarLiquidSegmentedControl
 import com.android.purebilibili.core.ui.adaptive.ExternalDragPayload
 import com.android.purebilibili.core.ui.adaptive.LocalExternalDragShareEnabled
 import com.android.purebilibili.core.ui.adaptive.adaptiveExternalDragSource

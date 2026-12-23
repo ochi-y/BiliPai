@@ -6,10 +6,10 @@ import com.android.purebilibili.data.model.response.biliMcdnTfProxyUrl
 import com.android.purebilibili.data.model.response.isAkamaiCdnHost
 import com.android.purebilibili.data.model.response.isBiliMcdnTfResource
 import kotlinx.serialization.Serializable
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidate
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidateSource
-import com.android.purebilibili.plugin.sdk.CdnHealthEvent
-import com.android.purebilibili.plugin.sdk.CdnLineDiagnostic
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidate
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidateSource
+import com.android.purebilibili.core.contracts.CdnHealthEvent
+import com.android.purebilibili.core.contracts.CdnLineDiagnostic
 import java.net.URI
 import com.android.purebilibili.R
 import com.android.purebilibili.core.util.localizedString

@@ -29,14 +29,13 @@ internal data class HomeCardBadgeEffectVisual(
 )
 
 /**
- * @param hasHazeState whether [LocalMainHazeState] is available (bottom-bar source).
+ * @param false whether [LocalMainHazeState] is available (bottom-bar source).
  * @param scrollLiteModeEnabled unused for mode demotion; kept for call-site stability.
  *   Realtime path follows bottom bar: keep haze while scrolling.
  */
 internal fun resolveHomeCardBadgeEffectVisual(
     mode: HomeCardBadgeEffectMode,
     scrollLiteModeEnabled: Boolean,
-    hasHazeState: Boolean = false
 ): HomeCardBadgeEffectVisual {
     @Suppress("UNUSED_PARAMETER")
     val unusedScroll = scrollLiteModeEnabled
@@ -59,7 +58,7 @@ internal fun resolveHomeCardBadgeEffectVisual(
         )
         HomeCardBadgeEffectMode.LIGHT_BLUR -> {
             // Prefer real bottom-bar Haze; without source keep frosted soft glass (same glass shell).
-            val realtime = hasHazeState
+            val realtime = false
             HomeCardBadgeEffectVisual(
                 coverStyle = HomeVideoBadgeStyle.GLASS,
                 infoStyle = HomeVideoBadgeStyle.GLASS,
@@ -87,7 +86,6 @@ internal fun resolveHomeVideoGlassBadgeStylePolicy(
     val visual = resolveHomeCardBadgeEffectVisual(
         mode = mode,
         scrollLiteModeEnabled = false,
-        hasHazeState = false
     )
     return HomeVideoGlassBadgeStylePolicy(
         coverStyle = if (showCoverGlassBadges) visual.coverStyle else HomeVideoBadgeStyle.PLAIN,

@@ -2,23 +2,19 @@ package com.android.purebilibili.feature.video.ui.section
 
 import kotlinx.coroutines.flow.SharedFlow
 import com.android.purebilibili.feature.video.viewmodel.PlaybackEndResult
-import com.android.purebilibili.feature.video.viewmodel.SponsorContributionEditorAction
 import android.os.Bundle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.data.model.response.RelatedVideo
-import com.android.purebilibili.data.model.response.SponsorProgressMarker
-import com.android.purebilibili.data.model.response.SponsorSegment
 import com.android.purebilibili.data.model.response.UgcSeason
 import com.android.purebilibili.data.model.response.VideoshotData
 import com.android.purebilibili.data.model.response.ViewPoint
-import com.android.purebilibili.plugin.sdk.CdnLineDiagnostic
+import com.android.purebilibili.core.contracts.CdnLineDiagnostic
 import com.android.purebilibili.feature.video.player.PlayMode
 import com.android.purebilibili.feature.video.progress.PbpProgressData
 import com.android.purebilibili.feature.video.state.VideoPlayerState
 import com.android.purebilibili.feature.video.subtitle.SubtitleDisplayMode
 import com.android.purebilibili.feature.video.ui.overlay.InlineVideoStatusBarState
-import com.android.purebilibili.feature.video.viewmodel.SponsorContributionUiState
 import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackUiState
 
 /**
@@ -59,17 +55,12 @@ internal data class VideoPlayerSectionState(
     val stationaryListCoverDecodeWidthPx: Int = 0,
     val stationaryListCoverDecodeHeightPx: Int = 0,
     val sharedElementBvid: String = "",
-    val sponsorSegment: SponsorSegment? = null,
-    val showSponsorSkipButton: Boolean = false,
-    val sponsorContributionState: SponsorContributionUiState = SponsorContributionUiState(),
     val currentCdnIndex: Int = 0,
     val cdnCount: Int = 1,
     val cdnLineDiagnostics: List<CdnLineDiagnostic> = emptyList(),
     val isCdnProbing: Boolean = false,
     val videoshotData: VideoshotData? = null,
     val viewPoints: List<ViewPoint> = emptyList(),
-    val sponsorMarkers: List<SponsorProgressMarker> = emptyList(),
-    val sponsorSegmentInfo: List<SponsorProgressMarker> = emptyList(),
     val pbpProgressData: PbpProgressData? = null,
     val isVerticalVideo: Boolean = false,
     val isPortraitFullscreen: Boolean = false,
@@ -131,15 +122,6 @@ internal data class VideoPlayerSectionActions(
     val onDanmakuComposerDraftChange: (String, Boolean) -> Unit = { _, _ -> },
     val onDanmakuComposerSelectionChange: (Int, Int, Int) -> Unit = { _, _, _ -> },
     val onDoubleTapLike: () -> Unit = {},
-    val onSponsorSkip: () -> Unit = {},
-    val onSponsorSegmentSkip: ((String) -> Unit)? = null,
-    val onSponsorDismiss: () -> Unit = {},
-    val onSponsorVote: (Int) -> Unit = {},
-    val onOpenSponsorContributionEditor: () -> Unit = {},
-    val onSponsorContributionMarkWholeVideo: () -> Unit = {},
-    val onSponsorContributionEdit: (SponsorContributionEditorAction) -> Unit = {},
-    val onSponsorContributionSubmit: () -> Unit = {},
-    val onSponsorContributionCancel: () -> Unit = {},
     val onReloadVideo: () -> Unit = {},
     val onSwitchCdn: () -> Unit = {},
     val onSwitchCdnTo: (Int) -> Unit = {},

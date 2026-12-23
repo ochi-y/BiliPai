@@ -79,12 +79,10 @@ import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.feature.home.components.BiliPaiImmersiveTopBar
-import com.android.purebilibili.feature.home.components.biliPaiProgressiveTopBlur
 import com.android.purebilibili.core.ui.blur.ChromeBackdropSource
 import com.android.purebilibili.core.ui.blur.topSolidProgressiveFade
 import com.android.purebilibili.core.ui.performance.TrackJankStateFlag
 import com.android.purebilibili.core.ui.performance.TrackScrollJank
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 import com.android.purebilibili.data.model.response.RelatedVideo
 import com.android.purebilibili.data.model.response.ReplyItem
 import com.android.purebilibili.data.model.response.ReplyVoteCard
@@ -127,10 +125,6 @@ import com.android.purebilibili.feature.dynamic.components.ImagePreviewDialog
 import com.android.purebilibili.feature.dynamic.components.ImagePreviewTextContent
 import com.android.purebilibili.feature.dynamic.components.ImagePreviewSourceAnchor
 import com.android.purebilibili.core.ui.AdaptiveLoadingIndicator
-import com.android.purebilibili.data.model.response.AiSummaryData
-import com.android.purebilibili.feature.video.note.VideoNoteEditorDocument
-import com.android.purebilibili.feature.video.note.VideoNoteUiState
-import com.android.purebilibili.feature.video.note.buildVideoNoteShareText
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -544,15 +538,9 @@ internal class VideoContentCommentState(
     val pinnedReplyIds: Set<Long> = emptySet(),
 )
 
-internal class VideoContentNoteState(
-    val aiSummary: AiSummaryData?,
-    val aiSummaryPrompt: com.android.purebilibili.feature.video.viewmodel.AiSummaryPromptState?,
-    val videoNoteState: VideoNoteUiState,
-)
 
 internal class VideoContentPresentationState(
     val contentBackdrop: ChromeBackdropSource?,
-    val sponsorVideoLabel: String,
     val danmakuEnabled: Boolean,
     val transitionEnabled: Boolean,
     val isQuickReturnLimitedForSharedElements: Boolean,
@@ -609,20 +597,6 @@ internal class VideoContentCommentActions(
     val onCheckCommentFraud: (ReplyItem) -> Unit,
 )
 
-internal class VideoContentNoteActions(
-    val onRetryAiSummary: () -> Unit,
-    val onCreateNoteDraftFromAiSummary: () -> Unit,
-    val onOpenVideoNoteEditor: () -> Unit,
-    val onCloseVideoNoteEditor: () -> Unit,
-    val onVideoNoteDocumentChange: (VideoNoteEditorDocument) -> Unit,
-    val onInsertVideoNoteTimestamp: () -> com.android.purebilibili.feature.video.note.VideoNoteBlock.Timestamp?,
-    val onVideoNoteTimestampClick: (Long) -> Unit,
-    val onSaveVideoNote: (VideoNoteEditorDocument) -> Unit,
-    val onDeleteVideoNote: () -> Unit,
-    val onRetryVideoNote: () -> Unit,
-    val onLoadMorePublicVideoNotes: () -> Unit,
-    val onPublicVideoNoteClick: (Long, String) -> Unit,
-)
 
 internal class VideoContentUiActions(
     val onSelectedTabChange: (Int) -> Unit,
@@ -638,11 +612,9 @@ internal fun VideoContentSection(
     data: VideoContentData,
     engagementState: VideoContentEngagementState,
     commentState: VideoContentCommentState,
-    noteState: VideoContentNoteState,
     presentationState: VideoContentPresentationState,
     primaryActions: VideoContentPrimaryActions,
     commentActions: VideoContentCommentActions,
-    noteActions: VideoContentNoteActions,
     uiActions: VideoContentUiActions,
     // 手机正文传原始句柄，将分页/点赞读取限制在评论页；未接入的双栏入口沿用参数。
     commentUpdates: State<com.android.purebilibili.feature.video.viewmodel.CommentUiState>? = null,
@@ -683,16 +655,12 @@ internal fun VideoContentSection(
     val dissolvingIds = commentState.dissolvingIds
     val likedComments = commentState.likedComments
     val hatedComments = commentState.hatedComments
-    val aiSummary = noteState.aiSummary
-    val aiSummaryPrompt = noteState.aiSummaryPrompt
-    val videoNoteState = noteState.videoNoteState
     val danmakuEnabled = presentationState.danmakuEnabled
     val transitionEnabled = presentationState.transitionEnabled
     val isQuickReturnLimitedForSharedElements = presentationState.isQuickReturnLimitedForSharedElements
     val sourceRouteForSharedElement = presentationState.sourceRouteForSharedElement
     val isPlayerCollapsed = presentationState.isPlayerCollapsed
     val commentPullToRefreshEnabled = presentationState.commentPullToRefreshEnabled
-    val sponsorVideoLabel = presentationState.sponsorVideoLabel
     val onlineCount = presentationState.onlineCount
     val ownerFollowerCount = presentationState.ownerFollowerCount
     val ownerVideoCount = presentationState.ownerVideoCount
@@ -732,18 +700,6 @@ internal fun VideoContentSection(
     val onReportComment = commentActions.onReportComment
     val onToggleTopComment = commentActions.onToggleTopComment
     val onCheckCommentFraud = commentActions.onCheckCommentFraud
-    val onRetryAiSummary = noteActions.onRetryAiSummary
-    val onCreateNoteDraftFromAiSummary = noteActions.onCreateNoteDraftFromAiSummary
-    val onOpenVideoNoteEditor = noteActions.onOpenVideoNoteEditor
-    val onCloseVideoNoteEditor = noteActions.onCloseVideoNoteEditor
-    val onVideoNoteDocumentChange = noteActions.onVideoNoteDocumentChange
-    val onInsertVideoNoteTimestamp = noteActions.onInsertVideoNoteTimestamp
-    val onVideoNoteTimestampClick = noteActions.onVideoNoteTimestampClick
-    val onSaveVideoNote = noteActions.onSaveVideoNote
-    val onDeleteVideoNote = noteActions.onDeleteVideoNote
-    val onRetryVideoNote = noteActions.onRetryVideoNote
-    val onLoadMorePublicVideoNotes = noteActions.onLoadMorePublicVideoNotes
-    val onPublicVideoNoteClick = noteActions.onPublicVideoNoteClick
     val onSelectedTabChange = uiActions.onSelectedTabChange
     val onCommentScrollStateChange = uiActions.onCommentScrollStateChange
     val context = LocalContext.current
@@ -825,22 +781,6 @@ internal fun VideoContentSection(
     // 合集展开状态
     var showCollectionSheet by remember(info.bvid) { mutableStateOf(false) }
     var showPartsPanel by remember(info.bvid) { mutableStateOf(false) }
-    var showAiSummarySheet by remember { mutableStateOf(false) }
-    var showNoteListSheet by remember { mutableStateOf(false) }
-    var confirmDeleteNote by remember { mutableStateOf(false) }
-    val onShareVideoNote: (VideoNoteEditorDocument, Boolean) -> Unit = { document, isDraft ->
-        ShareUtils.shareText(
-            context = context,
-            subject = document.title.ifBlank { info.title },
-            text = buildVideoNoteShareText(
-                videoTitle = info.title,
-                bvid = info.bvid,
-                document = document,
-                isDraft = isDraft
-            ),
-            chooserTitle = lfmtContext.getString(R.string.w10v_share_video_note)
-        )
-    }
     val tabSelectionAnimationSpec = rememberVideoContentTabSelectionAnimationSpec()
     val tabSwipeSettleAnimationSpec = rememberVideoContentTabSwipeSettleAnimationSpec()
     val latestOnSelectedTabChange by rememberUpdatedState(onSelectedTabChange)
@@ -1103,11 +1043,6 @@ internal fun VideoContentSection(
                             ownerVideoCount = ownerVideoCount,
                             showUpBadge = showUpBadge,
                             onFavoriteLongClick = onFavoriteLongClick,
-                            sponsorVideoLabel = sponsorVideoLabel,
-                            aiSummary = aiSummary,
-                            aiSummaryPrompt = aiSummaryPrompt,
-                            onShowAiSummarySheet = { showAiSummarySheet = true },
-                            onShowNoteListSheet = { showNoteListSheet = true },
                             onlineCount = onlineCount,
                             headerSettings = presentationState.headerSettings,
                             onTimestampClick = onTimestampClick,
@@ -1218,7 +1153,7 @@ internal fun VideoContentSection(
                     // 玻璃外壳对齐 UP 头像：MD3 为 16dp，Miuix 为 12dp；原生保留默认布局。
                     liquidGlassAlignShellStart = true,
                     progressiveBackground = immersiveVideoContentChromeEnabled,
-                    liquidGlassTabsOffsetX = if (LocalAppUiStyle.current == AppUiStyle.MIUIX) (-4).dp else 0.dp,
+                    liquidGlassTabsOffsetX = 0.dp,
                     measurementLabels = tabMeasurementLabels,
                     replyCount = replyCount,
                     selectedTabIndex = pagerState.currentPage,
@@ -1309,7 +1244,7 @@ internal fun VideoContentSection(
             visible = isBackToTopVisible,
             statusBarCanScroll = {
                 !pagerState.isScrollInProgress && !showImagePreview && !showCommentSearchSheet &&
-                    !showCollectionSheet && !showPartsPanel && !showAiSummarySheet && !showNoteListSheet &&
+                    !showCollectionSheet && !showPartsPanel &&
                     when (pagerState.currentPage) {
                         0 -> introListState.canScrollBackward
                         1 -> commentListState.canScrollBackward
@@ -1383,10 +1318,6 @@ internal fun VideoContentSection(
             )
         }
 
-
-
-
-
         if (showCommentSearchSheet) {
             CommentSearchSheet(
                 replies = commentUpdates?.value?.replies ?: replies,
@@ -1451,15 +1382,10 @@ private fun VideoIntroTab(
     ownerVideoCount: Int? = null,
     showUpBadge: Boolean = true,
     onFavoriteLongClick: () -> Unit = {},
-    aiSummary: AiSummaryData? = null,
-    aiSummaryPrompt: com.android.purebilibili.feature.video.viewmodel.AiSummaryPromptState? = null,
-    onShowAiSummarySheet: () -> Unit = {},
-    onShowNoteListSheet: () -> Unit = {},
     bgmInfo: BgmInfo? = null,
     bgmInfoList: List<BgmInfo> = emptyList(),
     onTimestampClick: ((Long) -> Unit)? = null,
     onBgmClick: (BgmInfo) -> Unit = {},
-    sponsorVideoLabel: String = "",
     onlineCount: String = "",
     headerSettings: SettingsManager.VideoDetailHeaderSettings,
     showInteractionActions: Boolean = true,
@@ -1534,11 +1460,6 @@ private fun VideoIntroTab(
                 ownerFollowerCount = ownerFollowerCount,
                 ownerVideoCount = ownerVideoCount,
                 onFavoriteLongClick = onFavoriteLongClick,
-                sponsorVideoLabel = sponsorVideoLabel,
-                aiSummary = aiSummary,
-                aiSummaryPrompt = aiSummaryPrompt,
-                onShowAiSummarySheet = onShowAiSummarySheet,
-                onShowNoteListSheet = onShowNoteListSheet,
                 bgmInfo = bgmInfo,
                 bgmInfoList = bgmInfoList,
                 relatedVideos = relatedVideos,
@@ -1963,9 +1884,7 @@ internal fun LandscapeCommentPanel(
         }
     }
 
-    com.android.purebilibili.core.ui.adaptive.AppHingeSafeSidePanel(
-        isStart = isOnLeft,
-        modifier = modifier.fillMaxSize(),
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier.fillMaxSize(),
     ) {
         LandscapeSidePanel(
             visible = true,
@@ -2209,10 +2128,6 @@ private fun VideoHeaderContent(
     ownerFollowerCount: Int? = null,
     ownerVideoCount: Int? = null,
     onFavoriteLongClick: () -> Unit = {},
-    aiSummary: AiSummaryData? = null,
-    aiSummaryPrompt: com.android.purebilibili.feature.video.viewmodel.AiSummaryPromptState? = null,
-    onShowAiSummarySheet: () -> Unit = {},
-    onShowNoteListSheet: () -> Unit = {},
     bgmInfo: BgmInfo? = null,
     bgmInfoList: List<BgmInfo> = emptyList(),
     relatedVideos: List<RelatedVideo> = emptyList(),
@@ -2221,7 +2136,6 @@ private fun VideoHeaderContent(
     onDescriptionUrlClick: ((String) -> Unit)? = null,
     onRelatedVideoClick: (String, android.os.Bundle?) -> Unit = { _, _ -> },
     onSearchKeywordClick: (String) -> Unit = {},
-    sponsorVideoLabel: String = "",
     onlineCount: String = "",
     headerSettings: SettingsManager.VideoDetailHeaderSettings,
     showInteractionActions: Boolean = true,
@@ -2268,7 +2182,6 @@ private fun VideoHeaderContent(
                 bgmInfoList = bgmInfoList,
                 videoTags = videoTags,
             ),
-            sponsorLabel = sponsorVideoLabel,
             transitionEnabled = transitionEnabled,  // 🔗 传递共享元素开关
             isQuickReturnLimitedForSharedElements = isQuickReturnLimitedForSharedElements,
             sourceRouteForSharedElement = sourceRouteForSharedElement,
@@ -2335,7 +2248,7 @@ private fun VideoHeaderContent(
 @Composable
 private fun VideoContentProgressiveBackground(
     modifier: Modifier,
-    backdrop: MiuixBackdrop,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer,
     glass: Boolean,
     blur: Boolean,
     fade: Boolean,
@@ -2363,13 +2276,7 @@ private fun VideoContentProgressiveBackground(
             .then(
                 if (!blurActive && !fade) Modifier.background(surface) else Modifier,
             )
-            .biliPaiProgressiveTopBlur(
-                backdrop = activeBackdrop,
-                enabled = blurActive,
-                shape = androidx.compose.ui.graphics.RectangleShape,
-                surfaceColor = Color.Transparent,
-                progressiveCompositeEnabled = false,
-            )
+
             .topSolidProgressiveFade(
                 surfaceColor = surface,
                 fadeHeight = Dp.Unspecified,
@@ -2395,7 +2302,7 @@ internal fun VideoContentTabBar(
     modifier: Modifier = Modifier,
     tabSwipeModifier: Modifier = Modifier,
     isPlayerCollapsed: Boolean = false,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     indicatorPositionProvider: (() -> Float)? = null,
     isScrollInProgressProvider: () -> Boolean = { false },
     isPagerDraggingProvider: (() -> Boolean)? = null,

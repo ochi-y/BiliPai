@@ -85,7 +85,7 @@ internal fun resolveSpaceContributionTabChromeSpec(
 internal fun resolveSpaceSecondarySwitchChromeSpec(
     items: List<SpaceSecondarySwitchItem>,
     selectedId: String,
-    @Suppress("UNUSED_PARAMETER") uiStyle: AppUiStyle = AppUiStyle.MIUIX,
+    @Suppress("UNUSED_PARAMETER") uiStyle: AppUiStyle = AppUiStyle.MATERIAL3,
 ): SpaceSegmentedTabChromeSpec {
     return SpaceSegmentedTabChromeSpec(
         selectedIndex = items.indexOfFirst { it.id == selectedId }.coerceAtLeast(0),
@@ -170,16 +170,6 @@ internal fun shouldScrollSpaceSecondarySwitch(
 ): Boolean {
     val contentWidthDp = itemCount * itemWidthDp + containerHorizontalPaddingDp * 2
     return contentWidthDp > viewportWidthDp
-}
-
-internal fun resolveSpaceSecondarySwitchNonGlassMinTabWidthDp(): Int {
-    return AppChromeSizeTokens.MinimumTouchTarget.value.toInt()
-}
-
-internal fun shouldScrollSpaceSecondarySwitchForNonGlass(itemCount: Int): Boolean {
-    // A single item still needs the content-sized Miuix rail. Otherwise it
-    // falls back to the equal-width segmented control and fills the viewport.
-    return itemCount > 0
 }
 
 internal fun resolveSpaceSecondarySwitchAdaptiveItemWidthDp(

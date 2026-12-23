@@ -12,8 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Rect
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.CommentWindowNavigation
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -69,7 +67,7 @@ fun SubReplySheet(
     onCoveredBlurProgressChange: ((Float) -> Unit)? = null,
     sheetSurfaceModifier: Modifier = Modifier,
 ) {
-    val navEntryContentVisible = top.yukonga.miuix.kmp.nav.core.LocalNavEntryContentVisible.current
+    val navEntryContentVisible = com.android.purebilibili.navigation.runtimehost.core.LocalNavEntryContentVisible.current
     if (shouldShowSubReplySheetWindow(state.visible, navEntryContentVisible)) {
         val rootReply = state.rootReply
         val backState = rememberNavigationEventState(NavigationEventInfo.None)
@@ -97,7 +95,7 @@ fun SubReplySheet(
             }
         }
         val panelColor = rememberVideoCommentAppearance().panelColor
-        val useMiuixSheet = LocalAppUiStyle.current == AppUiStyle.MIUIX
+        val useMiuixSheet = false
         com.android.purebilibili.core.ui.AppModalBottomSheet(
             onDismissRequest = onDismiss,
             dismissOnBackPress = false,

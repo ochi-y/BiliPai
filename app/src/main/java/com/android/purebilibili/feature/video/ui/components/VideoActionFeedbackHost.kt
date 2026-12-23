@@ -19,12 +19,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.components.AppSurface
 import com.android.purebilibili.feature.video.ui.feedback.VideoFeedbackAnchor
 import com.android.purebilibili.feature.video.ui.feedback.VideoFeedbackEmphasis
 import com.android.purebilibili.feature.video.ui.feedback.VideoFeedbackPlacement
-import dev.chrisbanes.haze.HazeState
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.ContainerLevel
 
@@ -33,7 +31,6 @@ fun BoxScope.VideoActionFeedbackHost(
     message: String?,
     visible: Boolean,
     placement: VideoFeedbackPlacement,
-    hazeState: HazeState,
     modifier: Modifier = Modifier,
     /** 提示整体缩放（与长按倍速提示设置联动）。 */
     scale: Float = 1.0f,
@@ -77,7 +74,7 @@ fun BoxScope.VideoActionFeedbackHost(
             shadowElevation = 12.dp,
             modifier = Modifier
                 .clip(AppShapes.container(ContainerLevel.Floating))
-                .unifiedBlur(hazeState = hazeState)
+
                 .widthIn(min = minWidth * scale, max = maxWidth * scale)
         ) {
             AppText(

@@ -3,10 +3,10 @@ package com.android.purebilibili.navigation3.predictiveback
 
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.motion.AppMotionEasing
-import top.yukonga.miuix.kmp.nav.transition.NavMotion
-import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
-import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
+import com.android.purebilibili.navigation.runtimehost.transition.NavMotion
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettleSpec
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransition
+import com.android.purebilibili.navigation.runtimehost.transition.navGraphicsTransition
 
 internal data class PageTransitionPreset(
     val originX: Float = 0f,

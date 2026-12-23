@@ -15,8 +15,6 @@ import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
 import com.android.purebilibili.core.ui.wallpaper.LocalGlobalWallpaperBackdropSource
 import com.android.purebilibili.core.ui.wallpaper.sharedGlobalWallpaperBackground
 import com.android.purebilibili.feature.home.components.cards.LocalHomeCardFrostedGlassEnabled
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.drawBackdrop
 
 internal data class WallpaperMediaCardSurface(
     val modifier: Modifier,
@@ -45,11 +43,7 @@ internal fun wallpaperMediaCardSurface(
             // Include opaque wallpaper pixels in native card snapshots before transitions.
             // Sample only the independent wallpaper layer, never covers, labels or the list.
             .sharedGlobalWallpaperBackground(containerColor)
-            .drawBackdrop(
-                backdrop = source.backdrop,
-                shape = { shape },
-                effects = { blur(radiusPx, radiusPx) },
-            ),
+            ,
         // Match the neutral realtime frosted plate used by homepage recommendation cards.
         containerColor = containerColor.copy(alpha = if (isAppInDarkTheme()) 0.44f else 0.36f),
     )

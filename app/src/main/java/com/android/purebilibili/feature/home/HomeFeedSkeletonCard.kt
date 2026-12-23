@@ -153,12 +153,10 @@ internal fun HomeFeedSkeletonCard(
         val nativeMiuix = com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()
         val horizontalPadding = when {
             storyStyle -> 0.dp
-            nativeMiuix -> AppSpacingTokens.Small
             else -> 10.dp
         }
         val topPadding = when {
             storyStyle -> 0.dp
-            nativeMiuix -> AppSpacingTokens.Small
             else -> bottomPadding
         }
         val blockColor = homeFeedSkeletonFill(pulse, blockBaseColor, isDarkCardTheme)

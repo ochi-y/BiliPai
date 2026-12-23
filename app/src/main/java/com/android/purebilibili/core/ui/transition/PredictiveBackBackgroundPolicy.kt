@@ -95,66 +95,12 @@ internal fun resolvePredictiveBackSeparationTintAlpha(
     return PREDICTIVE_BACK_LIGHT_SEPARATION_TINT_ALPHA * progress.coerceIn(0f, 1f)
 }
 
-internal fun resolvePredictiveBackBlurFrame(
-    progress: Float,
-    motionTier: MotionTier = MotionTier.Normal,
-    isLightBackground: Boolean = false,
-    sdkInt: Int = Build.VERSION.SDK_INT,
-): PredictiveBackBlurFrame {
-    val clamped = progress.coerceIn(0f, 1f)
-    val maxBlurRadiusPx = resolvePredictiveBackMaxBlurRadiusPx(isLightBackground)
-    val rawBlurRadiusPx = if (
-        clamped > 0f &&
-        motionTier != MotionTier.Reduced &&
-        sdkInt >= Build.VERSION_CODES.S
-    ) {
-        maxBlurRadiusPx * clamped
-    } else {
-        0f
-    }
-    return PredictiveBackBlurFrame(
-        blurRadiusPx = quantizePredictiveBackBlurRadius(rawBlurRadiusPx, maxBlurRadiusPx),
-        separationTintAlpha = resolvePredictiveBackSeparationTintAlpha(
-            progress = clamped,
-            isLightBackground = isLightBackground,
-        ),
-        useLightSeparationTint = isLightBackground,
-    )
-}
-
-internal fun shouldApplyPredictiveBackGestureBlur(
-    routeTransition: BiliPaiNavRouteTransition,
-    predictiveBackEnabled: Boolean,
-    gestureReturningVideoCard: Boolean,
-    motionTier: MotionTier,
-): Boolean {
-    if (!predictiveBackEnabled) return false
-    if (gestureReturningVideoCard) return false
-    if (motionTier == MotionTier.Reduced) return false
-    if (routeTransition == BiliPaiNavRouteTransition.NO_OP_SHARED_ELEMENT) return false
-    // 设置 iOS 预测返回已靠横滑露出完整底层页；再叠满屏 GPU 模糊会起手发灰、跟手发沉。
-    if (routeTransition == BiliPaiNavRouteTransition.SETTINGS_IOS_PUSH_POP) return false
-    return routeTransition == BiliPaiNavRouteTransition.CLASSIC_CARD ||
-        routeTransition == BiliPaiNavRouteTransition.BOTTOM_BAR_SIBLING_POP ||
-        routeTransition == BiliPaiNavRouteTransition.LIGHT_SIBLING_POP
-}
-
 internal fun shouldApplyPredictiveBackBlurToRoute(
     entryKey: BiliPaiNavKey,
     targetBackKey: BiliPaiNavKey?,
     videoCardBackgroundApplied: Boolean = false,
 ): Boolean {
     return !videoCardBackgroundApplied && targetBackKey != null && entryKey == targetBackKey
-}
-
-internal fun resolvePredictiveBackCommitBlurDurationMs(startProgress: Float): Int {
-    val clamped = startProgress.coerceIn(0f, 1f)
-    if (clamped <= 0f) {
-        return PREDICTIVE_BACK_BACKGROUND_CANCEL_DURATION_MS
-    }
-    return (PREDICTIVE_BACK_BACKGROUND_COMMIT_DURATION_MS * clamped)
-        .roundToInt()
-        .coerceIn(1, PREDICTIVE_BACK_BACKGROUND_COMMIT_DURATION_MS)
 }
 
 @Composable

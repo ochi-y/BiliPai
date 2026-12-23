@@ -83,7 +83,6 @@ import com.android.purebilibili.core.ui.components.appHorizontalScroll as horizo
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import com.android.purebilibili.core.ui.components.AppHorizontalPager as HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import com.android.purebilibili.core.ui.components.liquidDockViewport
 import androidx.compose.foundation.layout.*
 import com.android.purebilibili.core.ui.components.AppLazyRow as LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -217,7 +216,6 @@ import coil3.request.ImageRequest
 import com.android.purebilibili.feature.profile.buildForProfileFusion
 import coil3.size.Scale
 import com.android.purebilibili.R
-import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppScaffold
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
@@ -233,11 +231,6 @@ import com.android.purebilibili.core.ui.LocalSharedTransitionEnabled
 import com.android.purebilibili.core.ui.MediaContrastPalette
 import com.android.purebilibili.core.ui.OfficialVerifyBadgeSpec
 import com.android.purebilibili.core.ui.OfficialVerifyBadgeTone
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
-import com.android.purebilibili.core.ui.blur.recoverableBlurEnabled
-import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.UserAvatarCornerMarkBadge
 import com.android.purebilibili.core.ui.resolveOfficialVerifyBadge
 import com.android.purebilibili.core.ui.resolveUserAvatarCornerMark
@@ -302,7 +295,6 @@ import com.android.purebilibili.data.model.response.VideoSortOrder
 import com.android.purebilibili.feature.dynamic.DynamicDeleteAction
 import com.android.purebilibili.feature.dynamic.DynamicViewModel
 import com.android.purebilibili.feature.dynamic.components.DynamicCardV2
-import com.android.purebilibili.feature.plugin.rememberSponsorFeedBadgeLabel
 import com.android.purebilibili.feature.dynamic.components.DynamicCardActions
 import com.android.purebilibili.feature.dynamic.components.DynamicCardInteractionActions
 import com.android.purebilibili.feature.dynamic.components.DynamicCardNavigationActions
@@ -318,7 +310,6 @@ import com.android.purebilibili.feature.dynamic.components.resolveImagePreviewPl
 import com.android.purebilibili.feature.dynamic.components.RepostDialog
 import com.android.purebilibili.feature.list.VideoProgressDisplayState
 import com.android.purebilibili.core.player.PlaybackProgressManager
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
 import com.android.purebilibili.feature.video.ui.feedback.followActionAnchor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -475,11 +466,6 @@ fun SpaceScreen(
         progressiveTopFadeEnabled = spaceThemeConfig.progressiveTopFadeEnabled,
     )
     val spaceDensity = LocalDensity.current
-    val hazeState = if (
-        spaceThemeConfig.headerBlurEnabled &&
-            shouldAllowRenderEffectBackedHazeEffect(Build.VERSION.SDK_INT) &&
-            !isLowBlurBudgetForced()
-    ) rememberRecoverableHazeState() else null
     val defaultPageGridStates = SpaceMainTab.entries.associateWith { rememberCompatibleStaggeredGridState() }
     val contributionGridStateFor = remember(mid) {
         val states = mutableMapOf<String, LazyStaggeredGridState>()
@@ -609,20 +595,14 @@ fun SpaceScreen(
         uiState is SpaceUiState.Success && it.isReady
     }?.backdrop
     val spaceHeaderBlurActive = spaceThemeConfig.headerBlurEnabled &&
-        hazeState?.let { recoverableBlurEnabled(it) } == true &&
+        false &&
         !spaceProgressiveBlur
     val drawTopChromeScrim = !spaceProgressiveBlur && !spaceHeaderBlurActive && !spaceFadeActive
     val chromeSurfaceColor =
         com.android.purebilibili.core.ui.globalWallpaperAwareChromeColor(MaterialTheme.colorScheme.surface)
     // 仅按钮采样合入顶栏实际遮色；列表与返回顶部按钮仍采样各自位置的内容。
     // 顶栏与玻璃按钮采样在绘制时读取透明度，原生 MD3 / Miuix 沿用各自的材质。
-    val spaceTopBarIconBackdrop = if (drawTopChromeScrim && showTopChromeScrim) {
-        remember(spaceChromeBackdrop, chromeSurfaceColor, pinnedTopChromeScrim) {
-            com.android.purebilibili.core.ui.blur.SurfaceOverlayBackdrop(spaceChromeBackdrop) {
-                chromeSurfaceColor.copy(alpha = pinnedTopChromeScrim.value)
-            }
-        }
-    } else spaceChromeBackdrop
+    val spaceTopBarIconBackdrop = spaceChromeBackdrop
     AppScaffold(
         topBarIconBackdropSource = spaceChromeSource,
         snackbarHost = {
@@ -649,14 +629,9 @@ fun SpaceScreen(
                         if (spaceProgressiveBlur) {
                             Modifier
                         } else {
-                            hazeState?.let {
+                            run {
                                 Modifier
-                                    .unifiedBlur(
-                                        hazeState = it,
-                                        surfaceType = BlurSurfaceType.HEADER,
-                                        isScrolling = isSpaceScrolling,
-                                        enabled = showTopChromeScrim
-                                    )
+
                                     .drawBehind {
                                         drawRect(
                                             chromeSurfaceColor.copy(
@@ -999,9 +974,7 @@ fun SpaceScreen(
                                 .fillMaxSize()
                                 .then(spaceChromeSource?.modifier ?: Modifier)
                                 .then(
-                                    if (hazeState != null &&
-                                        com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current
-                                    ) Modifier.hazeSourceCompat(state = hazeState) else Modifier
+                                    Modifier
                                 )
                                 .globalWallpaperAwareBackground(MaterialTheme.colorScheme.surface)
                                 .commentThreadNavigationBlur { spaceCommentBlurProgress },
@@ -1864,7 +1837,7 @@ private fun SpaceContent(
     }
 
     // 遮挡铰链时整页内容落入最大安全区，软折痕允许跨越（与首页/动态/搜索一致）。
-    com.android.purebilibili.core.ui.adaptive.AppHingeSafeContent(
+    androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
     ) {
     Box(
@@ -2429,14 +2402,7 @@ private fun SpaceContent(
                             .focusRequester(searchFocusRequester),
                     )
                 }
-            } else if (false && shouldShowSpaceSearchEntry(currentSearchScope, state.isSearchMode)) {
-                item(key = "space_search_entry", span = StaggeredGridItemSpan.FullLine) {
-                    SpaceSearchEntryChip(
-                        label = resolveSpaceSearchEntryLabel(currentSearchScope),
-                        onClick = onSearchEntryClick,
-                    )
-                }
-            }
+            } else
             if (showWatchHistoryRow) {
                 item(key = "space_watch_history", contentType = "space_watch_history", span = StaggeredGridItemSpan.FullLine) {
                     val entry = watchLocateEntry
@@ -3033,8 +2999,7 @@ private fun SpaceContent(
                                                 localPositionMs = localProgressMs,
                                                 syncedProgress = state.watchProgressByBvid[video.bvid]
                                             ),
-                                            statusLabels = video.statusLabels +
-                                                listOfNotNull(rememberSponsorFeedBadgeLabel(video.bvid)),
+                                            statusLabels = video.statusLabels,
                                             badgeLabel = watchLocateEntry?.takeIf { it.bvid == video.bvid }?.label,
                                             isLocateHighlight = highlightedLocateBvid == video.bvid,
                                             modifier = boundedListModifier,
@@ -3868,20 +3833,6 @@ private fun SpaceHeader(
     val isOwner = userInfo.mid > 0L &&
         userInfo.mid == com.android.purebilibili.core.store.TokenManager.midCache
     val windowSizeClass = com.android.purebilibili.core.util.LocalWindowSizeClass.current
-    val uiSkinState = com.android.purebilibili.core.plugin.skin.LocalUiSkinState.current
-    val activeProfileSkin = uiSkinState.activeSkin?.takeIf {
-        uiSkinState.enabled &&
-            isOwner &&
-            com.android.purebilibili.core.plugin.skin.UiSkinSurface.PROFILE in it.manifest.surfaces
-    }
-    val skinSpaceBackgroundPaths = activeProfileSkin?.manifest?.assets?.spaceBackgrounds.orEmpty()
-        .mapNotNull { background ->
-            val preferLandscape = windowSizeClass.widthDp > windowSizeClass.heightDp
-            activeProfileSkin?.assetFilePath(
-                if (preferLandscape) background.landscape ?: background.portrait
-                else background.portrait ?: background.landscape
-            )
-        }
     val followLabel = resolveSpaceFollowActionLabel(
         isOwner = isOwner,
         relationStatus = userInfo.relationStatus,
@@ -4027,7 +3978,7 @@ private fun SpaceHeader(
                 bounds = topPhotoRect.value,
                 sourceKey = "space_banner_${userInfo.mid}",
             )
-            val bannerPreviewEligible = skinSpaceBackgroundPaths.isEmpty() &&
+            val bannerPreviewEligible =
                 (shouldEnableSpaceTopPhotoPreview(topPhotoUrl) || userInfo.topImages.isNotEmpty())
             val latestOnRegisterBannerPreviewTrigger = rememberUpdatedState(onRegisterBannerPreviewTrigger)
             val latestOnTopPhotoClick = rememberUpdatedState(onTopPhotoClick)
@@ -4089,7 +4040,7 @@ private fun SpaceHeader(
                             .appActionClickable(
                                 interactionSource = null,
                                 indication = null,
-                                enabled = skinSpaceBackgroundPaths.isEmpty() &&
+                                enabled =
                                     (shouldEnableSpaceTopPhotoPreview(topPhotoUrl) || userInfo.topImages.isNotEmpty()),
                                 onClick = { onTopPhotoClick(topPhotoRect.value, currentBannerUrl) },
                             )
@@ -4098,7 +4049,6 @@ private fun SpaceHeader(
                             topImages = userInfo.topImages,
                             fallbackTopPhotoUrl = topPhotoUrl,
                             onCurrentBannerUrlChange = { currentBannerUrl = it },
-                            skinBackgroundPaths = skinSpaceBackgroundPaths,
                             isDarkTheme = isDarkTheme,
                             sharedPage = bannerPage,
                             onPageChange = onBannerPageChange,
@@ -5091,7 +5041,6 @@ private fun SpaceHomeVideoCard(
 ) {
     val lfmtContext = androidx.compose.ui.platform.LocalContext.current
     val context = LocalContext.current
-    val sponsorStatusLabel = rememberSponsorFeedBadgeLabel(video.bvid)
     val locateHighlightColor by animateColorAsState(
         targetValue = if (isLocateHighlight) {
             AppContentColors.accent()
@@ -5251,7 +5200,7 @@ private fun SpaceHomeVideoCard(
                     .then(nativeCardSnapshot.coverOverlayModifier),
             ) {
             VideoStatusBadges(
-                labels = video.statusLabels + listOfNotNull(sponsorStatusLabel),
+                labels = video.statusLabels,
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
             )
             if (!badgeLabel.isNullOrBlank()) {
@@ -5368,7 +5317,6 @@ private fun SpaceAggregateMediaCard(
 ) {
     val lfmtContext = androidx.compose.ui.platform.LocalContext.current
     val context = LocalContext.current
-    val sponsorStatusLabel = rememberSponsorFeedBadgeLabel(item.bvid)
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val screenWidthPx = remember(configuration.screenWidthDp, density) {
@@ -5484,7 +5432,7 @@ private fun SpaceAggregateMediaCard(
             )
 
             VideoStatusBadges(
-                labels = item.statusLabels + listOfNotNull(sponsorStatusLabel),
+                labels = item.statusLabels,
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
             )
             if (durationText.isNotBlank()) {
@@ -5580,7 +5528,7 @@ private fun SpaceTopVideoCard(
         publishTime = video.reason.ifBlank { com.android.purebilibili.core.util.LocalizedFormatUtils.formatPublishTime(lfmtContext, video.pubdate) },
         play = video.stat.view,
         secondaryCount = video.stat.danmaku,
-        statusLabels = video.statusLabels + listOfNotNull(rememberSponsorFeedBadgeLabel(video.bvid)),
+        statusLabels = video.statusLabels,
         badgeLabel = stringResource(R.string.pm_msg_pinned_badge),
         showTrailingMore = false,
         onClick = onClick,
@@ -5671,8 +5619,7 @@ private fun SpaceContributionArchiveVideoItem(
                 title = video.title,
                 cover = video.pic,
                 duration = video.length,
-                statusLabels = video.statusLabels +
-                    listOfNotNull(rememberSponsorFeedBadgeLabel(video.bvid)),
+                statusLabels = video.statusLabels,
                 publishTime = com.android.purebilibili.core.util.LocalizedFormatUtils.formatPublishTime(lfmtContext, video.created),
                 play = video.play.toLong(),
                 secondaryCount = video.comment.toLong(),
@@ -7065,9 +7012,7 @@ private fun SpaceBanBanner(
 
 @Composable
 private fun SpaceLoadingFooter() {
-    val footerVertical = if (isMiuixNonGlassEnabled()) {
-        AppSpacingTokens.Large + AppSpacingTokens.ExtraSmall
-    } else {
+    val footerVertical = run {
         18.dp
     }
     Box(
@@ -7085,13 +7030,11 @@ private fun SpaceSectionEmptyState(
     title: String,
     subtitle: String
 ) {
-    val horizontal = if (isMiuixNonGlassEnabled()) AppSpacingTokens.ExtraLarge else 24.dp
-    val vertical = if (isMiuixNonGlassEnabled()) {
-        AppSpacingTokens.DoubleExtraLarge + AppSpacingTokens.Large
-    } else {
+    val horizontal = 24.dp
+    val vertical = run {
         42.dp
     }
-    val titleGap = if (isMiuixNonGlassEnabled()) AppSpacingTokens.Small else 8.dp
+    val titleGap = 8.dp
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -7118,13 +7061,11 @@ private fun SpaceErrorSection(
     message: String,
     onRetry: () -> Unit
 ) {
-    val horizontal = if (isMiuixNonGlassEnabled()) AppSpacingTokens.ExtraLarge else 24.dp
-    val vertical = if (isMiuixNonGlassEnabled()) {
-        AppSpacingTokens.DoubleExtraLarge + AppSpacingTokens.Large
-    } else {
+    val horizontal = 24.dp
+    val vertical = run {
         42.dp
     }
-    val actionGap = if (isMiuixNonGlassEnabled()) AppSpacingTokens.Medium else 12.dp
+    val actionGap = 12.dp
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -7190,9 +7131,6 @@ private fun handleAggregateArchiveClick(
 }
 
 // [重构] 空间页 header 折叠滚动范围约 320dp（具体像素在 SpaceContent 内按 density 换算）
-
-
-
 
 private fun localizedSpaceSortLabel(order: VideoSortOrder, context: Context): String = when (order) {
     VideoSortOrder.PUBDATE -> context.getString(R.string.pm_spc_sort_pubdate)

@@ -34,9 +34,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
-import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
-import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 
 /** Miuix defaults to cross-axis recognition; nested ownership can opt into native gestures. */
 @Composable
@@ -60,20 +57,15 @@ fun AppHorizontalPager(
     useNativeGestures: Boolean = false,
     pageContent: @Composable PagerScope.(Int) -> Unit,
 ) {
-    val miuix = LocalAppUiStyle.current == AppUiStyle.MIUIX
+    val miuix = false
     val useMiuixGestures = miuix && !useNativeGestures
     val enabled = userScrollEnabled && !shouldYieldGesture()
-    val resolvedFling = flingBehavior ?: if (miuix) {
-        PagerDefaults.flingBehavior(state, snapAnimationSpec = PagerNavigationSpringSpec)
-    } else PagerDefaults.flingBehavior(state)
-    val resolvedNestedScroll = pageNestedScrollConnection ?: if (useMiuixGestures) {
-        PagerGestureNestedScrollConnection
-    } else PagerDefaults.pageNestedScrollConnection(state, Orientation.Horizontal)
+    val resolvedFling = flingBehavior ?: PagerDefaults.flingBehavior(state)
+    val resolvedNestedScroll = pageNestedScrollConnection ?: PagerDefaults.pageNestedScrollConnection(state, Orientation.Horizontal)
     HorizontalPager(
         state = state,
         modifier = when {
             !enabled -> modifier
-            useMiuixGestures -> modifier.appMiuixPagerGesture(state, resolvedFling, reverseLayout)
             else -> modifier.appScrollBoundaryHaptics(state, reverseLayout, Orientation.Horizontal)
         },
         contentPadding = contentPadding, pageSize = pageSize,
@@ -99,61 +91,4 @@ fun AppHorizontalPager(
             pageContent(page)
         }
     }
-}
-
-/** Miuix 的触摸换页直接驱动 PagerState，需要在手势已由分页接管后观察位移。 */
-@Composable
-fun Modifier.appMiuixPagerGesture(
-    state: PagerState,
-    flingBehavior: FlingBehavior,
-    reverseLayout: Boolean,
-): Modifier {
-    val feedback = rememberScrollBoundaryFeedback(state)
-    val claimed = remember(state) { booleanArrayOf(false) }
-    val reverseDirection = ScrollableDefaults.reverseDirection(
-        LocalLayoutDirection.current, Orientation.Horizontal, reverseLayout,
-    )
-    return observeScrollBoundary(state, feedback, reverseDirection, Orientation.Horizontal)
-        .pointerInput(state, feedback, reverseDirection) {
-            coroutineScope {
-                var settleObserver: Job? = null
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    settleObserver?.cancel()
-                    claimed[0] = false
-                    var position = state.currentPage + state.currentPageOffsetFraction
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Final)
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        val nextPosition = state.currentPage + state.currentPageOffsetFraction
-                        if (claimed[0]) {
-                            if (change.pressed) {
-                                val delta = change.positionChangeIgnoreConsumed().x
-                                feedback.afterScroll(
-                                    if (reverseDirection) -delta else delta,
-                                    nextPosition != position,
-                                )
-                            } else {
-                                settleObserver = launch {
-                                    // 手指抬起后，分页还可能吸附到首项或末项。
-                                    withFrameNanos { }
-                                    snapshotFlow { state.isScrollInProgress }.first { !it }
-                                    val settledPosition = state.currentPage + state.currentPageOffsetFraction
-                                    feedback.afterScroll(settledPosition - nextPosition, moved = true)
-                                }
-                            }
-                        }
-                        position = nextPosition
-                    } while (change.pressed)
-                }
-            }
-        }
-        .pagerGestureOverride(
-            pagerState = state,
-            flingBehavior = flingBehavior,
-            onTriggered = {
-                feedback.beforeScroll()
-                claimed[0] = true
-            },
-        )
 }

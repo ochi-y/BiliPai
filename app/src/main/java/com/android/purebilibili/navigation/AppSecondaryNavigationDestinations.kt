@@ -57,35 +57,6 @@ internal fun RenderAppSecondaryNavigationDestination(
     actions: AppSecondaryNavActions,
 ) {
     when (role) {
-        BiliPaiNavEntryContentRole.PERSONAL_RECAP -> {
-            com.android.purebilibili.feature.list.PersonalRecapScreen(
-                onBack = actions.onBack,
-                onUpClick = { mid -> actions.onPushKey(BiliPaiNavKey.Space(mid)) },
-                onShowAllUps = { window, stats ->
-                    actions.onPushKey(
-                        BiliPaiNavKey.PersonalRecapUps(
-                            window = window,
-                            stats = stats.copy(watchTimestampsMs = emptyList()),
-                        )
-                    )
-                },
-                onVideoClick = { bvid, cid, coverUrl ->
-                    actions.onNavigateToVideo(bvid, cid, coverUrl, false, null)
-                },
-                onBangumiClick = { seasonId ->
-                    actions.onNavigateToSystemCardWindowOrPush(BiliPaiNavKey.BangumiDetail(seasonId = seasonId))
-                },
-            )
-        }
-        BiliPaiNavEntryContentRole.PERSONAL_RECAP_UPS -> {
-            val recapKey = key as BiliPaiNavKey.PersonalRecapUps
-            com.android.purebilibili.feature.list.PersonalRecapUpsScreen(
-                window = recapKey.window,
-                stats = recapKey.stats,
-                onBack = actions.onBack,
-                onUpClick = { mid -> actions.onPushKey(BiliPaiNavKey.Space(mid)) },
-            )
-        }
         BiliPaiNavEntryContentRole.AICU_QUERY -> {
             val aicuKey = key as BiliPaiNavKey.AicuQuery
             com.android.purebilibili.feature.aicu.AicuRoute(

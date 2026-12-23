@@ -72,44 +72,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.util.LocalWindowSizeClass
 import com.android.purebilibili.core.util.WindowWidthSizeClass
 import com.android.purebilibili.feature.video.note.VideoNoteBlock
 import com.android.purebilibili.feature.video.note.VideoNoteEditorDocument
-import com.android.purebilibili.feature.video.note.VideoNoteLoadStatus
-import com.android.purebilibili.feature.video.note.VideoNotePublicPreview
-import com.android.purebilibili.feature.video.note.VideoNoteUiState
 import com.android.purebilibili.feature.video.ui.VideoDetailShapes
-import com.android.purebilibili.feature.video.note.hasUnsavedVideoNoteDraft
-import com.android.purebilibili.feature.video.note.resolveVideoNotePrimaryActionLabel
-import com.android.purebilibili.feature.video.note.resolveVideoNoteEmptyMessage
-import com.android.purebilibili.feature.video.note.shouldShowVideoNoteBody
 import com.mohamedrejeb.richeditor.model.RichTextState
 import com.mohamedrejeb.richeditor.model.rememberRichTextState
 import com.mohamedrejeb.richeditor.ui.BasicRichText
 import com.mohamedrejeb.richeditor.ui.BasicRichTextEditor
 import com.mohamedrejeb.richeditor.ui.material3.RichTextEditor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
 import com.android.purebilibili.core.ui.AppDialogAction
-
-private fun buildVideoNoteDocument(
-    title: String,
-    richTextState: RichTextState,
-    baseDocument: VideoNoteEditorDocument,
-    pendingTimestamps: List<VideoNoteBlock.Timestamp>
-): VideoNoteEditorDocument {
-    val knownTimestamps = (baseDocument.blocks.filterIsInstance<VideoNoteBlock.Timestamp>() + pendingTimestamps)
-        .distinctBy { it.label }
-    return htmlToDocument(
-        title = title,
-        html = richTextState.toHtml(),
-        timestamps = knownTimestamps
-    )
-}
 
 @Composable
 internal fun VideoNoteEditorField(
@@ -121,21 +96,7 @@ internal fun VideoNoteEditorField(
         modifier = modifier
             .verticalScroll(rememberScrollState())
     ) {
-        if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-            // Keep the same rich-text state/history, with Miuix field colors and shape.
-            BasicRichTextEditor(
-                state = richTextState,
-                textStyle = MiuixTheme.textStyles.body1.copy(
-                    color = AppSurfaceTokens.onSurface()
-                ),
-                cursorBrush = SolidColor(AppSurfaceTokens.primary()),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(VideoDetailShapes.field())
-                    .background(AppSurfaceTokens.surfaceContainer())
-                    .padding(10.dp)
-            )
-        } else {
+        run {
             RichTextEditor(
                 state = richTextState,
                 modifier = Modifier
@@ -175,20 +136,6 @@ internal fun VideoNotePreviewPane(
             Spacer(modifier = Modifier.height(6.dp))
             BasicRichText(state = richTextState)
         }
-    }
-}
-
-@Composable
-internal fun VideoNotePreviewContent(
-    richTextState: RichTextState,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-    ) {
-        BasicRichText(state = richTextState)
     }
 }
 
@@ -334,7 +281,6 @@ internal fun VideoNoteToolbarToggle(
     }
 }
 
-internal val VideoNoteHighlightColor = Color(0xFFFFF359)
 
 private const val NOTE_HTML_STYLE = "background-color:#FFF359"
 

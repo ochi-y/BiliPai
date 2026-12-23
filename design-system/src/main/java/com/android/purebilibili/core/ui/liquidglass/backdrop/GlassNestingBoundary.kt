@@ -7,7 +7,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import com.android.purebilibili.core.ui.blur.AppGlassContainerContent
 import com.android.purebilibili.core.ui.blur.LocalAppGlassContainer
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 /**
  * 玻璃嵌套角色契约：
@@ -23,69 +22,9 @@ enum class GlassNestingRole {
 
 @Immutable
 data class GlassNestingState(
-    val backdrop: Backdrop?,
+    val backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     val ownsDeformation: Boolean,
     val role: GlassNestingRole,
 )
 
 val LocalGlassNestingState = compositionLocalOf<GlassNestingState?> { null }
-
-/**
- * 建立玻璃嵌套边界，并同步桥接旧版 [LocalAppGlassContainer]，保证迁移期间新旧组件互通。
- * 独立窗口（Dialog / Popup）根部传 `reset = true` 清除底层窗口的边界。
- */
-@Composable
-fun ProvideGlassNestingBoundary(
-    enabled: Boolean,
-    backdrop: Backdrop?,
-    ownsDeformation: Boolean,
-    role: GlassNestingRole = GlassNestingRole.SHELL,
-    resetParent: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    if (resetParent) {
-        CompositionLocalProvider(
-            LocalGlassNestingState provides null,
-            LocalAppGlassContainer provides null,
-        ) {
-            if (!enabled) {
-                content()
-            } else {
-                val state = remember(backdrop, ownsDeformation, role) {
-                    GlassNestingState(backdrop, ownsDeformation, role)
-                }
-                AppGlassContainerContent(
-                    enabled = true,
-                    backdrop = backdrop,
-                    ownsDeformation = ownsDeformation,
-                    materialEnabled = true,
-                ) {
-                    CompositionLocalProvider(LocalGlassNestingState provides state, content = content)
-                }
-            }
-        }
-        return
-    }
-
-    if (!enabled) {
-        content()
-        return
-    }
-    val parent = LocalGlassNestingState.current
-    val legacyParent = LocalAppGlassContainer.current
-    val effectiveBackdrop = backdrop ?: parent?.backdrop ?: legacyParent?.backdrop
-    val inheritedDeformation = ownsDeformation ||
-        parent?.ownsDeformation == true ||
-        legacyParent?.ownsDeformation == true
-    val state = remember(effectiveBackdrop, inheritedDeformation, role) {
-        GlassNestingState(effectiveBackdrop, inheritedDeformation, role)
-    }
-    AppGlassContainerContent(
-        enabled = true,
-        backdrop = effectiveBackdrop,
-        ownsDeformation = inheritedDeformation,
-        materialEnabled = true,
-    ) {
-        CompositionLocalProvider(LocalGlassNestingState provides state, content = content)
-    }
-}

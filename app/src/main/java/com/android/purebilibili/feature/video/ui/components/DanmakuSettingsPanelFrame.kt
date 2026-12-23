@@ -15,11 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed
-import com.android.purebilibili.core.ui.blur.rememberContinuousBackdrop
 import com.android.purebilibili.core.ui.components.AppSurface
 import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.drawBackdrop
 
 /** 视频与直播共用弹幕面板外壳，内容及预览、保存回调由各自播放页面提供。 */
 @Composable
@@ -36,12 +33,7 @@ internal fun DanmakuSettingsPanelFrame(
     val blurModifier = if (backdrop != null) {
         val radius = if (isLowBlurBudgetForced()) 6.dp else 24.dp
         val blurPx = with(LocalDensity.current) { radius.toPx() }
-        Modifier.drawBackdrop(
-            backdrop = rememberContinuousBackdrop(backdrop),
-            shape = { shape },
-            effects = { blur(blurPx, blurPx) },
-            onDrawSurface = { drawRect(containerColor.copy(alpha = 0.78f)) },
-        )
+        Modifier
     } else Modifier
     AppSurface(
         modifier = modifier

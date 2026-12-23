@@ -7,7 +7,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.renderer.material3.AppMaterial3Switch
-import com.android.purebilibili.core.ui.renderer.miuix.AppMiuixSwitch
 
 @Composable
 fun AppSwitch(
@@ -28,12 +27,7 @@ fun AppSwitch(
         )
     } else null
     AppExactTouchTargets {
-        if (useAppLiquidValueControls()) {
-            AppLiquidSwitch(
-                checked, onCheckedChange, modifier, enabled, thumbContent, interactionSource,
-            )
-        } else when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> AppMaterial3Switch(
+        AppMaterial3Switch(
             checked = checked,
             onCheckedChange = materialChange,
             modifier = modifier,
@@ -42,12 +36,5 @@ fun AppSwitch(
             interactionSource = interactionSource,
             showThumbIcon = showThumbIcon,
         )
-        AppUiStyle.MIUIX -> AppMiuixSwitch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = modifier,
-            enabled = enabled,
-        )
-    }
     }
 }

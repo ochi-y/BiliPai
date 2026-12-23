@@ -6,13 +6,11 @@ import com.android.purebilibili.core.store.home.HomeWallpaperSelection
 import com.android.purebilibili.core.ui.wallpaper.WallpaperTransform
 import com.android.purebilibili.core.ui.wallpaper.sanitizeWallpaperTransform
 import android.content.Context
-import com.android.purebilibili.BuildConfig
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -23,52 +21,36 @@ import com.android.purebilibili.core.ui.resolveAppIconStylePreference
 import com.android.purebilibili.core.ui.resolveAppListItemStylePreference
 import com.android.purebilibili.core.ui.blur.BlurIntensity
 import com.android.purebilibili.core.store.home.HomeSettingsStore
-import com.android.purebilibili.core.store.home.dynamicUpListVisiblePreferencesKey
-import com.android.purebilibili.core.store.home.dynamicCommentPreviewVisiblePreferencesKey
-import com.android.purebilibili.core.store.home.glassPopupPalettePreferencesKey
 import com.android.purebilibili.core.store.home.liquidGlassReadabilityModePreferencesKey
 import com.android.purebilibili.core.store.navigation.NavigationSettingsStore
 import com.android.purebilibili.core.store.navigation.PhoneDockPlacement
-import com.android.purebilibili.core.store.navigation.bottomBarItemLabelsPreferencesKey
 import com.android.purebilibili.core.store.navigation.miuixPredictiveBackMaxProgressPercentPreferencesKey
-import com.android.purebilibili.core.store.navigation.parseBottomBarItemLabels
 import com.android.purebilibili.core.store.navigation.phoneDockPlacementPreferencesKey
 import com.android.purebilibili.core.store.player.PlayerSettingsStore
 import com.android.purebilibili.core.store.player.defaultAudioQualityPreferenceKey
 import com.android.purebilibili.core.store.player.longPressSpeedPreferenceKey
-import com.android.purebilibili.core.store.player.playbackSpeedOptionsPreferenceKey
 import com.android.purebilibili.core.theme.AppFontWeightPreset
 import com.android.purebilibili.core.theme.AppFontSizePreset
 import com.android.purebilibili.core.ui.components.AppTagChipSize
 import com.android.purebilibili.core.theme.AppUiScalePreset
-import com.android.purebilibili.core.theme.AndroidNativeVariant
 import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.UiPreset
 import com.android.purebilibili.core.theme.normalizeThemeColorIndex
 import com.android.purebilibili.core.theme.resolveColorContrastPreference
 import com.android.purebilibili.core.theme.resolveColorSpecPreference
 import com.android.purebilibili.core.theme.resolvePaletteStylePreference
 import com.android.purebilibili.data.model.response.LiveFavoriteTagEntry
-import com.android.purebilibili.feature.settings.share.SettingsShareApplyResult
-import com.android.purebilibili.feature.settings.share.SettingsShareEntryDefinition
-import com.android.purebilibili.feature.settings.share.SettingsShareSection
-import com.android.purebilibili.feature.settings.AppLanguage
 import com.android.purebilibili.feature.settings.AppThemeMode
 import com.android.purebilibili.feature.settings.DarkThemeSchedule
 import com.android.purebilibili.feature.settings.normalizeDarkThemeSchedule
 import com.android.purebilibili.feature.settings.DarkThemeStyle
 import com.android.purebilibili.feature.settings.Md3ColorSource
 import com.android.purebilibili.feature.settings.normalizeMd3CustomColorHex
-import com.android.purebilibili.feature.settings.resolveAppLanguagePreference
 import com.android.purebilibili.feature.settings.resolveDarkThemeStylePreference
 import com.android.purebilibili.feature.settings.resolveMd3ColorSourcePreference
 import com.android.purebilibili.feature.settings.resolveThemeModePreference
 import com.android.purebilibili.feature.screenshot.AppScreenshotCaptureMode
 import com.android.purebilibili.feature.screenshot.AppScreenshotGestureMode
 import com.android.purebilibili.feature.video.ui.components.CollectionSortMode
-import com.android.purebilibili.feature.video.danmaku.DANMAKU_DEFAULT_OPACITY
-import com.android.purebilibili.feature.video.danmaku.normalizeDanmakuOpacity
-import com.android.purebilibili.feature.video.danmaku.parseDanmakuBlockRules
 import com.android.purebilibili.feature.video.subtitle.SubtitleAutoPreference
 import com.android.purebilibili.feature.video.subtitle.normalizeSubtitleVerticalOffsetFraction
 import com.android.purebilibili.feature.video.ui.gesture.TwoFingerSpeedToggleState
@@ -76,12 +58,11 @@ import com.android.purebilibili.feature.video.ui.gesture.applyHorizontalTwoFinge
 import com.android.purebilibili.feature.video.ui.gesture.applyVerticalTwoFingerSpeedToggle
 import com.android.purebilibili.core.util.ENHANCED_DIAGNOSTIC_LOG_PREF_KEY
 import com.android.purebilibili.core.util.ENHANCED_DIAGNOSTIC_LOG_PREFS_NAME
-import com.android.purebilibili.core.util.isLargeScreenOrFoldableConfiguration
+import com.android.purebilibili.core.util.isLargeScreenConfiguration
 import com.android.purebilibili.core.theme.SeedPaletteStyle
 import com.materialkolor.Contrast
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -94,15 +75,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.io.IOException
-import kotlin.math.abs
 import com.android.purebilibili.R
 import com.android.purebilibili.core.util.localizedString
 
@@ -143,7 +117,6 @@ object SettingsManager {
     internal val KEY_DARK_SCHEDULE_START = intPreferencesKey("dark_theme_schedule_start_minute")
     internal val KEY_DARK_SCHEDULE_END = intPreferencesKey("dark_theme_schedule_end_minute")
     internal val KEY_DARK_THEME_STYLE = intPreferencesKey("dark_theme_style_v1")
-    internal val KEY_APP_LANGUAGE = intPreferencesKey("app_language_v1")
     private val KEY_UI_PRESET = intPreferencesKey("ui_preset")
     private val KEY_ANDROID_NATIVE_VARIANT = intPreferencesKey("android_native_variant_v1")
     internal val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
@@ -538,11 +511,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     internal val KEY_PROGRESSIVE_TOP_FADE_ENABLED =
         booleanPreferencesKey("progressive_top_fade_enabled")
     //  [新增] 底栏自定义 - 顺序和可见性
-    internal val KEY_BOTTOM_BAR_ORDER = stringPreferencesKey("bottom_bar_order")  // 逗号分隔的项目顺序
-    internal val KEY_BOTTOM_BAR_VISIBLE_TABS = stringPreferencesKey("bottom_bar_visible_tabs")  // 逗号分隔的可见项目
-    internal val KEY_BOTTOM_BAR_ITEM_COLORS = stringPreferencesKey("bottom_bar_item_colors")  //  格式: HOME:0,DYNAMIC:1,...
-    private const val DEFAULT_BOTTOM_BAR_ORDER = "HOME,DYNAMIC,HISTORY,LISTEN_VIDEO,PROFILE"
-    private const val DEFAULT_BOTTOM_BAR_VISIBLE_TABS = "HOME,DYNAMIC,HISTORY,LISTEN_VIDEO,PROFILE"
     // 评论默认排序（2=最新,3=最热）
     internal val KEY_COMMENT_DEFAULT_SORT_MODE = intPreferencesKey("comment_default_sort_mode")
     internal val KEY_COMMENT_FRAUD_DETECTION_ENABLED =
@@ -588,18 +556,12 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         booleanPreferencesKey("audio_now_playing_bar_opens_audio_mode")
     internal val KEY_MUSIC_LYRICS_UI_STYLE = intPreferencesKey("music_lyrics_ui_style")
     internal val KEY_MUSIC_PLAYER_UI_STYLE = intPreferencesKey("music_player_ui_style")
-    internal val KEY_VIDEO_AI_SUMMARY_ENTRY_ENABLED = booleanPreferencesKey("video_ai_summary_entry_enabled")
-    internal val KEY_VIDEO_NOTE_ENABLED = booleanPreferencesKey("video_note_enabled")
-    internal val KEY_VIDEO_NOTE_DEFAULT_COLLAPSED = booleanPreferencesKey("video_note_default_collapsed")
     internal val KEY_VIDEO_INFO_DEFAULT_EXPANDED = booleanPreferencesKey("video_info_default_expanded")
     internal val KEY_VIDEO_ARGUE_MSG_SHOWN = booleanPreferencesKey("video_argue_msg_shown")
     internal val KEY_VIDEO_TAG_SIZE_PRESET = intPreferencesKey("video_tag_size_preset")
     private val KEY_VIDEO_DETAIL_BGM_VISIBLE = booleanPreferencesKey("video_detail_bgm_visible")
     internal val KEY_VIDEO_DETAIL_CHROME_SCROLL_HIDE_ENABLED =
         booleanPreferencesKey("video_detail_chrome_scroll_hide_enabled")
-    internal const val VIDEO_NOTE_CACHE_PREFS = "video_note_settings"
-    internal const val CACHE_KEY_VIDEO_NOTE_ENABLED = "video_note_enabled"
-    internal const val CACHE_KEY_VIDEO_NOTE_DEFAULT_COLLAPSED = "video_note_default_collapsed"
     private const val PLAYBACK_SPEED_CACHE_PREFS = "playback_speed_cache"
     private const val CACHE_KEY_DEFAULT_PLAYBACK_SPEED = "default_speed"
     private const val CACHE_KEY_REMEMBER_LAST_SPEED = "remember_last_speed"
@@ -650,10 +612,10 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         )
         return HomeSettings(
             displayMode = preferences[KEY_DISPLAY_MODE] ?: 0,
-            isBottomBarFloating = preferences[KEY_BOTTOM_BAR_FLOATING] ?: false,
+            isBottomBarFloating = false,
             navigationIconCrossScaleEnabled =
                 preferences[KEY_NAVIGATION_ICON_CROSS_SCALE_ENABLED] ?: true,
-            bottomBarLabelMode = preferences[KEY_BOTTOM_BAR_LABEL_MODE] ?: BottomBarLabelMode.ICON_AND_TEXT,
+            bottomBarLabelMode = BottomBarLabelMode.ICON_AND_TEXT,
             topTabLabelMode = preferences[KEY_TOP_TAB_LABEL_MODE] ?: TopTabLabelMode.TEXT_ONLY,
             partitionSideRailOnRight = preferences[KEY_PARTITION_SIDE_RAIL_ON_RIGHT] ?: false,
             hideTopTabs = preferences[KEY_HIDE_TOP_TABS] ?: false,
@@ -672,8 +634,8 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             isHomeSearchLiquidGlassEnabled =
                 false,
             isBottomBarLiquidGlassEnabled = false,
-            isBottomBarSearchEnabled = preferences[KEY_BOTTOM_BAR_SEARCH_ENABLED] ?: preferences.usesSideDockSearchDefaults(),
-            bottomBarSearchInsideDock = preferences[KEY_BOTTOM_BAR_SEARCH_INSIDE_DOCK] ?: false,
+            isBottomBarSearchEnabled = false,
+            bottomBarSearchInsideDock = false,
             keepHomeTopSearchWithBottomSearch = preferences[KEY_KEEP_HOME_TOP_SEARCH] ?: preferences.usesSideDockSearchDefaults(),
             linkedDockMergeOnScrollEnabled = preferences[KEY_LINKED_DOCK_MERGE_ON_SCROLL_ENABLED] ?: true,
             bottomBarScrollCompactEnabled = preferences[KEY_BOTTOM_BAR_SCROLL_COMPACT_ENABLED] ?: true,
@@ -1295,7 +1257,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     internal fun mapAppThemeSettingsFromPreferences(preferences: Preferences): AppThemeSettings {
         val rawDpiOverride = preferences[KEY_APP_DPI_OVERRIDE_PERCENT] ?: 0
         return AppThemeSettings(
-            appLanguage = resolveAppLanguagePreference(preferences[KEY_APP_LANGUAGE]),
             appFontSizePreset = AppFontSizePreset.fromValue(
                 preferences[KEY_APP_FONT_SIZE_PRESET] ?: AppFontSizePreset.DEFAULT.value
             ),
@@ -1345,7 +1306,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         )
     }
 
-    fun getInitialAppThemeSettings(context: Context): AppThemeSettings { return AppThemeSettings(appLanguage = getAppLanguageSync(context)) }
+    fun getInitialAppThemeSettings(context: Context): AppThemeSettings { return AppThemeSettings() }
 
     fun getDarkThemeSchedule(context: Context): Flow<DarkThemeSchedule> =
         getAppThemeSettings(context).map { it.darkThemeSchedule }.distinctUntilChanged()
@@ -1375,10 +1336,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             resolveThemeModePreference(modeInt)
         }.distinctUntilChanged()
 
-    fun getAppLanguage(context: Context): Flow<AppLanguage> = context.settingsDataStore.data
-        .map { preferences ->
-            resolveAppLanguagePreference(preferences[KEY_APP_LANGUAGE])
-        }.distinctUntilChanged()
 
     fun getDarkThemeStyle(context: Context): Flow<DarkThemeStyle> = context.settingsDataStore.data
         .map { preferences ->
@@ -1425,13 +1382,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         }
     }
 
-    suspend fun setAppLanguage(context: Context, appLanguage: AppLanguage) {
-        editSettingsAndCommitPrefs(
-            context, "theme_cache",
-            editSettings = { this[KEY_APP_LANGUAGE] = appLanguage.value },
-            editPrefs = { putInt("app_language", appLanguage.value) },
-        )
-    }
 
     suspend fun setAppIconStyle(context: Context, style: AppIconStyle) {
         editSettingsAndCommitPrefs(
@@ -1476,11 +1426,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         }
     }
 
-    fun getAppLanguageSync(context: Context): AppLanguage {
-        val rawValue = context.getSharedPreferences("theme_cache", Context.MODE_PRIVATE)
-            .getInt("app_language", AppLanguage.FOLLOW_SYSTEM.value)
-        return resolveAppLanguagePreference(rawValue)
-    }
 
     fun getAppIconStyle(context: Context): Flow<AppIconStyle> =
         context.settingsDataStore.data.map { preferences ->
@@ -2306,16 +2251,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     fun getPreferredPlayerVolumeSync(context: Context): Float =
         PlayerSettingsStore.getPreferredPlayerVolumeSync(context)
 
-    fun getPlayerInsightMode(context: Context): Flow<PlayerSettingsStore.PlayerInsightMode> =
-        PlayerSettingsStore.getPlayerInsightMode(context)
-
-    suspend fun setPlayerInsightMode(context: Context, mode: PlayerSettingsStore.PlayerInsightMode) {
-        PlayerSettingsStore.setPlayerInsightMode(context, mode)
-    }
-
-    fun getPlayerInsightModeSync(context: Context): PlayerSettingsStore.PlayerInsightMode =
-        PlayerSettingsStore.getPlayerInsightModeSync(context)
-
     //  [新增] --- 主题色索引 (默认 0 = 经典蓝) ---
     fun getThemeColorIndex(context: Context): Flow<Int> = context.settingsDataStore.data
         .map { preferences -> normalizeThemeColorIndex(preferences[KEY_THEME_COLOR_INDEX] ?: 0) }.distinctUntilChanged()
@@ -2857,12 +2792,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
 
     fun getFoldableUnfoldEffectEnabled(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 
-    suspend fun setFoldableUnfoldEffectEnabled(context: Context, value: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_FOLDABLE_UNFOLD_EFFECT_ENABLED] = value
-        }
-    }
-
     fun getFoldableUnfoldEffectIntensity(context: Context): Flow<com.android.purebilibili.core.ui.foldable.FoldableUnfoldFrostIntensity> =
         context.settingsDataStore.data
             .map { preferences ->
@@ -2872,15 +2801,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             }
             .distinctUntilChanged()
 
-    suspend fun setFoldableUnfoldEffectIntensity(
-        context: Context,
-        value: com.android.purebilibili.core.ui.foldable.FoldableUnfoldFrostIntensity,
-    ) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_FOLDABLE_UNFOLD_EFFECT_INTENSITY] = value.storageValue
-        }
-    }
-
     fun getFoldableUnfoldEffectMode(context: Context): Flow<com.android.purebilibili.core.ui.foldable.FoldableUnfoldFoldMode> =
         context.settingsDataStore.data
             .map { preferences ->
@@ -2889,25 +2809,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
                 )
             }
             .distinctUntilChanged()
-
-    suspend fun setFoldableUnfoldEffectMode(
-        context: Context,
-        value: com.android.purebilibili.core.ui.foldable.FoldableUnfoldFoldMode,
-    ) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_FOLDABLE_UNFOLD_EFFECT_MODE] = value.storageValue
-        }
-    }
-
-    internal fun getFoldableLearnedHingeProfile(
-        context: Context,
-    ): Flow<com.android.purebilibili.core.ui.foldable.FoldableLearnedHingeProfile> =
-        RuntimeStateStore.getFoldableLearnedHingeProfile(context)
-
-    internal suspend fun saveFoldableLearnedHingeProfile(
-        context: Context,
-        profile: com.android.purebilibili.core.ui.foldable.FoldableLearnedHingeProfile,
-    ) = RuntimeStateStore.saveFoldableLearnedHingeProfile(context, profile)
 
     fun getSmartVisualGuardEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
         .map { false }
@@ -2948,30 +2849,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         }
     }
 
-    fun getHomeCoverGlassBadgesVisible(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences ->
-            resolveHomeCardBadgeEffectMode(preferences) != HomeCardBadgeEffectMode.OFF
-        }.distinctUntilChanged()
-
-    suspend fun setHomeCoverGlassBadgesVisible(context: Context, value: Boolean) {
-        setHomeCardBadgeEffectMode(
-            context,
-            if (value) HomeCardBadgeEffectMode.SOFT_GLASS else HomeCardBadgeEffectMode.OFF
-        )
-    }
-
-    fun getHomeInfoGlassBadgesVisible(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences ->
-            resolveHomeCardBadgeEffectMode(preferences) != HomeCardBadgeEffectMode.OFF
-        }.distinctUntilChanged()
-
-    suspend fun setHomeInfoGlassBadgesVisible(context: Context, value: Boolean) {
-        setHomeCardBadgeEffectMode(
-            context,
-            if (value) HomeCardBadgeEffectMode.SOFT_GLASS else HomeCardBadgeEffectMode.OFF
-        )
-    }
-
     fun getHomeCardBadgeEffectMode(context: Context): Flow<HomeCardBadgeEffectMode> =
         context.settingsDataStore.data.map { preferences ->
             resolveHomeCardBadgeEffectMode(preferences)
@@ -2998,17 +2875,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             HomeCardBadgeEffectMode.OFF
         } else {
             HomeCardBadgeEffectMode.SOFT_GLASS
-        }
-    }
-
-    fun getHomeCardInfoGlassMode(context: Context): Flow<HomeCardInfoGlassMode> =
-        context.settingsDataStore.data.map { preferences ->
-            resolveHomeCardInfoGlassMode(preferences)
-        }.distinctUntilChanged()
-
-    suspend fun setHomeCardInfoGlassMode(context: Context, mode: HomeCardInfoGlassMode) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_HOME_CARD_INFO_GLASS_MODE] = mode.value
         }
     }
 
@@ -3141,12 +3007,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             )
         }.distinctUntilChanged()
 
-    suspend fun setHomeWallpaperCustomBlurDp(context: Context, blurDp: Float) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_HOME_WALLPAPER_CUSTOM_BLUR_DP] = sanitizeHomeWallpaperCustomBlurDp(blurDp)
-        }
-    }
-
     fun getHomeWallpaperDimPercent(context: Context): Flow<Int> = context.settingsDataStore.data
         .map { preferences ->
             sanitizeHomeWallpaperDimPercent(
@@ -3276,12 +3136,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     }
 
     fun getHomeCardFrostedGlassEnabled(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
-
-    suspend fun setHomeCardFrostedGlassEnabled(context: Context, value: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_HOME_CARD_FROSTED_GLASS_ENABLED] = value
-        }
-    }
 
     fun getHomeDurationStyle(context: Context): Flow<HomeDurationStyle> =
         context.settingsDataStore.data.map { preferences ->
@@ -3540,8 +3394,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         )
     }
 
-
-
     //  同步读取当前图标设置（用于 Application 启动时同步）
     fun getAppIconSync(context: Context): String {
         return normalizeAppIconKey(
@@ -3578,8 +3430,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     )
 
     //  [新增] --- 底部栏样式 ---
-    fun getBottomBarFloating(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_BOTTOM_BAR_FLOATING] ?: false }.distinctUntilChanged()
+    fun getBottomBarFloating(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 
     suspend fun setBottomBarFloating(context: Context, value: Boolean) {
         context.settingsDataStore.edit { preferences -> preferences[KEY_BOTTOM_BAR_FLOATING] = value }
@@ -3949,16 +3800,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
 
     fun getProgressiveTopBlurEnabled(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 
-    suspend fun setProgressiveTopBlurEnabled(context: Context, value: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_PROGRESSIVE_TOP_BLUR_ENABLED] = value
-            if (value) {
-                preferences[KEY_HEADER_BLUR_ENABLED] = false
-                preferences[KEY_HOME_HEADER_BLUR_MODE] = HomeHeaderBlurMode.ALWAYS_OFF.value
-            }
-        }
-    }
-
     fun getProgressiveTopFadeEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
         .map { preferences ->
             preferences[KEY_PROGRESSIVE_TOP_FADE_ENABLED] ?: true
@@ -3984,15 +3825,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             } else {
                 HomeHeaderBlurMode.ALWAYS_OFF.value
             }
-        }
-    }
-
-    fun getHomeHeaderBlurMode(context: Context): Flow<HomeHeaderBlurMode> = kotlinx.coroutines.flow.flowOf(HomeHeaderBlurMode.ALWAYS_OFF)
-
-    suspend fun setHomeHeaderBlurMode(context: Context, mode: HomeHeaderBlurMode) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_HOME_HEADER_BLUR_MODE] = mode.value
-            preferences[KEY_HEADER_BLUR_ENABLED] = mode != HomeHeaderBlurMode.ALWAYS_OFF
         }
     }
 
@@ -4084,29 +3916,10 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
 
     fun getLiquidGlassEnabled(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 
-    suspend fun setLiquidGlassEnabled(context: Context, value: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_LIQUID_GLASS_ENABLED] = value
-            preferences[KEY_BOTTOM_BAR_LIQUID_GLASS_ENABLED] = value
-        }
-    }
-
     fun getTopBarLiquidGlassEnabled(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
-
-    suspend fun setTopBarLiquidGlassEnabled(context: Context, value: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_TOP_BAR_LIQUID_GLASS_ENABLED] = value
-        }
-    }
 
     fun getHomeSearchLiquidGlassEnabled(context: Context): Flow<Boolean> =
         kotlinx.coroutines.flow.flowOf(false)
-
-    suspend fun setHomeSearchLiquidGlassEnabled(context: Context, value: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_HOME_SEARCH_LIQUID_GLASS_ENABLED] = value
-        }
-    }
 
     fun getBottomBarLiquidGlassEnabled(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 
@@ -4119,8 +3932,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     private fun Preferences.usesSideDockSearchDefaults(): Boolean =
         PhoneDockPlacement.fromValue(this[phoneDockPlacementPreferencesKey]) != PhoneDockPlacement.Horizontal
 
-    fun getBottomBarSearchEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_BOTTOM_BAR_SEARCH_ENABLED] ?: preferences.usesSideDockSearchDefaults() }.distinctUntilChanged()
+    fun getBottomBarSearchEnabled(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 
     fun getKeepHomeTopSearchWithBottomSearch(context: Context): Flow<Boolean> = context.settingsDataStore.data
         .map { preferences -> preferences[KEY_KEEP_HOME_TOP_SEARCH] ?: preferences.usesSideDockSearchDefaults() }.distinctUntilChanged()
@@ -4139,9 +3951,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     internal fun resolveBottomBarSearchPanelEnabled(preferences: Preferences): Boolean =
         preferences[KEY_BOTTOM_BAR_SEARCH_PANEL_ENABLED] ?: false
 
-    fun getBottomBarSearchPanelEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map(::resolveBottomBarSearchPanelEnabled)
-        .distinctUntilChanged()
+    fun getBottomBarSearchPanelEnabled(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 
     suspend fun setBottomBarSearchPanelEnabled(context: Context, value: Boolean) {
         context.settingsDataStore.edit { preferences ->
@@ -4360,11 +4170,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         }
     }
 
-    fun getLiquidGlassPreviewImageUri(context: Context): Flow<String?> =
-        context.settingsDataStore.data.map { preferences ->
-            preferences[KEY_LIQUID_GLASS_PREVIEW_IMAGE_URI]?.takeIf(String::isNotBlank)
-        }.distinctUntilChanged()
-
     suspend fun setLiquidGlassPreviewImageUri(context: Context, uri: String?) {
         context.settingsDataStore.edit { preferences ->
             val normalizedUri = uri?.trim()?.takeIf(String::isNotEmpty)
@@ -4435,56 +4240,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             }
         }
         .distinctUntilChanged()
-
-    //  [新增] 获取底栏可见项目
-    fun getVisibleBottomBarItems(context: Context): Flow<Set<String>> = context.settingsDataStore.data
-        .map { preferences ->
-            val itemsString = preferences[KEY_BOTTOM_BAR_VISIBLE_TABS]
-            if (itemsString.isNullOrEmpty()) {
-                // 默认可见项
-                setOf("HOME", "DYNAMIC", "STORY", "HISTORY", "PROFILE") 
-            } else {
-                itemsString.split(",").toSet()
-            }
-        }.distinctUntilChanged()
-
-    private fun normalizeBottomBarColorItemId(rawId: String): String {
-        val id = rawId.trim()
-        if (id.isBlank()) return ""
-        return when (id.lowercase()) {
-            "home" -> "HOME"
-            "dynamic" -> "DYNAMIC"
-            "story", "shortvideo", "short_video" -> "STORY"
-            "history" -> "HISTORY"
-            "profile", "mine", "my" -> "PROFILE"
-            "favorite", "favourite" -> "FAVORITE"
-            "favorite_subscribed", "favoritesubscribed" -> "FAVORITE_SUBSCRIBED"
-            "subscriptions", "subscription", "rss" -> "SUBSCRIPTIONS"
-            "live" -> "LIVE"
-            "watchlater", "watch_later" -> "WATCHLATER"
-            "settings" -> "SETTINGS"
-            "plugins", "plugin", "plugin_center" -> "PLUGINS"
-            else -> id.uppercase()
-        }
-    }
-
-    private fun parseBottomBarItemColors(colorString: String): Map<String, Int> {
-        if (colorString.isBlank()) return emptyMap()
-        return colorString.split(",").mapNotNull { entry ->
-            val parts = entry.split(":")
-            if (parts.size != 2) return@mapNotNull null
-            val itemId = normalizeBottomBarColorItemId(parts[0])
-            if (itemId.isBlank()) return@mapNotNull null
-            itemId to (parts[1].trim().toIntOrNull() ?: 0)
-        }.toMap()
-    }
-
-    //  [新增] 获取底栏项目颜色配置
-    fun getBottomBarItemColors(context: Context): Flow<Map<String, Int>> = context.settingsDataStore.data
-        .map { preferences -> parseBottomBarItemColors(preferences[KEY_BOTTOM_BAR_ITEM_COLORS] ?: "") }.distinctUntilChanged()
-
-    fun getBottomBarItemLabels(context: Context): Flow<Map<String, String>> =
-        NavigationSettingsStore.observeBottomBarItemLabels(context)
 
     suspend fun setBlurIntensity(context: Context, intensity: BlurIntensity) {
         context.settingsDataStore.edit { preferences -> 
@@ -4662,8 +4417,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
                     preferences[KEY_TOP_BAR_LIQUID_GLASS_ENABLED] = true
                     preferences[KEY_HOME_SEARCH_LIQUID_GLASS_ENABLED] = true
                     preferences[KEY_HEADER_BLUR_ENABLED] = true
-                    preferences[KEY_BOTTOM_BAR_ORDER] = DEFAULT_BOTTOM_BAR_ORDER
-                    preferences[KEY_BOTTOM_BAR_VISIBLE_TABS] = DEFAULT_BOTTOM_BAR_VISIBLE_TABS
                 }
                 preferences[KEY_NAVIGATION_ICON_CROSS_SCALE_ENABLED] = true
                 preferences[KEY_HOME_VISUAL_DEFAULTS_VERSION] = HOME_VISUAL_DEFAULTS_VERSION
@@ -4933,8 +4686,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     // --- RSS 阅读独立壁纸与回顾板块 ---
     private val KEY_SUBSCRIPTION_ARTICLE_WALLPAPER_URI =
         stringPreferencesKey("subscription_article_wallpaper_uri")
-    private val KEY_SUBSCRIPTION_RECAP_ENABLED =
-        booleanPreferencesKey("subscription_recap_enabled")
     private val KEY_HISTORY_MEMORY_CARD_ENABLED =
         booleanPreferencesKey("history_memory_card_enabled")
 
@@ -4945,16 +4696,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     suspend fun setSubscriptionArticleWallpaperUri(context: Context, uri: String) {
         context.settingsDataStore.edit { preferences ->
             preferences[KEY_SUBSCRIPTION_ARTICLE_WALLPAPER_URI] = uri
-        }
-    }
-
-    /** 历史页「阅读与观看统计」开关，默认关闭。 */
-    fun getSubscriptionRecapEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_SUBSCRIPTION_RECAP_ENABLED] ?: false }.distinctUntilChanged()
-
-    suspend fun setSubscriptionRecapEnabled(context: Context, enabled: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_SUBSCRIPTION_RECAP_ENABLED] = enabled
         }
     }
 
@@ -5586,7 +5327,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         val subtitleAutoPreference: SubtitleAutoPreference = SubtitleAutoPreference.OFF,
         val letterboxAmbientHazeEnabled: Boolean = true,
         val portraitHeatmapEnabled: Boolean = false,
-        val diagnosticLoggingEnabled: Boolean = DEFAULT_PLAYER_DIAGNOSTIC_LOGGING_ENABLED,
     )
 
     /** 单次映射竖屏播放流共享设置，由 PortraitVideoPager 顶层订阅一次后下发各页。 */
@@ -5616,8 +5356,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
                     },
                     letterboxAmbientHazeEnabled = preferences[KEY_PORTRAIT_LETTERBOX_AMBIENT_HAZE] ?: true,
                     portraitHeatmapEnabled = preferences[KEY_PROGRESS_PEAK_DANMAKU_ENABLED] ?: false,
-                    diagnosticLoggingEnabled = preferences[KEY_PLAYER_DIAGNOSTIC_LOGGING_ENABLED]
-                        ?: DEFAULT_PLAYER_DIAGNOSTIC_LOGGING_ENABLED,
                 )
             }
             .distinctUntilChanged()
@@ -5763,63 +5501,11 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
 
     // ==========  空降助手 (SponsorBlock) ==========
 
-    internal val KEY_SPONSOR_BLOCK_ENABLED = booleanPreferencesKey("sponsor_block_enabled")
-    internal val KEY_SPONSOR_BLOCK_AUTO_SKIP = booleanPreferencesKey("sponsor_block_auto_skip")
 
-    // --- 空降助手开关 ---
-    fun getSponsorBlockEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_SPONSOR_BLOCK_ENABLED] ?: false }.distinctUntilChanged()  // 默认关闭
 
-    suspend fun setSponsorBlockEnabled(context: Context, value: Boolean) {
-        persistSponsorBlockEnabled(context, value)
-    }
-
-    internal suspend fun persistSponsorBlockEnabled(context: Context, value: Boolean) {
-        context.settingsDataStore.edit { preferences -> preferences[KEY_SPONSOR_BLOCK_ENABLED] = value }
-    }
-
-    // --- 自动跳过（true=自动跳过, false=显示提示按钮）---
-    fun getSponsorBlockAutoSkip(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_SPONSOR_BLOCK_AUTO_SKIP] ?: true }.distinctUntilChanged()  // 默认自动跳过
-
-    suspend fun setSponsorBlockAutoSkip(context: Context, value: Boolean) {
-        context.settingsDataStore.edit { preferences -> preferences[KEY_SPONSOR_BLOCK_AUTO_SKIP] = value }
-    }
-
-    // ==========  崩溃追踪 (Crashlytics) ==========
-
-    private val KEY_CRASH_TRACKING_ENABLED = booleanPreferencesKey("crash_tracking_enabled")
     private val KEY_ENHANCED_DIAGNOSTIC_LOGGING_ENABLED =
         booleanPreferencesKey("enhanced_diagnostic_logging_enabled")
     // KEY_CRASH_TRACKING_CONSENT_SHOWN 已在顶部定义
-
-    // --- 崩溃追踪开关 ---
-    fun getCrashTrackingEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_CRASH_TRACKING_ENABLED] ?: DEFAULT_CRASH_TRACKING_ENABLED }.distinctUntilChanged()
-
-    internal data class TelemetryPreferences(
-        val crashTrackingEnabled: Boolean,
-        val analyticsEnabled: Boolean,
-        val privacyModeEnabled: Boolean,
-    )
-
-    internal suspend fun readTelemetryPreferences(context: Context): TelemetryPreferences {
-        return telemetryPreferences(context.settingsDataStore.data.first())
-    }
-
-    internal fun telemetryPreferences(preferences: Preferences): TelemetryPreferences =
-        TelemetryPreferences(
-            crashTrackingEnabled = preferences[KEY_CRASH_TRACKING_ENABLED] ?: DEFAULT_CRASH_TRACKING_ENABLED,
-            analyticsEnabled = preferences[KEY_ANALYTICS_ENABLED] ?: DEFAULT_ANALYTICS_ENABLED,
-            privacyModeEnabled = preferences[KEY_PRIVACY_MODE_ENABLED] ?: false,
-        )
-
-    suspend fun setCrashTrackingEnabled(context: Context, value: Boolean) {
-        context.settingsDataStore.edit { preferences -> preferences[KEY_CRASH_TRACKING_ENABLED] = value }
-        //  同步到 SharedPreferences，供 Application 同步读取
-        context.getSharedPreferences("crash_tracking", Context.MODE_PRIVATE)
-            .edit().putBoolean("enabled", value).apply()
-    }
 
     // --- 增强诊断日志（默认关闭，用户主动开启）---
     fun getEnhancedDiagnosticLoggingEnabled(context: Context): Flow<Boolean> =
@@ -5838,28 +5524,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             .apply()
     }
 
-    // --- 崩溃追踪首次提示是否已显示 ---
-    fun getCrashTrackingConsentShown(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_CRASH_TRACKING_CONSENT_SHOWN] ?: false }.distinctUntilChanged()
-
-    suspend fun setCrashTrackingConsentShown(context: Context, value: Boolean) {
-        context.settingsDataStore.edit { preferences -> preferences[KEY_CRASH_TRACKING_CONSENT_SHOWN] = value }
-    }
-
-    // ==========  用户行为分析 (Analytics) ==========
-
-    private val KEY_ANALYTICS_ENABLED = booleanPreferencesKey("analytics_enabled")
-
-    // --- Analytics 开关 (与崩溃追踪共享设置) ---
-    fun getAnalyticsEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_ANALYTICS_ENABLED] ?: DEFAULT_ANALYTICS_ENABLED }.distinctUntilChanged()
-
-    suspend fun setAnalyticsEnabled(context: Context, value: Boolean) {
-        context.settingsDataStore.edit { preferences -> preferences[KEY_ANALYTICS_ENABLED] = value }
-        //  同步到 SharedPreferences，供 Application 同步读取
-        context.getSharedPreferences("analytics_tracking", Context.MODE_PRIVATE)
-            .edit().putBoolean("enabled", value).apply()
-    }
 
     // ==========  隐私无痕模式 ==========
 
@@ -6452,14 +6116,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         return mode.supportsSystemPip
     }
 
-    fun getVideoAiSummaryEntryEnabled(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
-
-    suspend fun setVideoAiSummaryEntryEnabled(context: Context, enabled: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_VIDEO_AI_SUMMARY_ENTRY_ENABLED] = enabled
-        }
-    }
-
     fun getVideoDetailBgmVisible(context: Context): Flow<Boolean> = context.settingsDataStore.data
         .map { preferences -> preferences[KEY_VIDEO_DETAIL_BGM_VISIBLE] ?: true }.distinctUntilChanged()
 
@@ -6467,38 +6123,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         context.settingsDataStore.edit { preferences ->
             preferences[KEY_VIDEO_DETAIL_BGM_VISIBLE] = visible
         }
-    }
-
-    fun getVideoNoteEnabled(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
-
-    suspend fun setVideoNoteEnabled(context: Context, enabled: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_VIDEO_NOTE_ENABLED] = enabled
-        }
-        context.getSharedPreferences(VIDEO_NOTE_CACHE_PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(CACHE_KEY_VIDEO_NOTE_ENABLED, enabled)
-            .apply()
-    }
-
-    fun getVideoNoteEnabledSync(context: Context): Boolean { return false }
-
-    fun getVideoNoteDefaultCollapsed(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_VIDEO_NOTE_DEFAULT_COLLAPSED] ?: true }.distinctUntilChanged()
-
-    suspend fun setVideoNoteDefaultCollapsed(context: Context, enabled: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_VIDEO_NOTE_DEFAULT_COLLAPSED] = enabled
-        }
-        context.getSharedPreferences(VIDEO_NOTE_CACHE_PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(CACHE_KEY_VIDEO_NOTE_DEFAULT_COLLAPSED, enabled)
-            .apply()
-    }
-
-    fun getVideoNoteDefaultCollapsedSync(context: Context): Boolean {
-        return context.getSharedPreferences(VIDEO_NOTE_CACHE_PREFS, Context.MODE_PRIVATE)
-            .getBoolean(CACHE_KEY_VIDEO_NOTE_DEFAULT_COLLAPSED, true)
     }
 
     fun getVideoInfoDefaultExpanded(context: Context): Flow<Boolean> = context.settingsDataStore.data
@@ -6910,80 +6534,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         return DataSaverState.get(context).active.value
     }
 
-    //  [新增] --- 底栏顺序配置 ---
-    // 默认顺序: HOME,DYNAMIC,HISTORY,PROFILE
-    fun getBottomBarOrder(context: Context): Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
-        val orderString = prefs[KEY_BOTTOM_BAR_ORDER] ?: DEFAULT_BOTTOM_BAR_ORDER
-        orderString.split(",").filter { it.isNotBlank() }
-    }.distinctUntilChanged()
-
-    suspend fun setBottomBarOrder(context: Context, order: List<String>) {
-        context.settingsDataStore.edit { prefs ->
-            prefs[KEY_BOTTOM_BAR_ORDER] = order.joinToString(",")
-        }
-    }
-
-    suspend fun setBottomBarConfiguration(context: Context, order: List<String>, visible: Set<String>) {
-        context.settingsDataStore.edit { prefs ->
-            prefs[KEY_BOTTOM_BAR_ORDER] = order.joinToString(",")
-            prefs[KEY_BOTTOM_BAR_VISIBLE_TABS] = visible.joinToString(",")
-        }
-    }
-
-    //  [新增] --- 底栏可见项配置 ---
-    // 默认可见: HOME,DYNAMIC,HISTORY,PROFILE
-    // 可选项: HOME,DYNAMIC,HISTORY,PROFILE,FAVORITE,LIVE,WATCHLATER
-    fun getBottomBarVisibleTabs(context: Context): Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
-        val tabsString = prefs[KEY_BOTTOM_BAR_VISIBLE_TABS] ?: DEFAULT_BOTTOM_BAR_VISIBLE_TABS
-        tabsString.split(",").filter { it.isNotBlank() }.toSet()
-    }.distinctUntilChanged()
-
-    suspend fun setBottomBarVisibleTabs(context: Context, tabs: Set<String>) {
-        context.settingsDataStore.edit { prefs ->
-            prefs[KEY_BOTTOM_BAR_VISIBLE_TABS] = tabs.joinToString(",")
-        }
-    }
-
-    //  [新增] 获取有序的可见底栏项目列表
-    fun getOrderedVisibleTabs(context: Context): Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
-        val orderString = prefs[KEY_BOTTOM_BAR_ORDER] ?: DEFAULT_BOTTOM_BAR_ORDER
-        val tabsString = prefs[KEY_BOTTOM_BAR_VISIBLE_TABS] ?: DEFAULT_BOTTOM_BAR_VISIBLE_TABS
-        val order = orderString.split(",").filter { it.isNotBlank() }
-        val visible = tabsString.split(",").filter { it.isNotBlank() }
-        resolveOrderedVisibleBottomTabs(order, visible)
-    }.distinctUntilChanged()
-
-
-
-    /**
-     * 设置单个底栏项目的颜色索引
-     */
-    suspend fun setBottomBarItemColor(context: Context, itemId: String, colorIndex: Int) {
-        context.settingsDataStore.edit { prefs ->
-            val current = prefs[KEY_BOTTOM_BAR_ITEM_COLORS] ?: ""
-            val colorMap = if (current.isBlank()) {
-                mutableMapOf()
-            } else {
-                current.split(",")
-                    .filter { it.contains(":") }
-                    .associate { pair ->
-                        val (id, index) = pair.split(":")
-                        id to (index.toIntOrNull() ?: 0)
-                    }.toMutableMap()
-            }
-            val normalizedItemId = normalizeBottomBarColorItemId(itemId)
-            if (normalizedItemId.isBlank()) return@edit
-            colorMap[normalizedItemId] = colorIndex
-            prefs[KEY_BOTTOM_BAR_ITEM_COLORS] = colorMap.entries.joinToString(",") { "${it.key}:${it.value}" }
-        }
-    }
-
-    suspend fun setBottomBarItemLabel(context: Context, itemId: String, label: String) =
-        NavigationSettingsStore.setBottomBarItemLabel(context, itemId, label)
-
-    suspend fun clearBottomBarItemLabels(context: Context) =
-        NavigationSettingsStore.clearBottomBarItemLabels(context)
-
     // ==========  彩蛋设置 ==========
 
     private val KEY_EASTER_EGG_ENABLED = booleanPreferencesKey("easter_egg_enabled")
@@ -7102,8 +6652,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     internal val KEY_SHOW_PROFILE_EDIT_BUTTON = booleanPreferencesKey("show_profile_edit_button")
     internal val KEY_COMMENT_COLLAPSED_REPLY_PREVIEW_LIMIT =
         intPreferencesKey("comment_collapsed_reply_preview_limit")
-    private val KEY_PLAYER_DIAGNOSTIC_LOGGING_ENABLED =
-        booleanPreferencesKey("player_diagnostic_logging_enabled")
     private val KEY_DASH_SEGMENT_REQUESTS_ENABLED =
         booleanPreferencesKey("dash_segment_requests_enabled")
     private val KEY_PLAYBACK_CDN_PREFERENCE = stringPreferencesKey("playback_cdn_preference")
@@ -7231,8 +6779,8 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         context.settingsDataStore.edit { it[KEY_SWIPE_SEEK_SECONDS] = seconds.coerceIn(1, 300) }
     }
 
-    private fun isLargeScreenOrFoldableConfiguration(context: Context): Boolean {
-        return context.isLargeScreenOrFoldableConfiguration()
+    private fun isLargeScreenConfiguration(context: Context): Boolean {
+        return context.isLargeScreenConfiguration()
     }
 
     fun getFullscreenGestureReverse(context: Context): Flow<Boolean> = context.settingsDataStore.data
@@ -7253,14 +6801,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
 
     internal suspend fun setVideoAmbientEnabled(context: Context, enabled: Boolean) {
         context.settingsDataStore.edit { it[KEY_VIDEO_AMBIENT_ENABLED] = enabled }
-    }
-
-    internal suspend fun setVideoAmbientStrength(context: Context, strength: Int) {
-        context.settingsDataStore.edit { it[KEY_VIDEO_AMBIENT_STRENGTH] = strength.coerceIn(0, 2) }
-    }
-
-    internal suspend fun setVideoAmbientPowerSaving(context: Context, saving: Boolean) {
-        context.settingsDataStore.edit { it[KEY_VIDEO_AMBIENT_SAVING] = saving }
     }
 
     fun getHideVideoPageStatusBar(context: Context): Flow<Boolean> = context.settingsDataStore.data
@@ -7318,7 +6858,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         PLAYBACK_SPEED_CACHE_PREFS,
         LONG_PRESS_SPEED_LOCK_CACHE_PREFS,
         RESUME_PROMPT_CACHE_PREFS,
-        VIDEO_NOTE_CACHE_PREFS,
         "video_overlay_cache",
         "comment_settings",
         "auto_rotate_cache",
@@ -7380,15 +6919,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         val raw = context.getSharedPreferences(APP_ORIENTATION_POLICY_CACHE_PREFS, Context.MODE_PRIVATE)
             .getInt(CACHE_KEY_APP_ORIENTATION_POLICY, AppOrientationPolicy.AUTO.value)
         return AppOrientationPolicy.fromValue(raw)
-    }
-
-    fun getPortraitLetterboxAmbientHaze(context: Context): Flow<Boolean> =
-        kotlinx.coroutines.flow.flowOf(false)
-
-    suspend fun setPortraitLetterboxAmbientHaze(context: Context, enabled: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_PORTRAIT_LETTERBOX_AMBIENT_HAZE] = enabled
-        }
     }
 
     fun getPortraitLetterboxAmbientHazeSync(context: Context): Boolean { return false }
@@ -7761,8 +7291,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     internal data class VideoDetailHeaderSettings(
         val showCommentCount: Boolean,
         val showOnlineCount: Boolean,
-        val showAiSummary: Boolean,
-        val showNote: Boolean,
         val showFollowButton: Boolean = true,
         val showDeclaration: Boolean = true,
         val showBgm: Boolean = true,
@@ -7774,15 +7302,12 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         val secondaryDefaultTab: TabletSecondaryDefaultTab = TabletSecondaryDefaultTab.RELATED,
         val secondaryDanmakuActions: Boolean = true,
         val showRelatedVideos: Boolean = true,
-        val noteDefaultCollapsed: Boolean = true,
         val danmakuEnabled: Boolean = true,
     )
 
     internal fun mapVideoDetailHeaderSettings(preferences: Preferences) = VideoDetailHeaderSettings(
         showCommentCount = preferences[KEY_SHOW_VIDEO_DETAIL_COMMENT_COUNT] ?: true,
         showOnlineCount = preferences[KEY_SHOW_ONLINE_COUNT] ?: false,
-        showAiSummary = preferences[KEY_VIDEO_AI_SUMMARY_ENTRY_ENABLED] ?: true,
-        showNote = preferences[KEY_VIDEO_NOTE_ENABLED] ?: true,
         showFollowButton = preferences[KEY_SHOW_VIDEO_FOLLOW_BUTTON] ?: true,
         showDeclaration = preferences[KEY_VIDEO_ARGUE_MSG_SHOWN] ?: true,
         showBgm = preferences[KEY_VIDEO_DETAIL_BGM_VISIBLE] ?: true,
@@ -7796,7 +7321,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         ),
         secondaryDanmakuActions = preferences[KEY_TABLET_SECONDARY_DANMAKU_ACTIONS_ENABLED] ?: true,
         showRelatedVideos = preferences[KEY_SHOW_DETAIL_RELATED_VIDEOS] ?: true,
-        noteDefaultCollapsed = preferences[KEY_VIDEO_NOTE_DEFAULT_COLLAPSED] ?: true,
         danmakuEnabled = com.android.purebilibili.core.store.danmaku.DanmakuSettingsStore
             .readDanmakuEnabled(preferences, DanmakuSettingsScope.PORTRAIT),
     )
@@ -7856,18 +7380,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         }
     }
 
-    fun getPlayerDiagnosticLoggingEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences ->
-            preferences[KEY_PLAYER_DIAGNOSTIC_LOGGING_ENABLED]
-                ?: DEFAULT_PLAYER_DIAGNOSTIC_LOGGING_ENABLED
-        }.distinctUntilChanged()
-
-    suspend fun setPlayerDiagnosticLoggingEnabled(context: Context, enabled: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[KEY_PLAYER_DIAGNOSTIC_LOGGING_ENABLED] = enabled
-        }
-        PlayerSettingsCache.setPlayerDiagnosticLoggingEnabled(context, enabled)
-    }
 
     fun getDashSegmentRequestsEnabled(context: Context): Flow<Boolean> =
         context.settingsDataStore.data.map { preferences ->
@@ -8016,7 +7528,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
 
     fun getHorizontalAdaptationEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
         .map { preferences ->
-            preferences[KEY_HORIZONTAL_ADAPTATION] ?: isLargeScreenOrFoldableConfiguration(context)
+            preferences[KEY_HORIZONTAL_ADAPTATION] ?: isLargeScreenConfiguration(context)
         }
         .distinctUntilChanged()
         .onEach { enabled ->
@@ -8038,7 +7550,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
 
     fun isHorizontalAdaptationEnabledSync(context: Context): Boolean {
         val prefs = context.getSharedPreferences(HORIZONTAL_ADAPTATION_CACHE_PREFS, Context.MODE_PRIVATE)
-        val fallback = isLargeScreenOrFoldableConfiguration(context)
+        val fallback = isLargeScreenConfiguration(context)
         return if (prefs.contains(CACHE_KEY_HORIZONTAL_ADAPTATION)) {
             prefs.getBoolean(CACHE_KEY_HORIZONTAL_ADAPTATION, fallback)
         } else {
@@ -8075,8 +7587,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             preferences[KEY_FULLSCREEN_ASPECT_RATIO] = ratio.value
         }
     }
-
-
 
     /**
      *  圆角大小比例 (0.5 ~ 1.5, 默认 1.0)
@@ -8117,11 +7627,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
      * 未写入偏好时：平板/大屏设备默认开启侧边栏（与横屏适配的设备预设一致）；
      * 手机仍默认底栏。手机上即使为 true 也不会生效，因侧栏仍受 WindowSizeClass 门禁约束。
      */
-    fun getTabletUseSidebar(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences ->
-            preferences[KEY_TABLET_NAVIGATION_MODE]
-                ?: defaultTabletUseSidebar(isLargeScreenOrFoldableConfiguration(context))
-        }.distinctUntilChanged()
+    fun getTabletUseSidebar(context: Context): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 
     fun getSidebarAccountSwitcherEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
         .map { preferences -> preferences[KEY_SIDEBAR_ACCOUNT_SWITCHER_ENABLED] ?: true }.distinctUntilChanged()
@@ -8130,36 +7636,19 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         preferences: Preferences,
         defaultTabletUseSidebar: Boolean = false
     ): AppNavigationSettings {
-        val orderString = preferences[KEY_BOTTOM_BAR_ORDER] ?: DEFAULT_BOTTOM_BAR_ORDER
-        val tabsString = preferences[KEY_BOTTOM_BAR_VISIBLE_TABS] ?: DEFAULT_BOTTOM_BAR_VISIBLE_TABS
-        val order = orderString.split(",").filter { it.isNotBlank() }
-        val visible = tabsString.split(",").filter { it.isNotBlank() }
-        val savedVisibility = BottomBarVisibilityMode.fromValue(
-            preferences[KEY_BOTTOM_BAR_VISIBILITY_MODE] ?: BottomBarVisibilityMode.ALWAYS_VISIBLE.value
-        )
-        // 用户选择的整栏显隐策略优先；Dock 收缩不能将下滑隐藏改成始终显示。
         return AppNavigationSettings(
-            liquidIndicatorWobbleEnabled =
-                preferences[com.android.purebilibili.core.store.navigation.liquidIndicatorWobblePreferencesKey] ?: true,
-            bottomBarVisibilityMode = savedVisibility,
-            savedBottomBarVisibilityMode = savedVisibility,
-            phoneDockPlacement = com.android.purebilibili.core.store.navigation.PhoneDockPlacement.fromValue(
-                preferences[com.android.purebilibili.core.store.navigation.phoneDockPlacementPreferencesKey]
-            ),
+            liquidIndicatorWobbleEnabled = false,
+            bottomBarVisibilityMode = BottomBarVisibilityMode.ALWAYS_VISIBLE,
+            savedBottomBarVisibilityMode = BottomBarVisibilityMode.ALWAYS_VISIBLE,
+            phoneDockPlacement = com.android.purebilibili.core.store.navigation.PhoneDockPlacement.Horizontal,
             sidebarPlacement = com.android.purebilibili.core.store.navigation.SidebarPlacement.fromValue(
                 preferences[com.android.purebilibili.core.store.navigation.sidebarPlacementPreferencesKey]
             ),
-            bottomBarOrder = order,
-            bottomBarVisibleTabs = visible.toSet(),
-            orderedVisibleTabIds = resolveOrderedVisibleBottomTabs(order, visible),
-            bottomBarItemColors = parseBottomBarItemColors(preferences[KEY_BOTTOM_BAR_ITEM_COLORS] ?: ""),
-            bottomBarItemLabels = parseBottomBarItemLabels(
-                preferences[bottomBarItemLabelsPreferencesKey].orEmpty()
-            ),
-            tabletUseSidebar = preferences[KEY_TABLET_NAVIGATION_MODE] ?: defaultTabletUseSidebar,
-            sidebarExpanded = preferences[KEY_SIDEBAR_EXPANDED] ?: true,
-            sidebarAccountSwitcherEnabled =
-                preferences[KEY_SIDEBAR_ACCOUNT_SWITCHER_ENABLED] ?: true,
+            bottomBarItemColors = emptyMap(),
+            bottomBarItemLabels = emptyMap(),
+            tabletUseSidebar = false,
+            sidebarExpanded = false,
+            sidebarAccountSwitcherEnabled = false,
             predictiveBackEnabled = preferences[KEY_PREDICTIVE_BACK_ENABLED] ?: true,
             predictiveBackAnimationStyle = preferences[KEY_PREDICTIVE_BACK_ANIMATION_STYLE] ?: "miuix",
             predictiveBackExitDirection =
@@ -8173,16 +7662,6 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             startupBottomTabId =
                 preferences[com.android.purebilibili.core.store.navigation.startupBottomTabIdPreferencesKey].orEmpty(),
         )
-    }
-
-    private fun resolveOrderedVisibleBottomTabs(
-        order: List<String>,
-        visible: List<String>
-    ): List<String> {
-        val visibleSet = visible.toSet()
-        val orderedVisible = order.filter { it in visibleSet }
-        val missingVisible = visible.filterNot { it in orderedVisible }
-        return orderedVisible + missingVisible
     }
 
     @Volatile
@@ -8476,25 +7955,4 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         )
     }
 
-    // ========== 分享/备份设置注册表（委托 SettingsShareRegistry） ==========
-    fun getShareableSettingsEntryDefinitions(): List<SettingsShareEntryDefinition> =
-        SettingsShareRegistry.getShareableSettingsEntryDefinitions()
-
-    fun getLiquidGlassShareableSettingsEntryDefinitions(): List<SettingsShareEntryDefinition> =
-        SettingsShareRegistry.getLiquidGlassShareableSettingsEntryDefinitions()
-
-    suspend fun exportShareableSettingsSnapshot(context: Context): Map<String, JsonElement> =
-        SettingsShareRegistry.exportShareableSettingsSnapshot(context)
-
-    suspend fun exportLiquidGlassShareableSettingsSnapshot(context: Context): Map<String, JsonElement> =
-        SettingsShareRegistry.exportLiquidGlassShareableSettingsSnapshot(context)
-
-    suspend fun applyShareableSettingsSnapshot(
-        context: Context,
-        settings: Map<String, JsonElement>
-    ): SettingsShareApplyResult =
-        SettingsShareRegistry.applyShareableSettingsSnapshot(context, settings)
-
-    internal suspend fun reconcileRestoredSettings(context: Context) =
-        SettingsShareRegistry.reconcileRestoredSettings(context)
 }

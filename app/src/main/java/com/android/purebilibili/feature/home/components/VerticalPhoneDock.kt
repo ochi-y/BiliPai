@@ -94,7 +94,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.zIndex
 import com.android.purebilibili.R
-import com.android.purebilibili.core.plugin.skin.rememberSkinRegionLuminance
 import com.android.purebilibili.core.store.HomeSettings
 import com.android.purebilibili.core.store.navigation.PhoneDockPlacement
 import com.android.purebilibili.core.ui.AppActionHaptics
@@ -136,15 +135,9 @@ import com.android.purebilibili.feature.home.components.liquid.rememberCombinedB
 import com.android.purebilibili.feature.home.components.miuix.DampedDragAnimation
 import com.android.purebilibili.feature.home.components.miuix.DampedDragTrackingMode
 import com.android.purebilibili.feature.home.components.miuix.InteractiveHighlight
-import dev.chrisbanes.haze.HazeState
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
-import top.yukonga.miuix.kmp.theme.LocalContentColor as MiuixLocalContentColor
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import com.android.purebilibili.core.ui.toCachedImageVector
-import top.yukonga.miuix.kmp.icon.symbol.Search
 
 
 internal val VerticalPhoneDockEdgePadding = 8.dp
@@ -195,8 +188,7 @@ internal fun VerticalPhoneDock(
     isPagerNavigatingProvider: (() -> Boolean)? = null,
     motionTier: MotionTier = MotionTier.Normal,
     forceLowBlurBudget: Boolean = false,
-    backdrop: Backdrop?,
-    hazeState: HazeState?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     modifier: Modifier = Modifier,
 ) {
     val searchAnchor = LocalSideDockSearchAnchor.current
@@ -326,7 +318,7 @@ internal fun VerticalPhoneDock(
     val visualWorkAllowed = LocalVisualWorkAllowed.current
     val animate = visualWorkAllowed && !reducedMotion && LocalComponentMotionEnabled.current
 
-    val blurEnabled = hazeState != null
+    val blurEnabled = false
     val glassEnabled = resolveAndroidNativeBottomBarGlassEnabled(
         liquidGlassEnabled = sharedLiquidGlassEnabled,
         blurEnabled = blurEnabled,
@@ -343,9 +335,7 @@ internal fun VerticalPhoneDock(
     val blurActive = !effectiveGlassEnabled && allowBackdrop && blurEnabled
 
     val isDarkTheme = resolveBottomBarDarkTheme(
-        if (iconStyle == SharedFloatingBottomBarIconStyle.MIUIX) {
-            AppSurfaceTokens.background()
-        } else {
+        run {
             AppSurfaceTokens.chromeBackground()
         }
     )
@@ -365,9 +355,7 @@ internal fun VerticalPhoneDock(
         darkTheme = isDarkTheme,
     )
     val blurIntensity = currentUnifiedBlurIntensity()
-    val baseSurfaceColor = if (iconStyle == SharedFloatingBottomBarIconStyle.MIUIX) {
-        AppSurfaceTokens.surfaceContainer()
-    } else {
+    val baseSurfaceColor = run {
         MaterialTheme.colorScheme.surfaceContainer
     }
     val rawContainerColor = resolveAndroidNativeFloatingBottomBarContainerColor(
@@ -416,11 +404,6 @@ internal fun VerticalPhoneDock(
         iconStyle = iconStyle,
         hasSkinDecoration = uiSkinDecoration != null,
     )
-    val sampledTailLum by rememberSkinRegionLuminance(
-        filePath = uiSkinDecoration?.bottomTrimImagePath,
-        topFraction = 0.35f,
-        bottomFraction = 1f,
-    )
     val skinContentColors = resolveBottomBarSkinContentColors(
         selectedColor = uiSkinDecoration?.bottomSelectedTint
             ?.takeUnless { it == Color.Unspecified }
@@ -430,7 +413,7 @@ internal fun VerticalPhoneDock(
             ?: selection.unselectedContent,
         skinTrimTint = resolveEffectiveSkinBackdropReferenceColor(
             skinTrimTint = uiSkinDecoration?.bottomTrimTint,
-            sampledTailLuminance = sampledTailLum,
+            sampledTailLuminance = null,
         ),
     )
     val readableContentColor = AppContentColors.primaryText()
@@ -600,7 +583,7 @@ internal fun VerticalPhoneDock(
                         readabilitySurfaceColor = AppSurfaceTokens.background(),
                     )
                 )
-                blurActive && hazeState != null -> Box(
+                blurActive && false -> Box(
                     background.biliPaiFloatingDockShell(
                         backdrop = null,
                         containerColor = containerColor,
@@ -608,7 +591,6 @@ internal fun VerticalPhoneDock(
                         shape = shellShape,
                         enabled = false,
                         blurEnabled = true,
-                        hazeState = hazeState,
                         motionTier = motionTier,
                         forceLowBlurBudget = forceLowBlurBudget,
                     )
@@ -810,7 +792,6 @@ internal fun VerticalPhoneDock(
                         shape = shellShape,
                         enabled = glassBackdrop != null,
                         blurEnabled = blurActive,
-                        hazeState = hazeState,
                         motionTier = motionTier,
                         forceLowBlurBudget = forceLowBlurBudget,
                         liquidGlassTuning = liquidGlassTuning,
@@ -926,9 +907,7 @@ private fun VerticalDockAnchorButton(
                     )
                     isSearchSelected -> AppIcon(
                         imageVector = com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull("Search")
-                            ?: if (iconStyle == SharedFloatingBottomBarIconStyle.MIUIX) {
-                                MiuixIcons.Symbol.Search.toCachedImageVector()
-                            } else {
+                            ?: run {
                                 Icons.Outlined.Search
                             },
                         contentDescription = null,
@@ -936,9 +915,7 @@ private fun VerticalDockAnchorButton(
                         modifier = Modifier.size(22.dp),
                     )
                     else -> AppIcon(
-                        imageVector = if (iconStyle == SharedFloatingBottomBarIconStyle.MIUIX) {
-                            resolveHomeNavigationBarIcon(currentItem, selected = true)
-                        } else {
+                        imageVector = run {
                             resolveMaterialBottomBarIcon(currentItem, selected = true)
                         },
                         contentDescription = null,
@@ -975,7 +952,7 @@ private fun VerticalDockEntries(
     interactive: Boolean,
     darkTheme: Boolean,
     glassEnabled: Boolean,
-    glassBackdrop: Backdrop?,
+    glassBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidGlassTuning: LiquidGlassTuning,
     animate: Boolean,
     maxHeight: Dp,
@@ -1258,18 +1235,6 @@ private fun VerticalDockEntries(
         glassBackdrop
     }
 
-    val pillHighlight = if (isLiquidGlassMode) {
-        rememberBiliPaiGravityHighlight(
-            extraDegrees = 90f,
-            width = resolveDockPillHighlightWidthDp(
-                indicatorWidthDp = indicatorHeight.value,
-                indicatorHeightDp = indicatorWidth.value,
-            ).dp,
-            active = animate && combinedBackdrop != null && indicator.pressProgress > 0.001f && gravityGate.active,
-        )
-    } else {
-        null
-    }
     val wobble = rememberLiquidIndicatorWobble(
         // 手动拖动沿用一次位置吸附及缩放收尾。额外形变留给独立的点按和分页。
         enabled = animate && isLiquidGlassMode && !manualMotion,
@@ -1371,9 +1336,7 @@ private fun VerticalDockEntries(
                 val routeSelected = selectedIndex == searchIndex
                 val searchLabel = stringResource(R.string.common_search)
                 val searchIcon = com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull("Search")
-                    ?: if (iconStyle == SharedFloatingBottomBarIconStyle.MIUIX) {
-                        MiuixIcons.Symbol.Search.toCachedImageVector()
-                    } else {
+                    ?: run {
                         Icons.Outlined.Search
                     }
                 val slotAlpha: () -> Float = {
@@ -1480,7 +1443,6 @@ private fun VerticalDockEntries(
                                 recoilStretch(),
                             )
                         },
-                        highlightProvider = { pillHighlight?.value },
                         highlightAlphaProvider = { indicator.pressProgress },
                         vertical = true,
                         gapOnlyDispersion = false,
@@ -1569,7 +1531,6 @@ private fun VerticalDockSlot(
     ) {
         val columnScope = this
         CompositionLocalProvider(
-            MiuixLocalContentColor provides contentColor,
             M3LocalContentColor provides contentColor,
             LocalFloatingBottomBarContentColor provides contentColor,
             LocalFloatingBottomBarSelectedContentColor provides selectedColor,

@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import top.yukonga.miuix.kmp.blur.Backdrop
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -58,7 +57,7 @@ class AppGlassMenuRequest(
     val title: String,
     val onDismissRequest: () -> Unit,
     val content: @Composable (AppGlassMenuScope) -> Unit,
-    val backdrop: () -> Backdrop? = { null },
+    val backdrop: () -> androidx.compose.ui.graphics.layer.GraphicsLayer? = { null },
     val sourceLayer: GraphicsLayer? = null,
     val carriedPress: AppSingleChoicePopupPress? = null,
     val sourceBounds: () -> Rect? = { null },
@@ -85,7 +84,7 @@ class AppGlassMenuScope(
     val register: (Any, LayoutCoordinates, Boolean, Boolean, () -> Unit) -> Unit,
     val unregister: (Any) -> Unit,
     val dispatch: (action: () -> Unit, dismiss: Boolean) -> Unit,
-    val backdrop: Backdrop? = null,
+    val backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     val fitWholeItems: Boolean = false,
 )
 
@@ -93,7 +92,7 @@ val LocalAppGlassMenuActive = compositionLocalOf { false }
 /** True only inside a rendered glass popup, not in the app content underneath it. */
 val LocalAppGlassMenuScrollableContent = compositionLocalOf { false }
 
-val LocalAppGlassMenuBackdrop = compositionLocalOf<Backdrop?> { null }
+val LocalAppGlassMenuBackdrop = compositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
 /** 媒体控件可显式指定深色材质；普通页面沿用宿主主题。 */
 val LocalAppGlassMenuDarkTheme = compositionLocalOf<Boolean?> { null }
 

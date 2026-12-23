@@ -1,7 +1,7 @@
 package com.android.purebilibili.feature.plugin
 
-import com.android.purebilibili.plugin.sdk.Plugin
-import com.android.purebilibili.plugin.sdk.RecommendationStrategy
+import com.android.purebilibili.core.contracts.Plugin
+import com.android.purebilibili.core.contracts.RecommendationStrategy
 import kotlinx.coroutines.flow.StateFlow
 
 /** Host-only settings controls, available even when recommendation execution is disabled. */

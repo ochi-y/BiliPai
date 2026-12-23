@@ -89,7 +89,6 @@ import com.android.purebilibili.core.ui.AppPopupSurfaceType
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.ui.LocalSystemReduceMotion
-import com.android.purebilibili.core.ui.ModalWindowBlurBehindEffect
 import com.android.purebilibili.core.ui.components.AppButton
 import com.android.purebilibili.core.ui.components.AppCircularProgressIndicator
 import com.android.purebilibili.core.ui.components.AppFilterChip
@@ -168,7 +167,7 @@ internal fun CacheClearConfirmDialog(
             dismissOnClickOutside = !isClearing
         )
     ) {
-        ModalWindowBlurBehindEffect(enabled = true)
+
         BackHandler(enabled = isClearing) { /* 实际任务完成前禁止取消，避免把部分清理显示为成功。 */ }
         BoxWithConstraints(
             Modifier

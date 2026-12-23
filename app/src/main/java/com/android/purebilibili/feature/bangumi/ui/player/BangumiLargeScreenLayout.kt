@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.components.AppVerticalDivider
 import com.android.purebilibili.core.ui.components.LocalContentImageDarkTheme
-import com.android.purebilibili.core.ui.foldable.FoldableHingePaneSide
 import com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

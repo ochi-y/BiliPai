@@ -7,7 +7,6 @@ import com.android.purebilibili.core.util.localizedString
 internal const val MEDIA_PLAYBACK_NOTIFICATION_CHANNEL_ID = "media_playback_channel"
 internal const val DOWNLOAD_NOTIFICATION_CHANNEL_ID = "download_channel"
 internal const val LIVE_UPDATE_NOTIFICATION_CHANNEL_ID = "live_update_channel"
-internal const val SPONSOR_BLOCK_NOTIFICATION_CHANNEL_ID = "sponsor_block_channel"
 internal const val JSON_PLUGIN_STATS_NOTIFICATION_CHANNEL_ID = "json_plugin_stats_channel"
 internal const val MESSAGE_NOTIFICATION_CHANNEL_ID = "message_notification_channel"
 internal const val MESSAGE_NOTIFICATION_SERVICE_CHANNEL_ID = "message_notification_service_channel"
@@ -48,12 +47,6 @@ internal fun resolveAppNotificationChannels(): List<AppNotificationChannelSpec> 
             importance = NotificationManager.IMPORTANCE_DEFAULT,
             showBadge = false,
             silent = true
-        ),
-        AppNotificationChannelSpec(
-            id = SPONSOR_BLOCK_NOTIFICATION_CHANNEL_ID,
-            name = localizedString(R.string.w15_ch_sb_name, "空降助手"),
-            description = localizedString(R.string.w15_ch_sb_desc, "显示空降助手每日节省时间汇总"),
-            importance = NotificationManager.IMPORTANCE_LOW
         ),
         AppNotificationChannelSpec(
             id = JSON_PLUGIN_STATS_NOTIFICATION_CHANNEL_ID,

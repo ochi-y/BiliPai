@@ -5,7 +5,7 @@ import com.android.purebilibili.data.repository.HomeFeedSource
 import com.android.purebilibili.data.repository.HomeFeedSourceCursors
 import com.android.purebilibili.data.repository.HomeStartupFeedKey
 import com.android.purebilibili.data.repository.VideoRepository
-import com.android.purebilibili.plugin.sdk.FeedKind
+import com.android.purebilibili.core.contracts.FeedKind
 
 internal data class HomeFeedVideoResponse(
     val videos: List<VideoItem>,

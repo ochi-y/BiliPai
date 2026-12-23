@@ -62,8 +62,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
-import dev.chrisbanes.haze.HazeState
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
 import com.android.purebilibili.core.ui.rememberAppBackIcon
 import com.android.purebilibili.core.ui.rememberAppChevronDownIcon
 import com.android.purebilibili.core.ui.rememberAppChevronUpIcon
@@ -83,12 +81,9 @@ import com.android.purebilibili.feature.dynamic.isDynamicUpPanelShortcut
 import com.android.purebilibili.feature.dynamic.resolveDynamicUpPanelMenu
 import com.android.purebilibili.feature.dynamic.rememberDynamicWallpaperColor
 import com.android.purebilibili.feature.dynamic.resolveDynamicSidebarWidth
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
 import com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource
-import com.android.purebilibili.core.ui.blur.recoverableBlurEnabled
 import com.android.purebilibili.feature.home.components.BiliPaiImmersiveTopBar
 import com.android.purebilibili.feature.home.components.shouldUseBiliPaiProgressiveTopBlur
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.feature.dynamic.resolveDynamicSidebarDividerTopOffset
 import com.android.purebilibili.feature.dynamic.resolveDynamicSidebarReturnHeaderHeightDp
 import com.android.purebilibili.feature.dynamic.SidebarUser
@@ -188,7 +183,7 @@ fun DynamicSidebar(
     onToggleExpand: () -> Unit,
     topPadding: androidx.compose.ui.unit.Dp, // 新增：内部处理顶部间距
     onBackClick: () -> Unit, // 新增：返回按钮回调
-    chromeBackdrop: top.yukonga.miuix.kmp.blur.Backdrop? = null,
+    chromeBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     modifier: Modifier = Modifier
 ) {
     val animatedWidth by animateFloatAsState(
@@ -197,7 +192,6 @@ fun DynamicSidebar(
     )
 
     // 模糊状态
-    val sidebarHazeState = rememberRecoverableHazeState()
 
     // 读取模糊强度设置
     val blurIntensity = currentUnifiedBlurIntensity()
@@ -214,7 +208,7 @@ fun DynamicSidebar(
     ) rememberChromeBackdropSource() else null
     val sidebarBackdrop = sidebarBackdropSource?.takeIf { it.isReady }?.backdrop
     val headerBlurActive = themeConfig.headerBlurEnabled && !glassWallpaperSidebar &&
-        recoverableBlurEnabled(sidebarHazeState)
+        false
     val wallpaperSource = LocalGlobalWallpaperBackdropSource.current
     val returnIconBackdrop = if (themeConfig.liquidGlassEnabled) {
         // Sample the sidebar list so avatars behind the back button remain visible
@@ -311,7 +305,7 @@ fun DynamicSidebar(
                         if (glassWallpaperSidebar ||
                             !com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current
                         ) Modifier
-                        else Modifier.hazeSourceCompat(sidebarHazeState)
+                        else Modifier
                     )
             ) {
                 users.firstOrNull { isDynamicUpPanelAllShortcut(it.uid) }?.let { allUser ->
@@ -431,7 +425,7 @@ fun DynamicSidebar(
                     .fillMaxWidth()
                     .height(topPadding + returnHeaderHeight)
                     .then(
-                        if (headerBlurActive) Modifier.unifiedBlur(sidebarHazeState)
+                        if (headerBlurActive) Modifier
                         else Modifier
                     )
                     .background(

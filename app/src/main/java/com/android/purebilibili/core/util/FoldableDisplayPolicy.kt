@@ -75,49 +75,6 @@ internal data class AppDisplayContextInput(
 )
 
 internal fun resolveAppDisplayContext(input: AppDisplayContextInput): AppDisplayContext {
-    val currentShortSideDp = minOf(
-        input.currentWindowWidthDp,
-        input.currentWindowHeightDp,
-    )
-    val maximumShortSideDp = if (
-        input.maximumWindowWidthDp != null &&
-        input.maximumWindowHeightDp != null
-    ) {
-        minOf(input.maximumWindowWidthDp, input.maximumWindowHeightDp)
-    } else {
-        null
-    }
-
-    val (role, basis) = when {
-        // A FoldingFeature exists only inside the current window, so this is direct evidence
-        // that the activity is running on the foldable's inner display.
-        input.hasCurrentFoldingFeature ->
-            AppFoldableDisplayRole.Inner to AppFoldableDetectionBasis.CurrentFoldingFeature
-
-        // Multi-window bounds do not describe a physical display. Keep the foldable identity,
-        // but do not guess cover versus inner from a resized app window.
-        input.hasHingeAngleSensor && input.isInMultiWindowMode ->
-            AppFoldableDisplayRole.UnknownFoldable to AppFoldableDetectionBasis.HingeAngleSensor
-
-        input.hasHingeAngleSensor && currentShortSideDp < LARGE_SCREEN_SMALLEST_WIDTH_DP ->
-            AppFoldableDisplayRole.Cover to AppFoldableDetectionBasis.HingeAngleSensor
-
-        input.hasHingeAngleSensor ->
-            AppFoldableDisplayRole.Inner to AppFoldableDetectionBasis.HingeAngleSensor
-
-        // Some vendor builds omit the hinge-angle feature. Retain the existing metrics signal
-        // only as a low-confidence, full-window fallback; never use it in multi-window mode.
-        !input.isInMultiWindowMode &&
-            // 平板内容区可能被系统栏压到 600dp 以下，不能仅凭这个差值推断为外屏。
-            input.smallestScreenWidthDp < LARGE_SCREEN_SMALLEST_WIDTH_DP &&
-            maximumShortSideDp != null &&
-            maximumShortSideDp >= LARGE_SCREEN_SMALLEST_WIDTH_DP &&
-            currentShortSideDp < LARGE_SCREEN_SMALLEST_WIDTH_DP ->
-            AppFoldableDisplayRole.Cover to AppFoldableDetectionBasis.WindowMetricsFallback
-
-        else -> AppFoldableDisplayRole.Standard to AppFoldableDetectionBasis.None
-    }
-
     return AppDisplayContext(
         currentWindowWidthDp = input.currentWindowWidthDp,
         currentWindowHeightDp = input.currentWindowHeightDp,
@@ -126,14 +83,12 @@ internal fun resolveAppDisplayContext(input: AppDisplayContextInput): AppDisplay
         displayModeWidthPx = input.displayModeWidthPx,
         displayModeHeightPx = input.displayModeHeightPx,
         displayRotation = input.displayRotation,
-        foldableDisplayRole = role,
         naturalOrientation = resolveDisplayNaturalOrientation(
             configurationOrientation = input.configurationOrientation,
             displayRotation = input.displayRotation,
             displayModeWidthPx = input.displayModeWidthPx,
             displayModeHeightPx = input.displayModeHeightPx,
         ),
-        detectionBasis = basis,
         isInMultiWindowMode = input.isInMultiWindowMode,
         smallestScreenWidthDp = input.smallestScreenWidthDp,
         foldPosture = input.foldPosture,
@@ -212,7 +167,6 @@ internal fun Activity.resolveAppDisplayContext(
         else windowManager.defaultDisplay
     }.getOrNull()
     val displayMode = runCatching { currentDisplay?.mode }.getOrNull()
-    val hasHingeAngleSensor = hasFoldableHingeAngleSensor()
 
     return resolveAppDisplayContext(
         AppDisplayContextInput(
@@ -226,131 +180,11 @@ internal fun Activity.resolveAppDisplayContext(
             displayModeWidthPx = displayMode?.physicalWidth,
             displayModeHeightPx = displayMode?.physicalHeight,
             hasCurrentFoldingFeature = hasCurrentFoldingFeature,
-            hasHingeAngleSensor = hasHingeAngleSensor,
             isInMultiWindowMode = isInMultiWindowMode,
             foldPosture = foldPosture,
         )
     )
 }
 
-internal fun Context.hasFoldableHingeAngleSensor(): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
-    if (declaresFoldableHingeAngleSensor()) return true
-    val sensorManager = getSystemService(SensorManager::class.java) ?: return false
-    return sensorManager.findFoldableHingeAngleSensors().isNotEmpty()
-}
-
-internal fun Context.declaresFoldableHingeAngleSensor(): Boolean = runCatching {
-    packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
-}.getOrDefault(false)
-
-internal fun isVendorFoldableHingeSensor(
-    type: Int,
-    name: String,
-    stringType: String,
-    maximumRange: Float,
-    reportingMode: Int,
-): Boolean {
-    if (type < Sensor.TYPE_DEVICE_PRIVATE_BASE) return false
-    val combined = "$name $stringType".lowercase()
-    val hasAngleTerm = combined.contains("angle") || combined.contains("deg")
-    // 排除 fold_status / hall_state / 副屏光感 / 副屏 IMU 等非角度传感器，避免枚举状态值（如 0.0）抢占铰链角度源。
-    val isNonAngleSensor = combined.contains("status") ||
-        combined.contains("state") ||
-        combined.contains("switch") ||
-        combined.contains("detect") ||
-        combined.contains("light") ||
-        combined.contains("ambient") ||
-        combined.contains("als") ||
-        combined.contains("cct") ||
-        combined.contains("prox") ||
-        combined.contains("sar") ||
-        combined.contains("acc") ||
-        combined.contains("gyro") ||
-        combined.contains("mag") ||
-        combined.contains("temp")
-    if (isNonAngleSensor && !hasAngleTerm) return false
-    val matchesKeyword = combined.contains("hinge") ||
-        combined.contains("fold") ||
-        (hasAngleTerm && (
-            combined.contains("hall") ||
-                combined.contains("posture") ||
-                combined.contains("screen") ||
-                combined.contains("lid") ||
-                combined.contains("flip") ||
-                combined.contains("dual") ||
-                combined.contains("duo")
-            ))
-    if (!matchesKeyword) return false
-    val rangeOk = maximumRange.isFinite() && (maximumRange in 150f..360f || maximumRange == 0f)
-    return rangeOk && (
-        reportingMode == Sensor.REPORTING_MODE_CONTINUOUS ||
-            reportingMode == Sensor.REPORTING_MODE_ON_CHANGE
-        )
-}
-
-internal fun isSuspiciousFoldableDiagnosticSensor(
-    type: Int,
-    name: String,
-    stringType: String,
-): Boolean {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && type == Sensor.TYPE_HINGE_ANGLE) {
-        return true
-    }
-    val combined = "$name $stringType".lowercase()
-    return combined.contains("hinge") ||
-        combined.contains("fold") ||
-        combined.contains("posture") ||
-        combined.contains("hall") ||
-        combined.contains("flip") ||
-        combined.contains("lid") ||
-        combined.contains("duo") ||
-        (combined.contains("angle") && type >= Sensor.TYPE_DEVICE_PRIVATE_BASE)
-}
-
-internal fun SensorManager.findFoldableHingeAngleSensors(): List<Sensor> {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()
-    val allSensors = runCatching { getSensorList(Sensor.TYPE_ALL) }.getOrNull().orEmpty()
-    val standardSensors = listOfNotNull(
-        getDefaultSensor(Sensor.TYPE_HINGE_ANGLE, false),
-        getDefaultSensor(Sensor.TYPE_HINGE_ANGLE, true),
-    ) + allSensors.filter { it.type == Sensor.TYPE_HINGE_ANGLE }
-    val vendorSensors = allSensors.filter { sensor ->
-        isVendorFoldableHingeSensor(
-            type = sensor.type,
-            name = sensor.name.orEmpty(),
-            stringType = sensor.stringType.orEmpty(),
-            maximumRange = sensor.maximumRange,
-            reportingMode = sensor.reportingMode,
-        )
-    }
-    return (standardSensors.sortedBy { it.isWakeUpSensor } + vendorSensors)
-        .distinctBy { Triple(it.type, it.name, it.isWakeUpSensor) }
-}
-
-internal fun SensorManager.findSuspiciousUnmatchedFoldableSensors(
-    matched: List<Sensor>,
-): List<Sensor> {
-    val matchedKeys = matched.mapTo(HashSet()) { Triple(it.type, it.name, it.isWakeUpSensor) }
-    val allSensors = runCatching { getSensorList(Sensor.TYPE_ALL) }.getOrNull().orEmpty()
-    return allSensors.filter { sensor ->
-        Triple(sensor.type, sensor.name, sensor.isWakeUpSensor) !in matchedKeys &&
-            isSuspiciousFoldableDiagnosticSensor(
-                type = sensor.type,
-                name = sensor.name.orEmpty(),
-                stringType = sensor.stringType.orEmpty(),
-            )
-    }.distinctBy { Triple(it.type, it.name, it.isWakeUpSensor) }
-}
-
-internal fun Context.isLargeScreenOrFoldableConfiguration(): Boolean {
-    return resolveLargeScreenOrFoldableConfiguration(
-        smallestScreenWidthDp = resources.configuration.smallestScreenWidthDp,
-        hasHingeAngleSensor = declaresFoldableHingeAngleSensor(),
-    )
-}
-
-internal fun resolveLargeScreenOrFoldableConfiguration(
-    smallestScreenWidthDp: Int,
-    hasHingeAngleSensor: Boolean,
-): Boolean = smallestScreenWidthDp >= LARGE_SCREEN_SMALLEST_WIDTH_DP || hasHingeAngleSensor
+internal fun android.content.Context.isLargeScreenConfiguration(): Boolean =
+    resources.configuration.smallestScreenWidthDp >= LARGE_SCREEN_SMALLEST_WIDTH_DP

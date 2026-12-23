@@ -22,7 +22,6 @@ internal fun settingItemPath(item: PlaybackSettingItem): String {
         SettingsSearchFocusIds.PLAYBACK_MINI_PLAYER -> localizedString(R.string.pb_section_mini_bg, "小窗与后台")
         SettingsSearchFocusIds.PLAYBACK_NETWORK -> localizedString(R.string.pb_section_network_quality, "网络与画质")
         SettingsSearchFocusIds.PLAYBACK_DATA_SAVER -> localizedString(R.string.pb_jump_data_saver, "省流量")
-        SettingsSearchFocusIds.PLAYBACK_DEBUG -> localizedString(R.string.settings_group_player, "播放器")
         SettingsSearchFocusIds.PLAYBACK_INTERACTION -> localizedString(R.string.pb_jump_interaction, "字幕与连播")
         SettingsSearchFocusIds.PLAYBACK_COMMENTS -> localizedString(R.string.pb_jump_comments, "互动与评论")
         SettingsSearchFocusIds.PLAYBACK_FULLSCREEN -> localizedString(R.string.pb_page_fullscreen, "全屏与手势")

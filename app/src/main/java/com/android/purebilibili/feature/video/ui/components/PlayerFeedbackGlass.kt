@@ -42,7 +42,7 @@ internal fun Modifier.playerFeedbackSurface(
     shape: Shape,
     fallback: Color,
     respectAlpha: Boolean = false,
-    source: top.yukonga.miuix.kmp.blur.Backdrop? = null,
+    source: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ): Modifier {
     if (!playerFeedbackGlassEnabled()) return background(fallback, shape)
     val capture = LocalPlayerFeedbackCapture.current

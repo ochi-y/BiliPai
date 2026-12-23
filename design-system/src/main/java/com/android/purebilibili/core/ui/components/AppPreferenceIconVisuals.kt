@@ -39,7 +39,7 @@ fun useColorfulPreferenceIcons(): Boolean = resolveUsesColorfulPreferenceIcons(
 
 internal fun resolveUsesColorfulPreferenceIcons(style: AppIconStyle, uiStyle: AppUiStyle, settingsScope: Boolean): Boolean = when (style) {
     AppIconStyle.SOFT_COLORFUL, AppIconStyle.VIVID_COLORFUL -> true
-    AppIconStyle.AUTO -> uiStyle == AppUiStyle.MIUIX && settingsScope
+    AppIconStyle.AUTO -> false && settingsScope
     else -> false
 }
 

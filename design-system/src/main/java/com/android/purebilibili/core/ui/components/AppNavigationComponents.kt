@@ -19,24 +19,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import top.yukonga.miuix.kmp.basic.Badge as MiuixBadge
-import top.yukonga.miuix.kmp.basic.BadgeDefaults as MiuixBadgeDefaults
-import top.yukonga.miuix.kmp.basic.NavigationBar as MiuixNavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarDefaults as MiuixNavigationBarDefaults
-import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode as MiuixNavigationBarDisplayMode
-import top.yukonga.miuix.kmp.basic.NavigationBarItem as MiuixNavigationBarItem
-import top.yukonga.miuix.kmp.basic.NavigationBarItemColors as MiuixNavigationBarItemColors
-import top.yukonga.miuix.kmp.basic.NavigationRail as MiuixNavigationRail
-import top.yukonga.miuix.kmp.basic.NavigationRailDefaults as MiuixNavigationRailDefaults
-import top.yukonga.miuix.kmp.basic.NavigationRailItem as MiuixNavigationRailItem
-import top.yukonga.miuix.kmp.basic.NavigationRailValue as MiuixNavigationRailValue
-import top.yukonga.miuix.kmp.basic.rememberNavigationRailState as rememberMiuixNavigationRailState
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.flow.drop
 
 @Composable
@@ -88,30 +76,16 @@ enum class AppPlatformNavigationBarDisplayMode {
     ICON_WITH_SELECTED_LABEL,
 }
 
-private fun AppPlatformNavigationBarDisplayMode.toMiuixDisplayMode(): MiuixNavigationBarDisplayMode =
-    when (this) {
-        AppPlatformNavigationBarDisplayMode.ICON_AND_TEXT -> MiuixNavigationBarDisplayMode.IconAndText
-        AppPlatformNavigationBarDisplayMode.ICON_ONLY -> MiuixNavigationBarDisplayMode.IconOnly
-        AppPlatformNavigationBarDisplayMode.ICON_WITH_SELECTED_LABEL ->
-            MiuixNavigationBarDisplayMode.IconWithSelectedLabel
-    }
 
 @Composable
 fun AppPlatformNavigationBar(
     modifier: Modifier = Modifier,
-    color: Color = MiuixTheme.colorScheme.surface,
+    color: Color = androidx.compose.material3.MaterialTheme.colorScheme.surface,
     showDivider: Boolean = true,
     defaultWindowInsetsPadding: Boolean = true,
     mode: AppPlatformNavigationBarDisplayMode = AppPlatformNavigationBarDisplayMode.ICON_AND_TEXT,
     content: @Composable RowScope.() -> Unit,
-) = MiuixNavigationBar(
-    modifier = modifier.focusGroup(),
-    color = color,
-    showDivider = showDivider,
-    defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-    mode = mode.toMiuixDisplayMode(),
-    content = content,
-)
+) = androidx.compose.material3.NavigationBar(modifier = modifier, containerColor = color, content = content)
 
 @Composable
 fun RowScope.AppPlatformNavigationBarItem(
@@ -121,31 +95,22 @@ fun RowScope.AppPlatformNavigationBarItem(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: MiuixNavigationBarItemColors = MiuixNavigationBarDefaults.navigationBarItemColors(),
     badge: (@Composable () -> Unit)? = null,
-) = MiuixNavigationBarItem(
-    selected = selected,
-    onClick = onClick,
-    icon = icon,
-    label = label,
-    modifier = modifier
-        .appDesktopFocusableItemVisuals(enabled)
-        .semantics {
-            role = Role.Tab
-            this.selected = selected
-        },
-    enabled = enabled,
-    colors = colors,
-    badge = badge,
+) = AppNavigationBarItem(
+    selected, onClick, icon = {
+        androidx.compose.material3.BadgedBox(badge = { badge?.invoke() }) {
+            androidx.compose.material3.Icon(icon, label)
+        }
+    }, modifier = modifier, enabled = enabled, label = { androidx.compose.material3.Text(label) }
 )
 
 @Composable
 fun AppPlatformNavigationBadge(
     modifier: Modifier = Modifier,
-    containerColor: Color = MiuixBadgeDefaults.containerColor,
-    contentColor: Color = MiuixBadgeDefaults.contentColor,
+    containerColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+    contentColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.onError,
     content: @Composable (RowScope.() -> Unit)? = null,
-) = MiuixBadge(
+) = androidx.compose.material3.Badge(
     modifier = modifier,
     containerColor = containerColor,
     contentColor = contentColor,
@@ -158,50 +123,13 @@ fun AppPlatformNavigationRail(
     initiallyExpanded: Boolean = expanded,
     onExpandedChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
-    color: Color = MiuixTheme.colorScheme.surface,
+    color: Color = androidx.compose.material3.MaterialTheme.colorScheme.surface,
     showDivider: Boolean = true,
-    minWidth: Dp = MiuixNavigationRailDefaults.MinWidth,
-    expandedWidth: Dp = MiuixNavigationRailDefaults.ExpandedWidth,
+    minWidth: Dp = 80.dp,
+    expandedWidth: Dp = 160.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val latestOnExpandedChange = rememberUpdatedState(onExpandedChange)
-    if (expanded) {
-        // 可展开重载：state 非空（新版 miuix 将 state 参数改为非空并拆分出非展开重载）。
-        val state = rememberMiuixNavigationRailState(
-            if (initiallyExpanded) {
-                MiuixNavigationRailValue.Expanded
-            } else {
-                MiuixNavigationRailValue.Collapsed
-            }
-        )
-        LaunchedEffect(state) {
-            snapshotFlow { state.currentValue }
-                .drop(1)
-                .collect {
-                    latestOnExpandedChange.value(it == MiuixNavigationRailValue.Expanded)
-                }
-        }
-        MiuixNavigationRail(
-            modifier = modifier.focusGroup(),
-            state = state,
-            color = color,
-            showDivider = showDivider,
-            minWidth = minWidth,
-            expandedWidth = expandedWidth,
-            content = content,
-        )
-    } else {
-        // 经典收起布局：非展开重载（等价于旧版 state = null）。
-        MiuixNavigationRail(
-            modifier = modifier.focusGroup(),
-            expanded = false,
-            color = color,
-            showDivider = showDivider,
-            minWidth = minWidth,
-            expandedWidth = expandedWidth,
-            content = content,
-        )
-    }
+    androidx.compose.material3.NavigationRail(modifier = modifier, containerColor = color, content = content)
 }
 
 @Composable
@@ -212,16 +140,7 @@ fun ColumnScope.AppPlatformNavigationRailItem(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-) = MiuixNavigationRailItem(
-    selected = selected,
-    onClick = onClick,
-    icon = icon,
-    label = label,
-    modifier = modifier
-        .appDesktopFocusableItemVisuals(enabled)
-        .semantics {
-            role = Role.Tab
-            this.selected = selected
-        },
-    enabled = enabled,
+) = androidx.compose.material3.NavigationRailItem(
+    selected, onClick, icon = { androidx.compose.material3.Icon(icon, label) },
+    label = { androidx.compose.material3.Text(label) }, modifier = modifier, enabled = enabled,
 )

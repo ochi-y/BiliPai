@@ -2,7 +2,7 @@ package com.android.purebilibili.feature.home
 
 import com.android.purebilibili.data.model.response.VideoItem
 import com.android.purebilibili.feature.video.player.PlaylistItem
-import com.android.purebilibili.plugin.sdk.RecommendationStrategy
+import com.android.purebilibili.core.contracts.RecommendationStrategy
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlin.math.exp

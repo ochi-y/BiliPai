@@ -52,16 +52,8 @@ dependencies {
     api("androidx.compose.animation:animation")
     api(project(":material-icons"))
     api("androidx.compose.material3:material3:1.5.0-alpha29")
-    api("dev.chrisbanes.haze:haze:2.0.1")
-    api("dev.chrisbanes.haze:haze-blur:2.0.1")
-    implementation("dev.chrisbanes.haze:haze-blur-materials:2.0.1")
     implementation("io.github.alexzhirkevich:cupertino:0.1.0-alpha04")
-    api(libs.miuix.ui)
-    api(libs.miuix.icons)
     // Shared liquid value controls render a safe sibling track backdrop.
-    implementation(libs.miuix.blur)
-    implementation(libs.miuix.material)
-    implementation(libs.miuix.preference)
     // ModalBottomSheet/Dialog 侧边预测返回：与 app 内 NavigationBackHandler 同栈。
     implementation(libs.androidx.navigationevent.compose)
 

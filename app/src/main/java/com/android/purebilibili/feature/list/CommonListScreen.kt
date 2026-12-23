@@ -1,6 +1,11 @@
 package com.android.purebilibili.feature.list
 
-import top.yukonga.miuix.kmp.blur.Backdrop
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import com.android.purebilibili.core.store.SettingsManager
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.pager.PagerState
 import com.android.purebilibili.data.model.response.FavFolder
 import androidx.compose.runtime.MutableState
@@ -71,27 +76,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.animate
-import dev.chrisbanes.haze.HazeState
-import com.android.purebilibili.core.ui.blur.hazeSourceCompat
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.Job
-import androidx.compose.ui.platform.LocalContext // [New]
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity // [New]
-import androidx.compose.ui.zIndex // [New]
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned // [New]
-import com.android.purebilibili.core.store.SettingsManager // [New]
 import com.android.purebilibili.core.store.CommonListHeaderCollapseMode
 import com.android.purebilibili.core.store.HomeDurationStyle
 import com.android.purebilibili.core.store.HomeFeedCardStyle
 import com.android.purebilibili.core.store.SingleColumnCardStyle
-import com.android.purebilibili.core.ui.blur.BlurStyles // [New]
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
 import com.android.purebilibili.core.ui.blur.currentUnifiedBlurIntensity
 import com.android.purebilibili.core.ui.adaptive.MotionTier
 import com.android.purebilibili.core.ui.adaptive.resolveDeviceUiProfile
@@ -123,7 +118,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import com.android.purebilibili.core.ui.rememberCompatibleStaggeredGridState
 import com.android.purebilibili.core.ui.components.AppHorizontalPager as HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.DisposableEffect // [Fix] Missing import
 import kotlinx.coroutines.launch // [Fix] Import
 //  Material Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -173,11 +167,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.core.ui.AppScaffold
 import com.android.purebilibili.core.ui.AppTopBar
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CardGiftcard
 import com.android.purebilibili.feature.personal.MealtimeGachaSheet
 import com.android.purebilibili.feature.personal.toMealtimeGachaCandidate
@@ -197,10 +189,7 @@ import com.android.purebilibili.core.ui.LocalSharedTransitionScope
 import com.android.purebilibili.navigation3.rememberSystemWindowNavigationControl
 import com.android.purebilibili.core.ui.LocalSharedTransitionEnabled
 import com.android.purebilibili.core.ui.rememberAppBackIcon
-import com.android.purebilibili.core.ui.blur.recoverableBlurEnabled
-import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
 import com.android.purebilibili.core.ui.rememberBackToTopButtonEnabled
-import com.android.purebilibili.core.ui.rememberAppBookmarkIcon
 import com.android.purebilibili.core.ui.rememberAppFolderIcon
 import com.android.purebilibili.core.ui.rememberAppHeadphonesIcon
 import com.android.purebilibili.core.ui.transition.BiliPaiSharedElementKey
@@ -290,8 +279,6 @@ fun CommonListScreen(
     onBack: () -> Unit,
     onVideoClick: (String, Long, String, Boolean) -> Unit,
     onUpClick: ((Long) -> Unit)? = null,
-    onRecapUpsClick: ((PersonalRecapWindow, PersonalVideoRecapStats) -> Unit)? = null,
-    onOpenPersonalRecap: (() -> Unit)? = null,
     onCollectionClick: ((FavoriteCollectionRoute) -> Unit)? = null,
     onFavoriteFolderClick: ((Long, Long, String, String) -> Unit)? = null,
     onFavoriteBangumiClick: (Long) -> Unit = {},
@@ -307,7 +294,7 @@ fun CommonListScreen(
     onOpenSearchDestination: ((String, Boolean) -> Unit)? = null,
     listScopedSearchChannel: kotlinx.coroutines.channels.Channel<String>? = null,
     onPlayAllAudioClick: ((String, Long) -> Unit)? = null,
-    globalHazeState: HazeState? = null, // [新增] 接收全局 HazeState
+ // [新增] 接收全局 HazeState
     scrollToTopChannel: Channel<Unit>? = null,
     favoriteCollectionSharedElementRoute: FavoriteCollectionRoute? = null,
     isCurrentPage: Boolean = true
@@ -425,12 +412,6 @@ fun CommonListScreen(
         historyViewModel?.setPageActive(isCurrentPage)
         onDispose { historyViewModel?.setPageActive(false) }
     }
-    // 折叠选择属于历史页浏览状态，不随回顾 Lazy item 离开视口、搜索或批量管理而重置。
-    var personalRecapExpanded by rememberSaveable(accountIdentity) { mutableStateOf(false) }
-    val personalRecapEnabled: Boolean? = if (historyViewModel != null) {
-        remember(context) { SettingsManager.getSubscriptionRecapEnabled(context) }
-            .collectAsStateWithLifecycle(initialValue = null).value
-    } else false
     val historyMemoryCardEnabled: Boolean? = if (historyViewModel != null) {
         remember(context) { SettingsManager.getHistoryMemoryCardEnabled(context) }
             .collectAsStateWithLifecycle(initialValue = null).value
@@ -1005,14 +986,6 @@ fun CommonListScreen(
     val isProgressiveTopFadeEnabled =
         com.android.purebilibili.core.ui.LocalAppThemeConfig.current.progressiveTopFadeEnabled
     // 实色列表不创建背景采样；玻璃和普通顶栏模糊分别按需保留各自 source。
-    val localHazeState = if (isHeaderBlurEnabled &&
-        shouldAllowRenderEffectBackedHazeEffect(android.os.Build.VERSION.SDK_INT) &&
-        !com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced()
-    ) {
-        com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState()
-    } else {
-        null
-    }
     val loadingChromeContent = when {
         isSubscribedBrowse -> subscribedFolderProgressState.isLoadingMore && subscribedFoldersState.isEmpty()
         shouldShowFavoriteSearchResults ->
@@ -1051,7 +1024,7 @@ fun CommonListScreen(
         globalLiquidGlassReuseEnabled = historyFilterChrome.useLiquidDock,
     )
     val blurIntensity = currentUnifiedBlurIntensity()
-    val backgroundAlpha = BlurStyles.getBackgroundAlpha(blurIntensity)
+    val backgroundAlpha = 1f
     val headerBackgroundAlpha = if (favoriteViewModel != null) {
         (backgroundAlpha * favoriteHeaderLayout.headerBackgroundAlphaMultiplier).coerceIn(0f, 1f)
     } else {
@@ -1078,7 +1051,7 @@ fun CommonListScreen(
     ) && !com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced()
     val useProgressiveHeaderBlur = progressiveHeaderRequested && commonListChromeBackdrop != null
     val headerBlurActive = shouldUseHeaderLocalBlur &&
-        localHazeState?.let { recoverableBlurEnabled(it) } == true &&
+        false &&
         !useProgressiveHeaderBlur
     val commonListScrollUnderHeader = shouldScrollCommonListUnderHeader(
         isHistoryPage = historyViewModel != null,
@@ -1093,10 +1066,7 @@ fun CommonListScreen(
     } else if (headerBlurActive) {
         Modifier
             .fillMaxWidth()
-            .unifiedBlur(
-                hazeState = requireNotNull(localHazeState),
-                surfaceType = BlurSurfaceType.HEADER
-            )
+
             .background(headerBackgroundColor)
     } else {
         Modifier
@@ -1158,7 +1128,7 @@ fun CommonListScreen(
         }
     ) { scaffoldPadding ->
         // 遮挡铰链时整页内容落入最大安全区，软折痕允许跨越（与首页/动态/搜索一致）。
-        com.android.purebilibili.core.ui.adaptive.AppHingeSafeContent(
+        androidx.compose.foundation.layout.BoxWithConstraints(
             modifier = Modifier.fillMaxSize(),
         ) {
         Box(
@@ -1174,11 +1144,7 @@ fun CommonListScreen(
                     commonListChromeSource?.modifier ?: Modifier
                 )
                 .then(
-                    if (localHazeState != null &&
-                        com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current
-                    ) {
-                        Modifier.hazeSourceCompat(state = localHazeState)
-                    } else {
+                    run {
                         Modifier
                     }
                 )
@@ -1322,7 +1288,7 @@ fun CommonListScreen(
                             val pageFilter = historyFilters.getOrElse(pageIndex) { HistoryContentFilter.ALL }
                             // 开关未知时先不挂载列表，避免首批视频成为锚点后再在其前插入回顾。
                             // 玻璃、MD3 与 Miuix 共用此数据就绪边界，不改变各自布局参数。
-                            if (personalRecapEnabled == null || historyMemoryCardEnabled == null) {
+                            if (historyMemoryCardEnabled == null) {
                                 Box(
                                     modifier = Modifier.fillMaxSize().padding(top = headerHeightDp),
                                     contentAlignment = Alignment.Center,
@@ -1352,13 +1318,8 @@ fun CommonListScreen(
                                         items = state.items,
                                         isLoading = state.isLoading,
                                         isCurrentPage = isCurrentPage,
-                                        personalRecapEnabled = personalRecapEnabled == true,
                                         historyMemoryCardEnabled = historyMemoryCardEnabled == true,
-                                        personalRecapExpanded = personalRecapExpanded,
-                                        onPersonalRecapExpandedChange = { personalRecapExpanded = it },
-                                        onOpenPersonalRecap = onOpenPersonalRecap,
                                         onUpClick = onUpClick,
-                                        onRecapUpsClick = onRecapUpsClick,
                                         onPlayMemory = { pick ->
                                             historyViewModel.markPendingRefreshOnReturn()
                                             onVideoClick(pick.bvid, pick.cid, pick.coverUrl, false)
@@ -2074,7 +2035,6 @@ fun CommonListScreen(
                                         isHistoryPaused = isHistoryPaused,
                                         onRefresh = { historyViewModel.refreshHistory(userInitiated = true) },
                                         onOpenMealtimeGacha = { showMealtimeGacha = true },
-                                        onOpenPersonalRecap = onOpenPersonalRecap,
                                         onToggleHistoryMemoryCard = {
                                             val next = historyMemoryCardEnabled != true
                                             coroutineScope.launch {
@@ -2486,7 +2446,7 @@ private fun BoxScope.CommonListBottomOverlays(
     coroutineScope: kotlinx.coroutines.CoroutineScope,
     scrollCommonListToTop: suspend () -> Unit,
     commonListBottomPadding: Dp,
-    commonListChromeBackdrop: Backdrop?,
+    commonListChromeBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     pinchPillVisible: Boolean,
     pinchListColumns: Int,
 ) {
@@ -4526,13 +4486,8 @@ private fun HistoryRecapAndMemoryHeader(
     items: List<VideoItem>,
     isLoading: Boolean,
     isCurrentPage: Boolean,
-    personalRecapEnabled: Boolean,
     historyMemoryCardEnabled: Boolean,
-    personalRecapExpanded: Boolean,
-    onPersonalRecapExpandedChange: (Boolean) -> Unit,
-    onOpenPersonalRecap: (() -> Unit)?,
     onUpClick: ((Long) -> Unit)?,
-    onRecapUpsClick: ((PersonalRecapWindow, PersonalVideoRecapStats) -> Unit)?,
     onPlayMemory: (HistoryMemoryPick) -> Unit,
 ) {
     var historyMemoryPick by remember(historyViewModel, items.size) {
@@ -4546,10 +4501,8 @@ private fun HistoryRecapAndMemoryHeader(
         }
         if (!isCurrentPage || memoryDismissed || items.isEmpty()) return@LaunchedEffect
         try {
-            val recent = fetchPersonalVideoRecapHistory(
-                windowStartMs = 0L,
-                maxPages = 5,
-            )
+            val recent = com.android.purebilibili.data.repository.HistoryRepository
+                .getHistoryList(ps = 50, max = 0L, viewAt = 0L).getOrThrow().list
             historyMemoryPick = pickHistoryMemoryFromData(recent)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
@@ -4561,25 +4514,6 @@ private fun HistoryRecapAndMemoryHeader(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (personalRecapEnabled) {
-            if (onOpenPersonalRecap != null) {
-                HistoryRecapEntryBanner(
-                    onClick = onOpenPersonalRecap,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                HistoryRecapCard(
-                    refreshToken = items,
-                    active = isCurrentPage && !isLoading,
-                    onUpClick = onUpClick,
-                    expanded = personalRecapExpanded,
-                    onExpandedChange = onPersonalRecapExpandedChange,
-                    snapshotCache = historyViewModel.recapSnapshots,
-                    onShowAllUps = onRecapUpsClick,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
         val activeMemory = historyMemoryPick
         if (historyMemoryCardEnabled && activeMemory != null && !memoryDismissed) {
             HistoryMemoryCard(
@@ -4602,7 +4536,6 @@ private fun HistoryTopBarActions(
     isHistoryPaused: Boolean,
     onRefresh: () -> Unit,
     onOpenMealtimeGacha: () -> Unit,
-    onOpenPersonalRecap: (() -> Unit)?,
     onToggleHistoryMemoryCard: () -> Unit,
     onToggleHistoryPause: () -> Unit,
     onBatchDownload: () -> Unit,
@@ -4626,14 +4559,6 @@ private fun HistoryTopBarActions(
             imageVector = Icons.Outlined.CardGiftcard,
             contentDescription = "下饭盲盒",
         )
-    }
-    if (onOpenPersonalRecap != null) {
-        AppIconButton(onClick = onOpenPersonalRecap) {
-            AppIcon(
-                imageVector = Icons.Outlined.BarChart,
-                contentDescription = "观看与阅读统计",
-            )
-        }
     }
     AppWindowActionMenu(
         enabled = !isManagementBusy,
@@ -5040,7 +4965,7 @@ private fun CommonListHistoryFilters(
     onHistoryFilterSelected: (HistoryContentFilter) -> Unit,
     isHistoryBatchMode: Boolean,
     historyFilterChrome: HistoryFilterTabChromeSpec,
-    visibleHeaderBackdrop: Backdrop?,
+    visibleHeaderBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     historyPagerState: PagerState,
 ) {
     if (isHistoryPaused) {

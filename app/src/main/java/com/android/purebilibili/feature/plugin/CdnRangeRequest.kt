@@ -1,6 +1,6 @@
 package com.android.purebilibili.feature.plugin
 
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidate
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidate
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback

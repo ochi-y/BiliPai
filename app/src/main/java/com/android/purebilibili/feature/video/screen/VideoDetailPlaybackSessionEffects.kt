@@ -89,7 +89,6 @@ internal fun VideoDetailPlaybackEventEffects(
     }
     LaunchedEffect(viewModel, context.applicationContext) {
         viewModel.initWithContext(context)
-        com.android.purebilibili.core.util.AnalyticsHelper.logScreenView("VideoDetailScreen")
     }
 }
 

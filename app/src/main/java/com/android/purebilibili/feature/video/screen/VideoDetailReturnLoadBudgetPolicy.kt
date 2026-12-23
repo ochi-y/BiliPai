@@ -291,22 +291,6 @@ internal fun shouldDetachSecondaryContentForReturnBudget(
 ): Boolean = budget.secondaryContentMode == VideoDetailReturnSecondaryContentMode.Detach
 
 /**
- * 景深 return 段 blur 量化步长（px）。
- * QuantizedLite 用更大步长，减少 GPU effect 更新；Full 保持 1px 细腻。
- */
-internal fun resolveVideoDetailReturnDepthBlurQuantumPx(
-    depthBlurMode: VideoDetailReturnDepthBlurMode,
-    fullQuantumPx: Float = 1f,
-    liteQuantumPx: Float = 4f,
-): Float {
-    return when (depthBlurMode) {
-        VideoDetailReturnDepthBlurMode.Full -> fullQuantumPx.coerceAtLeast(0.5f)
-        VideoDetailReturnDepthBlurMode.QuantizedLite -> liteQuantumPx.coerceAtLeast(fullQuantumPx)
-        VideoDetailReturnDepthBlurMode.ScrimOnly -> Float.MAX_VALUE // 调用方应跳过 blur
-    }
-}
-
-/**
  * settle 进度：1 - morphDepth（与 return timeline 同语义）。
  * morphDepth 1=详情全屏，0=列表落位。
  */

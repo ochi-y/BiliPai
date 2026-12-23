@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
-import com.android.purebilibili.core.ui.adaptive.AppHingePaneLayout
 import com.android.purebilibili.core.util.AppFoldPosture
 import com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo
 
@@ -28,39 +27,6 @@ internal fun shouldDockTabletopDetailControls(
 ): Boolean = posture == AppFoldPosture.Tabletop && !companionPane &&
     lowerHeightDp >= com.android.purebilibili.core.util.PLAYER_TABLETOP_MIN_BOTTOM_PANE_DP +
         piliPlayerBottomControlsHeightDp(hasChapters = false)
-
-/** 直播和番剧共用铰链分区。全屏、竖折及下屏高度不足时保持播放器原有控制栏。 */
-@Composable
-internal fun PlayerHingePaneLayout(
-    modifier: Modifier,
-    primaryContent: @Composable () -> Unit,
-    secondaryContent: (@Composable () -> Unit)?,
-) {
-    val posture = LocalAppWindowAdaptiveInfo.current.posture
-    val density = LocalDensity.current
-    var heightPx by remember(posture, secondaryContent != null) { mutableIntStateOf(0) }
-    val host = if (secondaryContent != null && shouldDockTabletopDetailControls(
-            posture, (heightPx / density.density).toInt(), companionPane = false,
-        )
-    ) remember { TabletopDetailControls() } else null
-
-    AppHingePaneLayout(
-        modifier = modifier,
-        primaryContent = {
-            CompositionLocalProvider(LocalTabletopDetailControls provides host) { primaryContent() }
-        },
-        secondaryContent = secondaryContent?.let { details ->
-            {
-                if (posture == AppFoldPosture.Tabletop) {
-                    Column(Modifier.fillMaxSize().onSizeChanged { heightPx = it.height }) {
-                        host?.Render()
-                        Box(Modifier.weight(1f).fillMaxWidth()) { details() }
-                    }
-                } else details()
-            }
-        },
-    )
-}
 
 // 上屏持有播放会话和菜单，下屏只承载控件，不另建播放器监听或进度采样。
 internal class TabletopDetailControls {

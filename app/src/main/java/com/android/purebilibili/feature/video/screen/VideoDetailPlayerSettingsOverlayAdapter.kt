@@ -25,9 +25,6 @@ internal fun VideoDetailPlayerSettingsOverlayAdapter(
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val qualitySwitchFailureDialog by viewModel.qualitySwitchFailureDialog.collectAsStateWithLifecycle()
-    val playerDiagnosticLoggingEnabled by remember(context) {
-        SettingsManager.getPlayerDiagnosticLoggingEnabled(context)
-    }.collectAsStateWithLifecycle(initialValue = true, lifecycle = lifecycle)
     val qualitySwitchFailureDialogEnabled by remember(context) {
         SettingsManager.getQualitySwitchFailureDialogEnabled(context)
     }.collectAsStateWithLifecycle(initialValue = true, lifecycle = lifecycle)
@@ -46,7 +43,6 @@ internal fun VideoDetailPlayerSettingsOverlayAdapter(
         qualitySwitchFailureDialogEnabled = qualitySwitchFailureDialogEnabled,
         qualitySwitchFailureDialogOnceEnabled = qualitySwitchFailureDialogOnceEnabled,
         qualitySwitchFailureDialogShown = qualitySwitchFailureDialogShown,
-        playerDiagnosticLoggingEnabled = playerDiagnosticLoggingEnabled,
         qualitySwitchDialogScope = qualitySwitchDialogScope,
     )
 

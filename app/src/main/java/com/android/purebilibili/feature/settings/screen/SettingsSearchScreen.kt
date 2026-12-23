@@ -54,8 +54,6 @@ import com.android.purebilibili.feature.settings.resolveSettingsSearchResults
 import com.android.purebilibili.feature.settings.shouldStartSettingsEntrance
 import com.android.purebilibili.feature.settings.ui.SettingsPageScaffold
 import com.android.purebilibili.feature.settings.ui.settingsScrollContentPadding
-import dev.chrisbanes.haze.HazeState
-import top.yukonga.miuix.kmp.blur.Backdrop
 
 @Composable
 fun SettingsSearchScreen(
@@ -63,7 +61,6 @@ fun SettingsSearchScreen(
     onBack: () -> Unit,
     onSearchResultClick: (SettingsSearchResult) -> Unit,
     onCategoryClick: (SettingsRootCategory) -> Unit = {},
-    mainHazeState: HazeState? = null,
 ) {
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val searchInput = rememberTextFieldState()
@@ -87,7 +84,7 @@ fun SettingsSearchScreen(
     val contentBottomPadding = maxOf(bottomInset, LocalBottomBarContentPadding.current)
 
     val pinGlassSearch = useSettingsSearchContentBackdrop()
-    val searchHeader: @Composable (Backdrop?) -> Unit = { backdrop ->
+    val searchHeader: @Composable (androidx.compose.ui.graphics.layer.GraphicsLayer?) -> Unit = { backdrop ->
         SettingsSearchBarSection(
             state = searchInput,
             onSearch = { viewModel.recordSearchQuery(searchInput.text.toString()) },
@@ -119,9 +116,7 @@ fun SettingsSearchScreen(
             }
         }
         StatusBarScrollableContent(listState)
-        val foldableUnfoldEffectSupported = com.android.purebilibili.core.ui.foldable.rememberFoldableUnfoldEffectSupported(
-            adaptiveInfo = com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo.current,
-        )
+        val foldableUnfoldEffectSupported = false
         val searchResults = rememberSettingsSearchResults(searchQuery, foldableUnfoldEffectSupported)
         AppLazyColumn(
             state = listState,
@@ -196,8 +191,7 @@ fun SettingsSearchScreen(
                         onClick = {
                             viewModel.recordSearchQuery(searchQuery)
                             keyboard?.hide()
-                            if (result.settingId == PROCESS_MEMORY_SETTING_ID ||
-                                result.settingId == com.android.purebilibili.feature.settings.SETTINGS_ASSISTANT_SETTING_ID
+                            if (result.settingId == PROCESS_MEMORY_SETTING_ID
                             ) {
                                 SettingsSearchFocusController.clear()
                             } else {

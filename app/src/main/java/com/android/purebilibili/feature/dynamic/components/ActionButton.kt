@@ -46,9 +46,6 @@ import com.android.purebilibili.core.ui.rememberAppLikeIcon
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.feature.dynamic.resolveDynamicActionButtonCountText
-import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.Button as MiuixButton
 import androidx.compose.ui.res.stringResource
 /**
  *  iOS 风格操作按钮 - 现代化胶囊设计
@@ -75,18 +72,13 @@ fun ActionButton(
     val isComment = label == stringResource(R.string.w11_comments) || label == "评论"
 
     // Ordinary actions remain neutral; confirmed likes use the active theme accent.
-    val miuix = LocalAppUiStyle.current == AppUiStyle.MIUIX
-    val neutralContentColor = if (miuix) MiuixTheme.colorScheme.onSecondaryVariant
-        else colorScheme.onSurfaceVariant
+    val miuix = false
+    val neutralContentColor = colorScheme.onSurfaceVariant
     val buttonColor = when {
-        !enabled -> if (miuix) MiuixTheme.colorScheme.disabledOnSecondaryVariant
-            else colorScheme.onSurface.copy(alpha = 0.38f)
+        !enabled -> colorScheme.onSurface.copy(alpha = 0.38f)
         isLike && isActive -> DynamicStatusPalette.liked()
         else -> neutralContentColor
     }
-    val miuixButtonColors = MiuixButtonDefaults.buttonColors(
-        contentColor = buttonColor,
-    )
 
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -108,33 +100,6 @@ fun ActionButton(
         }
 
         // Miuix 动态底栏使用原生 Button 承载图标和计数。
-        if (LocalAppUiStyle.current == AppUiStyle.MIUIX) {
-            MiuixButton(
-                onClick = onClick,
-                enabled = enabled,
-                colors = miuixButtonColors,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .appElasticPress(enabled = enabled),
-                // This remains a native Miuix button with glass enabled; keep its
-                // content metrics independent from the material used by page docks.
-                insideMargin = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-            ) {
-                AppIcon(
-                    imageVector = buttonIcon,
-                    contentDescription = label,
-                    modifier = Modifier.size(20.dp),
-                    tint = buttonColor,
-                )
-                DynamicNativeActionText(
-                    actionText = actionText,
-                    countFadeAnimationSpec = countFadeAnimationSpec,
-                    countSlideAnimationSpec = countSlideAnimationSpec,
-                    spacing = AppSpacingTokens.ExtraSmall
-                )
-            }
-            return@Box
-        }
 
         // Material 3 主题同样使用原生 Button，避免主题切换后退回自绘点击 Row。
         if (LocalAppUiStyle.current == AppUiStyle.MATERIAL3) {

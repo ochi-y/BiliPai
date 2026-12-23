@@ -22,10 +22,7 @@ enum class PresetPrimitiveRenderer {
 
 fun resolvePresetPrimitiveRenderer(
     uiStyle: AppUiStyle
-): PresetPrimitiveRenderer = when (uiStyle) {
-    AppUiStyle.MIUIX -> PresetPrimitiveRenderer.MIUIX_BRIDGED
-    AppUiStyle.MATERIAL3 -> PresetPrimitiveRenderer.MATERIAL3
-}
+): PresetPrimitiveRenderer = PresetPrimitiveRenderer.MATERIAL3
 
 @Composable
 @ReadOnlyComposable
@@ -50,7 +47,6 @@ fun resolveAppThemeRenderer(
     sdkInt: Int = Build.VERSION.SDK_INT,
 ): AppThemeRenderer = when {
     liquidGlassEnabled && sdkInt >= Build.VERSION_CODES.TIRAMISU -> AppThemeRenderer.LIQUID_GLASS
-    uiStyle == AppUiStyle.MIUIX -> AppThemeRenderer.MIUIX
     else -> AppThemeRenderer.MATERIAL3
 }
 

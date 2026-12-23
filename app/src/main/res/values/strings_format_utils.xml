@@ -22,7 +22,6 @@
     <string name="settings_search_topic_app_icon">应用图标</string>
     <string name="settings_search_topic_mini_player">小窗</string>
     <string name="settings_search_topic_background_play">后台播放</string>
-    <string name="settings_search_topic_sponsor_block">空降助手</string>
     <string name="settings_search_topic_quality">画质</string>
     <string name="settings_search_topic_danmaku">弹幕</string>
     <string name="settings_search_topic_bottom_bar">底栏</string>

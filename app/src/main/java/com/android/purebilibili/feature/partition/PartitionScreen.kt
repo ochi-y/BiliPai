@@ -186,12 +186,9 @@ import com.android.purebilibili.feature.home.components.miuix.InteractiveHighlig
 import com.android.purebilibili.feature.home.components.liquid.rememberCombinedBackdrop
 import com.android.purebilibili.feature.home.components.resolveAndroidNativeExportTintColor
 import com.android.purebilibili.feature.home.components.resolveAndroidNativeIdleIndicatorSurfaceColor
-import com.android.purebilibili.feature.home.components.resolveSharedLiquidExportMonochromeColor
 import com.android.purebilibili.feature.home.components.resolveBottomBarBackdropPresetIndicatorLens
 import com.android.purebilibili.feature.home.components.resolveBottomBarCaptureSafeInsetDp
-import com.android.purebilibili.feature.home.components.resolveBottomBarBackdropPresetProgress
 import com.android.purebilibili.feature.home.components.resolveBottomBarIndicatorGlowAlpha
-import com.android.purebilibili.feature.home.components.resolveBottomBarLiquidGlassHighlightAlpha
 import com.android.purebilibili.feature.home.components.resolveBottomBarRefractionMotionProfile
 import com.android.purebilibili.feature.home.components.resolveSharedBottomBarCapsuleShape
 import com.android.purebilibili.feature.home.components.normalizeTopTabLabelMode
@@ -204,11 +201,6 @@ import com.android.purebilibili.feature.home.components.shouldShowTopTabIcon
 import com.android.purebilibili.feature.home.components.shouldShowTopTabText
 import com.android.purebilibili.feature.home.components.HomeSelectionIndicatorStyle
 import com.android.purebilibili.feature.home.components.resolveHomeSelectionIndicatorStyle
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -553,13 +545,8 @@ fun PartitionScreen(
 
     val headerBlurEnabled =
         com.android.purebilibili.core.ui.LocalAppThemeConfig.current.headerBlurEnabled
-    val hazeState = if (
-        headerBlurEnabled &&
-            com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect(Build.VERSION.SDK_INT) &&
-            !com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced()
-    ) com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState() else null
     val headerBlurActive = headerBlurEnabled &&
-        hazeState?.let { com.android.purebilibili.core.ui.blur.recoverableBlurEnabled(it) } == true
+        false
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     AppScaffold(
@@ -578,10 +565,7 @@ fun PartitionScreen(
                 ),
                 modifier = Modifier.then(
                     if (headerBlurActive) {
-                        Modifier.unifiedBlur(
-                            hazeState = hazeState,
-                            surfaceType = com.android.purebilibili.core.ui.blur.BlurSurfaceType.HEADER,
-                        )
+                        Modifier
                     } else {
                         Modifier
                     }
@@ -596,7 +580,6 @@ fun PartitionScreen(
                 start = 16.dp,
                 end = 16.dp
             ),
-            hazeState = hazeState,
             onVideoClick = { video -> onVideoClick(video.bvid, video.cid, video.pic) },
             onBangumiClick = onBangumiClick,
             onBangumiSeasonClick = onBangumiSeasonClick,
@@ -619,7 +602,6 @@ fun PartitionContent(
     ),
     sideRailTopPaddingProvider: () -> Dp = { contentPadding.calculateTopPadding() },
     rightGlassRailBottomPadding: Dp = contentPadding.calculateBottomPadding(),
-    hazeState: HazeState? = null,
     onVideoClick: (VideoItem) -> Unit = {},
     onBangumiClick: (Int) -> Unit = {},
     onBangumiSeasonClick: (Long) -> Unit = {},
@@ -717,11 +699,7 @@ fun PartitionContent(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (hazeState != null &&
-                        com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current
-                    ) {
-                        Modifier.hazeSource(state = hazeState)
-                    } else {
+                    run {
                         Modifier
                     }
                 ),
@@ -1531,8 +1509,8 @@ private fun PartitionSideRailMovingIndicator(
     indicatorEffectsEnabled: Boolean,
     liquidGlassPreset: BottomBarLiquidGlassPreset,
     liquidGlassTuning: LiquidGlassTuning,
-    contentBackdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
-    backdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    contentBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     horizontalPadding: PartitionSideRailIndicatorHorizontalPadding,
     interactionModifier: Modifier = Modifier,
     modifier: Modifier = Modifier

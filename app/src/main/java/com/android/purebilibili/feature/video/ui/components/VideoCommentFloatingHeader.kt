@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.AppChromeSizeTokens
 import com.android.purebilibili.feature.video.viewmodel.CommentSortMode
-import top.yukonga.miuix.kmp.blur.Backdrop
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
 
@@ -29,7 +28,7 @@ internal fun VideoCommentFloatingHeader(
     sortMode: CommentSortMode,
     onSortModeChange: (CommentSortMode) -> Unit,
     onSearchClick: () -> Unit,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     liquidGlassEnabled: Boolean,
     /** 详情页可在玻璃关闭时也使用紧凑标题；番剧等宿主保持原生默认。 */
     compactTitleTypography: Boolean = false,

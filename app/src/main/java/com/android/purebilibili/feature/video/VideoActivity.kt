@@ -46,11 +46,9 @@ import com.android.purebilibili.core.store.ContentDisplayPreferences
 import com.android.purebilibili.core.theme.withDensityScale
 import com.android.purebilibili.core.ui.components.LocalContentImageDarkTheme
 import com.android.purebilibili.core.ui.components.LocalContentImageSettings
-import com.android.purebilibili.core.ui.AppThemeConfig
 import com.android.purebilibili.core.ui.common.ProvideAppTextSelectionHost
 import com.android.purebilibili.core.ui.AppWindowSystemUiController
 import com.android.purebilibili.core.ui.ProvideAppThemeConfig
-import com.android.purebilibili.core.ui.blur.BlurIntensity
 import com.android.purebilibili.core.ui.performance.AppRuntimeVisualGuardTracker
 import com.android.purebilibili.core.ui.performance.ProvideRuntimeVisualGuard
 import com.android.purebilibili.core.ui.performance.applyPreferredDisplayMode
@@ -506,8 +504,6 @@ open class VideoActivity : FragmentActivity() {
                         })
                     },
                     LocalWindowSizeClass provides windowSizeClass,
-                    com.android.purebilibili.core.ui.LocalAdaptiveScaffoldHazeFactory provides
-                        { userEnabled -> com.android.purebilibili.core.ui.blur.rememberAppScaffoldHazeHandle(userEnabled) },
                     LocalAppWindowAdaptiveInfo provides appWindowAdaptiveInfo,
                     com.android.purebilibili.core.ui.adaptive.LocalKeyboardShortcutOverrides provides keyboardShortcutOverrides,
                     com.android.purebilibili.core.ui.LocalHingeSafeOverlayRegions provides

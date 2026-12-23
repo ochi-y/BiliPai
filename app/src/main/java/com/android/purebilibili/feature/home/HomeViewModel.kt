@@ -1,7 +1,6 @@
 // 文件路径: feature/home/HomeViewModel.kt
 package com.android.purebilibili.feature.home
 
-import com.android.purebilibili.core.plugin.BuiltinPluginIds
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -11,19 +10,16 @@ import com.android.purebilibili.core.cooldown.PlaybackCooldownManager
 import com.android.purebilibili.core.coroutines.AccountScopedRequests
 import com.android.purebilibili.core.store.AccountSessionIdentity
 import com.android.purebilibili.core.store.TokenManager
-import com.android.purebilibili.plugin.sdk.FeedKind
-import com.android.purebilibili.core.plugin.PluginManager
-import com.android.purebilibili.feature.plugin.AdFilterPlugin
-import com.android.purebilibili.plugin.sdk.RecommendationCreatorSignal
-import com.android.purebilibili.plugin.sdk.RecommendationFeedbackSignals
-import com.android.purebilibili.plugin.sdk.RecommendationMode
-import com.android.purebilibili.plugin.sdk.RecommendationRequest
-import com.android.purebilibili.plugin.sdk.RecommendationSceneSignals
-import com.android.purebilibili.plugin.sdk.RecommendationStrategy
+import com.android.purebilibili.core.contracts.FeedKind
+import com.android.purebilibili.core.contracts.RecommendationCreatorSignal
+import com.android.purebilibili.core.contracts.RecommendationFeedbackSignals
+import com.android.purebilibili.core.contracts.RecommendationMode
+import com.android.purebilibili.core.contracts.RecommendationRequest
+import com.android.purebilibili.core.contracts.RecommendationSceneSignals
+import com.android.purebilibili.core.contracts.RecommendationStrategy
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.store.TodayWatchDislikedVideoSnapshot
 import com.android.purebilibili.core.store.TodayWatchFeedbackStore
-import com.android.purebilibili.core.store.TodayWatchProfileStore
 import com.android.purebilibili.core.store.withDislikedVideoFeedback
 import com.android.purebilibili.core.store.withoutDislikedCreator
 import com.android.purebilibili.core.store.withoutDislikedKeyword
@@ -43,8 +39,6 @@ import com.android.purebilibili.data.repository.MessageRepository
 import com.android.purebilibili.data.repository.VideoRepository
 import com.android.purebilibili.data.repository.usesWideMobileRecommendationCovers
 import com.android.purebilibili.data.repository.videoPlaybackAccountScope
-import com.android.purebilibili.plugin.sdk.EyeProtectionPluginApi
-import com.android.purebilibili.feature.plugin.TodayWatchControls
 import com.android.purebilibili.feature.plugin.TodayWatchPluginConfig
 import com.android.purebilibili.feature.plugin.TodayWatchCandidatePoolMode
 import com.android.purebilibili.feature.plugin.TodayWatchPluginMode
@@ -101,13 +95,6 @@ private fun TodayWatchPluginMode.toUiMode(): TodayWatchMode {
     return when (this) {
         TodayWatchPluginMode.RELAX -> TodayWatchMode.RELAX
         TodayWatchPluginMode.LEARN -> TodayWatchMode.LEARN
-    }
-}
-
-private fun TodayWatchMode.toPluginMode(): TodayWatchPluginMode {
-    return when (this) {
-        TodayWatchMode.RELAX -> TodayWatchPluginMode.RELAX
-        TodayWatchMode.LEARN -> TodayWatchPluginMode.LEARN
     }
 }
 
@@ -221,7 +208,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val blockedUpRepository = com.android.purebilibili.data.repository.BlockedUpRepository(application)
     private var blockedMids: Set<Long> = emptySet()
     private val todayWatchHistory = TodayWatchHistorySource()
-    private var todayWatchHistorySession: com.android.purebilibili.core.store.TodayWatchSession? = null
     private var expandedCandidateCache: TodayWatchExpandedCandidateCache? = null
     private var todayWatchRebuildJob: Job? = null
     private var todayWatchBuildGeneration: Long = 0L
@@ -233,9 +219,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private var lastHomeFeedNotice: Pair<AccountSessionIdentity, String?>? = null
     private val _feedbackEvents = Channel<String>(capacity = Channel.BUFFERED)
     val feedbackEvents = _feedbackEvents.receiveAsFlow()
-    private var todayWatchPluginObserverJob: Job? = null
-    private var observedTodayWatchPlugin: TodayWatchControls? = null
-    private var lastObservedTodayWatchConfig: TodayWatchPluginConfig? = null
     private var backgroundCategoryTrimJob: Job? = null
     private var enteredBackgroundAtElapsedMs: Long? = null
     internal var isHomeForegroundRefreshRoute: (() -> Boolean)? = null
@@ -437,64 +420,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             syncTodayWatchFeedbackFromStore()
         }
         viewModelScope.launch {
-            PluginManager.awaitPluginReady(BuiltinPluginIds.AD_FILTER)
-            //  推荐流过滤插件的「启用态 + 配置」是在注册协程里异步回填的(DataStore)。
-            //  若不等待就重过滤, 冷启动的首个请求会在“无规则”状态下被过滤, 表现为
-            //  首次展示漏过滤、必须手动刷新一次才生效。
-            PluginManager.awaitPluginReady(BuiltinPluginIds.FEED_FILTER)
+            com.android.purebilibili.core.store.ContentFilterRules.snapshot(getApplication<Application>())
             reFilterAllContent()
-        }
-        viewModelScope.launch {
-            PluginManager.awaitPluginReady(BuiltinPluginIds.AD_FILTER)
-            val plugin = PluginManager.getPlugin(AdFilterPlugin::class) ?: return@launch
-            plugin.tagLookupUpdates.collectLatest {
-                reFilterResolvedTagContent()
-            }
-        }
-        viewModelScope.launch {
-            // 其它插件的注册或开关不应取消并重建今日推荐；配置变化由下方专属监听处理。
-            PluginManager.pluginsFlow.map {
-                PluginManager.getPlugin(TodayWatchControls::class) to
-                    PluginManager.isEnabled(BuiltinPluginIds.TODAY_WATCH)
-            }.distinctUntilChanged().collect { (plugin, _) ->
-                if (plugin !== observedTodayWatchPlugin) {
-                    todayWatchPluginObserverJob?.cancel()
-                    observedTodayWatchPlugin = plugin
-                    lastObservedTodayWatchConfig = plugin?.configState?.value
-                    if (plugin != null) {
-                        todayWatchPluginObserverJob = viewModelScope.launch {
-                            plugin.configState.collect { config ->
-                                if (config == lastObservedTodayWatchConfig) return@collect
-                                lastObservedTodayWatchConfig = config
-                                val runtime = syncTodayWatchPluginState(clearWhenDisabled = true)
-                                if (shouldAutoRebuildTodayWatchPlan(
-                                        currentCategory = _uiState.value.currentCategory,
-                                        isTodayWatchEnabled = runtime.enabled,
-                                        isTodayWatchCollapsed = runtime.collapsed
-                                    )
-                                ) {
-                                    rebuildTodayWatchPlan()
-                                } else if (runtime.collapsed) {
-                                    cancelTodayWatchPlanRebuild()
-                                }
-                            }
-                        }
-                    } else {
-                        todayWatchPluginObserverJob = null
-                    }
-                }
-                val runtime = syncTodayWatchPluginState(clearWhenDisabled = true)
-                if (shouldAutoRebuildTodayWatchPlan(
-                        currentCategory = _uiState.value.currentCategory,
-                        isTodayWatchEnabled = runtime.enabled,
-                        isTodayWatchCollapsed = runtime.collapsed
-                    )
-                ) {
-                    rebuildTodayWatchPlan()
-                } else if (runtime.collapsed) {
-                    cancelTodayWatchPlanRebuild()
-                }
-            }
         }
         accountRequests.observe { resetForAccountChange() }
         viewModelScope.launch {
@@ -526,10 +453,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { oldState ->
             oldState.mapHomeCategoryContent { category, subCategory, content ->
                 content.copy(
-                    videos = PluginManager.filterFeedItemsBeforeContentProjection(
-                        filterHomeFeedbackVideos(content.videos),
-                        feedKind = category.toFeedKind(subCategory),
-                    ).toImmutableList(),
+                    videos = filterHomeFeedbackVideos(content.videos).toImmutableList(),
                     liveRooms = content.liveRooms.toImmutableList(),
                     followedLiveRooms = content.followedLiveRooms.toImmutableList(),
                 )
@@ -543,46 +467,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     isTodayWatchCollapsed = runtime.collapsed
                 )
             ) {
-                rebuildTodayWatchPlan()
-            }
-        }
-    }
 
-    private suspend fun reFilterResolvedTagContent() {
-        if (PluginManager.getEnabledPlugin(AdFilterPlugin::class)?.hasVideoTagRules() != true) return
-        val identity = accountRequests.awaitCurrentIdentity()
-        val snapshot = _uiState.value
-        val videos: List<VideoItem> = buildList {
-            snapshot.categoryStates.values.forEach { addAll(it.videos) }
-            snapshot.popularCategoryStates.values.forEach { addAll(it.videos) }
-        }.distinctBy { it.bvid }
-        if (videos.isEmpty()) return
-        val visible = withContext(Dispatchers.Default) {
-            com.android.purebilibili.feature.plugin.filterVideoTagMatchesFromCache(
-                items = videos,
-                bvid = { it.bvid },
-                asVideoItem = { it },
-            )
-        }
-        if (!accountRequests.isCurrent(identity)) return
-        if (visible.size == videos.size) return
-        val allowed = visible.mapTo(hashSetOf()) { it.bvid }
-        val blocked: Set<String> = videos.asSequence()
-            .filter { it.bvid !in allowed }
-            .mapTo(hashSetOf()) { it.bvid }
-        if (blocked.isEmpty()) return
-        _uiState.update { state ->
-            if (!accountRequests.isCurrent(identity)) return@update state
-            state.mapHomeCategoryContent { _, _, content ->
-                val filtered = content.videos.filterNot { it.bvid in blocked }
-                if (filtered.size == content.videos.size) {
-                    content
-                } else {
-                    content.copy(videos = filtered.toImmutableList())
-                }
             }
         }
-        reFilterAllContent()
     }
 
     private fun resolveTodayWatchRuntimeConfig(
@@ -608,9 +495,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun syncTodayWatchPluginState(clearWhenDisabled: Boolean): TodayWatchRuntimeConfig {
-        val pluginEnabled = PluginManager.isEnabled(BuiltinPluginIds.TODAY_WATCH)
-        val plugin = PluginManager.getPlugin(TodayWatchControls::class)
-        val config = plugin?.configState?.value ?: TodayWatchPluginConfig()
+        val pluginEnabled = false
+        val config = TodayWatchPluginConfig()
         val runtime = resolveTodayWatchRuntimeConfig(pluginEnabled = pluginEnabled, config = config)
         val cardConfig = TodayWatchCardUiConfig(
             showUpRank = runtime.showUpRank,
@@ -645,32 +531,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun switchTodayWatchMode(mode: TodayWatchMode) {
-        if (!PluginManager.isEnabled(BuiltinPluginIds.TODAY_WATCH)) return
-
-        val plugin = PluginManager.getPlugin(TodayWatchControls::class)
-        plugin?.setCurrentMode(mode.toPluginMode())
-        // 同步记录本次主动写入的配置快照，避免 configState 监听回声二次触发并取消正在进行的重建。
-        lastObservedTodayWatchConfig = plugin?.configState?.value
         _uiState.update { it.copy(todayWatchMode = mode) }
-        rebuildTodayWatchPlan()
+
     }
 
     fun switchTodayWatchStrategy(strategy: RecommendationStrategy) {
-        if (!PluginManager.isEnabled(BuiltinPluginIds.TODAY_WATCH)) return
-
-        val plugin = PluginManager.getPlugin(TodayWatchControls::class)
-        plugin?.setRecommendationStrategy(strategy)
-        lastObservedTodayWatchConfig = plugin?.configState?.value
         _uiState.update { current ->
             current.copy(todayWatchCardConfig = current.todayWatchCardConfig.copy(strategy = strategy))
         }
-        rebuildTodayWatchPlan()
+
     }
 
     fun setTodayWatchCollapsed(collapsed: Boolean) {
-        val plugin = PluginManager.getPlugin(TodayWatchControls::class)
-        plugin?.setCollapsed(collapsed)
-        lastObservedTodayWatchConfig = plugin?.configState?.value
 
         var changed = false
         _uiState.update { current ->
@@ -690,7 +562,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                         isTodayWatchCollapsed = runtime.collapsed
                     )
                 ) {
-                    rebuildTodayWatchPlan()
+
                 }
             }
         }
@@ -704,22 +576,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             plan = _uiState.value.todayWatchPlan,
             previewLimit = _uiState.value.todayWatchCardConfig.queuePreviewLimit
         )
-        rebuildTodayWatchPlan(forceReloadHistory = false)
-    }
 
-    private fun rebuildTodayWatchPlan(forceReloadHistory: Boolean = false) {
-        if (!homeFeedActivated) return
-        if (forceReloadHistory) {
-            expandedCandidateCache = null
-        }
-        val generation = ++todayWatchBuildGeneration
-        todayWatchRebuildJob?.cancel()
-        todayWatchRebuildJob = accountRequests.launch {
-            performTodayWatchPlanRebuild(
-                forceReloadHistory = forceReloadHistory,
-                generation = generation
-            )
-        }
     }
 
     private fun cancelTodayWatchPlanRebuild(clearExpandedCache: Boolean = false) {
@@ -729,208 +586,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (clearExpandedCache) expandedCandidateCache = null
     }
 
-    private suspend fun performTodayWatchPlanRebuild(
-        forceReloadHistory: Boolean,
-        generation: Long
-    ) {
-        val identity = accountRequests.identity
-        ensureAccountCurrent(identity)
-        val runtime = syncTodayWatchPluginState(clearWhenDisabled = true)
-        if (!runtime.enabled) {
-            return
-        }
-        val session = TodayWatchProfileStore.currentSession() ?: return
-        if (todayWatchHistorySession != session) {
-            todayWatchHistory.clear()
-            todayWatchHistorySession = session
-        }
-        fun isCurrentBuild() = shouldApplyTodayWatchBuildResult(generation, todayWatchBuildGeneration) &&
-            session == TodayWatchProfileStore.currentSession()
-        syncTodayWatchFeedbackFromStore()
-        ensureAccountCurrent(identity)
-        if (!isCurrentBuild()) return
-
-        val recommendVideos = getRecommendCandidates()
-        if (recommendVideos.isEmpty()) {
-            _uiState.update {
-                it.copy(
-                    todayWatchPlan = null,
-                    todayWatchLoading = false,
-                    todayWatchError = null
-                )
-            }
-            return
-        }
-
-        _uiState.update { it.copy(todayWatchLoading = true, todayWatchError = null) }
-
-        val history = todayWatchHistory.load(
-            forceReload = forceReloadHistory,
-            sampleLimit = runtime.historySampleLimit,
-            ensureCurrent = {
-                ensureAccountCurrent(identity)
-                if (!isCurrentBuild()) throw CancellationException("Today Watch session ended")
-            },
-        )
-        val historySample = history.videos
-        ensureAccountCurrent(identity)
-        if (!isCurrentBuild()) return
-        val creatorSignals = withContext(Dispatchers.IO) {
-            TodayWatchProfileStore.getCreatorSignals(
-                context = getApplication(),
-                limit = runtime.historySampleLimit / 4,
-            )
-        }.map {
-            RecommendationCreatorSignal(
-                mid = it.mid,
-                name = it.name,
-                score = it.score,
-                watchCount = it.watchCount
-            )
-        }
-        ensureAccountCurrent(identity)
-        if (!isCurrentBuild()) return
-        val eyeCareNightActive = runtime.linkEyeCareSignal &&
-            PluginManager.getPlugin(EyeProtectionPluginApi::class)?.isNightModeActive?.value == true
-
-        val recommendationPlugin = PluginManager.getEnabledRecommendationPlugins().firstOrNull()
-        if (recommendationPlugin == null) {
-            _uiState.update {
-                it.copy(
-                    todayWatchPlan = null,
-                    todayWatchLoading = false,
-                    todayWatchError = w11HomeStr(R.string.w11_today_watch_plugin_unavail, "今日推荐插件不可用")
-                )
-            }
-            return
-        }
-
-        val recommendationRequest = RecommendationRequest(
-            historyVideos = historySample,
-            candidateVideos = recommendVideos,
-            mode = runtime.mode.toRecommendationMode(),
-            strategy = runtime.recommendationStrategy,
-            sceneSignals = RecommendationSceneSignals(
-                eyeCareNightActive = eyeCareNightActive,
-                nowEpochSec = System.currentTimeMillis() / 1000L
-            ),
-            groupLimit = runtime.upRankLimit,
-            queueLimit = runtime.queueBuildLimit,
-            creatorSignals = creatorSignals,
-            feedbackSignals = RecommendationFeedbackSignals(
-                consumedBvids = todayConsumedBvids.toSet(),
-                dislikedBvids = todayDislikedBvids.toSet(),
-                dislikedCreatorMids = todayDislikedCreatorMids.toSet(),
-                dislikedKeywords = todayDislikedKeywords.toSet()
-            )
-        )
-
-        suspend fun buildResult(candidates: List<VideoItem>): TodayWatchPlan =
-            buildTodayWatchRecommendation(
-                plugin = recommendationPlugin,
-                request = recommendationRequest.copy(candidateVideos = candidates),
-            )
-
-        val localResult = buildResult(recommendVideos)
-        ensureAccountCurrent(identity)
-        if (!isCurrentBuild()) return
-
-        _uiState.update {
-            it.copy(
-                todayWatchPlan = localResult,
-                todayWatchMode = runtime.mode,
-                todayWatchLoading = false,
-                todayWatchError = null
-            )
-        }
-
-        if (runtime.candidatePoolMode != TodayWatchCandidatePoolMode.EXPANDED) return
-
-        val baseSignature = buildTodayWatchCandidateSignature(recommendVideos)
-        val nowMillis = System.currentTimeMillis()
-        val cached = expandedCandidateCache
-        if (canReuseTodayWatchExpandedCache(cached, baseSignature, nowMillis)) {
-            val currentCandidates = filterTodayWatchExpandedCandidates(cached?.candidates.orEmpty())
-            ensureAccountCurrent(identity)
-            val mergedCandidates = mergeTodayWatchCandidates(recommendVideos, currentCandidates)
-            if (mergedCandidates.size > recommendVideos.size &&
-                isCurrentBuild()
-            ) {
-                val expandedPlan = buildResult(mergedCandidates)
-                ensureAccountCurrent(identity)
-                if (!isCurrentBuild()) return
-                _uiState.update {
-                    it.copy(
-                        todayWatchPlan = expandedPlan,
-                        todayWatchError = null
-                    )
-                }
-            }
-            return
-        }
-
-        val expandedResult = VideoRepository.getHomeVideos(refreshIdx + 1)
-        ensureAccountCurrent(identity)
-        if (!isCurrentBuild()) return
-
-        expandedResult.onSuccess { rawCandidates ->
-            val expandedCandidates = filterTodayWatchExpandedCandidates(rawCandidates)
-            ensureAccountCurrent(identity)
-            if (!isCurrentBuild()) return
-            expandedCandidateCache = TodayWatchExpandedCandidateCache(
-                baseSignature = baseSignature,
-                candidates = rawCandidates,
-                loadedAtMillis = System.currentTimeMillis()
-            )
-            val mergedCandidates = mergeTodayWatchCandidates(recommendVideos, expandedCandidates)
-            if (mergedCandidates.size > recommendVideos.size &&
-                isCurrentBuild()
-            ) {
-                val expandedPlan = buildResult(mergedCandidates)
-                ensureAccountCurrent(identity)
-                if (!isCurrentBuild()) return
-                _uiState.update {
-                    it.copy(
-                        todayWatchPlan = expandedPlan,
-                        todayWatchError = null
-                    )
-                }
-            }
-        }.onFailure { error ->
-            if (error is CancellationException) throw error
-            if (isCurrentBuild()) {
-                _uiState.update {
-                    it.copy(todayWatchError = w11HomeStr(R.string.w11_today_watch_expand_fallback, "扩充候选失败，已使用本地候选"))
-                }
-            }
-        }
-    }
-
-    private suspend fun filterTodayWatchExpandedCandidates(videos: List<VideoItem>): List<VideoItem> {
-        val validVideos = videos.filter {
-            it.bvid.isNotBlank() && it.title.isNotBlank() && it.contentType !in setOf("bangumi", "picture")
-        }
-        val blockedFiltered = validVideos
-        val feedbackFiltered = filterHomeFeedbackVideos(blockedFiltered)
-        return com.android.purebilibili.feature.plugin.filterVideoTagMatchesCachedAndPrefetch(
-            feedbackFiltered
-                .distinctBy { it.bvid },
-            bvid = { it.bvid },
-            asVideoItem = { it },
-        )
-    }
-
-    private fun getRecommendCandidates(): List<VideoItem> {
-        val state = _uiState.value
-        val recommendVideos = state.categoryStates[HomeCategory.RECOMMEND]?.videos.orEmpty()
-        return (if (recommendVideos.isNotEmpty()) {
-            recommendVideos
-        } else if (state.currentCategory == HomeCategory.RECOMMEND) {
-            state.videos
-        } else {
-            emptyList()
-        }).filter { it.contentType !in setOf("bangumi", "picture") }
-    }
 
     // 分类选择同步发布，加载任务只消费入口捕获的分类身份。
     fun switchCategory(category: HomeCategory) {
@@ -1025,10 +680,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         do {
             blocked = blockedMids
             videos = withContext(Dispatchers.Default) {
-                PluginManager.filterFeedItemsBeforeContentProjection(
-                    filterHomeFeedbackVideos(snapshot.videos),
-                    feedKind = category.toFeedKind(subCategory),
-                ).toImmutableList()
+                filterHomeFeedbackVideos(snapshot.videos).toImmutableList()
             }
             if (!accountRequests.isCurrent(identity)) return
         } while (blockedMids !== blocked)
@@ -1121,7 +773,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                         isTodayWatchCollapsed = runtime.collapsed
                     )
                 ) {
-                    rebuildTodayWatchPlan()
+
                 }
             }
         }
@@ -1154,7 +806,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         if (shouldRebuild) {
-            rebuildTodayWatchPlan()
+
         }
     }
 
@@ -1236,7 +888,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         if (shouldRebuild) {
-            rebuildTodayWatchPlan()
+
         }
     }
 
@@ -1255,7 +907,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     .withoutDislikedCreator(creatorMid)
                 TodayWatchFeedbackStore.saveSnapshot(appContext, updated)
             }
-            rebuildTodayWatchPlan(forceReloadHistory = false)
+
         }
     }
 
@@ -1271,7 +923,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     .withoutDislikedVideo(normalized)
                 TodayWatchFeedbackStore.saveSnapshot(appContext, updated)
             }
-            rebuildTodayWatchPlan(forceReloadHistory = false)
+
         }
     }
 
@@ -1286,7 +938,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     .withoutDislikedKeyword(normalized)
                 TodayWatchFeedbackStore.saveSnapshot(appContext, updated)
             }
-            rebuildTodayWatchPlan(forceReloadHistory = false)
+
         }
     }
 
@@ -1299,7 +951,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.IO) {
                 TodayWatchFeedbackStore.clear(appContext)
             }
-            rebuildTodayWatchPlan(forceReloadHistory = false)
+
         }
     }
 
@@ -1594,7 +1246,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                         isTodayWatchCollapsed = runtime.collapsed,
                     )
                 ) {
-                    rebuildTodayWatchPlan()
+
                 }
             }
         }
@@ -1893,7 +1545,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         TokenManager.sessionRestored.first { it }
         ensureAccountCurrent(identity)
         val context = getApplication<Application>()
-        PluginManager.awaitPluginReady(BuiltinPluginIds.HOME_FEED_ANONYMIZER, awaitContentRules = false)
         val key = withContext(Dispatchers.IO) { VideoRepository.currentHomeStartupFeedKey() }
         val cached = HomeStartupFeedStore.read(context, key)
         if (cached.isEmpty()) return false
@@ -2213,7 +1864,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                         isTodayWatchCollapsed = runtime.collapsed
                     )
                 ) {
-                    rebuildTodayWatchPlan(forceReloadHistory = !isLoadMore && isManualRefresh)
+
                 }
             }
         }
@@ -2414,12 +2065,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             if (navData.isLogin) {
                 val isVip = navData.vip.status == 1
                 com.android.purebilibili.core.store.TokenManager.isVipCache = isVip
-                com.android.purebilibili.core.util.AnalyticsHelper.syncUserContext(
-                    mid = navData.mid,
-                    isVip = isVip,
-                    privacyModeEnabled = com.android.purebilibili.core.store.SettingsManager
-                        .isPrivacyModeEnabledSync(getApplication())
-                )
                 val resolvedUserState = UserState(
                     isLogin = true,
                     face = navData.face,
@@ -2446,12 +2091,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 messageUnreadRefreshJob?.cancel()
                 messageUnreadRefreshJob = null
                 com.android.purebilibili.core.store.TokenManager.isVipCache = false
-                com.android.purebilibili.core.util.AnalyticsHelper.syncUserContext(
-                    mid = null,
-                    isVip = false,
-                    privacyModeEnabled = com.android.purebilibili.core.store.SettingsManager
-                        .isPrivacyModeEnabledSync(getApplication())
-                )
                 val loggedOutUser = UserState(isLogin = false)
                 val emptyFollowing = emptySet<Long>().toImmutableSet()
                 _uiState.update {

@@ -64,7 +64,6 @@ import com.android.purebilibili.core.ui.AppChromeSizeTokens
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.core.ui.LocalGlobalWallpaperBackdropVisible
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.motion.AppMotionTokens
 import com.android.purebilibili.core.ui.resolveGlobalWallpaperProtectiveColor
 import com.android.purebilibili.core.ui.rememberAppNavigationCapabilities
@@ -74,7 +73,6 @@ import com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo
 import com.android.purebilibili.core.util.LocalWindowSizeClass
 import com.android.purebilibili.core.util.shouldUseExpandedNavigationRailForLayout
 import com.android.purebilibili.core.util.rememberHapticFeedback
-import dev.chrisbanes.haze.HazeState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.ViewSidebar
@@ -96,7 +94,6 @@ fun FrostedSideBar(
     onItemClick: (BottomNavItem) -> Unit,
     modifier: Modifier = Modifier,
     firstItemModifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
     onHomeDoubleTap: () -> Unit = {},
     onDynamicDoubleTap: () -> Unit = {},
     visibleItems: List<BottomNavItem> = listOf(
@@ -126,7 +123,6 @@ fun FrostedSideBar(
                 onItemClick = onItemClick,
                 modifier = groupedModifier,
                 firstItemModifier = firstItemModifier,
-                hazeState = hazeState,
                 onHomeDoubleTap = onHomeDoubleTap,
                 onDynamicDoubleTap = onDynamicDoubleTap,
                 visibleItems = visibleItems,
@@ -163,7 +159,6 @@ fun FrostedSideBar(
                 onItemClick = onItemClick,
                 modifier = groupedModifier,
                 firstItemModifier = firstItemModifier,
-                hazeState = hazeState,
                 onHomeDoubleTap = onHomeDoubleTap,
                 onDynamicDoubleTap = onDynamicDoubleTap,
                 visibleItems = visibleItems,
@@ -185,7 +180,6 @@ private fun MiuixSideBar(
     onItemClick: (BottomNavItem) -> Unit,
     modifier: Modifier,
     firstItemModifier: Modifier,
-    hazeState: HazeState?,
     onHomeDoubleTap: () -> Unit,
     onDynamicDoubleTap: () -> Unit,
     visibleItems: List<BottomNavItem>,
@@ -208,19 +202,7 @@ private fun MiuixSideBar(
     val globalWallpaperVisible = LocalGlobalWallpaperBackdropVisible.current
     val blurIntensity = com.android.purebilibili.core.ui.blur.currentUnifiedBlurIntensity()
     val backgroundAlpha = com.android.purebilibili.core.ui.blur.BlurStyles.getBackgroundAlpha(blurIntensity)
-    val railColor = if (hazeState != null) {
-        val rawColor = chromeBackground.copy(alpha = backgroundAlpha)
-        if (globalWallpaperVisible) {
-            val protectiveColor = resolveGlobalWallpaperProtectiveColor(
-                baseColor = chromeBackground,
-                lightAlpha = 0.70f,
-                darkAlpha = 0.76f
-            )
-            rawColor.copy(alpha = maxOf(rawColor.alpha, protectiveColor.alpha))
-        } else {
-            rawColor
-        }
-    } else {
+    val railColor = run {
         chromeBackground
     }
     var lastHomeClickMs by remember { mutableLongStateOf(0L) }
@@ -241,9 +223,7 @@ private fun MiuixSideBar(
             modifier = modifier
                 .fillMaxHeight()
                 .then(
-                    if (hazeState != null) {
-                        Modifier.unifiedBlur(hazeState, shape = androidx.compose.ui.graphics.RectangleShape)
-                    } else {
+                    run {
                         Modifier
                     }
                 ),
@@ -418,7 +398,6 @@ private fun FrostedSideBarContent(
     onItemClick: (BottomNavItem) -> Unit,
     modifier: Modifier,
     firstItemModifier: Modifier,
-    hazeState: HazeState?,
     onHomeDoubleTap: () -> Unit,
     onDynamicDoubleTap: () -> Unit,
     visibleItems: List<BottomNavItem>,
@@ -442,19 +421,7 @@ private fun FrostedSideBarContent(
     val backgroundAlpha = com.android.purebilibili.core.ui.blur.BlurStyles.getBackgroundAlpha(blurIntensity)
     val chromeBackground = AppSurfaceTokens.chromeBackground()
     val globalWallpaperVisible = LocalGlobalWallpaperBackdropVisible.current
-    val sideBarContainerColor = if (hazeState != null) {
-        val rawColor = chromeBackground.copy(alpha = backgroundAlpha)
-        if (globalWallpaperVisible) {
-            val protectiveColor = resolveGlobalWallpaperProtectiveColor(
-                baseColor = chromeBackground,
-                lightAlpha = 0.70f,
-                darkAlpha = 0.76f
-            )
-            rawColor.copy(alpha = maxOf(rawColor.alpha, protectiveColor.alpha))
-        } else {
-            rawColor
-        }
-    } else {
+    val sideBarContainerColor = run {
         chromeBackground.copy(alpha = 0.95f)
     }
 
@@ -465,9 +432,7 @@ private fun FrostedSideBarContent(
         label = "frostedSideBarWidth",
     )
 
-    val contentFacingDividerColor = if (hazeState != null) {
-        AppContentColors.primaryText().copy(alpha = 0.1f)
-    } else {
+    val contentFacingDividerColor = run {
         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
     }
 
@@ -476,9 +441,7 @@ private fun FrostedSideBarContent(
             .width(sideBarWidth)
             .fillMaxHeight()
             .then(
-                if (hazeState != null) {
-                    Modifier.unifiedBlur(hazeState, shape = androidx.compose.ui.graphics.RectangleShape)
-                } else {
+                run {
                     Modifier.background(chromeBackground)
                 }
             )

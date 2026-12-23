@@ -56,7 +56,6 @@ import com.android.purebilibili.feature.video.ui.components.commentDockActionSem
 import com.android.purebilibili.feature.video.ui.components.commentDockActionShellFade
 import com.android.purebilibili.feature.video.ui.components.rememberCommentDockCapsuleModifiers
 import com.android.purebilibili.feature.video.ui.components.resolveBottomInputBarPlaceholderTextColor
-import top.yukonga.miuix.kmp.blur.Backdrop
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
 
@@ -107,7 +106,7 @@ private object DynamicCommentBarSpec {
 internal fun DynamicCommentEntryBar(
     onClick: () -> Unit,
     liquidGlassEnabled: Boolean,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     isScrollInProgressProvider: () -> Boolean = { false },
@@ -182,7 +181,7 @@ internal fun DynamicCommentEntryBar(
 @Composable
 internal fun DynamicDetailCommentBar(
     liquidGlassEnabled: Boolean,
-    backdrop: Backdrop?,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     isLiked: Boolean,
     repostEnabled: Boolean,
     onComment: () -> Unit,

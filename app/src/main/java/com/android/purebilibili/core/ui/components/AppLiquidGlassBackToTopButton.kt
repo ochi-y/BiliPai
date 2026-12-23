@@ -50,7 +50,6 @@ import com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderCo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.blur.Backdrop
 import kotlin.math.roundToInt
 
 /**
@@ -64,7 +63,7 @@ fun AppLiquidGlassBackToTopButton(
     visible: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    backdrop: Backdrop? = null,
+    backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     contentDescription: String = "回到顶部",
     draggable: Boolean = true,
     statusBarCanScroll: (() -> Boolean)? = null,

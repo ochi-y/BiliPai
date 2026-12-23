@@ -106,7 +106,6 @@ import com.android.purebilibili.core.ui.components.UserUpBadge
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.data.model.response.BgmInfo
-import com.android.purebilibili.data.model.response.AiSummaryData
 import com.android.purebilibili.data.model.response.Owner
 import com.android.purebilibili.data.model.response.Stat
 import com.android.purebilibili.data.model.response.VideoItem
@@ -133,8 +132,7 @@ import com.android.purebilibili.core.ui.ContainerLevel
 import com.android.purebilibili.feature.web.PublicWebLinkText
 
 private val useMiuixSpring: Boolean
-    @Composable get() = com.android.purebilibili.core.theme.LocalAppUiStyle.current ==
-        com.android.purebilibili.core.theme.AppUiStyle.MIUIX
+    @Composable get() = false
 
 internal const val VIDEO_DESCRIPTION_URL_TAG = "VIDEO_DESCRIPTION_URL"
 private val VIDEO_DESCRIPTION_URL_PATTERN =
@@ -424,104 +422,6 @@ fun VideoTitleSection(
  *  Description and tags hidden by default, shown on expand
  */
 
-
-/**
- * PiliPlus 风格的标题前缀徽标：盾牌+播放角标图标 + 类别文案（如“赞助/恰饭”）。
- */
-@Composable
-fun VideoDetailSponsorLabelChip(
-    label: String,
-    modifier: Modifier = Modifier,
-    maxLines: Int = 1,
-) {
-    AppSurface(
-        modifier = modifier,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                AppIcon(
-                    imageVector = Icons.Outlined.Shield,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp)
-                )
-                AppIcon(
-                    imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(9.dp)
-                )
-            }
-            AppText(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                lineHeight = MaterialTheme.typography.labelSmall.fontSize,
-                maxLines = maxLines
-            )
-        }
-    }
-}
-
-@Composable
-private fun VideoTitleWithInlineSponsor(
-    title: String,
-    label: String,
-    maxLines: Int,
-    modifier: Modifier = Modifier,
-) {
-    val titleStyle = MaterialTheme.typography.titleMedium
-    val titleColor = AppContentColors.primaryText()
-    SubcomposeLayout(modifier) { constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val badge = subcompose("badge") {
-            DisableSelection {
-                VideoDetailSponsorLabelChip(label, modifier = Modifier.padding(top = 2.dp))
-            }
-        }.single().measure(loose)
-        val inlineIndent = badge.width + 6.dp.roundToPx()
-        // 预留至少约三个全宽字的空间，窄窗口和大字号下将徽标放到标题上方。
-        val inline = title.isNotEmpty() && constraints.maxWidth - inlineIndent >= titleStyle.fontSize.toPx() * 3
-        val titleTop = if (inline) 0 else badge.height
-        val titleText = buildAnnotatedString {
-            append(title)
-            if (inline) {
-                val firstParagraphEnd = title.indexOf('\n').let { if (it < 0) title.length else it + 1 }
-                addStyle(
-                    ParagraphStyle(
-                        textIndent = TextIndent(firstLine = inlineIndent.toDp().toSp()),
-                        textDirection = if (layoutDirection == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr,
-                    ),
-                    start = 0,
-                    end = firstParagraphEnd,
-                )
-            }
-        }
-        val heading = subcompose("title") {
-            AppText(
-                text = titleText,
-                style = titleStyle,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = maxLines,
-                overflow = TextOverflow.Ellipsis,
-                color = titleColor,
-                tapToCopyEnabled = false,
-            )
-        }.single().measure(loose.offset(vertical = -titleTop))
-        layout(
-            width = constraints.constrainWidth(maxOf(badge.width, heading.width)),
-            height = constraints.constrainHeight(maxOf(badge.height, titleTop + heading.height)),
-        ) {
-            heading.placeRelative(0, titleTop)
-            badge.placeRelative(0, 0)
-        }
-    }
-}
-
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun VideoTitleWithDesc(
@@ -539,7 +439,6 @@ internal fun VideoTitleWithDesc(
     onBgmClick: (BgmInfo) -> Unit = {},
     onTagClick: (String) -> Unit = {},
     // PiliPlus 式标题前缀徽标（赞助/恰饭等），空串不展示
-    sponsorLabel: String = "",
     showDescriptionAndTags: Boolean = true,
     readingLayout: IntroTextLayout? = null,
     expandedOverride: Boolean? = null,
@@ -605,14 +504,6 @@ internal fun VideoTitleWithDesc(
             .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = horizontalPadding, vertical = if (isMaterial3) 4.dp else 3.dp)
     ) {
-        val stackSponsorLabel = sponsorLabel.isNotBlank() && shouldStackSponsorLabelAboveTitle(sponsorLabel)
-        if (stackSponsorLabel) {
-            // 长徽标独立成行，背景随内容收缩；窄窗口仍受父级宽度约束并允许换行。
-            VideoDetailSponsorLabelChip(
-                label = sponsorLabel,
-                maxLines = 2,
-            )
-        }
         // Tap the full title row, including its spacing; long-press selection stays available.
         Row(
             modifier = Modifier
@@ -628,14 +519,7 @@ internal fun VideoTitleWithDesc(
 
             SelectionContainer(modifier = Modifier.weight(1f)) {
                 val titleMaxLines = if (expanded) Int.MAX_VALUE else 2
-                if (sponsorLabel.isNotBlank() && !stackSponsorLabel) {
-                    VideoTitleWithInlineSponsor(
-                        title = info.title,
-                        label = sponsorLabel,
-                        maxLines = titleMaxLines,
-                        modifier = titleModifier,
-                    )
-                } else {
+
                     AppText(
                         text = info.title,
                         style = MaterialTheme.typography.titleMedium,
@@ -646,7 +530,7 @@ internal fun VideoTitleWithDesc(
                         modifier = titleModifier,
                         tapToCopyEnabled = false,
                     )
-                }
+
             }
         }
 
@@ -871,9 +755,7 @@ internal fun VideoDescriptionAndTags(
     DisposableEffect(readingLayout) {
         onDispose { readingLayout?.releaseItem() }
     }
-    val descriptionUrlHandler = key(info.bvid, info.cid) {
-        rememberSponsorVideoLinkHandler(info, onDescriptionUrlClick)
-    }
+    val descriptionUrlHandler = onDescriptionUrlClick
     val showDetailBgm = headerSettings.showBgm
     val visibleVideoTags = remember(videoTags, showDetailBgm) {
         filterVideoDetailTags(videoTags = videoTags, showBgm = showDetailBgm)
@@ -1101,10 +983,7 @@ private fun VideoInfoChip(
     showChevron: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    val shape = when (LocalAppUiStyle.current) {
-        AppUiStyle.MATERIAL3 -> MaterialTheme.shapes.extraSmall
-        AppUiStyle.MIUIX -> AppShapes.container(ContainerLevel.Tag)
-    }
+    val shape = MaterialTheme.shapes.extraSmall
     Box(
         modifier = modifier
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),

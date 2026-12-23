@@ -90,9 +90,6 @@ import com.android.purebilibili.core.ui.rememberAppClearIcon
 import com.android.purebilibili.core.ui.rememberAppCommentIcon
 import com.android.purebilibili.core.store.TokenManager
 import com.android.purebilibili.core.ui.AppModalBottomSheet
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.android.purebilibili.core.ui.CommentWindowNavigation
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
@@ -115,7 +112,7 @@ fun DynamicCommentOverlayHost(
 ) {
     val likeComment = rememberDynamicCommentLikeAction(viewModel::likeComment)
     val selectedDynamicId by viewModel.selectedDynamicId.collectAsStateWithLifecycle()
-    val navEntryContentVisible = top.yukonga.miuix.kmp.nav.core.LocalNavEntryContentVisible.current
+    val navEntryContentVisible = com.android.purebilibili.navigation.runtimehost.core.LocalNavEntryContentVisible.current
     val overlayVisible = shouldShowDynamicCommentOverlayWindow(selectedDynamicId, navEntryContentVisible)
     val coveredBlurProgress by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (overlayVisible) 1f else 0f,
@@ -757,7 +754,7 @@ private fun DynamicCommentSortControl(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
 ) {
     if (items.isEmpty()) return
     val liquidGlassEnabled = com.android.purebilibili.core.ui.LocalAppThemeConfig.current.liquidGlassEnabled
@@ -817,7 +814,7 @@ fun DynamicInlineCommentHeader(
     totalCount: Int,
     sortMode: CommentSortMode,
     onSortModeChange: (CommentSortMode) -> Unit,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     onShowReactions: (() -> Unit)? = null,
 ) {
     val sortModes = remember { listOf(CommentSortMode.HOT, CommentSortMode.NEWEST) }
@@ -854,7 +851,7 @@ fun DynamicInlineCommentHeader(
                 sortModes.getOrNull(index)?.let(onSortModeChange)
             },
             // Null deliberately selects the shared control's mounted local source. Do not
-            // manufacture an unrecorded Backdrop here or sample the LazyColumn containing
+            // manufacture an unrecorded androidx.compose.ui.graphics.layer.GraphicsLayer here or sample the LazyColumn containing
             // this header, which would be invalid/recursive on Xiaomi's native renderer.
             miuixBackdrop = miuixBackdrop,
         )

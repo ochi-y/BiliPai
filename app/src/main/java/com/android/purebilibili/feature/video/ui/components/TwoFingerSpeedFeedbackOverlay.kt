@@ -31,10 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.components.AppSurface
 import com.android.purebilibili.feature.video.ui.gesture.TwoFingerSpeedGestureMode
-import dev.chrisbanes.haze.HazeState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.SwapVert
@@ -48,7 +46,6 @@ fun BoxScope.TwoFingerSpeedFeedbackOverlay(
     visible: Boolean,
     speed: Float,
     mode: TwoFingerSpeedGestureMode,
-    hazeState: HazeState? = null,
     modifier: Modifier = Modifier
 ) {
     if (mode == TwoFingerSpeedGestureMode.Off) return
@@ -82,13 +79,11 @@ fun BoxScope.TwoFingerSpeedFeedbackOverlay(
         val glass = playerFeedbackGlassEnabled()
         val blurModifier = when {
             glass -> Modifier.playerFeedbackSurface(shape, Color.Black.copy(alpha = 0.72f))
-            hazeState != null -> Modifier.unifiedBlur(hazeState)
+            false -> Modifier
             else -> Modifier
         }
         AppSurface(
-            color = if (glass) Color.Transparent else if (hazeState != null) {
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.06f)
-            } else {
+            color = if (glass) Color.Transparent else run {
                 Color.Black.copy(alpha = 0.72f)
             },
             contentColor = Color.White,

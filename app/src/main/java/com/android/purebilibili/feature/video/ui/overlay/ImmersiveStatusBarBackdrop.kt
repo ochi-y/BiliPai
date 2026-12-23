@@ -30,51 +30,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
 import kotlin.math.roundToInt
 
 internal val VideoStatusBarAmbientBlurRadius: Dp = 24.dp
 
 internal fun shouldRenderInlineStatusBarBlur(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
     sdkInt >= Build.VERSION_CODES.S
-
-internal fun resolveVideoStatusBarAmbientHazeStyle(): HazeBlurStyle = HazeBlurStyle {
-    backgroundColor(Color.Black)
-    colorEffects(emptyList())
-    blurRadius(VideoStatusBarAmbientBlurRadius)
-    noiseFactor(0f)
-    fallbackColorEffect(HazeColorEffect.tint(Color.Black))
-}
-
-/**
- * 播放器顶部为系统状态栏预留的背景条，保证系统状态图标在视频画面上清晰可见。
- *
- * [useAmbientHaze] 开启（「播放页沉浸状态栏」开关）时，实时采样播放画面做毛玻璃模糊，
- * 状态栏背景跟随视频画面变化；关闭时保持纯黑背景（默认），视觉统一且零采样开销。
- * 黑色同时作为首帧与采样失败的兜底。
- *
- * [videoBoundsInWindow] 提供播放器 surface 在窗口坐标中的实时矩形：模糊条把采样帧
- * 摆放到 surface 实际覆盖的位置上，播放器下滑缩小时模糊内容跟随几何变化；
- * 传 null 时退化为整帧 Crop + [contentAlignment] 的旧映射。
- */
-@Composable
-internal fun ImmersiveStatusBarBackdrop(
-    ambientFrame: State<ImageBitmap?>?,
-    height: Dp,
-    useAmbientHaze: Boolean,
-    modifier: Modifier = Modifier,
-    videoBoundsInWindow: (() -> Rect?)? = null,
-) {
-    ImmersiveAmbientLetterboxBackdrop(
-        ambientFrame = ambientFrame,
-        height = height,
-        useAmbientHaze = useAmbientHaze,
-        contentAlignment = Alignment.TopCenter,
-        videoBoundsInWindow = videoBoundsInWindow,
-        modifier = modifier,
-    )
-}
 
 /**
  * 竖屏详情横屏视频上下黑边区域的动态模糊条（与状态栏沉浸采样同源）。
@@ -111,7 +72,7 @@ internal fun ImmersiveAmbientLetterboxBackdrop(
                 stripBounds = stripBoundsInWindow,
                 videoBounds = videoBoundsInWindow?.invoke(),
             )
-            // 直接对本条内容做本地 GPU 高斯模糊，转场期与缩放期间不依赖 Chrome Backdrop 录制。
+            // 直接对本条内容做本地 GPU 高斯模糊，转场期与缩放期间不依赖 Chrome androidx.compose.ui.graphics.layer.GraphicsLayer 录制。
             Box(
                 modifier = Modifier
                     .fillMaxSize()

@@ -33,7 +33,6 @@ fun resolveDirectionalHairlineAlphas(
 ): DirectionalHairlineAlphas = when {
     liquidGlassEnabled && darkTheme -> DirectionalHairlineAlphas(topAlpha = 0.22f, bottomAlpha = 0.04f)
     liquidGlassEnabled && !darkTheme -> DirectionalHairlineAlphas(topAlpha = 0.42f, bottomAlpha = 0.08f)
-    darkTheme && uiStyle == AppUiStyle.MIUIX -> DirectionalHairlineAlphas(topAlpha = 0.12f, bottomAlpha = 0.02f)
     darkTheme -> DirectionalHairlineAlphas(topAlpha = 0.10f, bottomAlpha = 0.02f)
     else -> DirectionalHairlineAlphas(topAlpha = 0.08f, bottomAlpha = 0.03f)
 }

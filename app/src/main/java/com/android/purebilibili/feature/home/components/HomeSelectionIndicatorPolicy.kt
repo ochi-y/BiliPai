@@ -14,6 +14,5 @@ internal fun resolveHomeSelectionIndicatorStyle(
 ): HomeSelectionIndicatorStyle = when {
     liquidGlassEnabled -> HomeSelectionIndicatorStyle.CAPSULE
     forceMaterialUnderline -> HomeSelectionIndicatorStyle.MD3_UNDERLINE
-    uiStyle == AppUiStyle.MIUIX -> HomeSelectionIndicatorStyle.CAPSULE
     else -> HomeSelectionIndicatorStyle.MD3_UNDERLINE
 }

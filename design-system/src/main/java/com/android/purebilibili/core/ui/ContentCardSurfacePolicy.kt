@@ -19,16 +19,7 @@ data class ContentCardSurfaceSpec(
 
 fun resolveContentCardSurfaceSpec(
     uiStyle: AppUiStyle
-): ContentCardSurfaceSpec = when (uiStyle) {
-    AppUiStyle.MIUIX -> ContentCardSurfaceSpec(
-        usesTonalContainerTreatment = true,
-        cornerLevel = ContainerLevel.Card,
-        borderWidthDp = 0.8f,
-        borderAlpha = 0.22f,
-        tonalElevationDp = 0f,
-        shadowElevationDp = 0f
-    )
-    AppUiStyle.MATERIAL3 -> ContentCardSurfaceSpec(
+): ContentCardSurfaceSpec = ContentCardSurfaceSpec(
         usesTonalContainerTreatment = false,
         cornerLevel = ContainerLevel.Card,
         borderWidthDp = 0f,
@@ -36,7 +27,6 @@ fun resolveContentCardSurfaceSpec(
         tonalElevationDp = 0f,
         shadowElevationDp = 0f
     )
-}
 
 @Composable
 fun rememberContentCardSurfaceSpec(): ContentCardSurfaceSpec {

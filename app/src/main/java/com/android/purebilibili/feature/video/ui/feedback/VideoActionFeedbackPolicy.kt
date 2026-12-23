@@ -36,7 +36,7 @@ fun resolveVideoDetailActionActiveColors(
     return VideoDetailActionActiveColors(
         primaryAction = primary,
         watchLater = primary,
-        downloadInProgress = if (uiStyle == AppUiStyle.MIUIX) primary else secondary,
+        downloadInProgress = secondary,
         downloaded = primary
     )
 }

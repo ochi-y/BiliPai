@@ -1,6 +1,6 @@
 package com.android.purebilibili.navigation3.predictiveback
 
-import top.yukonga.miuix.kmp.nav.core.NavBackCompletionPolicy
+import com.android.purebilibili.navigation.runtimehost.core.NavBackCompletionPolicy
 
 // A completed gesture can land the floating card while it is still visibly detached.
 internal object VideoCardBackCompletionPolicy : NavBackCompletionPolicy {

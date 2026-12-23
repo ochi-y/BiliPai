@@ -111,12 +111,8 @@ import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.LocalSystemReduceMotion
 import com.android.purebilibili.core.ui.LocalVisualWorkAllowed
 import com.android.purebilibili.core.ui.ProvideAppThemeConfig
-import com.android.purebilibili.core.ui.blur.BlurSurfaceType
 import com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource
-import com.android.purebilibili.core.ui.blur.rememberRecoverableHazeState
-import com.android.purebilibili.core.ui.blur.shouldAllowHomeChromeLiquidGlass
 import com.android.purebilibili.core.ui.blur.shouldAllowRenderEffectBackedHazeEffect
-import com.android.purebilibili.core.ui.blur.unifiedBlur
 import com.android.purebilibili.core.ui.components.AppButton
 import com.android.purebilibili.core.ui.components.AppHorizontalPager
 import com.android.purebilibili.core.ui.components.AppPreferenceDivider
@@ -137,8 +133,6 @@ import com.android.purebilibili.feature.home.components.FloatingBottomBarMode
 import com.android.purebilibili.feature.home.components.resolveMaterialBottomBarIcon
 import com.android.purebilibili.feature.settings.AppThemeMode
 import com.android.purebilibili.feature.settings.miuixAmbientGradientBackground
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -374,7 +368,6 @@ private fun FirstLaunchSetupContent(
     onCloseReplay: (() -> Unit)?,
 ) {
     val haptic = LocalHapticFeedback.current
-    val localHazeState = rememberRecoverableHazeState()
     val blurSupported = shouldAllowRenderEffectBackedHazeEffect(sdkInt)
     val useMiuixAmbient = resolveFirstLaunchBackgroundUsesMiuixAmbient(
         uiStyle = draft.uiStyle,
@@ -399,7 +392,6 @@ private fun FirstLaunchSetupContent(
     val entranceOffsetPxState = entranceTransition.animateFloat(
         transitionSpec = {
             if (reduceMotion) snap()
-            else if (draft.uiStyle == AppUiStyle.MIUIX) AppMotionTokens.folmeDefaultSpring()
             else AppMotionTokens.emphasizedSpec()
         },
         label = "setupEntranceOffset",
@@ -412,7 +404,7 @@ private fun FirstLaunchSetupContent(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (backdropRecordingAllowed) Modifier.hazeSource(state = localHazeState) else Modifier
+                    if (backdropRecordingAllowed) Modifier else Modifier
                 )
         ) {
             Crossfade(
@@ -474,7 +466,6 @@ private fun FirstLaunchSetupContent(
                     modifier = Modifier.align(Alignment.CenterStart),
                 ) {
                     MinimalCircleButton(
-                        hazeState = localHazeState,
                         blurSupported = blurSupported,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -492,7 +483,6 @@ private fun FirstLaunchSetupContent(
 
                 if (onCloseReplay != null) {
                     MinimalCircleButton(
-                        hazeState = localHazeState,
                         blurSupported = blurSupported,
                         onClick = onCloseReplay,
                         modifier = Modifier.align(Alignment.CenterEnd),
@@ -786,15 +776,6 @@ private fun MinimalThemePickerStage(
             verticalAlignment = Alignment.Top,
         ) {
             ThemeDeviceMockupOption(
-                label = "Miuix",
-                style = AppUiStyle.MIUIX,
-                selected = selectedStyle == AppUiStyle.MIUIX,
-                darkTheme = darkTheme,
-                reduceMotion = reduceMotion,
-                onClick = { onSelectStyle(AppUiStyle.MIUIX) },
-                modifier = Modifier.weight(1f),
-            )
-            ThemeDeviceMockupOption(
                 label = "Material 3",
                 style = AppUiStyle.MATERIAL3,
                 selected = selectedStyle == AppUiStyle.MATERIAL3,
@@ -821,9 +802,7 @@ private fun MinimalThemePickerStage(
             label = "themeFootnote",
         ) { style ->
             AppText(
-                text = if (style == AppUiStyle.MIUIX) {
-                    stringResource(R.string.w15_ob_glass_card_desc)
-                } else {
+                text = run {
                     stringResource(R.string.w15_ob_native_card_desc)
                 },
                 style = MaterialTheme.typography.bodySmall,
@@ -1032,12 +1011,12 @@ private fun ThemeDeviceMockupOption(
     val selectionTransition = updateTransition(targetState = selected, label = "mockupSelection")
     val spatialFloatSpec: FiniteAnimationSpec<Float> = when {
         reduceMotion -> snap()
-        style == AppUiStyle.MIUIX -> AppMotionTokens.folmeDefaultSpring()
+        false -> AppMotionTokens.folmeDefaultSpring()
         else -> AppMotionTokens.resolveStandardSpec(style)
     }
     val spatialDpSpec: FiniteAnimationSpec<Dp> = when {
         reduceMotion -> snap()
-        style == AppUiStyle.MIUIX -> AppMotionTokens.folmeDefaultSpring()
+        false -> AppMotionTokens.folmeDefaultSpring()
         else -> AppMotionTokens.resolveStandardSpec(style)
     }
     val colorSpec: FiniteAnimationSpec<Color> = if (reduceMotion) snap() else AppMotionTokens.resolveStandardSpec(style)
@@ -1065,7 +1044,7 @@ private fun ThemeDeviceMockupOption(
         label = "mockupBorderWidth",
     ) { isSelected -> if (isSelected) 2.5.dp else 1.dp }
 
-    val deviceCornerRadius = if (style == AppUiStyle.MIUIX) 28.dp else 22.dp
+    val deviceCornerRadius = 22.dp
     val deviceShape = RoundedCornerShape(deviceCornerRadius)
     val radioIconSpec: FiniteAnimationSpec<Float> = if (reduceMotion) snap() else AppMotionTokens.resolveStandardSpec(style)
 
@@ -1105,16 +1084,7 @@ private fun ThemeDeviceMockupOption(
                     )
                 }
         ) {
-            if (style == AppUiStyle.MIUIX) {
-                MiuixMiniDeviceCanvas(
-                    darkTheme = darkTheme,
-                    motionAllowed = resolveFirstLaunchMockupAmbientMotion(
-                        style = style,
-                        selected = selected,
-                        reduceMotion = reduceMotion,
-                    ),
-                )
-            } else {
+            run {
                 Md3MiniDeviceCanvas(darkTheme = darkTheme)
             }
         }
@@ -1147,120 +1117,6 @@ private fun ThemeDeviceMockupOption(
                     tint = if (isSelected) accent else AppContentColors.primaryText().copy(alpha = 0.28f),
                     modifier = Modifier.size(22.dp),
                 )
-            }
-        }
-    }
-}
-
-/** Miuix 样机内部：招牌三色柔光渐变 + 超椭圆大圆角卡片 + 紧凑悬浮胶囊底栏。 */
-@Composable
-private fun MiuixMiniDeviceCanvas(
-    darkTheme: Boolean,
-    motionAllowed: Boolean,
-) {
-    val bg = if (darkTheme) Color(0xFF121218) else Color(0xFFF6F6FA)
-    val cardColor = if (darkTheme) Color(0xFF1F212B).copy(alpha = 0.86f) else Color.White.copy(alpha = 0.90f)
-    val accent = AppContentColors.accent()
-    val mutedBar = if (darkTheme) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.10f)
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(
-                miuixAmbientGradientBackground(
-                    background = bg,
-                    dark = darkTheme,
-                    motionAllowed = motionAllowed,
-                )
-            )
-            .padding(12.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Box(
-                    modifier = Modifier
-                        .width(56.dp)
-                        .height(10.dp)
-                        .clip(CircleShape)
-                        .background(if (darkTheme) Color.White.copy(alpha = 0.82f) else Color(0xFF1A1B20).copy(alpha = 0.82f))
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(22.dp)
-                        .clip(CircleShape)
-                        .background(cardColor)
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(64.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(cardColor)
-                        .padding(10.dp),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.62f)
-                                .height(8.dp)
-                                .clip(CircleShape)
-                                .background(accent.copy(alpha = 0.72f))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.88f)
-                                .height(6.dp)
-                                .clip(CircleShape)
-                                .background(mutedBar)
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    repeat(2) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(cardColor)
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(28.dp)
-                    .clip(CircleShape)
-                    .background(cardColor)
-                    .padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceAround,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(24.dp)
-                        .height(16.dp)
-                        .clip(CircleShape)
-                        .background(accent.copy(alpha = 0.28f))
-                )
-                repeat(3) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(mutedBar)
-                    )
-                }
             }
         }
     }
@@ -1856,7 +1712,6 @@ private fun HomeLayoutMiniPreview(
 
 @Composable
 private fun MinimalCircleButton(
-    hazeState: HazeState,
     blurSupported: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1869,12 +1724,7 @@ private fun MinimalCircleButton(
             .clip(CircleShape)
             .then(
                 if (blurSupported) {
-                    Modifier.unifiedBlur(
-                        hazeState = hazeState,
-                        enabled = true,
-                        shape = CircleShape,
-                        surfaceType = BlurSurfaceType.GENERIC,
-                    )
+                    Modifier
                 } else Modifier
             )
             .background(bg)

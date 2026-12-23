@@ -4,8 +4,6 @@ import android.os.Build
 import com.android.purebilibili.core.lifecycle.BackgroundManager
 import com.android.purebilibili.core.lifecycle.BackgroundMemoryTrimPlan
 import com.android.purebilibili.core.lifecycle.resolveBackgroundMemoryTrimPlan as resolveTrimPlan
-import com.android.purebilibili.core.util.AnalyticsHelper
-import com.android.purebilibili.core.util.CrashReporter
 
 internal object PureApplicationRuntimeConfig {
     const val TAG: String = "PureApplication"
@@ -62,18 +60,12 @@ internal object PureApplicationRuntimeConfig {
         return resolveTrimPlan(level).releaseIdleNetworkConnections
     }
 
-    fun createTelemetryBackgroundStateListener(): BackgroundManager.BackgroundStateListener =
-        TelemetryBackgroundStateListener
 
     internal object TelemetryBackgroundStateListener : BackgroundManager.BackgroundStateListener {
         override fun onEnterBackground() {
-            AnalyticsHelper.onAppBackground()
-            CrashReporter.setAppForegroundState(false)
         }
 
         override fun onEnterForeground() {
-            AnalyticsHelper.onAppForeground()
-            CrashReporter.setAppForegroundState(true)
         }
     }
 }

@@ -10,7 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.structuralEqualityPolicy
-import top.yukonga.miuix.kmp.nav.transition.NavRole
+import com.android.purebilibili.navigation.runtimehost.transition.NavRole
 
 private val ReadyOutsideNavigation: State<Boolean> = mutableStateOf(true)
 

@@ -34,15 +34,14 @@ import com.android.purebilibili.R
 import com.android.purebilibili.core.coroutines.AppScope
 import com.android.purebilibili.core.network.NetworkModule
 import com.android.purebilibili.core.plugin.BuiltinPlugin
-import com.android.purebilibili.plugin.sdk.PlaybackCdnPlugin
-import com.android.purebilibili.plugin.sdk.PlaybackCdnRewriteResult
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidate
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidateSource
-import com.android.purebilibili.plugin.sdk.CdnHealthEvent
-import com.android.purebilibili.plugin.sdk.CdnLineDiagnostic
-import com.android.purebilibili.plugin.sdk.PluginCapability
-import com.android.purebilibili.plugin.sdk.PluginCapabilityManifest
-import com.android.purebilibili.core.plugin.PluginManager
+import com.android.purebilibili.core.contracts.PlaybackCdnPlugin
+import com.android.purebilibili.core.contracts.PlaybackCdnRewriteResult
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidate
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidateSource
+import com.android.purebilibili.core.contracts.CdnHealthEvent
+import com.android.purebilibili.core.contracts.CdnLineDiagnostic
+import com.android.purebilibili.core.contracts.PluginCapability
+import com.android.purebilibili.core.contracts.PluginCapabilityManifest
 import com.android.purebilibili.core.plugin.PluginStore
 import com.android.purebilibili.core.store.DataSaverState
 import com.android.purebilibili.core.util.Logger
@@ -136,10 +135,10 @@ class CdnRegionPlugin : BuiltinPlugin, PlaybackCdnPlugin, CdnTransferControls {
 
     private val signedHealth = MutableStateFlow(SignedCdnHealth(null))
     private val currentNetwork: Network?
-        get() = DataSaverState.get(PluginManager.getContext()).currentNetwork
+        get() = DataSaverState.get(com.android.purebilibili.app.PureApplication.instance).currentNetwork
 
     override suspend fun onEnable() {
-        val context = PluginManager.getContext()
+        val context = com.android.purebilibili.app.PureApplication.instance
         cache = withContext(Dispatchers.IO) {
             CdnHostSpeedMemory.preloadSync(context)
             CdnRegionPluginStore.read(context)
@@ -264,7 +263,7 @@ class CdnRegionPlugin : BuiltinPlugin, PlaybackCdnPlugin, CdnTransferControls {
         sources: List<PlaybackCdnCandidateSource>,
         ignoreCooldown: Boolean
     ): List<CdnLineDiagnostic> {
-        val context = PluginManager.getContext()
+        val context = com.android.purebilibili.app.PureApplication.instance
         val now = System.currentTimeMillis()
         val experimental = cache.experimentalRewriteEnabled
         val network = currentNetwork
@@ -319,7 +318,7 @@ class CdnRegionPlugin : BuiltinPlugin, PlaybackCdnPlugin, CdnTransferControls {
         )
         cache = next
         AppScope.ioScope.launch {
-            CdnRegionPluginStore.write(PluginManager.getContext(), next)
+            CdnRegionPluginStore.write(com.android.purebilibili.app.PureApplication.instance, next)
         }
     }
 
@@ -354,7 +353,7 @@ class CdnRegionPlugin : BuiltinPlugin, PlaybackCdnPlugin, CdnTransferControls {
 
     private suspend fun updateParallelCache(transform: (CdnRegionPluginCache) -> CdnRegionPluginCache) {
         val next = transform(cache)
-        CdnRegionPluginStore.write(PluginManager.getContext(), next)
+        CdnRegionPluginStore.write(com.android.purebilibili.app.PureApplication.instance, next)
         cache = next
         CdnTransferRuntime.configure(buildParallelConfig(running, next))
     }
@@ -946,7 +945,7 @@ class CdnRegionPlugin : BuiltinPlugin, PlaybackCdnPlugin, CdnTransferControls {
     }
 
     private suspend fun refreshIpLocationIfNeeded() {
-        val context = PluginManager.getContext()
+        val context = com.android.purebilibili.app.PureApplication.instance
         if (!running || !cache.experimentalRewriteEnabled) return
         val loadedCatalog = catalog.ifEmpty {
             loadCdnRegionCatalog(context).also { catalog = it }

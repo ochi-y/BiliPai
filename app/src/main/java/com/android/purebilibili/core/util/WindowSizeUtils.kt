@@ -229,15 +229,6 @@ val LocalAppWindowAdaptiveInfo = compositionLocalOf {
     AppWindowAdaptiveInfo(windowSizeClass = DefaultWindowSizeClass)
 }
 
-/**
- * Returns true only while the current activity is on a foldable's fully opened inner display.
- *
- * A window's width cannot distinguish an unfolded foldable from a tablet (or a large phone), and
- * it also changes while the activity rotates. A flat posture requires a reported folding feature.
- */
-@Composable
-fun rememberIsFlatFoldable(): Boolean { return false }
-
 @OptIn(ExperimentalMediaQueryApi::class)
 @Composable
 fun rememberAppWindowAdaptiveInfo(

@@ -53,7 +53,6 @@ import com.android.purebilibili.feature.video.note.VideoNoteContentCodec
 import com.android.purebilibili.feature.video.note.VideoNoteEditorDocument
 import com.android.purebilibili.feature.video.ui.section.VideoNoteEditorField
 import com.android.purebilibili.feature.video.ui.section.VideoNoteEditorToolbar
-import com.android.purebilibili.feature.video.ui.section.VideoNoteHighlightColor
 import com.android.purebilibili.feature.video.ui.section.VideoNotePreviewPane
 import com.android.purebilibili.feature.video.ui.section.documentToHtml
 import com.android.purebilibili.feature.video.ui.section.htmlToDocument
@@ -109,7 +108,7 @@ internal fun ArticleNoteEditorSheet(
     val isItalic = richTextState.currentSpanStyle.fontStyle == FontStyle.Italic
     val isUnderline = richTextState.currentSpanStyle.textDecoration?.contains(TextDecoration.Underline) == true
     val isStrikethrough = richTextState.currentSpanStyle.textDecoration?.contains(TextDecoration.LineThrough) == true
-    val isHighlighted = richTextState.currentSpanStyle.background == VideoNoteHighlightColor
+    val isHighlighted = richTextState.currentSpanStyle.background == androidx.compose.ui.graphics.Color(0xFFFFF359)
     val isBulletList = richTextState.isUnorderedList
     val charCount = richTextState.annotatedString.text.length
     val isWideEditor = LocalWindowSizeClass.current.widthSizeClass != WindowWidthSizeClass.Compact
@@ -192,7 +191,7 @@ internal fun ArticleNoteEditorSheet(
                 },
                 onHighlightClick = {
                     richTextState.toggleSpanStyle(
-                        androidx.compose.ui.text.SpanStyle(background = VideoNoteHighlightColor)
+                        androidx.compose.ui.text.SpanStyle(background = androidx.compose.ui.graphics.Color(0xFFFFF359))
                     )
                 },
                 onBulletClick = { richTextState.toggleUnorderedList() },

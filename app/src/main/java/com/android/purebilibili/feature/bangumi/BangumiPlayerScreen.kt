@@ -298,11 +298,6 @@ fun BangumiPlayerScreen(
     val latestPlaybackDebugSnapshot by rememberUpdatedState(playbackDebugSnapshot)
 
     //  空降助手状态
-    val sponsorSegment by viewModel.currentSponsorSegment.collectAsStateWithLifecycle()
-    val showSponsorSkipButton by viewModel.showSkipButton.collectAsStateWithLifecycle()
-    val sponsorBlockEnabled by com.android.purebilibili.core.store.SettingsManager
-        .getSponsorBlockEnabled(context)
-        .collectAsStateWithLifecycle(initialValue = false)
     val autoSkipOpEd by com.android.purebilibili.core.store.SettingsManager
         .getAutoSkipOpEd(context)
         .collectAsStateWithLifecycle(initialValue = false)
@@ -602,24 +597,6 @@ fun BangumiPlayerScreen(
     }
     // 片头片尾与空降片段的判断跟随可见窗口中的播放时间。
     val bangumiSkipWorkActive = rememberVisiblePlaybackWorkActive() && !isInPipMode
-    val sponsorEpisode = successState?.takeIf { !it.playUrl.isNullOrBlank() }?.currentEpisode
-    LaunchedEffect(viewModel, sponsorBlockEnabled, sponsorEpisode?.bvid, sponsorEpisode?.cid) {
-        if (sponsorBlockEnabled && sponsorEpisode != null) {
-            viewModel.runEpisodeSponsorPlayback(sponsorEpisode)
-        }
-    }
-    LaunchedEffect(viewModel, sponsorBlockEnabled, sponsorEpisode?.cid, bangumiSkipWorkActive) {
-        if (sponsorBlockEnabled && sponsorEpisode != null && bangumiSkipWorkActive) {
-            try {
-                while (true) {
-                    kotlinx.coroutines.delay(500)
-                    viewModel.checkAndSkipSponsor()
-                }
-            } finally {
-                viewModel.restoreSponsorMutedVolume()
-            }
-        }
-    }
     LaunchedEffect(
         autoSkipOpEd,
         successState?.currentEpisode?.id,
@@ -1267,10 +1244,6 @@ fun BangumiPlayerScreen(
                             onBack = if (isFullscreenMode) { { toggleOrientation() } } else onBack,
                             onToggleFullscreen = { toggleOrientation() },
                             onScreenLockChanged = { isPlayerScreenLocked = it },
-                            sponsorSegment = sponsorSegment,
-                            showSponsorSkipButton = showSponsorSkipButton,
-                            onSponsorSkip = { viewModel.skipCurrentSponsorSegment() },
-                            onSponsorDismiss = { viewModel.dismissSponsorSkipButton() },
                             //  倍速控制
                             currentSpeed = currentSpeed,
                             onSpeedChange = {
@@ -1368,12 +1341,7 @@ fun BangumiPlayerScreen(
             .getPauseOnPlayerCollapseEnabled(context)
             .collectAsStateWithLifecycle(initialValue = false)
 
-        val useLargeScreenLayout = !isFullscreen && shouldUseLargeScreenVideoLayout(
-            windowWidthDp = maxWidth.value,
-            windowHeightDp = maxHeight.value,
-            horizontalAdaptationEnabled = effectiveHorizontalAdaptation,
-            isFoldableCoverWindow = displayContext.isFoldableCoverWindow,
-        )
+        val useLargeScreenLayout = false
         // 番剧单栏始终使用 16:9 视口，片源比例不会增高播放器。
         val inlineCollapseEnabled = !isFullscreen && !useLargeScreenLayout && !appWindowAdaptiveInfo.shouldAvoidHinge &&
             (portraitPlayerCollapseMode ?: PortraitPlayerCollapseMode.OFF).allowsCollapse(
@@ -1710,41 +1678,7 @@ fun BangumiPlayerScreen(
             val inlinePlayer = remember {
                 movableContentOf { latestInlinePlayerContent.value() }
             }
-            if (bangumiSplitPanes) {
-                com.android.purebilibili.feature.video.ui.overlay.PlayerHingePaneLayout(
-                    modifier = Modifier.fillMaxSize(),
-                    primaryContent = {
-                        Box(
-                            Modifier.fillMaxSize()
-                                .background(Color.Black)
-                        ) {
-                            Box(
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(top = if (isFullscreen) 0.dp else portraitPlayerTopPadding)
-                                    // 外层已避让状态栏，所有材质都消费实际占位，防止子顶栏重复下移。
-                                    // 这是共用 inset 修复，不改变玻璃与原生组件各自的尺寸、间距和字阶。
-                                    .then(
-                                        if (!isFullscreen) {
-                                            Modifier.consumeWindowInsets(PaddingValues(top = portraitPlayerTopPadding))
-                                        } else Modifier
-                                    )
-                            ) {
-                                if (isFullscreen) playerContentView(true) else inlinePlayer()
-                            }
-                            if (!isFullscreen) {
-                                InlineVideoStatusBarBackdrop(
-                                    state = statusBarBackdrop,
-                                    residentCover = statusBarBackdrop.coverImage,
-                                    openingCover = null,
-                                    darkStatusBarIcons = null,
-                                )
-                            }
-                        }
-                    },
-                    secondaryContent = if (isFullscreen) null else { { supportingContent(BangumiPlayerContentMode.Tabs) } },
-                )
-            } else if (isFullscreen) {
+            if (isFullscreen) {
                 // 全屏播放
                 Box(
                     modifier = Modifier
@@ -1897,8 +1831,7 @@ fun BangumiPlayerScreen(
     }
 
     if (commentPanelVisible) {
-        com.android.purebilibili.core.ui.adaptive.AppHingeSafeSidePanel(
-            isStart = landscapeCommentOnLeft, modifier = Modifier.fillMaxSize(),
+        androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxSize(),
         ) {
             LandscapeSidePanel(
                 visible = true,

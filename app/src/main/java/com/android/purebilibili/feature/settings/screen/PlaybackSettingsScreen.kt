@@ -46,7 +46,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.android.purebilibili.R
 import com.android.purebilibili.core.store.DEFAULT_DASH_SEGMENT_REQUESTS_ENABLED
-import com.android.purebilibili.core.store.DEFAULT_PLAYER_DIAGNOSTIC_LOGGING_ENABLED
 import com.android.purebilibili.core.store.DEFAULT_QUALITY_SWITCH_FAILURE_DIALOG_ENABLED
 import com.android.purebilibili.core.store.DEFAULT_QUALITY_SWITCH_FAILURE_DIALOG_ONCE_ENABLED
 import com.android.purebilibili.core.store.DEFAULT_PLAYBACK_SPEED_OPTIONS
@@ -108,7 +107,7 @@ import com.android.purebilibili.core.ui.AppStatusPillBus
 enum class PlaybackSettingsPage(private val defaultTitle: String) {
     PLAYBACK("播放器与画质"),
     FULLSCREEN("全屏与手势"), COMMENTS("评论与内容"),
-    DECODER("视频解码"), DIAGNOSTICS("播放器诊断");
+    DECODER("视频解码");
 
     val title: String
         get() = when (this) {
@@ -116,7 +115,6 @@ enum class PlaybackSettingsPage(private val defaultTitle: String) {
             FULLSCREEN -> localizedString(R.string.pb_page_fullscreen, defaultTitle)
             COMMENTS -> localizedString(R.string.pb_page_comments, defaultTitle)
             DECODER -> localizedString(R.string.pb_page_decoder, defaultTitle)
-            DIAGNOSTICS -> localizedString(R.string.pb_page_diagnostics, defaultTitle)
         }
 }
 
@@ -126,7 +124,6 @@ private fun PlaybackSettingsPage.localizedTitle(): String = when (this) {
     PlaybackSettingsPage.FULLSCREEN -> stringResource(R.string.pb_page_fullscreen)
     PlaybackSettingsPage.COMMENTS -> stringResource(R.string.pb_page_comments)
     PlaybackSettingsPage.DECODER -> stringResource(R.string.pb_page_decoder)
-    PlaybackSettingsPage.DIAGNOSTICS -> stringResource(R.string.pb_page_diagnostics)
 }
 
 @Composable
@@ -1336,7 +1333,6 @@ SettingsItemAnchor("playback.data_saver_mode") {
                                 onCheckedChange = {
                                     viewModel.toggleHwDecode(it)
                                     //  [埋点] 设置变更追踪
-                                    com.android.purebilibili.core.util.AnalyticsHelper.logSettingChange("hw_decode", it.toString())
                                 },
                                 iconTint = AppContentColors.secondaryText()
                             )
@@ -1379,20 +1375,6 @@ SettingsItemAnchor("playback.video_second_codec_preference") {
 
             }
 
-            if (detail == SettingsDetail.Diagnostics || page == PlaybackSettingsPage.DIAGNOSTICS) {
-            item(key = SettingsSearchFocusIds.PLAYBACK_DEBUG + "_title") {
-                Box(modifier = Modifier.entrance()) {
-                    AppPreferenceSectionTitle(stringResource(R.string.pb_section_diagnostics))
-                }
-            }
-            item(key = SettingsSearchFocusIds.PLAYBACK_DEBUG) {
-                Box(modifier = Modifier.entrance()) {
-                    val scope = rememberCoroutineScope()
-                    PlaybackDiagnosticsSection()
-                }
-            }
-
-            }
 
             item { Spacer(modifier = Modifier.height(32.dp)) }
 }
@@ -1754,10 +1736,6 @@ SettingsItemAnchor("playback.subtitle_auto_preference") {
                 checked = state.autoSkipOpEd,
                 onCheckedChange = {
                     viewModel.toggleAutoSkipOpEd(it)
-                    com.android.purebilibili.core.util.AnalyticsHelper.logSettingChange(
-                        "auto_skip_op_ed",
-                        it.toString()
-                    )
                 },
                 iconTint = AppContentColors.secondaryText()
             )
@@ -2007,7 +1985,6 @@ SettingsItemAnchor("playback.video_tag_size_preset") {
                 onCheckedChange = {
                     viewModel.toggleDoubleTapLike(it)
                     //  [埋点] 设置变更追踪
-                    com.android.purebilibili.core.util.AnalyticsHelper.logSettingChange("double_tap_like", it.toString())
                 },
                 iconTint = AppContentColors.secondaryText()
             )
@@ -3825,116 +3802,6 @@ SettingsItemAnchor("playback.bottom_progress_behavior") {
     }
 }
 
-@Composable
-internal fun PlaybackDiagnosticsSection() {
-    val context = LocalContext.current
-    val playbackInsightScope = rememberCoroutineScope()
-    val scope = playbackInsightScope
-    val playerInsightMode by remember(context) { SettingsManager.getPlayerInsightMode(context) }
-        .collectAsStateWithLifecycle(initialValue = remember(context) { SettingsManager.getPlayerInsightModeSync(context) })
-    val playerDiagnosticLoggingEnabled by remember(context) { com.android.purebilibili.core.store.SettingsManager.getPlayerDiagnosticLoggingEnabled(context) }
-        .collectAsStateWithLifecycle(initialValue = DEFAULT_PLAYER_DIAGNOSTIC_LOGGING_ENABLED)
-    val dashSegmentRequestsEnabled by remember(context) { com.android.purebilibili.core.store.SettingsManager.getDashSegmentRequestsEnabled(context) }
-        .collectAsStateWithLifecycle(initialValue = DEFAULT_DASH_SEGMENT_REQUESTS_ENABLED)
-    val qualitySwitchFailureDialogEnabled by remember(context) { SettingsManager.getQualitySwitchFailureDialogEnabled(context) }
-        .collectAsStateWithLifecycle(initialValue = DEFAULT_QUALITY_SWITCH_FAILURE_DIALOG_ENABLED)
-    val qualitySwitchFailureDialogOnceEnabled by remember(context) { SettingsManager.getQualitySwitchFailureDialogOnceEnabled(context) }
-        .collectAsStateWithLifecycle(initialValue = DEFAULT_QUALITY_SWITCH_FAILURE_DIALOG_ONCE_ENABLED)
-    AppPreferenceGroup {
-SettingsItemAnchor("playback.player_insight_mode") {
-                            SettingsSingleChoicePreference(
-                            icon = rememberSettingsSemanticIcon(SettingsIconRole.PLAYER_STATS),
-                            title = settingItemTitle("playback.player_insight_mode", context),
-                            subtitle = when (playerInsightMode) {
-                                PlayerSettingsStore.PlayerInsightMode.OFF -> stringResource(R.string.pb_insight_off_desc)
-                                PlayerSettingsStore.PlayerInsightMode.SMART -> stringResource(R.string.pb_insight_smart_desc)
-                                PlayerSettingsStore.PlayerInsightMode.ALWAYS -> stringResource(R.string.pb_insight_always_desc)
-                            },
-                            options = listOf(
-                                AppSegmentOption(PlayerSettingsStore.PlayerInsightMode.OFF, stringResource(R.string.pb_insight_off)),
-                                AppSegmentOption(PlayerSettingsStore.PlayerInsightMode.SMART, stringResource(R.string.pb_insight_smart)),
-                                AppSegmentOption(PlayerSettingsStore.PlayerInsightMode.ALWAYS, stringResource(R.string.pb_insight_always)),
-                            ),
-                            selectedValue = playerInsightMode,
-                            onSelectionChange = { mode ->
-                                playbackInsightScope.launch {
-                                    SettingsManager.setPlayerInsightMode(context, mode)
-                                }
-                            },
-                            iconTint = AppContentColors.secondaryText(),
-                        )
-}
-                        AppPreferenceDivider()
-                            SettingsItemAnchor("playback.player_diagnostic_logging_enabled") {
-                                AppSwitchPreference(
-                                    icon = rememberSettingsSemanticIcon(SettingsIconRole.PLAYER_DIAGNOSTIC_LOGS),
-                                title = playbackSettingTitle("playback.player_diagnostic_logging_enabled", context),
-                                subtitle = stringResource(R.string.pb_diag_log_subtitle),
-                                checked = playerDiagnosticLoggingEnabled,
-                                onCheckedChange = {
-                                    scope.launch {
-                                        SettingsManager.setPlayerDiagnosticLoggingEnabled(context, it)
-                                    }
-                                },
-                                iconTint = AppContentColors.secondaryText()
-                            )
-                            }
-                        AppPreferenceDivider()
-                            SettingsItemAnchor("playback.dash_segment_requests_enabled") {
-                                AppSwitchPreference(
-                                    icon = rememberSettingsSemanticIcon(SettingsIconRole.SEGMENT_LOADING_COMPATIBILITY),
-                                title = playbackSettingTitle("playback.dash_segment_requests_enabled", context),
-                                subtitle = if (dashSegmentRequestsEnabled) {
-                                    stringResource(R.string.pb_dash_seg_on)
-                                } else {
-                                    stringResource(R.string.pb_dash_seg_off)
-                                },
-                                checked = dashSegmentRequestsEnabled,
-                                onCheckedChange = {
-                                    scope.launch {
-                                        SettingsManager.setDashSegmentRequestsEnabled(context, it)
-                                    }
-                                },
-                                iconTint = AppContentColors.secondaryText()
-                            )
-                            }
-                        AppPreferenceDivider()
-                            SettingsItemAnchor("playback.quality_switch_failure_dialog_enabled") {
-                                AppSwitchPreference(
-                                    icon = rememberSettingsSemanticIcon(SettingsIconRole.QUALITY_WARNING),
-                                title = playbackSettingTitle("playback.quality_switch_failure_dialog_enabled", context),
-                                subtitle = stringResource(R.string.pb_quality_fail_subtitle),
-                                checked = qualitySwitchFailureDialogEnabled,
-                                onCheckedChange = { enabled ->
-                                    scope.launch {
-                                        SettingsManager.setQualitySwitchFailureDialogEnabled(context, enabled)
-                                    }
-                                },
-                                iconTint = AppContentColors.secondaryText()
-                            )
-                            }
-                        AppPreferenceDivider()
-                            SettingsItemAnchor("playback.quality_switch_failure_dialog_once_enabled") {
-                                AppSwitchPreference(
-                                    icon = rememberSettingsSemanticIcon(SettingsIconRole.QUALITY_WARNING_ONCE),
-                                title = playbackSettingTitle("playback.quality_switch_failure_dialog_once_enabled", context),
-                            enabled = qualitySwitchFailureDialogEnabled,
-                                subtitle = if (qualitySwitchFailureDialogEnabled) {
-                                    stringResource(R.string.pb_quality_once_on)
-                                } else {
-                                    stringResource(R.string.pb_quality_once_off)
-                                },
-                                checked = qualitySwitchFailureDialogOnceEnabled,
-                                onCheckedChange = { enabled ->
-                                    scope.launch {
-                                        SettingsManager.setQualitySwitchFailureDialogOnceEnabled(context, enabled)
-                                    }
-                                },
-                                iconTint = AppContentColors.secondaryText()
-                            )
-                            }
-                    }
-}
 
 @Composable
 private fun LongPressSlideSpeedLivePreview(mode: com.android.purebilibili.core.store.LongPressSpeedSlideMode) {

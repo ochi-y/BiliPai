@@ -43,16 +43,10 @@ fun resolveAdaptiveLoadingVisual(
 fun resolveAdaptiveLoadingVisual(
     renderer: PresetPrimitiveRenderer,
     density: AdaptiveLoadingDensity = AdaptiveLoadingDensity.PAGE,
-): AdaptiveLoadingVisual = when (renderer) {
-    PresetPrimitiveRenderer.MATERIAL3 -> when (density) {
+): AdaptiveLoadingVisual = when (density) {
         AdaptiveLoadingDensity.PAGE -> AdaptiveLoadingVisual.MATERIAL3_PAGE_CIRCULAR
         AdaptiveLoadingDensity.COMPACT -> AdaptiveLoadingVisual.MATERIAL3_CIRCULAR
     }
-    PresetPrimitiveRenderer.MIUIX_BRIDGED -> when (density) {
-        AdaptiveLoadingDensity.PAGE -> AdaptiveLoadingVisual.MIUIX_INFINITE
-        AdaptiveLoadingDensity.COMPACT -> AdaptiveLoadingVisual.MIUIX_CIRCULAR
-    }
-}
 
 /**
  * Heuristic: treat sizes at or below this as compact slots (list footers, chips, etc.).

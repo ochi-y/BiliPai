@@ -699,22 +699,6 @@ internal fun resolveVideoCardSharedMorphRemainingDurationMs(
 }
 
 /**
- * 景深 blur 在提交返回时的剩余动画时长。
- * [blurProgressAtCommit] 为当前虚化强度（1=满糊，0=已清），按比例缩短，与 morph 同速感。
- */
-internal fun resolveVideoCardReturnDepthBlurRemainingDurationMs(
-    blurProgressAtCommit: Float,
-    fullDurationMs: Int,
-    minDurationMs: Int = VIDEO_CARD_TRANSITION_BACKGROUND_CANCEL_DURATION_MS,
-): Int {
-    return resolveVideoCardTransitionBackgroundReturnDurationMs(
-        startProgress = blurProgressAtCommit,
-        fullDurationMs = fullDurationMs,
-        minDurationMs = minDurationMs,
-    )
-}
-
-/**
  * 是否允许 live morph（实时 surface 跟壳缩）。
  *
  * 预测返回始终预览实时画面；仅在以下条件不满足时回落封面：

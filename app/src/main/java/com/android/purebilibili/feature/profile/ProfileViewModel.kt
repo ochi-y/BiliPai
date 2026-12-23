@@ -1003,13 +1003,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             if (!cleared || TokenManager.accountIdentity.value != clearedIdentity) return@launch
             refreshSavedAccounts()
             _uiState.value = ProfileUiState.LoggedOut(topPhoto = customBgUri)
-            com.android.purebilibili.core.util.AnalyticsHelper.syncUserContext(
-                mid = null,
-                isVip = false,
-                privacyModeEnabled = SettingsManager.isPrivacyModeEnabledSync(context)
-            )
             //  记录登出事件
-            com.android.purebilibili.core.util.AnalyticsHelper.logLogout()
         }
     }
 

@@ -4,10 +4,10 @@ package com.android.purebilibili.navigation3.predictiveback
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.nav.transition.NavMotion
-import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
-import top.yukonga.miuix.kmp.nav.transition.NavTransition
-import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
+import com.android.purebilibili.navigation.runtimehost.transition.NavMotion
+import com.android.purebilibili.navigation.runtimehost.transition.NavSettleSpec
+import com.android.purebilibili.navigation.runtimehost.transition.NavTransition
+import com.android.purebilibili.navigation.runtimehost.transition.navGraphicsTransition
 
 internal fun iosPageTranslationFraction(depth: Float, isRtl: Boolean): Float {
     val direction = if (isRtl) -1f else 1f

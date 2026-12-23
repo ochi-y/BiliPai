@@ -210,7 +210,7 @@ open class IsolatedWebBrowserActivity : ComponentActivity() {
             setPadding(8.dp(), 0, 8.dp(), 0)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                (if (miuix) 56 else 64).dp(),
+                (64).dp(),
             )
         }
 
@@ -231,8 +231,7 @@ open class IsolatedWebBrowserActivity : ComponentActivity() {
         val titleView = TextView(this).apply {
             text = pageTitle
             setTextColor(textColor)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (miuix) 18f else 22f)
-            if (miuix) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             setPadding(8.dp(), 0, 8.dp(), 0)
@@ -305,7 +304,7 @@ open class IsolatedWebBrowserActivity : ComponentActivity() {
             root.isClickable = true
             root.background = GradientDrawable().apply {
                 setColor(surfaceColor)
-                cornerRadius = (if (miuix) 28 else 24).dp().toFloat()
+                cornerRadius = (24).dp().toFloat()
             }
             root.clipToOutline = true
             addView(root, FrameLayout.LayoutParams(0, 0, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))

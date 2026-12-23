@@ -19,10 +19,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
-import top.yukonga.miuix.kmp.basic.ColorPicker
-import top.yukonga.miuix.kmp.basic.HsvHueSlider
-import top.yukonga.miuix.kmp.basic.HsvSaturationSlider
-import top.yukonga.miuix.kmp.basic.HsvValueSlider
 
 /** Theme colors are opaque; alpha is exposed only for callers that store it. */
 @Composable
@@ -43,11 +39,7 @@ fun AppColorPicker(
         }
     }
     val liquid = useAppLiquidValueControls()
-    val miuix = LocalAppUiStyle.current == AppUiStyle.MIUIX && !liquid
-    if (miuix && alphaEnabled) {
-        ColorPicker(color = color, onColorChanged = onColorChanged, modifier = modifier)
-        return
-    }
+    val miuix = false && !liquid
     fun update(index: Int, value: Float) {
         val next = hsv.copyOf().also { it[index] = value }
         hsv = next
@@ -57,20 +49,7 @@ fun AppColorPicker(
     }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.fillMaxWidth().height(36.dp).background(color))
-        if (miuix) {
-            AppText(androidx.compose.ui.res.stringResource(com.android.purebilibili.designsystem.R.string.ds_color_hue))
-            HsvHueSlider(currentHue = hsv[0], onHueChanged = { update(0, it * 360f) })
-            AppText(androidx.compose.ui.res.stringResource(com.android.purebilibili.designsystem.R.string.ds_color_saturation))
-            HsvSaturationSlider(
-                currentHue = hsv[0], currentSaturation = hsv[1],
-                onSaturationChanged = { update(1, it) },
-            )
-            AppText(androidx.compose.ui.res.stringResource(com.android.purebilibili.designsystem.R.string.ds_color_brightness))
-            HsvValueSlider(
-                currentHue = hsv[0], currentSaturation = hsv[1], currentValue = hsv[2],
-                onValueChanged = { update(2, it) },
-            )
-        } else {
+        run {
             Text(androidx.compose.ui.res.stringResource(com.android.purebilibili.designsystem.R.string.ds_color_hue))
             AppSlider(value = hsv[0], onValueChange = { update(0, it) }, valueRange = 0f..360f)
             Text(androidx.compose.ui.res.stringResource(com.android.purebilibili.designsystem.R.string.ds_color_saturation))

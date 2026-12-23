@@ -16,7 +16,7 @@ import com.android.purebilibili.data.model.response.RelatedVideo
 import com.android.purebilibili.data.model.response.ViewInfo
 import com.android.purebilibili.data.model.response.getBestVideo
 import com.android.purebilibili.data.repository.playableVideoQualityIds
-import com.android.purebilibili.plugin.sdk.PlaybackCdnPlugin
+import com.android.purebilibili.core.contracts.PlaybackCdnPlugin
 import com.android.purebilibili.feature.plugin.PlaybackCdnPreference
 import com.android.purebilibili.feature.plugin.applyPlaybackCdnPreference
 import com.android.purebilibili.feature.plugin.buildPlaybackCdnCandidates

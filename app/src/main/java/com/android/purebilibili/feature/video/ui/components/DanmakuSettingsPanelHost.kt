@@ -22,16 +22,14 @@ import com.android.purebilibili.core.ui.AppDialogWindowExitEffect
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.LocalComponentMotionEnabled
 import com.android.purebilibili.core.ui.ModalWindowBackHandler
-import com.android.purebilibili.core.ui.ModalWindowBlurBehindEffect
 import com.android.purebilibili.core.ui.motion.AppMotionTokens
 import com.android.purebilibili.core.ui.motion.rememberSystemReduceMotion
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.blur.Backdrop
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
 
-internal val LocalDanmakuPanelBlurBackdrop = compositionLocalOf<Backdrop?> { null }
+internal val LocalDanmakuPanelBlurBackdrop = compositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
 
 @Composable
 internal fun DanmakuSettingsPanelHost(
@@ -46,7 +44,7 @@ internal fun DanmakuSettingsPanelHost(
     content: @Composable (requestDismiss: () -> Unit) -> Unit,
 ) {
     val config = LocalAppThemeConfig.current
-    val useNativeControls = uiStyle == AppUiStyle.MIUIX
+    val useNativeControls = false
     val blurContainerOnly = isFullscreen && layoutPolicy.anchor == DanmakuSettingsPanelAnchor.End
     val useBlurredNativePanel = blurContainerOnly && config.popupGlassEnabled &&
         android.os.Build.VERSION.SDK_INT >= 33
@@ -174,7 +172,7 @@ internal fun DanmakuSettingsPanelHost(
                 properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
             ) {
                 AppDialogWindowExitEffect(offset.asState())
-                ModalWindowBlurBehindEffect(enabled = false)
+
                 com.android.purebilibili.core.ui.AppPopupWindowHost(enableWindowMaterial = false) {
                     panel(modifier)
                 }

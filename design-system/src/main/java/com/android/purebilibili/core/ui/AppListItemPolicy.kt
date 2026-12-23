@@ -22,10 +22,7 @@ fun resolveAppListItemStyle(
     style: AppListItemStyle,
     uiStyle: AppUiStyle,
 ): AppListItemStyle = when (style) {
-    AppListItemStyle.AUTO -> when (uiStyle) {
-        AppUiStyle.MATERIAL3 -> AppListItemStyle.NATIVE
-        AppUiStyle.MIUIX -> AppListItemStyle.NATIVE
-    }
+    AppListItemStyle.AUTO -> AppListItemStyle.NATIVE
     else -> style
 }
 

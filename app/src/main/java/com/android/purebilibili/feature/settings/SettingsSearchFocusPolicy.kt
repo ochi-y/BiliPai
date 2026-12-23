@@ -15,7 +15,6 @@ object SettingsSearchFocusIds {
     const val PLAYBACK_SPEED = "playback_speed"
     const val PLAYBACK_MINI_PLAYER = "playback_mini_player"
     const val PLAYBACK_GESTURE = "playback_gesture"
-    const val PLAYBACK_DEBUG = "playback_debug"
     const val PLAYBACK_INTERACTION = "playback_interaction"
     const val PLAYBACK_COMMENTS = "playback_comments"
     const val PLAYBACK_FULLSCREEN = "playback_fullscreen"
@@ -138,16 +137,6 @@ internal fun settingsFocusKey(
     }
 }
 
-internal fun isLiquidGlassAdvancedSetting(settingId: String?): Boolean = when (settingId) {
-    "glass.progressive_blur_radius",
-    "glass.progressive_blur_extent",
-    "glass.progressive_blur_curve",
-    "glass.content_readability",
-    "glass.chromatic_aberration",
-    "glass.content_distortion" -> true
-    else -> false
-}
-
 internal object SettingsSearchHighlightTiming {
     const val HOLD_MILLIS = 1_600L
     const val FADE_MILLIS = 280
@@ -194,20 +183,6 @@ object SettingsSearchFocusController {
     }
 }
 
-internal fun resolveAppearanceSettingsScrollIndex(
-    focusId: String,
-    isTablet: Boolean
-): Int? {
-    return when (focusId) {
-        SettingsSearchFocusIds.APPEARANCE_THEME -> 0
-        SettingsSearchFocusIds.APPEARANCE_DISPLAY -> 4
-        SettingsSearchFocusIds.APPEARANCE_SPLASH -> 6
-        SettingsSearchFocusIds.APPEARANCE_PERSONALIZATION -> 6
-        SettingsSearchFocusIds.APPEARANCE_TABLET -> null
-        else -> null
-    }
-}
-
 internal fun resolveHomeSettingsScrollIndex(focusId: String): Int? = when (focusId) {
     SettingsSearchFocusIds.HOME_OVERVIEW -> 0
     else -> null
@@ -223,7 +198,6 @@ internal val playbackSettingsSectionKeys = listOf(
     SettingsSearchFocusIds.PLAYBACK_FULLSCREEN,
     SettingsSearchFocusIds.PLAYBACK_COMMENTS,
     SettingsSearchFocusIds.PLAYBACK_DECODER,
-    SettingsSearchFocusIds.PLAYBACK_DEBUG,
 )
 
 internal fun resolvePlaybackSettingsItemScrollIndex(
@@ -237,7 +211,6 @@ internal fun resolvePlaybackSettingsItemScrollIndex(
         PlaybackSettingsPage.FULLSCREEN -> listOf(SettingsSearchFocusIds.PLAYBACK_FULLSCREEN)
         PlaybackSettingsPage.COMMENTS -> listOf(SettingsSearchFocusIds.PLAYBACK_COMMENTS)
         PlaybackSettingsPage.DECODER -> listOf(SettingsSearchFocusIds.PLAYBACK_DECODER)
-        PlaybackSettingsPage.DIAGNOSTICS -> listOf(SettingsSearchFocusIds.PLAYBACK_DEBUG)
     }
     val section = resolveSettingsItemScrollKey(settingId) ?: when (focusId) {
         SettingsSearchFocusIds.PLAYBACK_GESTURE -> SettingsSearchFocusIds.PLAYBACK_FULLSCREEN
@@ -316,10 +289,7 @@ internal fun resolveSettingsSceneDetailFocus(
         target = SettingsSearchTarget.PLAYBACK,
         focusId = SettingsSearchFocusIds.PLAYBACK_COMMENTS
     )
-    SettingsSearchTarget.DIAGNOSTICS -> SettingsSceneDetailFocus(
-        target = SettingsSearchTarget.PLAYBACK,
-        focusId = SettingsSearchFocusIds.PLAYBACK_DEBUG
-    )
+    SettingsSearchTarget.DIAGNOSTICS,
     SettingsSearchTarget.DATA_BACKUP,
     SettingsSearchTarget.PRIVACY_PERMISSION,
     SettingsSearchTarget.MESSAGE_NOTIFICATION,

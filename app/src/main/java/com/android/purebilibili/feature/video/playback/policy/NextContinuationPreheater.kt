@@ -11,8 +11,8 @@ import com.android.purebilibili.data.repository.videoPlaybackAccountScope
 import com.android.purebilibili.feature.plugin.buildPlaybackCdnCacheKeys
 import com.android.purebilibili.feature.video.playback.next.NextWatchSuggestion
 import com.android.purebilibili.feature.video.usecase.VideoPlaybackUseCase
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidate
-import com.android.purebilibili.plugin.sdk.PlaybackCdnCandidateSource
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidate
+import com.android.purebilibili.core.contracts.PlaybackCdnCandidateSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first

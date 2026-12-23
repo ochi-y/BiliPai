@@ -19,10 +19,6 @@ internal enum class ClientDanmakuGlyph(val character: String) {
     LIKE("\uE80F"), LIKED("\uE810"), COPY("\uE80E"), RECALL("\uE811"), REPORT("\uE80D"),
 }
 
-@Composable
-internal fun ClientAiSummaryIcon(modifier: Modifier = Modifier, description: String? = null) {
-    Image(painterResource(R.drawable.bili_ai_summary), description, modifier)
-}
 
 @Composable
 internal fun ClientDanmakuActionIcon(

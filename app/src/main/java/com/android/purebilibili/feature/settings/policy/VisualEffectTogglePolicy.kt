@@ -46,13 +46,3 @@ internal fun resolveBottomBarBlurToggleState(
         liquidGlassEnabled = nextLiquidGlassEnabled
     )
 }
-
-internal fun resolveLiquidGlassToggleState(
-    enableLiquidGlass: Boolean,
-    currentBottomBarBlurEnabled: Boolean
-): BottomBarVisualEffectState {
-    return BottomBarVisualEffectState(
-        bottomBarBlurEnabled = if (enableLiquidGlass) false else currentBottomBarBlurEnabled,
-        liquidGlassEnabled = enableLiquidGlass
-    )
-}

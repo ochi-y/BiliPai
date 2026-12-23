@@ -33,9 +33,6 @@ fun AppBottomNavigationHost(
         LocalProgressiveTopChromeActive provides false,
         LocalImmersiveTopChromeActive provides false,
     ) {
-        when (renderer) {
-            PresetPrimitiveRenderer.MATERIAL3 -> materialContent(policy)
-            PresetPrimitiveRenderer.MIUIX_BRIDGED -> platformContent(policy)
-        }
+        materialContent(policy)
     }
 }

@@ -23,7 +23,7 @@ fun resolveBottomBarContentPaddingSpec(
     // changes item content, but it does not change the navigation shell's
     // occupied height.
     return resolveBottomBarContentPaddingSpec(
-        compactDockedBar = uiStyle == AppUiStyle.MIUIX,
+        compactDockedBar = false,
         hasUiSkinDecoration = hasUiSkinDecoration,
     )
 }
@@ -84,7 +84,7 @@ fun rememberAppBottomBarContentPadding(
 ): Dp {
     val uiStyle = LocalAppUiStyle.current
     val spec = resolveBottomBarContentPaddingSpec(
-        compactDockedBar = uiStyle == AppUiStyle.MIUIX,
+        compactDockedBar = false,
         hasUiSkinDecoration = hasUiSkinDecoration,
     )
     return calculateBottomBarContentPadding(

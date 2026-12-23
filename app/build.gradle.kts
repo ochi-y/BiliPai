@@ -18,9 +18,6 @@ plugins {
     id("com.android.bilipai.workmanager-namespace-guard")
     // Room 数据库编译插件
     id("com.google.devtools.ksp")
-    // 🔥 Firebase 相关插件
-    // id("com.google.gms.google-services")
-    // id("com.google.firebase.crashlytics")
 }
 
 abstract class PrepareKspGeneratedDirTask : org.gradle.api.DefaultTask() {
@@ -122,9 +119,7 @@ val buildReleaseTag = providers.gradleProperty("bili.build.releaseTag")
 android {
     namespace = "com.android.purebilibili"
     androidResources {
-        generateLocaleConfig = true
-        // localeFilters is forwarded to aapt2's -c option; use Android resource qualifier syntax.
-        localeFilters += listOf("en", "zh-rCN", "zh-rTW")
+        localeFilters += "zh-rCN"
     }
     compileSdk {
         version = release(37) {
@@ -428,14 +423,12 @@ dependencies {
     val media3Version = "1.11.1"
     val lifecycleVersion = "2.11.0"
     val roomVersion = "2.8.4"
-    val hazeVersion = "2.0.1"
 
     implementation(project(":settings-core"))
     implementation(project(":network-core"))
     implementation(project(":core-data"))
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
     implementation(project(":core-player"))
-    implementation(project(":plugin-sdk"))
     implementation(project(":design-system"))
     implementation(project(":danmaku-engine"))
 
@@ -463,14 +456,8 @@ dependencies {
     implementation("androidx.compose.material3.adaptive:adaptive-layout:$material3AdaptiveVersion")
     implementation("androidx.compose.material3.adaptive:adaptive-navigation3:$material3AdaptiveVersion")
     implementation("androidx.navigation3:navigation3-ui:1.2.1")
-    implementation(libs.miuix.ui)
-    implementation(libs.miuix.preference)
-    implementation(libs.miuix.blur)
-    implementation(libs.miuix.material)
-    implementation(libs.miuix.squircle)
-    implementation(libs.miuix.icons)
-    implementation(project(":miuix-navigation"))
     // 图标扩展库 (全屏、设置图标等)
+    implementation(libs.androidx.navigationevent.compose)
     implementation(project(":material-icons"))
     implementation("androidx.compose.animation:animation")
     // Compose UI 1.12 requires AndroidClipboard for native text selection/paste.
@@ -501,18 +488,6 @@ dependencies {
     
     // --- 3.2 Lottie (动画效果) ---
     implementation("com.airbnb.android:lottie-compose:6.7.1")
-    
-    // --- 3.3 Haze 2 (毛玻璃：core + blur + materials) ---
-    implementation("dev.chrisbanes.haze:haze:$hazeVersion")
-    implementation("dev.chrisbanes.haze:haze-blur:$hazeVersion")
-    implementation("dev.chrisbanes.haze:haze-blur-materials:$hazeVersion")
-
-    // --- 3.5 Compose Cupertino (iOS 风格 UI 组件) ---
-    // 提供 iOS 风格的 Switch、Button、Picker、Dialog 等组件
-    implementation("io.github.alexzhirkevich:cupertino:0.1.0-alpha04")
-    
-    // --- 3.6 Miuix Navigation ---
-    // Miuix stack renderer and predictive-back driver.
     
     // --- 3.7 Startup (应用初始化) ---
     implementation("androidx.startup:startup-runtime:1.2.0")
@@ -581,13 +556,6 @@ dependencies {
     // --- 10. ProfileInstaller (启动优化) ---
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     
-    // --- 11. Firebase (崩溃追踪、分析) ---
-    implementation(platform("com.google.firebase:firebase-bom:34.12.0"))
-    implementation("com.google.firebase:firebase-crashlytics")
-    implementation("com.google.firebase:firebase-analytics") {
-        // 避免启动时连接 Play 服务并在服务停用的设备上触发启用通知。
-        version { strictly("23.0.0") }
-    }
     // --- 11. Debug (调试工具) ---
     if (debugUiToolingRuntimeEnabled) {
         debugImplementation("androidx.compose.ui:ui-tooling")
@@ -621,19 +589,4 @@ tasks.register("installFastRelease") {
     group = "install"
     description = "Installs the fast local release-like variant (smooth, no R8/resource shrink)."
     dependsOn("installSmooth")
-}
-
-if (file("google-services.json").exists()) {
-    apply(plugin = "com.google.gms.google-services")
-    apply(plugin = "com.google.firebase.crashlytics")
-    // Offline/local builds stay opt-in. The release workflow explicitly supplies this flag.
-    val uploadReleaseMapping = providers.gradleProperty("bili.firebase.uploadMapping")
-        .map { it.toBoolean() }
-        .getOrElse(false)
-    android.buildTypes.configureEach {
-        val uploadMappingForBuildType = name == "release" && uploadReleaseMapping
-        configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
-            mappingFileUploadEnabled = uploadMappingForBuildType
-        }
-    }
 }

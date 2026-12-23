@@ -52,7 +52,6 @@ import coil3.request.crossfade
 import coil3.size.Size as CoilSize
 import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.util.FormatUtils
-import com.android.purebilibili.data.model.response.SponsorProgressMarker
 import com.android.purebilibili.data.model.response.VideoshotData
 import com.android.purebilibili.data.model.response.ViewPoint
 import com.android.purebilibili.feature.video.playback.policy.resolveAbLoopProgressFractions
@@ -61,7 +60,6 @@ import com.android.purebilibili.feature.video.ui.overlay.resolveActiveChapterLab
 import com.android.purebilibili.feature.video.ui.overlay.resolveFilmstripDimensions
 import com.android.purebilibili.feature.video.ui.overlay.resolveFilmstripStepMs
 import com.android.purebilibili.feature.video.ui.overlay.resolveProgressFraction
-import com.android.purebilibili.feature.video.ui.overlay.resolveSponsorProgressBarMarkers
 import com.android.purebilibili.feature.video.ui.overlay.resolveVisibleFilmstripTiles
 import kotlinx.coroutines.CancellationException
 import kotlin.math.ceil
@@ -95,7 +93,6 @@ internal fun SeekPreviewFilmstrip(
     bufferedTrackColor: Color = Color.White.copy(alpha = 0.42f),
     inactiveTrackColor: Color = Color.White.copy(alpha = 0.26f),
     viewPoints: List<ViewPoint> = emptyList(),
-    sponsorMarkers: List<SponsorProgressMarker> = emptyList(),
     abLoopPointAMs: Long? = null,
     abLoopPointBMs: Long? = null,
 ) {
@@ -175,7 +172,6 @@ internal fun SeekPreviewFilmstrip(
                     bufferedTrackColor = bufferedTrackColor,
                     inactiveTrackColor = inactiveTrackColor,
                     viewPoints = viewPoints,
-                    sponsorMarkers = sponsorMarkers,
                     abLoopPointAMs = abLoopPointAMs,
                     abLoopPointBMs = abLoopPointBMs,
                     modifier = Modifier
@@ -289,14 +285,10 @@ private fun FilmstripGlobalProgressTrack(
     bufferedTrackColor: Color,
     inactiveTrackColor: Color,
     viewPoints: List<ViewPoint>,
-    sponsorMarkers: List<SponsorProgressMarker>,
     abLoopPointAMs: Long?,
     abLoopPointBMs: Long?,
     modifier: Modifier = Modifier,
 ) {
-    val resolvedSponsorMarkers = remember(durationMs, sponsorMarkers) {
-        resolveSponsorProgressBarMarkers(durationMs = durationMs, markers = sponsorMarkers)
-    }
     val chapterFractions = remember(durationMs, viewPoints) {
         if (durationMs <= 0L) emptyList()
         else viewPoints.mapNotNull { point ->
@@ -327,18 +319,6 @@ private fun FilmstripGlobalProgressTrack(
             drawRect(color = primaryColor, size = Size(w * progressFraction, h))
         }
 
-        // 空降片段色条
-        resolvedSponsorMarkers.forEach { marker ->
-            val startX = w * marker.startFraction
-            val endX = w * marker.endFraction
-            if (endX > startX) {
-                drawRect(
-                    color = marker.color,
-                    topLeft = Offset(startX, 0f),
-                    size = Size(endX - startX, h),
-                )
-            }
-        }
 
         // A-B 循环区间
         if (abStartFraction != null && abEndFraction != null && abEndFraction > abStartFraction) {

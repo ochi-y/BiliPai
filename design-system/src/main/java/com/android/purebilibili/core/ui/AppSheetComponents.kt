@@ -76,9 +76,6 @@ import androidx.navigationevent.findViewTreeNavigationEventDispatcherOwner
 import com.android.purebilibili.core.theme.AppUiStyle
 import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.theme.resolveAndroidNativeChromeTokens
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
-import top.yukonga.miuix.kmp.window.WindowDialog
-import top.yukonga.miuix.kmp.layout.BottomSheetDefaults as MiuixBottomSheetDefaults
 import com.android.purebilibili.core.ui.motion.AppMotionTokens
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -184,10 +181,7 @@ enum class BottomSheetHost {
     MATERIAL3,
 }
 
-fun resolveBottomSheetHost(uiStyle: AppUiStyle): BottomSheetHost = when (uiStyle) {
-    AppUiStyle.MIUIX -> BottomSheetHost.MIUIX_WINDOW
-    AppUiStyle.MATERIAL3 -> BottomSheetHost.MATERIAL3
-}
+fun resolveBottomSheetHost(uiStyle: AppUiStyle): BottomSheetHost = BottomSheetHost.MATERIAL3
 
 internal fun bottomSheetScrimEnterTransition(
     uiStyle: AppUiStyle,
@@ -244,11 +238,7 @@ fun AppModalSheetNavigationHost(
             enabled = dismissOnBackPress,
             onBackCompleted = onDismissRequest,
         )
-        ModalWindowBlurBehindEffect(
-            enabled = backgroundBlurBehind,
-            radius = blurRadius,
-            progress = { 1f - back.progress },
-        )
+
         Box(Modifier.fillMaxSize()) {
             content(Modifier.appDialogBackMotion(state = back) { back.progress })
             AppStatusPillHost()
@@ -341,7 +331,7 @@ internal fun resolveAppSheetBackdropSpec(
             backgroundBlurBehind -> sdkInt >= 31
             useTimedSlideMotion -> false
             glassCapable -> true
-            uiStyle == AppUiStyle.MIUIX && sdkInt >= 31 -> true
+            false && sdkInt >= 31 -> true
             else -> false
         }
     }
@@ -406,7 +396,7 @@ fun AppModalBottomSheet(
         }
         if (!visible && !retained) return@popupScene
         val uiStyle = LocalAppUiStyle.current
-        val miuix = uiStyle == AppUiStyle.MIUIX
+        val miuix = false
         val nativeMiuix = isMiuixNonGlassEnabled()
         val backdropSpec = resolveAppSheetBackdropSpec(
             uiStyle = uiStyle,
@@ -425,13 +415,10 @@ fun AppModalBottomSheet(
         }
         val centered = (presentationOverride ?: layoutSpec.presentation) == AppModalPresentation.CenteredDialog
         val resolvedColor = if (containerColor == MaterialTheme.colorScheme.surface) {
-            if (miuix) MiuixBottomSheetDefaults.backgroundColor()
-            else MaterialTheme.colorScheme.surfaceContainerLow
+            MaterialTheme.colorScheme.surfaceContainerLow
         } else containerColor
         val glassWindowMaterial = backdropSpec.useGlassPopupSurface
-        val windowColor = if (glassWindowMaterial && blurBehind) {
-            resolvedColor.copy(alpha = resolvedColor.alpha * if (isAppInDarkTheme()) 0.84f else 0.88f)
-        } else resolvedColor
+        val windowColor = resolvedColor
 
         // 播放器显式选择横屏侧栏；其他调用方的原生弹层尺寸与呈现策略保持不变。
         if (presentationOverride == AppModalPresentation.SideSheet) {
@@ -503,8 +490,6 @@ fun AppModalBottomSheet(
                 onDismissFinished = finishDismiss,
                 modifier = modifier,
                 shape = shape ?: when {
-                    nativeMiuix -> AppShapes.topRounded(MiuixBottomSheetDefaults.cornerRadius)
-                    miuix -> RoundedCornerShape(28.dp)
                     else -> BottomSheetDefaults.ExpandedShape
                 },
                 containerColor = windowColor,
@@ -521,155 +506,6 @@ fun AppModalBottomSheet(
 
         // 液态玻璃的 Miuix 原生 WindowBottomSheet 会先绘制自身手柄，透明色仍会被
         // 库内按 alpha 覆盖为可见色；改走单一玻璃弹窗路径，避免顶部出现两个手柄。
-        if (miuix && hingeSafeRegions == null && !glassWindowMaterial) {
-            val nativeRadius = if (nativeMiuix) {
-                shape?.miuixWindowCornerRadius(LocalDensity.current, centered)
-            } else null
-            var show by remember { mutableStateOf(visible) }
-            LaunchedEffect(visible) {
-                // 业务收起与手势收起共用开始通知；已进入收起时不重复通知。
-                if (show && !visible) latestDismissStarted()
-                show = visible
-            }
-            val requestNativeDismiss: () -> Unit = {
-                if (show) {
-                    latestDismissStarted()
-                    show = false
-                }
-            }
-            val centeredBack = remember { AppDialogBackState() }
-            val centeredBackModifier = Modifier.appDialogBackMotion(state = centeredBack) { centeredBack.progress }
-            val body: @Composable () -> Unit = {
-                val blurMotionModifier = if (centered) {
-                    AppDialogPredictiveBackHandler(
-                        state = centeredBack,
-                        gesturesEnabled = dismissOnBackPress && show,
-                        onBackCompleted = {
-                            if (show) {
-                                requestNativeDismiss()
-                                finishDismiss()
-                            }
-                        },
-                    )
-                    ModalWindowBlurBehindEffect(
-                        enabled = blurBehind,
-                        radius = blurRadius,
-                        progress = { 1f - centeredBack.progress },
-                    )
-                    Modifier
-                } else rememberSheetBlurMotionModifier(
-                    enabled = blurBehind,
-                    radius = blurRadius,
-                    depthSpec = resolveModalSheetDepthSpec(
-                        uiStyle = uiStyle,
-                        liquidGlassEnabled = glassWindowMaterial,
-                        presentation = layoutSpec.presentation,
-                        reducedMotion = LocalSystemReduceMotion.current || !LocalComponentMotionEnabled.current,
-                        isMultiWindow = rememberModalHostInMultiWindow(),
-                        enabled = LocalAppThemeConfig.current.modalSheetDepthEnabled,
-                    ),
-                )
-                // Consume back when the caller handles it inside the sheet (e.g. reply navigation).
-                // Drag/outside dismissal remains available independently of this back policy.
-                if (!centered && (!dismissOnBackPress || !LocalPredictiveBackGestureEnabled.current)) {
-                    NavigationBackHandler(
-                        state = rememberNavigationEventState(NavigationEventInfo.None),
-                        onBackCompleted = { if (dismissOnBackPress) requestNativeDismiss() },
-                    )
-                }
-                val sheetInnerContent: @Composable () -> Unit = {
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        LocalProgressiveTopChromeActive provides false,
-                        LocalImmersiveTopChromeActive provides false,
-                    ) {
-                        com.android.purebilibili.core.ui.components.ProvideAppActionContentColor(contentColor) {
-                            ProvideOuterCornerRadius(
-                                radius = if (centered) {
-                                    AppShapes.resolveContainerCornerDp(ContainerLevel.Dialog, uiStyle, glassWindowMaterial)
-                                } else {
-                                    nativeRadius ?: AppShapes.resolveContainerCornerDp(ContainerLevel.Sheet, uiStyle, glassWindowMaterial)
-                                },
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .then(blurMotionModifier)
-                                        .then(sheetSurfaceModifier),
-                                    horizontalAlignment = if (glassWindowMaterial && !centered) Alignment.CenterHorizontally else Alignment.Start,
-                                ) {
-                                    // 液态玻璃外壳绘制在 WindowBottomSheet 内部，外层原生手柄已透明隐藏，
-                                    // 在玻璃外壳顶部内侧绘制手柄，避免手柄浮在圆角面板上方。
-                                    if (glassWindowMaterial && !centered) {
-                                        dragHandle?.invoke()
-                                    }
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        content = content,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                if (glassWindowMaterial) {
-                    val glassShape = shape ?: if (centered) {
-                        MiuixContainerShape(top.yukonga.miuix.kmp.layout.DialogDefaults.CornerRadius)
-                    } else {
-                        AppShapes.topRounded(nativeRadius ?: MiuixBottomSheetDefaults.cornerRadius)
-                    }
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        LocalAppPopupWindowMaterialEnabled provides true,
-                    ) {
-                        AppPopupSurface(
-                            type = if (centered) AppPopupSurfaceType.DIALOG else AppPopupSurfaceType.SHEET,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = glassShape,
-                            containerColor = resolvedColor,
-                            contentColor = contentColor,
-                            tonalElevation = 0.dp,
-                            content = sheetInnerContent,
-                        )
-                    }
-                } else {
-                    val backdropBase = if (windowColor != Color.Unspecified && windowColor.alpha > 0f) {
-                        windowColor.copy(alpha = 1f)
-                    } else LocalAppPopupBackdropBase.current
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        LocalAppPopupBackdropBase provides backdropBase,
-                        content = sheetInnerContent,
-                    )
-                }
-            }
-            if (centered) {
-                WindowDialog(
-                    show = show,
-                    modifier = modifier.then(centeredBackModifier)
-                        .heightIn(max = (configuration.screenHeightDp * layoutSpec.maxHeightFraction).dp),
-                    backgroundColor = if (glassWindowMaterial) Color.Transparent else windowColor,
-                    maxWidth = layoutSpec.maxWidthDp.dp,
-                    largeScreen = true,
-                    cornerRadius = if (glassWindowMaterial) 0.dp else nativeRadius,
-                    insideMargin = DpSize(0.dp, 0.dp),
-                    onDismissRequest = if (sheetGesturesEnabled) requestNativeDismiss else onDismissRequest,
-                    onDismissFinished = { if (!show) finishDismiss() },
-                    content = body,
-                )
-            } else {
-                WindowBottomSheet(
-                    show = show,
-                    modifier = modifier,
-                    backgroundColor = if (glassWindowMaterial) Color.Transparent else windowColor,
-                    cornerRadius = if (glassWindowMaterial) 0.dp else (nativeRadius ?: MiuixBottomSheetDefaults.cornerRadius),
-                    insideMargin = DpSize(0.dp, 0.dp),
-                    dragHandleColor = if (glassWindowMaterial) Color.Transparent else MiuixBottomSheetDefaults.dragHandleColor(),
-                    allowDismiss = sheetGesturesEnabled,
-                    onDismissRequest = requestNativeDismiss,
-                    onDismissFinished = { if (!show) finishDismiss() },
-                    content = body,
-                )
-            }
-            return@popupScene
-        }
         if (hingeSafeRegions != null || centered) {
             val hingeBottomSheet = presentationOverride == AppModalPresentation.BottomSheet
             LaunchedEffect(visible) { if (!visible) finishDismiss() }
@@ -699,10 +535,7 @@ fun AppModalBottomSheet(
                                 }
                                 if (miuix || glassWindowMaterial) {
                                     val surfaceShape = shape ?: when {
-                                        hingeBottomSheet && miuix -> AppShapes.topRounded(MiuixBottomSheetDefaults.cornerRadius)
                                         hingeBottomSheet -> BottomSheetDefaults.ExpandedShape
-                                        nativeMiuix -> MiuixContainerShape(top.yukonga.miuix.kmp.layout.DialogDefaults.CornerRadius)
-                                        miuix -> RoundedCornerShape(28.dp)
                                         else -> MaterialTheme.shapes.extraLarge
                                     }
                                     AppPopupSurface(
@@ -711,7 +544,7 @@ fun AppModalBottomSheet(
                                         shape = surfaceShape,
                                         containerColor = resolvedColor,
                                         contentColor = contentColor,
-                                        tonalElevation = if (miuix) 0.dp else tonalElevation,
+                                        tonalElevation = tonalElevation,
                                         content = surfaceContent,
                                     )
                                 } else {
@@ -777,9 +610,7 @@ fun AppModalBottomSheet(
             appModalSheetBackModifier(windowBackState.transitionState, dismissOnBackPress)
         } else Modifier
         val dismissScope = rememberCoroutineScope()
-        val materialSheetShape = shape ?: if (miuix) {
-            AppShapes.topRounded(MiuixBottomSheetDefaults.cornerRadius)
-        } else {
+        val materialSheetShape = shape ?: run {
             BottomSheetDefaults.ExpandedShape
         }
         ModalBottomSheet(
@@ -792,11 +623,11 @@ fun AppModalBottomSheet(
                 shouldDismissOnBackPress = dismissOnBackPress && !windowHandlesBack,
             ),
             shape = materialSheetShape,
-            containerColor = if (glassWindowMaterial) Color.Transparent else windowColor,
+            containerColor = windowColor,
             contentColor = contentColor,
-            tonalElevation = if (glassWindowMaterial) 0.dp else tonalElevation,
+            tonalElevation = tonalElevation,
             scrimColor = scrimColor,
-            dragHandle = if (glassWindowMaterial) null else dragHandle,
+            dragHandle = dragHandle,
             contentWindowInsets = { windowInsets },
         ) {
             if (windowHandlesBack) {
@@ -818,55 +649,13 @@ fun AppModalBottomSheet(
                     )
                 }
             }
-            val blurMotionModifier = rememberSheetBlurMotionModifier(
-                enabled = blurBehind,
-                radius = blurRadius,
-                depthSpec = resolveModalSheetDepthSpec(
-                    uiStyle = uiStyle,
-                    liquidGlassEnabled = glassWindowMaterial,
-                    presentation = layoutSpec.presentation,
-                    reducedMotion = LocalSystemReduceMotion.current || !LocalComponentMotionEnabled.current,
-                    isMultiWindow = rememberModalHostInMultiWindow(),
-                    enabled = LocalAppThemeConfig.current.modalSheetDepthEnabled,
-                ),
-            )
+
             val sheetOuterCornerDp = AppShapes.resolveContainerCornerDp(
                 level = ContainerLevel.Sheet,
                 uiStyle = uiStyle,
                 liquidGlassEnabled = glassWindowMaterial,
             )
-            if (glassWindowMaterial) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    LocalAppPopupWindowMaterialEnabled provides true,
-                    LocalProgressiveTopChromeActive provides false,
-                    LocalImmersiveTopChromeActive provides false,
-                ) {
-                    ProvideOuterCornerRadius(sheetOuterCornerDp) {
-                        AppPopupSurface(
-                            type = AppPopupSurfaceType.SHEET,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = materialSheetShape,
-                            containerColor = resolvedColor,
-                            contentColor = contentColor,
-                            tonalElevation = tonalElevation,
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .then(blurMotionModifier)
-                                    .then(sheetSurfaceModifier),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                dragHandle?.invoke()
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    content = content,
-                                )
-                            }
-                        }
-                    }
-                }
-            } else {
+            run {
                 val backdropBase = if (windowColor != Color.Unspecified && windowColor.alpha > 0f) {
                     windowColor.copy(alpha = 1f)
                 } else LocalAppPopupBackdropBase.current
@@ -876,7 +665,7 @@ fun AppModalBottomSheet(
                     LocalImmersiveTopChromeActive provides false,
                 ) {
                     ProvideOuterCornerRadius(sheetOuterCornerDp) {
-                        Column(Modifier.fillMaxWidth().then(blurMotionModifier).then(sheetSurfaceModifier), content = content)
+                        Column(Modifier.fillMaxWidth().then(sheetSurfaceModifier), content = content)
                     }
                 }
             }
@@ -935,53 +724,5 @@ fun AppBottomSheetDragHandle() {
                 .clip(RoundedCornerShape(50))
                 .background(MaterialTheme.colorScheme.outlineVariant)
         )
-    }
-}
-
-/** Follow the native sheet motion without a second animation or frame-rate recomposition. */
-@Composable
-private fun rememberSheetBlurMotionModifier(
-    enabled: Boolean,
-    radius: Dp = 24.dp,
-    trackPosition: Boolean = true,
-    depthSpec: ModalSheetDepthSpec = ModalSheetDepthSpec(enabled = false, minScale = 1f, maxTranslationYDp = 0f),
-): Modifier {
-    val view = LocalView.current
-    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val progressProvider: () -> Float = {
-        if (!trackPosition) 1f else {
-            val layout = coordinates[0]
-            if (layout == null || !layout.isAttached || layout.size.height == 0) 0f
-            else {
-                val top = layout.localToWindow(Offset.Zero).y
-                ((view.rootView.height - top) / layout.size.height.toFloat()).coerceIn(0f, 1f)
-            }
-        }
-    }
-    val depthProgressProvider: () -> Float = {
-        val layout = coordinates[0]
-        if (layout == null || !layout.isAttached || layout.size.height == 0) 0f
-        else {
-            val windowHeight = view.rootView.height.toFloat()
-            val sheetHeight = layout.size.height.toFloat()
-            val visibleHeight = if (!trackPosition) sheetHeight else (windowHeight - layout.localToWindow(Offset.Zero).y)
-            resolveModalSheetDepthProgress(
-                visibleHeightPx = visibleHeight,
-                sheetHeightPx = sheetHeight,
-                windowHeightPx = windowHeight,
-            )
-        }
-    }
-    ModalWindowBackdropEffect(
-        blurEnabled = enabled,
-        blurRadius = radius,
-        depthSpec = depthSpec,
-        progress = progressProvider,
-        depthProgress = depthProgressProvider,
-    )
-    return if (enabled || depthSpec.enabled) {
-        Modifier.onGloballyPositioned { coordinates[0] = it }
-    } else {
-        Modifier
     }
 }

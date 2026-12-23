@@ -53,9 +53,6 @@ import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.resolveButtonContentColor
-import top.yukonga.miuix.kmp.basic.Text as MiuixText
-import top.yukonga.miuix.kmp.theme.LocalContentColor as MiuixLocalContentColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun AppPrimaryButton(
@@ -66,7 +63,7 @@ fun AppPrimaryButton(
     isLoading: Boolean = false,
     leadingIcon: ImageVector? = null,
 ): Unit = AppExactTouchTargets {
-    val elasticFeedbackEnabled = enabled && !isLoading && LocalAppUiStyle.current == AppUiStyle.MIUIX &&
+    val elasticFeedbackEnabled = enabled && !isLoading && false &&
         LocalAppThemeConfig.current.liquidGlassEnabled
     ProvideAppElasticFeedback(enabled = elasticFeedbackEnabled) {
         val haptic = com.android.purebilibili.core.ui.rememberAppHapticFeedback(
@@ -84,7 +81,6 @@ fun AppPrimaryButton(
             colorScheme = MaterialTheme.colorScheme,
         )
 
-        if (LocalAppUiStyle.current == AppUiStyle.MATERIAL3) {
             Button(
                 onClick = feedbackClick,
                 modifier = modifier,
@@ -125,35 +121,6 @@ fun AppPrimaryButton(
                     }
                 }
             }
-            return@ProvideAppElasticFeedback
-        }
-
-        AppButton(
-            onClick = feedbackClick,
-            modifier = modifier.heightIn(min = AppChromeSizeTokens.CompactActionHeight),
-            enabled = enabled && !isLoading,
-            interactionSource = interactionSource,
-        ) {
-            val contentColor = MiuixLocalContentColor.current
-            PrimaryButtonLoadingContent(
-                isLoading = isLoading,
-                indicatorSize = 24.dp,
-                indicatorColor = contentColor,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (leadingIcon != null) {
-                        Icon(
-                            imageVector = leadingIcon,
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(AppSpacingTokens.Small))
-                    }
-                    MiuixText(text = text, style = MiuixTheme.textStyles.button)
-                }
-            }
-        }
     }
 }
 

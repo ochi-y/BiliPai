@@ -20,7 +20,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -82,23 +81,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import com.android.purebilibili.core.ui.animation.DampedDragAnimationState
 import com.android.purebilibili.core.ui.animation.DampedDragTrackingMode
-import com.android.purebilibili.feature.home.components.miuix.inspectDragGestures
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
-import com.android.purebilibili.core.ui.blur.currentUnifiedBlurIntensity
 import com.android.purebilibili.core.ui.blur.shouldAllowHomeChromeLiquidGlass
 import com.android.purebilibili.core.ui.motion.BottomBarMotionProfile
 import com.android.purebilibili.core.ui.motion.BottomBarMotionSpec
 import com.android.purebilibili.core.ui.motion.resolveBottomBarMotionSpec
-import com.android.purebilibili.feature.home.components.liquid.lens as miuixLens
-import com.android.purebilibili.feature.home.components.liquid.rememberCombinedBackdrop as rememberMiuixCombinedBackdrop
-import com.android.purebilibili.feature.home.components.liquid.vibrancy as miuixVibrancy
-import com.android.purebilibili.feature.home.components.miuix.InteractiveHighlight
-import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
-import top.yukonga.miuix.kmp.blur.blur as miuixBlur
-import top.yukonga.miuix.kmp.blur.drawBackdrop as miuixDrawBackdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixLayerBackdrop
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.min
@@ -276,27 +264,6 @@ internal fun resolveNativeUnderlineGeometry(
     )
 }
 
-internal fun shouldDrawSegmentedControlIndicatorBackdrop(
-    liquidGlassEnabled: Boolean,
-    motionProgress: Float,
-    hasExternalBackdrop: Boolean
-): Boolean {
-    if (!liquidGlassEnabled) return false
-    return hasExternalBackdrop || motionProgress > 0.001f
-}
-
-/**
- * Export capture may drawBackdrop only from an external page LayerBackdrop.
- * Sampling the same tabs LayerBackdrop being recorded on that node creates a
- * cyclic RenderNode graph and overflows HyperOS MiBackgroundBlurBlend.
- */
-internal fun shouldDrawSegmentedControlExportCaptureBackdrop(
-    liquidGlassEnabled: Boolean,
-    hasExternalBackdrop: Boolean
-): Boolean {
-    return liquidGlassEnabled && hasExternalBackdrop
-}
-
 internal fun resolveSegmentedControlMotionProgress(
     pressProgress: Float,
     refractionProgress: Float,
@@ -362,15 +329,6 @@ internal fun resolveSharedLiquidIndicatorLensProgress(
     return maxOf(pressProgress, motionProgress, dragFloor).coerceIn(0f, 1f)
 }
 
-/**
- * When glass is active and the capsule is moving, visible labels stay neutral and the
- * selected color is carried by the export layer + tint (same as home bottom bar).
- */
-internal fun resolveSharedLiquidIndicatorUseGlassColorPath(
-    liquidGlassEnabled: Boolean,
-    lensProgress: Float
-): Boolean = liquidGlassEnabled && lensProgress > 0.001f
-
 /** Capture lens strength: full 24dp while interacting, like BiliPai bottom bar capture. */
 internal fun resolveSharedLiquidIndicatorCaptureLensProgress(
     lensProgress: Float,
@@ -421,7 +379,7 @@ fun BottomBarLiquidSegmentedControl(
     // Keep non-glass Miuix tabs as two independent items instead of adding a
     // redundant middle dock behind them.
     drawMiuixNonGlassTrack: Boolean = false,
-    miuixBackdrop: MiuixBackdrop? = null,
+    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     tapPressRefractionEnabled: Boolean = true,
     containerColorOverride: Color? = null,
     selectedTextColorOverride: Color? = null,
@@ -453,34 +411,6 @@ fun BottomBarLiquidSegmentedControl(
 ): Unit = AppExactTouchTargets {
     if (items.isEmpty()) return@AppExactTouchTargets
     val effectiveLabelFontSize = com.android.purebilibili.core.ui.appTabLabelFontSize(labelFontSize)
-    if (com.android.purebilibili.core.ui.isMiuixNonGlassEnabled()) {
-        val nativeOptions = remember(items) {
-            items.mapIndexed { index, label -> AppSegmentOption(index, label) }
-        }
-        // Fixed liquid slots and capture heights are visual hints, not native
-        // content constraints. Let the opaque renderer fit labels and font scale.
-        AppNativeTabRow(
-            options = nativeOptions,
-            selectedValue = selectedIndex.coerceIn(0, items.lastIndex),
-            onSelectionChange = onSelected,
-            modifier = modifier,
-            enabled = enabled,
-            centerContent = centerNativeContent,
-            scrollable = !nativeSegmentedControl && !forceEqualWidth &&
-                (scrollState != null || items.size > 2),
-            forceEqualWidth = forceEqualWidth,
-            minTabWidth = AppChromeSizeTokens.MinimumTouchTarget,
-            labelFontSize = effectiveLabelFontSize,
-            containerHorizontalPadding = containerHorizontalPadding,
-            compactMiuixWhenTwoOptions = compactMiuixWhenTwoOptions,
-            indicatorPositionProvider = indicatorPositionProvider,
-            miuixNonGlassItemWidthMode = if (equalizeMiuixNonGlassItemWidths) {
-                MiuixNonGlassTabItemWidthMode.EQUAL_TO_LONGEST_LABEL
-            } else MiuixNonGlassTabItemWidthMode.CONTENT,
-            drawMiuixNonGlassTrack = drawMiuixNonGlassTrack,
-        )
-        return@AppExactTouchTargets
-    }
     val shellHeight = height.coerceAtLeast(0.dp)
     val horizontalPadding = containerHorizontalPadding.coerceAtLeast(0.dp)
     val fixedItemWidth = itemWidth?.coerceAtLeast(0.dp)
