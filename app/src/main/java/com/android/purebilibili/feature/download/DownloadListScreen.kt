@@ -821,7 +821,7 @@ fun DownloadListScreen(
                             0.dp
                         }
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val entryKeys = displayEntries.map { it.key }
                 if (selectionMode) {
@@ -1280,7 +1280,7 @@ fun DownloadListScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = AppSpacingTokens.Medium),
+                            .padding(vertical = AppSpacingTokens.Small),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         AppText(

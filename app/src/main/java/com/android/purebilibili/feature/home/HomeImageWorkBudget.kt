@@ -70,7 +70,3 @@ internal fun rememberHomeCardAuxiliaryWorkAllowedState(
         derivedStateOf { workActive && !latestScrollingProvider.value() && settledState.value }
     }
 }
-
-/** 瀑布流的可见项可能不连续，首尾下标只用于定位预取边界。 */
-internal fun homeCoverInViewport(visibleKeys: State<Set<Any>>, key: String): State<Boolean> =
-    derivedStateOf { key in visibleKeys.value }

@@ -32,7 +32,14 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
 private data class Candidate(val bvid: String, val cid: Long, val resumeMs: Long)
-private class VisibleCard(val target: Candidate, val scrolling: State<Boolean>?)
+private class VisibleCard(
+    val target: Candidate,
+    val scrolling: State<Boolean>?,
+    val lifecycle: State<Lifecycle.State>,
+    val allowed: State<Boolean>,
+) {
+    fun ready() = lifecycle.value.isAtLeast(Lifecycle.State.RESUMED) && allowed.value && scrolling?.value != true
+}
 private val visible = mutableStateMapOf<VisibleCard, Candidate>()
 private val bufferedPlayers = mutableStateMapOf<Player, String>()
 private data class Click(val bvid: String, val cid: Long, val time: Long) {
@@ -49,7 +56,7 @@ internal fun takePreloadClickTime(bvid: String, cid: Long): Long? {
     return click.time
 }
 
-private val permits = Semaphore(3)
+private val permits = Semaphore(2)
 private const val AUDIO_BYTES = 256L * 1024L
 
 internal fun prioritizeVideoClick(bvid: String, cid: Long) {
@@ -60,15 +67,13 @@ internal fun prioritizeVideoClick(bvid: String, cid: Long) {
 @Composable
 internal fun Modifier.preloadVisibleVideo(identity: String, cid: Long = 0, resumeMs: Long = 0): Modifier {
     val bvid = identity.substringAfterLast(':')
-    if (bvid.length != 12 || !bvid.startsWith("BV") || !LocalPageImageLoadingAllowed.current) return this
-    val context = LocalContext.current
-    val saver = remember(context) { DataSaverState.get(context) }
-    if (saver.preloadNetwork.value == null) return this
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    if (!lifecycle.isAtLeast(Lifecycle.State.RESUMED)) return this
+    if (bvid.length != 12 || !bvid.startsWith("BV")) return this
+    // 让调度器读取生命周期和页面状态，返回时复用原有可见性监听器。
+    val allowed = rememberUpdatedState(LocalPageImageLoadingAllowed.current)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val scrolling = LocalHomeCardScrolling.current
     val target = remember(bvid, cid, resumeMs) { Candidate(bvid, cid, resumeMs) }
-    val card = remember(target, scrolling) { VisibleCard(target, scrolling) }
+    val card = remember(target, scrolling, lifecycle) { VisibleCard(target, scrolling, lifecycle, allowed) }
     DisposableEffect(card) {
         onDispose { visible.remove(card) }
     }
@@ -83,7 +88,7 @@ internal fun Modifier.preloadVisibleVideo(identity: String, cid: Long = 0, resum
 // 正在播放的视频优先。仅当推荐卡片可见时检查播放器实际缓冲，避免依赖 CDN 插件开关。
 @Composable
 internal fun ObserveListPlaybackBuffer(player: Player, bvid: String, active: Boolean) {
-    val hasCards by remember { derivedStateOf { visible.isNotEmpty() } }
+    val hasCards by remember { derivedStateOf { visible.keys.any { it.ready() } } }
     if (!active || !hasCards) return
     val context = LocalContext.current.applicationContext
     val saver = remember(context) { DataSaverState.get(context) }
@@ -118,9 +123,20 @@ internal fun VisibleVideoPreloadHost(active: Boolean, playingBvid: String?) {
     if (slow) return
     val account by TokenManager.accountIdentity.collectAsState()
     val playing by rememberUpdatedState(playingBvid)
+    // 返回时让列表先完成首帧和滚动位置恢复，快速打开下一个视频会取消等待。
+    var returning by remember { mutableStateOf(playingBvid != null) }
+    LaunchedEffect(playingBvid) {
+        if (playingBvid != null) {
+            returning = true
+        } else if (returning) {
+            withFrameNanos { }
+            delay(220L)
+            returning = false
+        }
+    }
     LaunchedEffect(context, network, account) {
         // 切入播放页时来源卡片会先消失，给目标页留出领取播放器的时间。
-        snapshotFlow { visible.isNotEmpty() && playing == null }
+        snapshotFlow { playing == null && !returning && visible.keys.any { it.ready() } }
             .mapLatest { needed ->
                 delay(if (needed) 180L else 1_500L)
                 needed
@@ -136,33 +152,52 @@ internal fun VisibleVideoPreloadHost(active: Boolean, playingBvid: String?) {
             }
     }
     LaunchedEffect(context, account, network, saver.active.value) {
+        // 将成功预取与失败退避分开，避免把失败重试窗口计为命中。
         val recent = android.util.LruCache<Candidate, Long>(48)
+        val retryAfter = android.util.LruCache<Candidate, Long>(24)
+        var loggedClick = latestClick
         val running = mutableMapOf<Candidate, Job>()
         val scope = videoPlaybackAccountScope()
         val workers = this
         snapshotFlow {
             val current = playing
-            val cards = if (current != null && current !in bufferedPlayers.values) emptyList()
-            else visible.keys.asSequence().filter { it.scrolling?.value != true }
+            val blocked = if (current == null) returning else current !in bufferedPlayers.values
+            val cards = if (blocked) emptyList()
+            else visible.keys.asSequence().filter { it.ready() }
                 .map { it.target }.filter { it.bvid != current }
                 .distinctBy { it.bvid to it.cid }.take(6).toList()
             latestClick to cards
         }.collectLatest { (click, cards) ->
-            val wait = (click?.time ?: 0L) + 1200L - SystemClock.elapsedRealtime()
-            if (wait <= 0) delay(80)
+            val nowMs = SystemClock.elapsedRealtime()
+            val wait = (click?.time ?: 0L) + 1200L - nowMs
+            if (click != null && loggedClick !== click) {
+                loggedClick = click
+                val status = when {
+                    recent.snapshot().any { (card, expiry) -> expiry > nowMs && click.matches(card) } -> "ready"
+                    running.any { (card, job) -> job.isActive && click.matches(card) } -> "pending"
+                    else -> "cold"
+                }
+                android.util.Log.i("PaiPreload", "clickPrefetch=$status")
+            }
             // 仅取消离屏项；可见列表变化时保留相同任务，点击项继续写入共享缓存。
             running.toMap().forEach { (card, job) ->
                 if ((wait > 0 || card !in cards) && !(wait > 0 && click?.matches(card) == true)) {
                     running.remove(card)
-                    job.cancel()
+                    // 取消会同步触发 OkHttp 关闭连接，不能占用入场动画的主线程。
+                    workers.launch(Dispatchers.IO) { job.cancel() }
                 }
             }
             if (cards.isEmpty()) return@collectLatest
-            if (wait > 0) delay(wait)
+            // 滚动、离屏和点击立即撤下无关请求；可见集合稳定后再启动新请求。
+            delay(maxOf(wait, 160L))
             if (NetworkQualityGuard.isSlowNetwork()) return@collectLatest
+            var started = false
             cards.forEach { card ->
                 if (running[card]?.isActive == true ||
-                    (recent.get(card) ?: 0L) > SystemClock.elapsedRealtime()) return@forEach
+                    maxOf(recent.get(card) ?: 0L, retryAfter.get(card) ?: 0L) >
+                        SystemClock.elapsedRealtime()) return@forEach
+                if (started) delay(60L)
+                started = true
                 running[card] = workers.launch {
                     permits.withPermit {
                         val start = SystemClock.elapsedRealtime()
@@ -177,7 +212,8 @@ internal fun VisibleVideoPreloadHost(active: Boolean, playingBvid: String?) {
                             false
                         }
                         val now = SystemClock.elapsedRealtime()
-                        recent.put(card, now + if (success) 120_000L else 3_000L)
+                        if (success) recent.put(card, now + 120_000L)
+                        else retryAfter.put(card, now + 3_000L)
                         android.util.Log.i("PaiPreload", "mediaReady=$success durationMs=" + (now - start))
                     }
                 }
@@ -206,6 +242,17 @@ private suspend fun preload(context: Context, card: Candidate, account: String):
     preloadMedia(context, card, account, cid)
 }
 
+internal fun entryPlaybackQuality(context: Context): Int {
+    val saver = DataSaverState.get(context)
+    val preferredQuality = resolvePlaybackDefaultQualityId(
+        storedQuality = NetworkUtils.getDefaultQualityId(context, isOnWifi = saver.isOnWifi),
+        autoHighestEnabled = SettingsManager.getAutoHighestQualitySync(context),
+        isLoggedIn = VideoRepository.isPlaybackLoggedIn(),
+        isVip = VideoRepository.isPlaybackVip(),
+    )
+    return if (saver.active.value) preferredQuality.coerceAtMost(32) else preferredQuality
+}
+
 private suspend fun preloadMedia(context: Context, card: Candidate, account: String, cid: Long): Boolean {
     val saver = DataSaverState.get(context)
     suspend fun allowed(): Boolean {
@@ -214,13 +261,7 @@ private suspend fun preloadMedia(context: Context, card: Candidate, account: Str
             !NetworkQualityGuard.isSlowNetwork() && videoPlaybackAccountScope() == account
     }
     if (!allowed()) return false
-    val preferredQuality = resolvePlaybackDefaultQualityId(
-        storedQuality = NetworkUtils.getDefaultQualityId(context, isOnWifi = saver.isOnWifi),
-        autoHighestEnabled = SettingsManager.getAutoHighestQualitySync(context),
-        isLoggedIn = VideoRepository.isPlaybackLoggedIn(),
-        isVip = VideoRepository.isPlaybackVip(),
-    )
-    val quality = if (saver.active.value) preferredQuality.coerceAtMost(32) else preferredQuality
+    val quality = entryPlaybackQuality(context)
     val tracks = resolvePreloadTracks(
         context, card.bvid, cid, quality, SettingsManager.getAudioQuality(context).first(),
         SettingsManager.getPreferredPlaybackSpeedSync(context), SettingsManager.getVideoCodecSync(context),

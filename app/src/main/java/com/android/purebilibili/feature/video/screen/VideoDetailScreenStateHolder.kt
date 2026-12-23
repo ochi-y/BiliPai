@@ -205,7 +205,7 @@ internal fun CollapsedPlayerNavigationBar(
     val toolbarInteractive by remember(collapseProgress) {
         derivedStateOf { canInteractWithCollapsedPlayerPlayToolbar(collapseProgress.value) }
     }
-    val toolbarSurface = Color(0xFFFA638E)
+    val toolbarSurface = Color(0xFFFB7299)
     Box(
         modifier = modifier.drawBehind {
             drawRect(
@@ -1094,7 +1094,7 @@ internal fun VideoDetailScreenStateHolder(
         derivedStateOf { subReplyStateHandle.value.visible }
     }
     val subReplyVisible by subReplyVisibleState
-    val subReplyLoading by remember(subReplyStateHandle) {
+    val subReplyLoadingState = remember(subReplyStateHandle) {
         derivedStateOf { subReplyStateHandle.value.isLoading }
     }
     var subReplyCoveredBlurProgress by remember { mutableFloatStateOf(0f) }
@@ -1886,9 +1886,10 @@ internal fun VideoDetailScreenStateHolder(
         player = playerState.player,
     )
     val playbackFlags = rememberDetailPlaybackFlags(playerState.player)
-    val isVideoPlaying = playbackFlags.playing
-    LaunchedEffect(currentBvid, isVideoPlaying) {
-        if (isVideoPlaying) {
+    // 仅在首次播放时记录跳转定位，不让暂停、缓冲和退出重组整页。
+    LaunchedEffect(currentBvid, playbackFlags) {
+        if (!hasStartedCurrentVideoPlayback) {
+            snapshotFlow { playbackFlags.playing }.first { it }
             hasStartedCurrentVideoPlayback = true
         }
     }
@@ -2086,16 +2087,14 @@ internal fun VideoDetailScreenStateHolder(
         bvid = bvid,
         openCommentRootRpidFromRoute = openCommentRootRpidFromRoute,
         openCommentTargetRpidFromRoute = openCommentTargetRpidFromRoute,
-        subReplyVisible = subReplyVisible,
-        subReplyLoading = subReplyLoading,
+        subReplyVisibleState = subReplyVisibleState,
+        subReplyLoadingState = subReplyLoadingState,
         showCommentInputState = detailSettingsState.showCommentInputHandle,
         videoSharedPlaybackIntent = videoSharedPlaybackIntent,
-        isVideoPlaying = isVideoPlaying,
+        playbackFlags = playbackFlags,
         viewModel = viewModel,
         player = playerState.player,
     )
-    val isPlaybackPaused = relatedParentUiSnapshot?.pausedForCollapse ?: playbackFlags.pausedForCollapse
-    SideEffect { collapseState.lastLayoutPaused = isPlaybackPaused }
     val subtitleOverrideState = rememberVideoDetailSubtitleOverrideState(
         context = context,
         lifecycleOwner = lifecycleOwner,
@@ -3103,7 +3102,7 @@ internal fun VideoDetailScreenStateHolder(
                                 effectiveLayoutWidthDp = effectiveLayoutWidthDp,
                                 effectiveLayoutHeightDp = effectiveLayoutHeightDp,
                                 systemBarsVisibilityPolicy = systemBarsVisibilityPolicy,
-                                isPlaybackPaused = isPlaybackPaused,
+                                pausedForCollapseOverride = relatedParentUiSnapshot?.pausedForCollapse,
                                 selectedVideoContentTabIndex = selectedVideoContentTabIndex,
                                 subReplyVisible = subReplyVisible,
                                 subReplyCoveredBlurProgress = subReplyCoveredBlurProgress,
@@ -3199,7 +3198,7 @@ internal fun VideoDetailScreenStateHolder(
                                 sharedDanmakuManager = sharedDanmakuManager,
                                 onBgmClick = onBgmClick,
                                 homeUpBadgesVisible = homeUpBadgesVisibleState.value,
-                                isVideoPlaying = isVideoPlaying,
+                                playbackFlags = playbackFlags,
                                 openFavoriteFolders = openFavoriteFolders,
                                 navigateToUserSpaceFromVideo = navigateToUserSpaceFromVideo,
                                 navigateToRelatedVideo = navigateToRelatedVideo,
@@ -3451,7 +3450,7 @@ internal fun VideoDetailScreenStateHolder(
             isFullscreenMode = isFullscreenMode,
             isLandscape = isLandscape,
             reducedMotion = isReducedActionMotion,
-            http3NoticeEnabled = isVisible && isScreenActive && isVideoPlaying &&
+            http3NoticeEnabled = isVisible && isScreenActive && playbackFlags.playing &&
                 !isPipMode && !isFullscreenPlayerLocked,
         )
 
@@ -4762,14 +4761,16 @@ private fun VideoDetailCommentInteractionEffects(
     bvid: String,
     openCommentRootRpidFromRoute: Long,
     openCommentTargetRpidFromRoute: Long,
-    subReplyVisible: Boolean,
-    subReplyLoading: Boolean,
+    subReplyVisibleState: State<Boolean>,
+    subReplyLoadingState: State<Boolean>,
     showCommentInputState: State<Boolean>,
     videoSharedPlaybackIntent: VideoSharedTransitionPlaybackIntent,
-    isVideoPlaying: Boolean,
+    playbackFlags: DetailPlaybackFlags,
     viewModel: VideoPlaybackViewModel,
     player: Player,
 ) {
+    val subReplyVisible by subReplyVisibleState
+    val subReplyLoading by subReplyLoadingState
     val showCommentInput = showCommentInputState.value
     val routedCommentInteractionActive =
         (openCommentRootRpidFromRoute > 0L || openCommentTargetRpidFromRoute > 0L) &&
@@ -4791,6 +4792,8 @@ private fun VideoDetailCommentInteractionEffects(
     ) {
         mutableStateOf(false)
     }
+    if (openCommentRootRpidFromRoute <= 0L && openCommentTargetRpidFromRoute <= 0L) return
+    val isVideoPlaying = playbackFlags.playing
     LaunchedEffect(
         openCommentRootRpidFromRoute,
         openCommentTargetRpidFromRoute,
@@ -5352,7 +5355,8 @@ private fun rememberVideoDetailPlayerHandlesAndQueueState(
     }
 }
 
-private class DetailPlaybackFlags(player: Player) {
+@androidx.compose.runtime.Stable
+internal class DetailPlaybackFlags(player: Player) {
     var playing by mutableStateOf(player.isPlaying)
         private set
     var pausedForCollapse by mutableStateOf(resolveIsPlaybackPausedForCollapse(player.playWhenReady, player.playbackState))

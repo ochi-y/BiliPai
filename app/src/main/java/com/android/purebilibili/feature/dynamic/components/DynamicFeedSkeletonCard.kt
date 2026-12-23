@@ -75,7 +75,7 @@ internal fun DynamicFeedSkeletonCard(
             .fillMaxWidth()
             .clip(cardShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(AppSpacingTokens.Medium)
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = AppSpacingTokens.ExtraSmall)
     ) {
         // 作者行：头像 + 名称/时间
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -105,7 +105,7 @@ internal fun DynamicFeedSkeletonCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
         // 正文占位条
         Box(
             modifier = Modifier
@@ -123,7 +123,7 @@ internal fun DynamicFeedSkeletonCard(
                 .dynamicSkeletonBlockBackground(resolvedBlockColor)
         )
 
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
         // 封面块（16:10，与视频卡一致）
         Box(
             modifier = Modifier
@@ -133,7 +133,7 @@ internal fun DynamicFeedSkeletonCard(
                 .dynamicSkeletonBlockBackground(resolvedBlockColor)
         )
 
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
         // 底部操作占位
         Row(
             modifier = Modifier.fillMaxWidth(),

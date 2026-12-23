@@ -24,15 +24,15 @@ object FeedContentTextRoles {
     fun titleCompact(base: TextStyle): TextStyle =
         base.copy(lineHeight = base.fontSize * 1.38f)
 
-    /** 横向卡片标题：行高 1.42、字距 0.3。 */
+    /** 横向卡片标题：行高 1.42、自然字距。 */
     fun titleStandard(base: TextStyle): TextStyle = base.copy(
         lineHeight = base.fontSize * 1.42f,
-        letterSpacing = 0.3.sp,
+        letterSpacing = 0.sp,
     )
 
-    /** 突出标题：SemiBold、行高 1.38。 */
+    /** 突出标题：Medium、行高 1.38。 */
     fun titleProminent(base: TextStyle): TextStyle = base.copy(
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         lineHeight = base.fontSize * 1.38f,
     )
 
@@ -45,9 +45,9 @@ object FeedContentTextRoles {
         fontFeatureSettings = AppTypographyTokens.TabularNumerals,
     )
 
-    /** 封面角标 / pill 文字：Medium 字重 + tabular 数字。 */
+    /** 封面角标 / pill 文字：Normal 字重 + tabular 数字。 */
     fun coverBadge(base: TextStyle): TextStyle = base.copy(
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Normal,
         fontFeatureSettings = AppTypographyTokens.TabularNumerals,
     )
 }

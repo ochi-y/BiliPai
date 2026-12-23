@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.live
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.app.rememberStatusBarLazyListState
 
 import com.android.purebilibili.core.ui.components.appHorizontalScroll as horizontalScroll
@@ -93,7 +94,7 @@ private fun LiveMatchSeasonContent(
     var stageMenu by remember { mutableStateOf(false) }
     val active = stages.firstOrNull { it.series?.id == selectedStage } ?: stages.firstOrNull()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal), verticalAlignment = Alignment.CenterVertically) {
             AppText(state.detail?.season?.title?.ifBlank { stringResource(R.string.w12_match_season_detail) } ?: stringResource(R.string.w12_match_season_detail), modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
             AppTextButton(enabled = !state.loading && !state.scheduleLoading, onClick = onRefresh) { AppText(stringResource(R.string.w12_refresh)) }
             AppTextButton(onClick = onDismiss) { AppText(stringResource(R.string.w12_close)) }

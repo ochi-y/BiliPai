@@ -42,9 +42,9 @@ private fun biliColorScheme(dark: Boolean): ColorScheme {
     val field = if (dark) DarkSurfaceVariant else Color(0xFFF1F2F3)
     val text = if (dark) TextPrimaryDark else TextPrimary
     val secondaryText = if (dark) TextSecondaryDark else TextSecondary
-    val divider = if (dark) Color(0xFF29292D) else Color(0xFFE3E5E7)
+    val divider = if (dark) Color(0xFF303035) else Color(0xFFE3E5E7)
     val selected = if (dark) Color(0xFF412532) else BiliPinkLight
-    val selectedText = if (dark) Color(0xFFFFA6C0) else Color(0xFFAB2855)
+    val selectedText = if (dark) Color(0xFFFFA6C0) else Color(0xFFB42D59)
     return base.copy(
         primary = BiliPink, onPrimary = White,
         primaryContainer = selected, onPrimaryContainer = selectedText,
@@ -56,7 +56,7 @@ private fun biliColorScheme(dark: Boolean): ColorScheme {
         surface = surface, onSurface = text,
         surfaceVariant = field, onSurfaceVariant = secondaryText,
         surfaceContainerLowest = canvas, surfaceContainerLow = surface,
-        surfaceContainer = surface, surfaceContainerHigh = field,
+        surfaceContainer = surface, surfaceContainerHigh = if (dark) DarkSurfaceElevated else Color(0xFFF6F7F8),
         surfaceContainerHighest = if (dark) Color(0xFF333338) else Color(0xFFEAECEF),
         surfaceDim = field, surfaceBright = if (dark) DarkSurfaceElevated else White,
         surfaceTint = Color.Transparent,

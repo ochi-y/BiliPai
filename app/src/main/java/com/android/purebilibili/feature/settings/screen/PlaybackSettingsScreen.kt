@@ -493,7 +493,7 @@ SettingsSingleChoicePreference(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                                    .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 AppText(
@@ -716,7 +716,7 @@ SettingsItemAnchor("playback.data_saver_mode") {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                                .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             val hintScaleSteps = (
@@ -866,7 +866,7 @@ SettingsItemAnchor("playback.data_saver_mode") {
                                         speed = longPressSpeed,
                                     )
                                 },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal)
                             )
                         }
                     }
@@ -2571,7 +2571,7 @@ private fun LazyListScope.playbackFullscreenGestureSettings(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(

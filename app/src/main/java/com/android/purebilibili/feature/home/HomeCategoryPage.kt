@@ -112,7 +112,6 @@ import com.android.purebilibili.feature.home.components.cards.ElegantVideoCard
 import com.android.purebilibili.feature.home.components.cards.LocalHomeScrollTickProvider
 import com.android.purebilibili.feature.home.components.cards.LocalHomeCardVisibility
 import com.android.purebilibili.feature.home.components.cards.VideoCardVisibilityState
-import com.android.purebilibili.feature.home.components.cards.rememberCardImageWorkAllowed
 import com.android.purebilibili.feature.home.components.cards.LocalHomeCardScrolling
 import com.android.purebilibili.feature.home.components.cards.LocalHomeCardDynamicTintEnabled
 import com.android.purebilibili.feature.home.components.cards.LocalHomeCardAuxiliaryWorkAllowed
@@ -383,11 +382,11 @@ internal fun HomeCategoryPageContent(
     val latestCategoryState by rememberUpdatedState(categoryState)
     val latestIsActive by rememberUpdatedState(isActive)
     val latestOnLoadMore by rememberUpdatedState(onLoadMore)
-    val shouldLoadMore by remember(gridState, gridColumns) {
-        derivedStateOf {
+    LaunchedEffect(gridState, gridColumns) {
+        snapshotFlow {
             val current = latestCategoryState
             if (!latestIsActive || current.loadMoreError != null || current.isLoading || !current.hasMore) {
-                return@derivedStateOf false
+                return@snapshotFlow false
             }
             val totalItems = gridState.totalItemsCount
             // Staggered lanes do not guarantee that the last visible entry has the greatest
@@ -403,10 +402,9 @@ internal fun HomeCategoryPageContent(
                     current.followedLiveRooms.isNotEmpty(),
                 preloadItemCount = gridColumns * 2,
             )
+        }.collect { shouldLoadMore ->
+            if (shouldLoadMore) latestOnLoadMore()
         }
-    }
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore) latestOnLoadMore()
     }
 
     val carouselVideos = remember(category, categoryState.videos, homeHeroCarouselEnabled) {
@@ -448,7 +446,7 @@ internal fun HomeCategoryPageContent(
 
     // Share key extraction for cover load ranges and full-width header visibility.
     val visibleLazyItemKeys = remember(gridState) {
-        derivedStateOf { gridState.visibleItemKeys() }
+        derivedStateOf(structuralEqualityPolicy()) { gridState.visibleItemKeys() }
     }
     val memoryRecoveryDensity = LocalDensity.current
     LaunchedEffect(memoryRecovery?.id, videoGridKeys, gridHeaderItemCount, gridState, pageOnScreen) {
@@ -962,18 +960,19 @@ internal fun ProvideHomeCardWork(
     content: @Composable () -> Unit,
 ) {
     val page = rememberUpdatedState(LocalPageImageLoadingAllowed.current && coverLoadingActive)
-    val visibility = remember(lazyItemKey, page) { VideoCardVisibilityState(page) }
-    val imageAllowed = rememberCardImageWorkAllowed(visibility)
-    val coverInLoadWindow by remember(visibleLazyItemKeys, lazyItemKey) {
-        homeCoverInViewport(visibleLazyItemKeys, lazyItemKey)
+    // The grid already tracks all visible keys. Share this state with card work instead
+    // of scheduling another visibility callback and recomposition after each placement.
+    val imageAllowed = remember(visibleLazyItemKeys, lazyItemKey, page) {
+        derivedStateOf(structuralEqualityPolicy()) { page.value && lazyItemKey in visibleLazyItemKeys.value }
     }
+    val visibility = remember(imageAllowed) { VideoCardVisibilityState(imageAllowed) }
     val auxiliaryAllowed = remember(imageAllowed, auxiliaryWorkAllowed) {
         derivedStateOf { imageAllowed.value && auxiliaryWorkAllowed.value }
     }
     CompositionLocalProvider(
         LocalHomeCardVisibility provides visibility,
         LocalPageImageLoadingAllowed provides imageAllowed.value,
-        LocalHomeCardCoverLoadingAllowed provides (page.value && coverInLoadWindow),
+        LocalHomeCardCoverLoadingAllowed provides imageAllowed.value,
         LocalHomeCardAuxiliaryWorkAllowed provides auxiliaryAllowed,
         content = content,
     )
@@ -1051,19 +1050,8 @@ private fun HomeCategoryVideoCardSlot(
             visibleLazyItemKeys = visibleLazyItemKeys,
             auxiliaryWorkAllowed = auxiliaryWorkAllowed,
         ) {
-            val selectToggleLabel = stringResource(if (selectedForDownload) R.string.w8h_deselect_download else R.string.w8h_select_download)
-            Box(
-                modifier = if (selecting) Modifier.clearAndSetSemantics {
-                    if (canSelect) {
-                        contentDescription = video.title
-                        selected = selectedForDownload
-                        semanticClick(selectToggleLabel) {
-                            downloadSelection?.toggle(video)
-                            true
-                        }
-                    }
-                } else Modifier,
-                propagateMinConstraints = regularLayout,
+            HomeCardSelectionLayer(
+                video, downloadSelection, selecting, canSelect, selectedForDownload, regularLayout,
             ) {
                 when (displayMode) {
                     1 -> {
@@ -1165,28 +1153,61 @@ private fun HomeCategoryVideoCardSlot(
                         )
                     }
                 }
-                if (canSelect) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .clickable(
-                                interactionSource = null,
-                                indication = null,
-                                onClick = { downloadSelection?.toggle(video) },
-                            ),
-                    )
-                    com.android.purebilibili.core.ui.components.AppSurface(
-                        modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
-                        shape = CircleShape,
-                        color = com.android.purebilibili.core.ui.AppSurfaceTokens.cardContainer(),
-                    ) {
-                        com.android.purebilibili.core.ui.components.AppCheckbox(
-                            checked = selectedForDownload,
-                            onCheckedChange = null,
-                            modifier = Modifier.padding(6.dp),
-                        )
-                    }
+            }
+        }
+    }
+}
+
+/** 仅在批量选择时创建覆盖层，避免普通预取卡片额外组合和测量一层 Box。 */
+@Composable
+private fun HomeCardSelectionLayer(
+    video: VideoItem,
+    downloadSelection: HomeDownloadSelection?,
+    selecting: Boolean,
+    canSelect: Boolean,
+    selectedForDownload: Boolean,
+    regularLayout: Boolean,
+    content: @Composable () -> Unit,
+) {
+    if (!selecting) {
+        content()
+        return
+    }
+    val label = stringResource(if (selectedForDownload) R.string.w8h_deselect_download else R.string.w8h_select_download)
+    Box(
+        modifier = Modifier.clearAndSetSemantics {
+            if (canSelect) {
+                contentDescription = video.title
+                selected = selectedForDownload
+                semanticClick(label) {
+                    downloadSelection?.toggle(video)
+                    true
                 }
+            }
+        },
+        propagateMinConstraints = regularLayout,
+    ) {
+        content()
+        if (canSelect) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clickable(
+                        interactionSource = null,
+                        indication = null,
+                        onClick = { downloadSelection?.toggle(video) },
+                    ),
+            )
+            com.android.purebilibili.core.ui.components.AppSurface(
+                modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+                shape = CircleShape,
+                color = com.android.purebilibili.core.ui.AppSurfaceTokens.cardContainer(),
+            ) {
+                com.android.purebilibili.core.ui.components.AppCheckbox(
+                    checked = selectedForDownload,
+                    onCheckedChange = null,
+                    modifier = Modifier.padding(6.dp),
+                )
             }
         }
     }

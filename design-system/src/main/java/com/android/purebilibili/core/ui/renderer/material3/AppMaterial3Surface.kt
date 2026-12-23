@@ -80,7 +80,7 @@ internal fun AppMaterial3HorizontalDivider(
     color: Color,
 ) = HorizontalDivider(
     modifier = modifier,
-    thickness = thickness.takeOrElse { DividerDefaults.Thickness },
+    thickness = thickness.takeOrElse { Dp.Hairline },
     color = color.takeOrElse { DividerDefaults.color },
 )
 
@@ -91,7 +91,7 @@ internal fun AppMaterial3VerticalDivider(
     color: Color,
 ) = VerticalDivider(
     modifier = modifier,
-    thickness = thickness.takeOrElse { DividerDefaults.Thickness },
+    thickness = thickness.takeOrElse { Dp.Hairline },
     color = color.takeOrElse { DividerDefaults.color },
 )
 

@@ -226,15 +226,15 @@ internal fun LiveRoomCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = ((if (searchResult) 60 else visualSpec.roomCardDetailsMinHeightDp) * LocalDensity.current.fontScale).dp)
+                    .heightIn(min = ((if (searchResult) 50 else visualSpec.roomCardDetailsMinHeightDp) * LocalDensity.current.fontScale).dp)
                     .then(infoBackground)
-                    .padding(start = 5.dp, top = 8.dp, end = if (model.feedback.isNotEmpty() && onFeedback != null) 48.dp else 5.dp, bottom = 4.dp),
+                    .padding(start = 8.dp, top = 6.dp, end = if (model.feedback.isNotEmpty() && onFeedback != null) 36.dp else 8.dp, bottom = 5.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 AppText(
                     text = model.title,
                     color = AppContentColors.primaryText(),
-                    style = MaterialTheme.typography.bodyMedium.copy(letterSpacing = 0.3.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(letterSpacing = 0.sp, lineHeight = 19.sp),
                     minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -258,7 +258,7 @@ internal fun LiveRoomCard(
             onClick = { onFeedback(feedbackSource) },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .size(48.dp)
+                .size(36.dp)
                 .systemGestureExclusion()
                 .appGlassMenuSource(feedbackSource, onOpen = { onFeedback(feedbackSource) }),
         ) {

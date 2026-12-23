@@ -3359,7 +3359,7 @@ internal fun CommonListContent(
         com.android.purebilibili.feature.home.resolveHomeFeedCardLayout(homeFeedCardStyle)
     }
     val gridOuterPaddingDp = if (isPersonalList) 12 else cardLayout.outerPaddingDp
-    val gridItemSpacingDp = if (isPersonalList) 12 else cardLayout.itemSpacingDp
+    val gridItemSpacingDp = cardLayout.itemSpacingDp
     val skeletonCoverAspectRatio = cardLayout.coverAspectRatio
     val resolvedGridState = gridState ?: rememberCompatibleStaggeredGridState()
     val fixedHeaderInset = resolveCommonListViewportTopPadding(padding.calculateTopPadding())

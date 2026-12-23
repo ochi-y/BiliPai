@@ -905,7 +905,7 @@ fun ReleaseChannelPinnedCard(
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal),
         shape = AppCardShape.Semantic(ContainerLevel.Dialog),
         colors = AppCardDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)

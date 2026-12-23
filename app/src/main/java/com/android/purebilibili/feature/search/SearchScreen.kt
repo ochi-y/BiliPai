@@ -231,7 +231,7 @@ internal fun resolveSearchTopBarLayoutSpec(): SearchTopBarLayoutSpec {
 internal const val SEARCH_INPUT_LINE_HEIGHT_SP = 20
 
 /** Total vertical padding around the search controls. */
-internal const val SEARCH_TOP_BAR_VERTICAL_PADDING_DP = 4
+internal const val SEARCH_TOP_BAR_VERTICAL_PADDING_DP = 2
 
 internal fun resolveSearchTopBarVerticalPaddingDp(liquidGlassEnabled: Boolean, showResults: Boolean): Int =
     SEARCH_TOP_BAR_VERTICAL_PADDING_DP
@@ -340,12 +340,12 @@ internal fun resolveSearchChromeVisualSpec(
 ): SearchChromeVisualSpec {
     val compactChrome = chromePolicy.compactChromeSpec
     return SearchChromeVisualSpec(
-        inputHeightDp = minOf(compactChrome.primaryHeightDp, 40),
+        inputHeightDp = minOf(compactChrome.primaryHeightDp, 34),
         actionShapeLevel = ContainerLevel.Pill,
         useFilledSearchAction = chromePolicy.tabPresentation != AppTopTabPresentation.MOVING_CAPSULE,
         suggestionShapeLevel = ContainerLevel.Card,
-        clearActionSizeDp = minOf(compactChrome.secondaryButtonSizeDp, 40),
-        submitActionSizeDp = minOf(compactChrome.secondaryButtonSizeDp, 40),
+        clearActionSizeDp = minOf(compactChrome.secondaryButtonSizeDp, 32),
+        submitActionSizeDp = minOf(compactChrome.secondaryButtonSizeDp, 32),
         actionIconSizeDp = minOf(compactChrome.iconSizeDp, 20),
         horizontalGapDp = compactChrome.standardGapDp,
         inputHorizontalPaddingDp = compactChrome.inputHorizontalPaddingDp,
@@ -1586,7 +1586,7 @@ fun SearchScreen(
                                                         Row(
                                                             modifier = Modifier
                                                                 .fillMaxWidth()
-                                                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                                                .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp),
                                                             horizontalArrangement = Arrangement.Center,
                                                             verticalAlignment = Alignment.CenterVertically
                                                         ) {
@@ -2230,7 +2230,7 @@ fun SearchHotSection(
 
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     displayList.chunked(safeColumns).forEachIndexed { rowIndex, rowItems ->
                         Row(

@@ -402,7 +402,7 @@ private fun SearchTopBarInputField(
                 .then(
                     if (isFocused) {
                         Modifier.border(
-                            width = if (isGlassInput) 1.dp else 1.5.dp,
+                            width = 1.dp,
                             color = if (isGlassInput) focusBorderColor.copy(alpha = 0.45f) else focusBorderColor,
                             shape = fieldShape
                         )

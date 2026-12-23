@@ -5,7 +5,7 @@ import com.android.purebilibili.core.ui.components.wallpaperAwareMediaCardBackgr
 import com.android.purebilibili.core.ui.AppContentColors
 
 import com.android.purebilibili.feature.personal.PersonalMediaCardFrame
-import com.android.purebilibili.feature.personal.rememberPersonalCardVideoTransition
+import com.android.purebilibili.feature.video.playback.policy.preloadVisibleVideo
 import coil3.request.crossfade
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -36,10 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -69,15 +67,6 @@ import com.android.purebilibili.core.ui.feedContentTypography
 import com.android.purebilibili.core.ui.skeleton.ContentSkeletonBlock
 import com.android.purebilibili.core.ui.skeleton.rememberContentSkeletonBlockColor
 import com.android.purebilibili.core.ui.skeleton.rememberContentSkeletonPulseState
-import com.android.purebilibili.core.ui.transition.LocalVideoCardSharedElementSourceRoute
-import com.android.purebilibili.core.ui.transition.LocalVideoSharedTransitionSpeedSettings
-import com.android.purebilibili.core.ui.transition.VideoCardSourceChromeSnapshot
-import com.android.purebilibili.core.ui.transition.VideoCardSourceCoverPresentation
-import com.android.purebilibili.core.ui.transition.VideoCardSourceLayout
-import com.android.purebilibili.core.ui.transition.rememberNativeVideoCardSnapshotController
-import com.android.purebilibili.core.ui.transition.resolveVideoCardSharedTransitionMotionSpec
-import com.android.purebilibili.core.ui.transition.shouldUseVideoCardShellSharedBounds
-import com.android.purebilibili.core.ui.transition.withMeasuredCoverDecodeSize
 import com.android.purebilibili.core.util.CardPositionManager
 import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.data.model.response.HistoryBusiness
@@ -203,15 +192,11 @@ internal fun HistoryPersonalCard(
     val context = LocalContext.current
     val coverShape = AppShapes.mediaCover()
     val containerTarget = if (batchMode) null else resolveHistoryCardContainerTarget(item)
-    val usesVideoTransition = !batchMode && containerTarget == null && item.business != HistoryBusiness.ARTICLE
-    val transition = rememberPersonalCardVideoTransition(
-        bvid = video.bvid,
-        transitionEnabled = transitionEnabled && usesVideoTransition,
-        preloadCid = resolveHistoryPlaybackCid(video.cid, item),
-        resumeMs = resolveHistoryResumePositionMs(item),
-        clipShape = coverShape,
-        stacked = stacked,
-    )
+    val preload = if (!batchMode && containerTarget == null && item.business != HistoryBusiness.ARTICLE) {
+        Modifier.preloadVisibleVideo(
+            video.bvid, resolveHistoryPlaybackCid(video.cid, item), resolveHistoryResumePositionMs(item),
+        )
+    } else Modifier
     val progressState = remember(item.progress, video.duration, video.view_at) {
         resolveVideoDisplayProgressState(
             serverProgressSec = item.progress,
@@ -228,49 +213,14 @@ internal fun HistoryPersonalCard(
             .diskCacheKey(stationaryCoverUrl)
             .build()
     }
-    val legacyTriggerClick = {
-        if (transitionEnabled && usesVideoTransition) {
-            transition.recordPosition(
-                bvid = video.bvid,
-                stacked = stacked,
-                sourceCornerDp = 12,
-                chrome = VideoCardSourceChromeSnapshot(
-                    title = video.title,
-                    ownerName = video.owner.name.takeIf { it.isNotBlank() }
-                        ?: context.getString(if (item.business == HistoryBusiness.PGC) R.string.w9u_history_kind_pgc else R.string.w9u_unknown_author),
-                    ownerFaceUrl = video.owner.face,
-                    durationText = resolveHistoryProgressLabel(progressState.progressSec, video.duration),
-                    infoPresentation = com.android.purebilibili.core.ui.transition
-                        .resolveVideoCardSourceInfoPresentation(
-                            publishTimeText = LocalizedFormatUtils.formatHistoryViewTime(lfmtContext, video.view_at),
-                            showStatsInInfo = false,
-                            ownerBeforePublish = true,
-                            showOverflowMenu = !batchMode,
-                        ),
-                    coverPresentation = VideoCardSourceCoverPresentation(
-                        usePersonalCoverMetadata = true,
-                        showDurationOnCover = true,
-                        showHistoryProgressBar = progressState.showProgressBar,
-                        historyProgressFraction = progressState.progressFraction,
-                    ),
-                    coverUrl = stationaryCoverUrl,
-                    coverCacheKey = stationaryCoverUrl,
-                ),
-                onClick = onClick,
-            )
-        } else {
-            onClick()
-        }
-    }
-
     val contentContainer = containerTarget?.let {
         com.android.purebilibili.core.ui.rememberNativeCardContainerTransition(
             target = it,
-            onClick = legacyTriggerClick,
+            onClick = onClick,
             enabled = transitionEnabled,
         )
     }
-    val triggerClick = contentContainer?.onClick ?: legacyTriggerClick
+    val triggerClick = contentContainer?.onClick ?: onClick
 
     val coverOverlayTextStyle = remember {
         TextStyle(shadow = resolveVideoCardCoverOverlayTextShadow())
@@ -341,11 +291,7 @@ internal fun HistoryPersonalCard(
             stackedSupportingContentAtBottom = matchRowHeight,
             selected = selected,
             modifier = modifier
-                .then(contentContainer?.modifier ?: transition.shellModifier)
-                .then(transition.bounds.cardModifier),
-            nativeSnapshotModifier = transition.nativeCardSnapshot.modifier,
-            coverOverlayModifier = transition.nativeCardSnapshot.coverOverlayModifier,
-            coverModifier = transition.bounds.coverModifier,
+                .then(contentContainer?.modifier ?: preload),
             headlineContent = {
                 AppText(text = video.title, style = contentTypography.title, maxLines = titleMaxLines, overflow = com.android.purebilibili.core.ui.videoCardTitleOverflow())
             },
@@ -399,17 +345,13 @@ internal fun HistoryPersonalCard(
         fillInfoHeight = true,
         modifier = modifier
             .fillMaxWidth()
-            .then(contentContainer?.modifier ?: transition.shellModifier)
+            .then(contentContainer?.modifier ?: preload)
             .clip(coverShape)
-            .then(transition.nativeCardSnapshot.modifier)
             .wallpaperAwareMediaCardBackground(AppSurfaceTokens.cardContainer(), coverShape)
             .appCombinedClickable(
                 onClick = triggerClick,
                 onLongClick = onLongClick,
-            )
-            .then(transition.bounds.cardModifier),
-        coverModifier = transition.bounds.coverModifier,
-        coverOverlayModifier = transition.nativeCardSnapshot.coverOverlayModifier,
+            ),
         coverContent = {
             PageAwareAsyncImage(
                 dimInDarkTheme = true,

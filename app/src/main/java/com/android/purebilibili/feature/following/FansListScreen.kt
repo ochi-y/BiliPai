@@ -100,20 +100,20 @@ private fun FansListContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(onClick = userControl.onClick)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Row(
                         modifier = Modifier.weight(1f).then(userControl.modifier),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         PageAwareAsyncImage(
                             model = user.face,
                             contentDescription = stringResource(R.string.w14_user_avatar_fmt, user.uname),
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(48.dp).clip(CircleShape),
+                            modifier = Modifier.size(40.dp).clip(CircleShape),
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             AppText(user.uname, maxLines = 1, overflow = TextOverflow.Ellipsis)

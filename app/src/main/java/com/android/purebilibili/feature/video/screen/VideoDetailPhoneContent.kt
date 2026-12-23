@@ -91,7 +91,6 @@ internal fun VideoDetailPhoneBody(
     isTransitionFinished: Boolean,
     isLeaving: Boolean,
     deferVideoDetailEntryContent: Boolean,
-    entryRelatedReady: Boolean,
     headerSettings: SettingsManager.VideoDetailHeaderSettings?,
     detailRelatedVisibility: DetailRelatedVisibility,
     suppressPhoneDetailBodyForDirectPortrait: Boolean,
@@ -116,21 +115,14 @@ internal fun VideoDetailPhoneBody(
             keepContentVisibleAfterBackPreview = keepContentVisibleAfterBackPreview,
             deferFreshEntryContent = deferVideoDetailEntryContent,
         )
-        val readyForSkeletonReveal = shouldRevealPhoneDetailContentFromSkeleton(
-            hasDetailContent = detailContentState != null,
-            detailContentVisible = detailContentVisible && headerSettings != null,
-            entryRelatedReady = entryRelatedReady,
-            relatedAlreadyLoaded = detailContentState?.relatedLoadState ==
-                VideoPlaybackUiState.RelatedLoadState.READY,
-            showRelatedSection = detailRelatedVisibility == DetailRelatedVisibility.VISIBLE,
+        // 简介一旦就绪便接管骨架，推荐列表自行处理未加载的行。
+        val ready = detailContentState != null && detailContentVisible && headerSettings != null
+        val revealed = remember { androidx.compose.runtime.mutableStateOf(false) }
+        if (ready) androidx.compose.runtime.SideEffect { revealed.value = true }
+        val skeletonHandoffActive = !ready && !revealed.value
+        val skeletonHandoffReveal = androidx.compose.runtime.rememberUpdatedState(
+            if (skeletonHandoffActive) 0f else 1f,
         )
-        val skeletonHandoffReveal = rememberVideoDetailLateContentReveal(
-            animateOnMount = false,
-            contentVisible = readyForSkeletonReveal,
-        )
-        val skeletonHandoffActive by remember(skeletonHandoffReveal) {
-            derivedStateOf { skeletonHandoffReveal.value < 1f }
-        }
         val showBody = (!suppressPhoneDetailBodyForDirectPortrait &&
             !detachSecondaryContentForReturn) || uiState is VideoPlaybackUiState.Error
         val loadingState = uiState as? VideoPlaybackUiState.Loading
@@ -179,8 +171,6 @@ internal fun VideoDetailPhoneBody(
                     .graphicsLayer { alpha = phoneTheaterBodyAlpha }
             ) {
                 if (showSkeleton) {
-                    // 骨架保持满不透明，由上方带不透明底色的正文 0→1 覆盖淡入，
-                    // 避免两层同时半透明在 t=0.5 出现 25% 透明下陷闪底色。
                     VideoDetailSkeletonLayer(loading = detailContentState == null && !isLeaving) {
                         VideoDetailSkeleton(
                             showRelatedSkeleton = detailRelatedVisibility == DetailRelatedVisibility.VISIBLE,
@@ -288,7 +278,7 @@ internal fun VideoDetailPhoneSuccessContentLayer(
     isPlayerCollapsed: Boolean,
     onBgmClick: (BgmInfo) -> Unit,
     homeUpBadgesVisible: Boolean,
-    isVideoPlaying: Boolean,
+    playbackFlags: DetailPlaybackFlags,
     onSelectedTabChange: (Int) -> Unit,
     openFavoriteFolders: (VideoFavoriteEntryPoint, isLongPress: Boolean) -> Unit,
     navigateToUserSpaceFromVideo: (Long) -> Unit,
@@ -477,7 +467,7 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                                         ownerVideoCount = success.ownerVideoCount,
                                         showUpBadge = homeUpBadgesVisible,
                                         showInteractionActions = showInteractionActions,
-                                        isVideoPlaying = isVideoPlaying,
+                                        playbackFlags = playbackFlags,
                                         bottomContentPadding = videoContentBottomPadding,
                                         commentPullToRefreshEnabled = commentPullToRefreshEnabled,
                                         relatedContentReady = relatedContentReady,
@@ -551,7 +541,6 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                                     ),
                                     uiActions = VideoContentUiActions(
                                         onSelectedTabChange = onSelectedTabChange,
-                                        onCommentScrollStateChange = { _, _ -> },
                                     ),
                                 )
                             }

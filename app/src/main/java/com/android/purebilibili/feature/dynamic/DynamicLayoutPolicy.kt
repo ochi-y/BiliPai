@@ -29,15 +29,15 @@ internal fun resolveDynamicVideoCardLayoutMode(containerWidthDp: Int): DynamicVi
     return DynamicVideoCardLayoutMode.VERTICAL
 }
 
-internal fun resolveDynamicHorizontalUserListHorizontalPadding(): Dp = 10.dp
+internal fun resolveDynamicHorizontalUserListHorizontalPadding(): Dp = 12.dp
 
 internal fun resolveDynamicHorizontalUserListSpacing(): Dp = 10.dp
 
-internal fun resolveDynamicTopBarHorizontalPadding(): Dp = 14.dp
+internal fun resolveDynamicTopBarHorizontalPadding(): Dp = 12.dp
 
-internal fun resolveDynamicTopBarTabEndPadding(): Dp = 20.dp
+internal fun resolveDynamicTopBarTabEndPadding(): Dp = 12.dp
 
-internal fun resolveDynamicTopBarHeightDp(): Int = 50
+internal fun resolveDynamicTopBarHeightDp(): Int = 48
 
 internal fun resolveDynamicSidebarReturnHeaderHeightDp(): Int = resolveDynamicTopBarHeightDp()
 

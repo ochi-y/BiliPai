@@ -12,7 +12,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 
-/** 返回确认后切回主入口，切页动画由 [MainBottomPagerState.switchToPage] 执行。 */
+/** 返回确认后切回主入口。 */
 @Composable
 internal fun MainHostTabBackHandler(
     enabled: Boolean,

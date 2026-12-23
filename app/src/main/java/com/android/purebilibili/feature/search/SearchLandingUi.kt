@@ -417,7 +417,7 @@ fun SearchLandingContent(
                     start = layoutPolicy.splitOuterPaddingDp.dp,
                     end = layoutPolicy.splitInnerGapDp.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (showHotSection) item { TrendingSection() }
                 if (showDiscoverSection) item { DiscoverSection() }
@@ -707,7 +707,7 @@ internal fun SearchSuggestionList(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(clickModifier)
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // 关注 UP 用圆形头像，点击后由导航层直接页内筛选，不需要再输入一次。
@@ -862,7 +862,7 @@ private fun SearchInlineMessage(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp),
+            .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         AppText(

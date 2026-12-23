@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.video.ui.components
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.feature.comment.rememberCommentLikeFeedback
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 
@@ -330,9 +331,9 @@ internal data class ReplyItemLayoutPolicy(
 internal fun resolveReplyItemLayoutPolicy(): ReplyItemLayoutPolicy {
     return ReplyItemLayoutPolicy(
         horizontalPaddingDp = 12,
-        avatarSizeDp = 34,
-        avatarContentSpacingDp = 10,
-        actionButtonSizeDp = 40,
+        avatarSizeDp = 30,
+        avatarContentSpacingDp = 14,
+        actionButtonSizeDp = 32,
         decorationWidthReserveDp = 64,
         decorationImageWidthDp = 44,
         decorationImageHeightDp = 36,
@@ -1579,7 +1580,7 @@ fun ReplyHeader(count: Int) {
     Row(
         modifier = Modifier
         .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         AppText(
@@ -1642,7 +1643,7 @@ fun ReplyItemView(
     if (item.localCommentBlocked) {
         AppText(
             text = stringResource(R.string.comment_block_hidden),
-            modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = AppContentColors.secondaryText(),
         )
@@ -1708,7 +1709,7 @@ fun ReplyItemView(
                 )
             )
             if (!displayLocation.isNullOrEmpty()) {
-                append(" · $displayLocation")
+                append(" $displayLocation")
             }
         }
     }
@@ -2141,6 +2142,13 @@ fun ReplyItemView(
             // Disabled retains native avatar dimensions and narrow-window defaults.
             val pushAvatar = avatarListState != null
             val avatarSize = if (pushAvatar) NAGRAM_CHAT_AVATAR_SIZE_DP.dp else layoutPolicy.avatarSizeDp.dp
+            // 头像独占左栏，正文只需避开右侧的昵称和徽章。窄窗正文会回到头像下方。
+            val hasAvatarColumn = pushAvatar || maxWidth >= 280.dp
+            val avatarModifier = Modifier.layout { measurable, constraints ->
+                val face = measurable.measure(constraints)
+                val reserved = if (hasAvatarColumn) minOf(face.height, 20.dp.roundToPx()) else face.height
+                layout(face.width, reserved) { face.placeRelative(0, 0) }
+            }.size(avatarSize)
             val pushedContentHeightPx = if (avatarContentHeightPx == null) null else {
                 { avatarContentHeightPx.intValue }
             }
@@ -2164,8 +2172,7 @@ fun ReplyItemView(
                             placeholderColor = appearance.placeholderColor,
                             lightweightMode = lightweightMode,
                             interactive = false,
-                            modifier = Modifier
-                                .size(avatarSize)
+                            modifier = avatarModifier
                                 .drawWithContent {
                                     val atHeader = commentAvatarPushPlacement(
                                         pushedListState,
@@ -2184,7 +2191,7 @@ fun ReplyItemView(
                             member = item.member,
                             placeholderColor = appearance.placeholderColor,
                             lightweightMode = lightweightMode,
-                            modifier = Modifier.size(layoutPolicy.avatarSizeDp.dp),
+                            modifier = avatarModifier,
                             onClick = authorHeader.onClick,
                         )
                     }
@@ -2202,12 +2209,13 @@ fun ReplyItemView(
                             AppText(
                                 text = item.member.uname,
                                 fontSize = VideoCommentTypographyTokens.author,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Normal,
+                                lineHeight = androidx.compose.material3.MaterialTheme.typography.bodySmall.lineHeight,
                                 color = resolveUpNameColor(
                                     vipStatus = item.member.vip?.vipStatus ?: 0,
                                     vipType = item.member.vip?.vipType ?: 0,
-                                    // 用户名用主题强调色与正文区分层次，大会员保留专属粉色。
-                                    onSurface = appearance.accentColor,
+                                    // 普通用户名使用次级灰色，大会员保留专属粉色。
+                                    onSurface = appearance.secondaryTextColor,
                                     secondary = com.android.purebilibili.core.ui.components.userVipPink(),
                                 ),
                                 maxLines = 1,
@@ -2451,7 +2459,7 @@ fun ReplyItemView(
                             modifier = Modifier
                                 .appActionClickable(enabled = effectiveOnLikeClick != null) { effectiveOnLikeClick?.invoke() }
                                 .semantics { selected = effectiveIsLiked }
-                                .sizeIn(minWidth = 40.dp, minHeight = 40.dp).padding(4.dp)
+                                .sizeIn(minWidth = 44.dp, minHeight = 32.dp).padding(horizontal = 4.dp)
                         ) {
                             AppIcon(
                                 imageVector = if (effectiveIsLiked) likeFilledIcon else likeIcon,
@@ -2550,7 +2558,7 @@ fun ReplyItemView(
                                         vipStatus = subReply.member.vip?.vipStatus ?: 0,
                                         vipType = subReply.member.vip?.vipType ?: 0,
                                         // 楼中楼用户名同样用主题强调色区分正文，大会员保留专属粉色。
-                                        onSurface = appearance.accentColor,
+                                        onSurface = appearance.secondaryTextColor,
                                         secondary = com.android.purebilibili.core.ui.components.userVipPink(),
                                     )
                                     val prefixSeparatorColor = appearance.secondaryTextColor

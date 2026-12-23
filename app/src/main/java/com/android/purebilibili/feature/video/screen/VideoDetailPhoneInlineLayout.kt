@@ -126,7 +126,7 @@ internal class VideoDetailPhoneInlineLayoutParams(
     val effectiveLayoutWidthDp: Float,
     val effectiveLayoutHeightDp: Float,
     val systemBarsVisibilityPolicy: VideoDetailSystemBarsVisibilityPolicy,
-    val isPlaybackPaused: Boolean,
+    val pausedForCollapseOverride: Boolean?,
     val selectedVideoContentTabIndex: Int,
     val subReplyVisible: Boolean,
     val subReplyCoveredBlurProgress: Float,
@@ -219,7 +219,7 @@ internal class VideoDetailPhoneInlineLayoutParams(
     val sharedDanmakuManager: DanmakuManager,
     val onBgmClick: (BgmInfo) -> Unit,
     val homeUpBadgesVisible: Boolean,
-    val isVideoPlaying: Boolean,
+    val playbackFlags: DetailPlaybackFlags,
     val openFavoriteFolders: (VideoFavoriteEntryPoint, Boolean) -> Unit,
     val navigateToUserSpaceFromVideo: (Long) -> Unit,
     val navigateToRelatedVideo: (String, Bundle?) -> Unit,
@@ -271,12 +271,14 @@ internal fun BoxScope.VideoDetailPhoneInlineLayout(
     val collapseBlocked = androidx.compose.runtime.rememberUpdatedState(
         params.isPortraitFullscreen || params.isFullscreenMode || params.isPipMode,
     )
+    val pausedForCollapse = params.pausedForCollapseOverride ?: params.playbackFlags.pausedForCollapse
+    SideEffect { params.collapseState.lastLayoutPaused = pausedForCollapse }
     val phonePlayerCollapse = rememberVideoDetailPhonePlayerCollapse(
         inlinePlayerCollapseState = params.collapseState,
         currentBvid = params.currentBvid,
         context = params.context,
         player = params.playerState.player,
-        isPlaybackPaused = params.isPlaybackPaused,
+        isPlaybackPaused = pausedForCollapse,
         selectedVideoContentTabIndex = params.selectedVideoContentTabIndex,
         isPortraitFullscreenState = collapseBlocked,
         subReplyVisible = params.subReplyVisible,
@@ -957,7 +959,6 @@ private fun VideoDetailPhoneBodyRevealContainer(
             isTransitionFinished = params.isTransitionFinished,
             isLeaving = isLeaving,
             deferVideoDetailEntryContent = params.deferVideoDetailEntryContent,
-            entryRelatedReady = params.entryRelatedReady,
             headerSettings = params.headerSettings,
             detailRelatedVisibility = params.detailRelatedVisibility,
             suppressPhoneDetailBodyForDirectPortrait = params.suppressPhoneDetailBodyForDirectPortrait,
@@ -1009,7 +1010,7 @@ private fun VideoDetailPhoneBodyRevealContainer(
                 commentPullToRefreshEnabled = commentPullToRefreshEnabled,
                 onBgmClick = params.onBgmClick,
                 homeUpBadgesVisible = params.homeUpBadgesVisible,
-                isVideoPlaying = params.isVideoPlaying,
+                playbackFlags = params.playbackFlags,
                 onSelectedTabChange = params.presentationState::selectTab,
                 openFavoriteFolders = params.openFavoriteFolders,
                 navigateToUserSpaceFromVideo = params.navigateToUserSpaceFromVideo,

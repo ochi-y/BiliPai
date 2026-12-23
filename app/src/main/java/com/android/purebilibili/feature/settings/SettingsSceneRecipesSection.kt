@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.settings
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.components.appHorizontalScroll as horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import com.android.purebilibili.core.ui.components.appVerticalScroll as verticalScroll
@@ -401,7 +402,7 @@ internal fun SettingsHiddenGemsSpotlightCard(
         color = com.android.purebilibili.core.ui.components.adaptivePreferenceGroupContainerColor(),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),

@@ -1,6 +1,7 @@
 // 文件路径: feature/bangumi/BangumiDetailScreen.kt
 package com.android.purebilibili.feature.bangumi
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -857,7 +858,7 @@ private fun MobileBangumiDetailContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 6.dp)
                             .clip(AppShapes.container(ContainerLevel.Card))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                             .clickable(enabled = up.mid > 0L) { onUserClick(up.mid) }
@@ -914,7 +915,7 @@ private fun MobileBangumiDetailContent(
                     onReviewsClick = onReviewsClick,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp),
                 ) { hasReview ->
                     if (targetEpisode != null) {
                         AppButton(
@@ -1100,7 +1101,7 @@ private fun MobileBangumiDetailContent(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         AppText(
@@ -1135,7 +1136,7 @@ private fun MobileBangumiDetailContent(
                         detail = detail,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp)
                     )
                 }
             }
@@ -1398,7 +1399,7 @@ internal fun EpisodeSelectionSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -1448,7 +1449,7 @@ internal fun EpisodeSelectionSheet(
             if (!detail.seasons.isNullOrEmpty() && detail.seasons.orEmpty().size > 1) {
                 val chipSelection = AppInteractionColors.miuixContentSelection()
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(bottom = 8.dp)
                 ) {
@@ -1490,7 +1491,7 @@ internal fun EpisodeSelectionSheet(
                 val groupSelection = AppInteractionColors.miuixContentSelection()
                 LazyRow(
                     state = groupListState,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(bottom = 8.dp),
                 ) {
@@ -1570,7 +1571,7 @@ internal fun EpisodeSelectionSheet(
 
                 LazyRow(
                     state = pageListState,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.padding(bottom = 8.dp)
                 ) {
@@ -1634,7 +1635,7 @@ internal fun EpisodeSelectionSheet(
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(172.dp),
                 state = episodeGridState,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)

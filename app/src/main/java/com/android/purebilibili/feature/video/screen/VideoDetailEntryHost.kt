@@ -52,57 +52,64 @@ import com.android.purebilibili.core.util.LocalWindowSizeClass
 import com.android.purebilibili.feature.video.VideoDetailEntryCover
 import com.android.purebilibili.feature.video.state.prepareVideoDetailPlayer
 import com.android.purebilibili.feature.video.ui.overlay.rememberVideoDetailOpeningCoverImage
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.CancellationException
+import com.android.purebilibili.data.repository.VideoRepository
+import com.android.purebilibili.data.repository.HistoryRepository
+import com.android.purebilibili.feature.video.playback.policy.entryPlaybackQuality
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.android.purebilibili.core.cooldown.PlaybackCooldownManager
 import com.android.purebilibili.core.cooldown.CooldownStatus
 import com.android.purebilibili.data.repository.SharedContentRepository
 import kotlinx.coroutines.flow.first
 
-/** 与播放器构造并行，只使用账号隔离的详情缓存。正式播放仍独立确认分 P 和权限。 */
-internal fun startVideoEntryMetadata(scope: CoroutineScope, bvid: String, cid: Long): Job? {
-    if (!bvid.startsWith("BV")) return null
+/** 滑入期间并行构造播放器、查详情、取流和进度；正式播放仍确认账号与分 P。 */
+private fun startVideoEntryMetadata(scope: CoroutineScope, context: Context, bvid: String, cid: Long) {
+    if (!bvid.startsWith("BV")) return
     val account = com.android.purebilibili.core.store.TokenManager.accountIdentity.value
-    return scope.launch(Dispatchers.IO) {
-        if (account == com.android.purebilibili.core.store.TokenManager.accountIdentity.value &&
-            PlaybackCooldownManager.getCooldownStatus(bvid) is CooldownStatus.Ready
-        ) {
-            SharedContentRepository.detail(bvid, requestedCid = cid)
+    scope.launch(Dispatchers.IO) {
+        fun current() = account == com.android.purebilibili.core.store.TokenManager.accountIdentity.value
+        if (!current() || PlaybackCooldownManager.getCooldownStatus(bvid) !is CooldownStatus.Ready) return@launch
+        val detail = async { SharedContentRepository.detail(bvid, requestedCid = cid).getOrNull() }
+        if (!SettingsManager.getClickToPlaySync(context)) return@launch
+        val part = cid.takeIf { it > 0 } ?: VideoRepository.cachedVideoCid(bvid).takeIf { it > 0 }
+            ?: detail.await()?.cid ?: return@launch
+        if (!current() || part <= 0L) return@launch
+        launch {
+            if (detail.await()?.cid == part && current()) {
+                HistoryRepository.getPlaybackHistory(bvid, part, prefetch = true)
+            }
+        }
+        try {
+            val quality = entryPlaybackQuality(context)
+            if (current()) VideoRepository.getInitialPlayUrlData(bvid, part, quality)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.i("PaiPreload", "entry warmup failed type=" + e.javaClass.simpleName)
         }
     }
 }
 
-internal class PreparedVideoEntry(
-    val player: PendingResource<ExoPlayer>,
-    private val metadata: Job?,
-) {
-    fun dispose() {
-        metadata?.cancel()
-        player.dispose()
-    }
-}
-
-/** 详情接管前由入场协程持有新实例；返回或切走当前路由时释放尚未交接的实例。 */
 @Composable
 internal fun rememberVideoDetailEntryPlayer(
     context: Context,
     bvid: String,
     cid: Long,
-    preparedPlayer: PendingResource<ExoPlayer>?,
     reuseAtEntry: Boolean,
     canPrepare: Boolean,
-): PendingResource<ExoPlayer>? {
+): State<PendingResource<ExoPlayer>?> {
     val entryPlayer = remember(context, bvid, cid) {
-        mutableStateOf(preparedPlayer?.takeIf { it.isAvailable })
+        mutableStateOf<PendingResource<ExoPlayer>?>(null)
     }
     val prepareAllowed = rememberUpdatedState(canPrepare)
     LaunchedEffect(entryPlayer, reuseAtEntry) {
         if (reuseAtEntry || entryPlayer.value != null) return@LaunchedEffect
         snapshotFlow { prepareAllowed.value }.first { it }
-        startVideoEntryMetadata(this, bvid, cid)
+        startVideoEntryMetadata(this, context.applicationContext, bvid, cid)
         val pending = prepareVideoDetailPlayer(context)
         try {
             // 构造期间页面可能已被覆盖，等会话重新可用再创建完整详情。
@@ -113,7 +120,7 @@ internal fun rememberVideoDetailEntryPlayer(
             pending.dispose()
         }
     }
-    return entryPlayer.value
+    return entryPlayer
 }
 
 @Composable
@@ -245,8 +252,35 @@ internal fun VideoDetailOpeningPreview(
         }
         if (!fullscreen && metrics == null && !usePortraitInline && coverHeight + insets < height) {
             Box(Modifier.fillMaxSize().padding(top = coverHeight + insets)) {
+                if (entryCover.directPlayback) {
+                DirectEntryPlaceholder()
+            } else {
                 VideoDetailSkeleton()
             }
+            }
         }
+    }
+}
+
+// 短暂滑入时用一个绘制节点占位，避免创建随后就会卸载的标题、图标和推荐列表。
+@Composable
+private fun DirectEntryPlaceholder() {
+    val color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val inset = 14.dp.toPx()
+        val radius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
+        fun bar(x: Float, y: Float, width: Float, height: Float) {
+            if (width <= 0f || y + height > size.height) return
+            drawRoundRect(color, androidx.compose.ui.geometry.Offset(x, y),
+                androidx.compose.ui.geometry.Size(width, height), radius)
+        }
+        bar(inset, 15.dp.toPx(), 36.dp.toPx(), 13.dp.toPx())
+        bar(80.dp.toPx(), 15.dp.toPx(), 54.dp.toPx(), 13.dp.toPx())
+        if (size.height >= 86.dp.toPx()) {
+            drawCircle(color, 16.dp.toPx(), androidx.compose.ui.geometry.Offset(inset + 16.dp.toPx(), 68.dp.toPx()))
+        }
+        bar(inset + 42.dp.toPx(), 61.dp.toPx(), size.width * .30f, 13.dp.toPx())
+        bar(inset, 101.dp.toPx(), size.width * .78f, 16.dp.toPx())
+        bar(inset, 128.dp.toPx(), size.width * .52f, 10.dp.toPx())
     }
 }

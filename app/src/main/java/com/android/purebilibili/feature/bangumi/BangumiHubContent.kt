@@ -439,7 +439,7 @@ private fun BangumiHomeContent(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(112.dp),
             state = gridState,
-            contentPadding = PaddingValues(start = 16.dp, top = listTopPadding + 8.dp, end = 16.dp, bottom = listBottomPadding),
+            contentPadding = PaddingValues(start = 12.dp, top = listTopPadding + 6.dp, end = 12.dp, bottom = listBottomPadding),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -674,7 +674,7 @@ private fun BangumiIndexContent(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(112.dp),
             state = gridState,
-            contentPadding = PaddingValues(start = 16.dp, top = listTopPadding + 8.dp, end = 16.dp, bottom = listBottomPadding),
+            contentPadding = PaddingValues(start = 12.dp, top = listTopPadding + 6.dp, end = 12.dp, bottom = listBottomPadding),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -929,7 +929,7 @@ private fun BangumiFollowContent(
                         val density = androidx.compose.ui.platform.LocalDensity.current
                         val (columns, posterWidth) = with(density) {
                             val contentWidthPx = (maxWidth.roundToPx() - 24.dp.roundToPx()).coerceAtLeast(0)
-                            val spacingPx = 12.dp.roundToPx()
+                            val spacingPx = 8.dp.roundToPx()
                             val count = ((contentWidthPx + spacingPx) / (310.dp.roundToPx() + spacingPx)).coerceAtLeast(1)
                             val cardWidth = ((contentWidthPx - spacingPx * (count - 1)).coerceAtLeast(0) / count).toDp()
                             count to (cardWidth * 0.30f).coerceIn(88.dp, 112.dp)
@@ -948,8 +948,8 @@ private fun BangumiFollowContent(
                                     listBottomPadding
                                 },
                             ),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             val followKeys = state.content.items.map(::resolveMyFollowItemBusinessKey)
                             val alignedFollowRows = if (alignRows) {
@@ -993,7 +993,7 @@ private fun BangumiFollowContent(
                                             indices = row,
                                             itemKeys = followKeys,
                                             columns = columns,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             modifier = Modifier.fillMaxWidth(),
                                             content = renderFollow,
                                         )
@@ -1146,7 +1146,7 @@ private fun BangumiSearchContent(
                     columns = GridCells.Adaptive(112.dp),
                     state = gridState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = listBottomPadding),
+                    contentPadding = PaddingValues(start = 12.dp, top = 6.dp, end = 12.dp, bottom = listBottomPadding),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
@@ -1475,7 +1475,7 @@ private fun FollowInfoCard(
                     .fillMaxWidth()
                     .then(if (matchRowHeight) Modifier.fillMaxHeight() else Modifier)
                     .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(modifier = Modifier.width(posterWidth).fillMaxHeight()) {
                     PosterImage(

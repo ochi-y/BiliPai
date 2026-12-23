@@ -42,8 +42,14 @@ internal class NavEntryViewModelStores : ViewModel() {
     fun storeFor(contentKey: Any): ViewModelStore = stores.getOrPut(contentKey) { ViewModelStore() }
 
     /** Clears and drops the store for [contentKey]; no-op when absent. */
-    fun clearStore(contentKey: Any) {
-        stores.remove(contentKey)?.clear()
+    fun clearStore(contentKey: Any, afterFrame: Boolean = false) {
+        // 立即移除映射；异步清理只捕获旧实例，快速重进同一视频不会清掉新页面。
+        val detached = stores.remove(contentKey) ?: return
+        if (afterFrame) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post { detached.clear() }
+        } else {
+            detached.clear()
+        }
     }
 
     /** Clears every store; used by [onCleared] and the no-parent fallback disposal. */

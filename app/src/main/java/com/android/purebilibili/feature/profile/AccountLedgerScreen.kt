@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.profile
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.app.StatusBarScrollableContent
 
 import androidx.compose.foundation.layout.*
@@ -77,7 +78,7 @@ internal fun AccountLedgerContent(
                         role = AppTabRowRole.SECONDARY,
                         // 等宽玻璃槽位的指示器覆盖完整槽位，原生标签栏保留原有几何。
                         liquidGlassAdaptIndicatorToLabel = false,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 6.dp),
                     )
                 } else {
                     AppNativeTabRow(

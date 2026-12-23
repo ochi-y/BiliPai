@@ -123,7 +123,19 @@ internal class NavPresentation(initialTopIndex: Float) : NavSettleSink {
      * spring). The renderer reads it lazily inside `graphicsLayer { }` blocks for zero-recomposition
      * per-frame visuals; both extensions live in `runtime/NavDriver.kt`.
      */
-    val animatedTop: Animatable<Float, AnimationVector1D> = Animatable(initialTopIndex)
+    var animatedTop: Animatable<Float, AnimationVector1D> by mutableStateOf(Animatable(initialTopIndex))
+        private set
+
+    /**
+     * A settled, non-interactive pop can publish the new depth in the same snapshot as reconcile.
+     * Waiting for a launched snap would first recompose the departing page as still on top.
+     * Never replace a driver owned by a gesture or an in-flight transition.
+     */
+    fun landIdlePop(targetIndex: Int) {
+        if (gestureActive || settle != null || animatedTop.isRunning) return
+        if (animatedTop.value != (targetIndex + 1).toFloat()) return
+        animatedTop = Animatable(targetIndex.toFloat())
+    }
 
     // Presentation set = current back-stack entries UNION entries still leaving (relative depth > -1).
     private val _presented = mutableStateListOf<NavEntry<*>>()

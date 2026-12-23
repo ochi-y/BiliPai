@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.settings
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
@@ -189,7 +190,7 @@ private fun HapticSceneList(
         HapticScenePreviewBar(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp),
         )
         AppPreferenceDivider(startIndent = 0.dp)
         AppHapticScene.entries.forEachIndexed { index, scene ->

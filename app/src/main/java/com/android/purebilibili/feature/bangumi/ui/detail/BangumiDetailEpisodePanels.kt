@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.bangumi.ui.detail
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -81,7 +82,7 @@ internal fun BangumiSeasonStrip(
         )
         LazyRow(
             state = listState,
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(seasons, key = { it.seasonId }, contentType = { "bangumi_season" }) { season ->
@@ -167,7 +168,7 @@ internal fun BangumiEpisodePanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 4.dp),
             horizontalArrangement = Arrangement.End,
         ) {
             AppTextButton(
@@ -214,7 +215,7 @@ internal fun BangumiSectionPanel(
     Column(modifier = modifier.fillMaxWidth()) {
         LazyRow(
             state = sectionListState,
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             itemsIndexed(visibleSections, key = { index, _ -> sectionKeys[index] }) { index, section ->
@@ -269,7 +270,7 @@ private fun BangumiEpisodeRow(
 
     LazyRow(
         state = listState,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(episodes, key = { it.id }, contentType = { if (showCover) "bangumi_section_episode" else "bangumi_episode" }) { episode ->

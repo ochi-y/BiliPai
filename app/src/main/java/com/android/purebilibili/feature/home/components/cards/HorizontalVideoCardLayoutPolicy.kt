@@ -9,14 +9,14 @@ package com.android.purebilibili.feature.home.components.cards
  */
 internal const val HORIZONTAL_VIDEO_CARD_COVER_ASPECT_RATIO =
     com.android.purebilibili.core.ui.DEFAULT_VIDEO_CARD_COVER_ASPECT_RATIO
-internal const val HORIZONTAL_VIDEO_CARD_COVER_WIDTH_DP = 140
+internal const val HORIZONTAL_VIDEO_CARD_COVER_WIDTH_DP = 124
 internal const val HORIZONTAL_PLAIN_COVER_MAX_HEIGHT_DP = 92f
 internal const val HORIZONTAL_CARD_COVER_MAX_HEIGHT_DP = 138f
 internal const val WIDE_LIST_COVER_MAX_WIDTH_DP = 220f
 internal const val HORIZONTAL_VIDEO_CARD_COVER_INFO_GAP_DP = 10
-internal const val HORIZONTAL_VIDEO_CARD_MIN_HEIGHT_DP = 90f
-internal const val HORIZONTAL_VIDEO_CARD_INFO_PADDING_DP = 8
-internal const val HORIZONTAL_VIDEO_CARD_INFO_SPACING_DP = 4
+internal const val HORIZONTAL_VIDEO_CARD_MIN_HEIGHT_DP = 76f
+internal const val HORIZONTAL_VIDEO_CARD_INFO_PADDING_DP = 4
+internal const val HORIZONTAL_VIDEO_CARD_INFO_SPACING_DP = 3
 internal const val HORIZONTAL_VIDEO_CARD_VERTICAL_PADDING_DP = 5
 internal const val HORIZONTAL_VIDEO_CARD_ACTION_INSET_DP = 4
 internal const val HORIZONTAL_VIDEO_STAT_ROW_SPACING_DP = 8
@@ -30,7 +30,7 @@ internal fun resolveHorizontalVideoCoverWidthDp(
     coverAspectRatio: Float = HORIZONTAL_VIDEO_CARD_COVER_ASPECT_RATIO,
 ): Float {
     val safeRatio = coverAspectRatio.coerceAtLeast(1f)
-    val fraction = 0.55f - 0.10f * ((availableWidthDp - 320f) / 160f).coerceIn(0f, 1f)
+    val fraction = 0.37f
     return minOf(
         availableWidthDp * fraction,
         WIDE_LIST_COVER_MAX_WIDTH_DP,
@@ -45,7 +45,7 @@ internal fun resolvePlainHorizontalVideoCoverWidthDp(
 ): Float {
     val width = availableWidthDp.coerceAtLeast(0f)
     val safeRatio = coverAspectRatio.coerceAtLeast(1f)
-    val fraction = 0.55f - 0.10f * ((width - 320f) / 160f).coerceIn(0f, 1f)
+    val fraction = 0.37f
     return minOf(
         HORIZONTAL_VIDEO_CARD_COVER_WIDTH_DP.toFloat(),
         HORIZONTAL_PLAIN_COVER_MAX_HEIGHT_DP * safeRatio,

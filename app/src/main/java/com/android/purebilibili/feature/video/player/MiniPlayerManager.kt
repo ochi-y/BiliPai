@@ -2010,7 +2010,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
     }
 
     private fun releaseDetachedPlayer(player: ExoPlayer) {
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
+        com.android.purebilibili.feature.video.playback.session.schedulePlaybackRelease(null) {
             if (!pageOwnership.isRetained(player) && !isPlayerManaged(player)) {
                 player.release()
             }
@@ -2540,9 +2540,11 @@ class MiniPlayerManager private constructor(private val context: Context) :
             if (transferredPlayer != null) transferredDetailPlayer = null
             _externalPlayer?.removeListener(playerListener)
             _externalPlayer = null
-            releaseMediaSession()
-            transferredPlayer?.let(::releaseDetachedPlayer)
-            clearPlaybackNotificationArtifacts()
+            releaseMediaSession(afterNavigation = true)
+            if (transferredPlayer != null) {
+                releaseDetachedPlayer(transferredPlayer)
+            }
+            clearPlaybackNotificationArtifacts(afterNavigation = true)
             Logger.d(TAG, "🔧 标记 isActive=false，清除外部播放器引用")
         }
     }
@@ -2562,6 +2564,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
      */
     fun ensurePlayer(): ExoPlayer {
         if (_player == null) {
+            finishSessionRelease()
             Logger.d(TAG) { "Creating new ExoPlayer instance" }
             
             val headers = mapOf(
@@ -2878,11 +2881,38 @@ class MiniPlayerManager private constructor(private val context: Context) :
         clearPlaybackNotificationArtifacts(stopServiceDirectly = taskRemoved)
     }
 
-    private fun releaseMediaSession() {
+    // 退页先静音并清除当前引用，系统会话注销涉及 Binder，等下一帧提交后再执行。
+    // 新会话沿用固定 ID，若快速切换则必须先同步注销旧会话。
+    private val sessionHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var retiringSession: MediaSession? = null
+    private val releaseSessionTask = Runnable { finishSessionRelease() }
+    private val releaseSessionFrame = android.view.Choreographer.FrameCallback {
+        sessionHandler.post(releaseSessionTask)
+    }
+
+    private fun finishSessionRelease() {
+        val old = retiringSession ?: return
+        retiringSession = null
+        sessionHandler.removeCallbacks(releaseSessionTask)
+        android.view.Choreographer.getInstance().removeFrameCallback(releaseSessionFrame)
+        old.release()
+    }
+
+    private fun releaseMediaSession(afterNavigation: Boolean = false) {
         clearPendingMediaButtonPress()
-        mediaSession?.release()
+        val old = mediaSession
         mediaSession = null
         mediaSessionNavigationAvailability = null
+        if (!afterNavigation || old != null) finishSessionRelease()
+        if (old == null) return
+        if (afterNavigation) {
+            retiringSession = old
+            android.view.Choreographer.getInstance().postFrameCallback(releaseSessionFrame)
+            // 退到后台时可能不再有下一帧。
+            sessionHandler.postDelayed(releaseSessionTask, 80L)
+        } else {
+            old.release()
+        }
     }
 
     private fun clearPendingMediaButtonPress() {
@@ -2890,7 +2920,10 @@ class MiniPlayerManager private constructor(private val context: Context) :
         pendingMediaButtonDownTime = null
     }
 
-    private fun clearPlaybackNotificationArtifacts(stopServiceDirectly: Boolean = false) {
+    private fun clearPlaybackNotificationArtifacts(
+        stopServiceDirectly: Boolean = false,
+        afterNavigation: Boolean = false,
+    ) {
         serviceDestroyRestoreJob?.cancel()
         serviceDestroyRestoreJob = null
         consecutiveServiceDestroyRestores = 0
@@ -2926,6 +2959,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
 
         // 退页/停播等非任务移除场景将通知取消与服务停止 Binder IPC 移至 IO，避免系统拥堵时阻塞主线程。
         notificationCleanupJob = scope.launch(Dispatchers.IO) {
+            if (afterNavigation) kotlinx.coroutines.delay(120L)
             if (notificationCleanupGeneration.get() != cleanupGeneration || playbackServiceRequested) {
                 return@launch
             }
@@ -2969,7 +3003,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
             // Once its page is disposed, the manager owns cleanup of the transferred player.
             if (!pageOwnership.isRetained(previousPlayer)) {
                 previousPlayer.stop()
-                previousPlayer.release()
+                releaseDetachedPlayer(previousPlayer)
             }
         }
         _externalPlayer = incomingPlayer
@@ -3087,6 +3121,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
      * 允许在内部播放器和外部播放器（Activity 提供）之间平滑切换
      */
     private fun updateMediaSession(newPlayer: Player) {
+        finishSessionRelease()
         val navigationAvailability = resolveSessionNavigationAvailability()
         if (
             shouldRebindMediaSessionPlayer(mediaSession?.player, newPlayer) ||

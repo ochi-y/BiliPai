@@ -595,7 +595,7 @@ private fun ProfileScreenContent(
     }
 
     //  设置沉浸式状态栏和导航栏（进入时修改，离开时恢复）
-    DisposableEffect(shouldControlSystemBars, lightStatusBars) {
+    DisposableEffect(shouldControlSystemBars, lightStatusBars, isDarkTheme) {
         val window = (context as? Activity)?.window
         val insetsController = if (window != null) {
             WindowInsetsControllerCompat(window, view)
@@ -616,7 +616,7 @@ private fun ProfileScreenContent(
             com.android.purebilibili.core.ui.setWindowStatusBarColor(window, Color.Transparent.toArgb())
             com.android.purebilibili.core.ui.setWindowNavigationBarColor(window, Color.Transparent.toArgb())
             insetsController?.isAppearanceLightStatusBars = lightStatusBars
-            insetsController?.isAppearanceLightNavigationBars = lightStatusBars
+            insetsController?.isAppearanceLightNavigationBars = !isDarkTheme
         }
 
         onDispose {
@@ -1744,7 +1744,7 @@ private fun ProfileSpaceContent(
     )
     val density = LocalDensity.current
     var identityStatsTopPx by remember(density, statusBarTopPadding) {
-        mutableStateOf(with(density) { (statusBarTopPadding + 215.dp).toPx() })
+        mutableStateOf(with(density) { (statusBarTopPadding + PROFILE_STATS_TOP_DP.dp).toPx() })
     }
     // Measured text may grow this reserve downward; expanding account details must not move it.
     val profileStatsTopProvider: () -> Float = { identityStatsTopPx }
@@ -2607,46 +2607,38 @@ private fun ProfileQuickAccessDashboard(
     val shortcuts = listOf(
         ProfileQuickAccess(stringResource(R.string.drawer_offline_cache), rememberAppDownloadIcon(), BiliPaiNavKey.DownloadList, onDownloadClick),
         ProfileQuickAccess(stringResource(R.string.bottom_nav_history), rememberAppHistoryIcon(), BiliPaiNavKey.History, onHistoryClick),
-        ProfileQuickAccess(stringResource(R.string.bottom_nav_subscriptions), rememberAppBookmarkIcon(), BiliPaiNavKey.FavoriteSubscribed, onSubscriptionClick),
+        ProfileQuickAccess(stringResource(R.string.drawer_my_favorites), rememberAppBookmarkIcon(), BiliPaiNavKey.Favorite, onFavoriteClick),
         ProfileQuickAccess(stringResource(R.string.bottom_nav_watch_later_desc), rememberAppWatchLaterIcon(), BiliPaiNavKey.WatchLater, onWatchLaterClick),
     )
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             shortcuts.forEach { (label, icon, target, action) ->
                 val shape = AppShapes.container(ContainerLevel.Card)
                 val control = rememberSystemWindowNavigationControl(target, shape, action)
                 AppSurface(
                     onClick = control.onClick,
-                    modifier = Modifier.weight(1f).heightIn(min = 74.dp).then(control.modifier),
+                    modifier = Modifier.weight(1f).heightIn(min = 62.dp).then(control.modifier),
                     shape = shape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.88f),
-                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f)),
+                    color = Color.Transparent,
+                    border = null,
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp, horizontal = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(AppContentColors.accent().copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AppIcon(
-                                icon,
-                                contentDescription = null,
-                                tint = AppContentColors.accent(),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
+                        AppIcon(
+                            icon,
+                            contentDescription = null,
+                            tint = Color(0xFF439EC4),
+                            modifier = Modifier.size(25.dp),
+                        )
                         AppText(
                             label,
                             style = MaterialTheme.typography.labelMedium,
@@ -2658,8 +2650,9 @@ private fun ProfileQuickAccessDashboard(
                 }
             }
         }
-        ProfileAnnualReportCard(contentColor)
-        if (favoriteFolderShortcuts.isNotEmpty()) {
+        Column(Modifier.padding(horizontal = AppSpacingTokens.PageHorizontal)) {
+            ProfileAnnualReportCard(contentColor)
+            val subscriptions = rememberSystemWindowNavigationControl(BiliPaiNavKey.FavoriteSubscribed, ButtonDefaults.textShape, onSubscriptionClick)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2671,9 +2664,12 @@ private fun ProfileQuickAccessDashboard(
                     fontWeight = FontWeight.SemiBold,
                     color = contentColor,
                 )
+                AppTextButton(onClick = subscriptions.onClick, modifier = subscriptions.modifier) {
+                    AppText(stringResource(R.string.bottom_nav_subscriptions))
+                }
                 AppTextButton(onClick = onFavoriteClick) { AppText(stringResource(R.string.search_zone_all)) }
             }
-            ProfileFavoriteFolderShortcutGrid(
+            if (favoriteFolderShortcuts.isNotEmpty()) ProfileFavoriteFolderShortcutGrid(
                 shortcuts = favoriteFolderShortcuts,
                 onFavoriteFolderClick = onFavoriteFolderClick,
                 contentColor = contentColor,
@@ -2781,7 +2777,7 @@ private fun ProfileSpaceHeroHeader(
     onDynamicsClick: () -> Unit,
     showIdentity: Boolean = true,
     topClipProvider: () -> Float = { 0f },
-    identityReserve: Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 215.dp,
+    identityReserve: Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + PROFILE_STATS_TOP_DP.dp,
 ) {
     val configuration = LocalConfiguration.current
     val windowSizeClass = LocalWindowSizeClass.current
@@ -2801,7 +2797,7 @@ private fun ProfileSpaceHeroHeader(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = heroHeight)
+            .heightIn(min = if (showIdentity) heroHeight else identityReserve)
             .drawWithContent {
                 // Clip only hero metadata; the feed remains available to the backdrop blur.
                 clipRect(top = topClipProvider().coerceIn(0f, size.height)) {
@@ -2935,7 +2931,7 @@ private fun ProfileSpaceHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (showIdentity) {
@@ -3011,15 +3007,15 @@ private fun ProfileSpaceHeader(
         val overviewCardShape = AppShapes.container(ContainerLevel.Card)
         AppSurface(
             shape = overviewCardShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.88f),
-            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
+            color = Color.Transparent,
+            border = null,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(vertical = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -3072,7 +3068,7 @@ private fun ProfileSpaceHeader(
                     )
                     AppIconButton(
                         onClick = { identityExpanded = !identityExpanded },
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(28.dp),
                     ) {
                         AppIcon(
                             imageVector = rememberAppChevronDownIcon(),
@@ -3102,7 +3098,7 @@ private fun ProfileSpaceHeader(
                 ) {
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -3303,11 +3299,11 @@ private fun ProfileSpaceStat(
     ) {
         AppText(
             text = com.android.purebilibili.core.util.LocalizedFormatUtils.formatStat(lfmtContext, value.toLong()),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = color,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Normal
         )
-        AppText(text = label, style = MaterialTheme.typography.labelSmall, color = color.copy(alpha = 0.7f))
+        AppText(text = label, style = MaterialTheme.typography.labelSmall, color = color.copy(alpha = 0.58f))
     }
 }
 
@@ -3562,7 +3558,7 @@ private fun ProfileSpaceServices(
             style = MaterialTheme.typography.titleMedium,
             color = contentChrome.onSurfaceColor,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = AppSpacingTokens.PageHorizontal)
         )
         ServicesSection(
             onHistoryClick = onHistoryClick,
@@ -3729,7 +3725,7 @@ private fun ProfileSpaceSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = AppSpacingTokens.PageHorizontal),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AppText(
@@ -3871,7 +3867,7 @@ private fun ProfileFavoriteFolderList(ownerMid: Long, folders: List<FavFolder>, 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp),
     ) {
         val columns = resolveProfileFavoriteGridColumns(maxWidth.value)
         if (columns <= 1) {
@@ -3923,7 +3919,7 @@ private fun ProfileBangumiList(
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -3970,7 +3966,7 @@ private fun ProfileVideoList(
         ProfileContributionContentState.CONTENT -> Unit
     }
     val listLayout = rememberVideoListLayoutControl(defaultSingleColumn = true)
-    BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp)) {
         val columns = resolveVideoListColumns(
             listLayout.singleColumn, maxWidth.value,
         )
@@ -4153,7 +4149,7 @@ private fun ProfileDynamicCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -5143,7 +5139,7 @@ private fun MobileProfileContent(
                 }
             } else {
                 item(key = "guest_annual_report", contentType = "profile_report") {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp)) {
                         ProfileAnnualReportCard(AppContentColors.primaryText(), guest = true)
                     }
                 }
@@ -6044,11 +6040,43 @@ fun ServicesSection(
             onClick = { queryAicu?.invoke(null) },
         )
         val useImmersiveServiceLayout = borderColor != null || embeddedInPanel
-        if (useImmersiveServiceLayout) {
+        if (embeddedInPanel && !showFavoriteService) {
+            val entries = buildList {
+                add(Triple(stringResource(R.string.drawer_offline_cache), downloadIcon, downloadControl))
+                if (showHistoryService) add(Triple(stringResource(R.string.bottom_nav_history_desc), historyIcon, historyControl))
+                add(Triple(stringResource(R.string.bottom_nav_watch_later_desc), watchLaterIcon, watchLaterControl))
+                add(Triple(stringResource(R.string.drawer_message_center), inboxIcon, inboxControl))
+                if (queryAicu != null) add(Triple(stringResource(R.string.profile_service_aicu_query), historyIcon, aicuControl))
+            }
+            Column(modifier.fillMaxWidth()) {
+                entries.chunked(4).forEach { group ->
+                    Row(Modifier.fillMaxWidth()) {
+                        group.forEach { (label, icon, control) ->
+                            Column(
+                                modifier = Modifier.weight(1f).then(control.modifier)
+                                    .clickable(onClick = control.onClick).padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                AppIcon(icon, contentDescription = null, tint = AppContentColors.accent(), modifier = Modifier.size(24.dp))
+                                AppText(label, style = MaterialTheme.typography.labelMedium, color = contentColor,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        repeat(4 - group.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                ProfileAccountActionArea(
+                    accountIcon = accountIcon, onAccountManageClick = onAccountManageClick,
+                    onLogout = onLogout, isLogin = isLogin, textColor = contentColor,
+                    containerColor = containerColor, borderColor = null, embeddedInPanel = true,
+                )
+            }
+        } else if (useImmersiveServiceLayout) {
             Column(
                 modifier = modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = AppSpacingTokens.PageHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 val serviceRows: @Composable ColumnScope.() -> Unit = {
@@ -6262,16 +6290,16 @@ private fun ProfileServiceRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 58.dp)
+            .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
+                .size(32.dp)
                 .clip(AppShapes.container(ContainerLevel.Card))
-                .background(iconTint.copy(alpha = 0.14f)),
+                .background(iconTint.copy(alpha = 0.09f)),
             contentAlignment = Alignment.Center
         ) {
             AppIcon(
@@ -6281,11 +6309,11 @@ private fun ProfileServiceRow(
                 modifier = Modifier.size(21.dp)
             )
         }
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         AppText(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Normal,
             color = textColor,
             modifier = Modifier.weight(1f),
             maxLines = 1,
@@ -6305,7 +6333,7 @@ private fun ProfileServiceDivider(contentColor: Color) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 68.dp, end = 16.dp)
+            .padding(start = 54.dp, end = 12.dp)
             .height(0.5.dp)
             .background(contentColor.copy(alpha = 0.12f))
     )
@@ -7188,7 +7216,7 @@ fun ProfileTripleActionEntry(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp)
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onPress = {

@@ -11,16 +11,11 @@ import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackViewModel
 import com.android.purebilibili.feature.video.viewmodel.VideoPlaybackUiState
 import com.android.purebilibili.feature.video.viewmodel.PlaybackRecoveryUpdate
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
-import android.graphics.Bitmap
-import android.os.Build
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.*
-import androidx.core.app.NotificationCompat
 import androidx.media3.common.Format
 import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
@@ -32,14 +27,7 @@ import androidx.media3.exoplayer.LoadControl
 import androidx.media3.exoplayer.analytics.PlayerId
 import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
-import coil3.imageLoader
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.size.Scale
-import coil3.transform.RoundedCornersTransformation
-import com.android.purebilibili.R
 import com.android.purebilibili.core.lifecycle.AbandonableResource
-import com.android.purebilibili.core.network.NetworkModule
 import com.android.purebilibili.core.player.PlayerVolumeController
 import com.android.purebilibili.core.player.isInMultiWindowPlaybackMode
 import com.android.purebilibili.core.player.isNetworkPlaybackError
@@ -76,10 +64,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-
-private const val NOTIFICATION_ID = 1001
-private const val CHANNEL_ID = "media_playback_channel"
-private const val THEME_COLOR = 0xFFFB7299.toInt()
 
 internal const val AUDIO_ONLY_PLAYER_TARGET_BUFFER_BYTES = 4 * 1024 * 1024
 internal const val LOW_RAM_PLAYER_TARGET_BUFFER_BYTES = 16 * 1024 * 1024
@@ -723,7 +707,6 @@ class VideoPlayerState(
     private var currentTitle: String = ""
     private var currentArtist: String = ""
     private var currentCoverUrl: String = ""
-    private var currentBitmap: Bitmap? = null
 
     private val playerListener = object : Player.Listener {
         override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
@@ -1145,8 +1128,6 @@ class VideoPlayerState(
         player.removeListener(playerListener)
         player.removeAnalyticsListener(analyticsListener)
         playerListenersAttached = false
-        if (!miniPlayerManager.isPlayerRetainedByPage(player)) {
-        }
     }
 
     fun updateMediaMetadata(title: String, artist: String, coverUrl: String) {
@@ -1161,7 +1142,6 @@ class VideoPlayerState(
         }
     }
 
-    private suspend fun loadBitmap(context: Context, url: String): Bitmap? = null
 }
 
 private fun MiniPlayerManager.hasDetailPlayerOwner(player: ExoPlayer): Boolean =
@@ -1311,7 +1291,6 @@ fun rememberVideoPlayerState(
                 
                 // 先停止退场实例的播放，再为下一页的绘制留出时间。
                 player.pause()
-                val appContext = context.applicationContext
                 val windowView = context.findActivity()?.window?.decorView
                 schedulePlaybackRelease(
                     windowView = windowView,
@@ -1321,11 +1300,6 @@ fun rememberVideoPlayerState(
                     com.android.purebilibili.core.ui.transition.VideoCardTransitionDiagnostics.measureWork(
                         "player_release",
                     ) { player.release() }
-                    val currentPlayer = miniPlayerManager.player
-                    if (currentPlayer == null || currentPlayer === player) {
-                        val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                        notificationManager.cancel(NOTIFICATION_ID)
-                    }
                 }
             }
             

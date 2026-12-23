@@ -855,7 +855,7 @@ enum class CardRemovalDissolveMode {
     OFF,
 }
 
-internal const val DEFAULT_CARD_TRANSITION_ENABLED = true
+internal const val DEFAULT_CARD_TRANSITION_ENABLED = false
 
 enum class CardTransitionMethod(val storageValue: String) {
     AUTO("auto"),

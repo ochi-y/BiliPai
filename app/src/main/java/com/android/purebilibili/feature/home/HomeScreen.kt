@@ -367,7 +367,6 @@ internal fun HomeScreen(
     val coroutineScope = rememberCoroutineScope() // 用于双击回顶动画
     val headerSettleMotionSpec = AppMotionTokens.emphasizedSpec<Float>()
     val globalScrollOffset = LocalHomeScrollOffset.current
-    val globalFeedScrollInProgress = LocalHomeFeedScrollInProgress.current
     val headerScrollState = rememberHomeHeaderScrollState(globalScrollOffset)
     val headerOffsetProvider = headerScrollState.offsetProvider
     var homeNavigationRevision by remember { mutableLongStateOf(0L) }
@@ -521,10 +520,6 @@ internal fun HomeScreen(
         useRegularHomeGrid = useRegularHomeGrid,
         currentIdentityProvider = ::currentHomeScrollRequestIdentity,
         performRequest = ::performHomeScrollRequest,
-    )
-    TrackJankStateFlag(
-        stateName = "home:pager_swipe",
-        isActive = pagerState.isScrollInProgress
     )
     TrackPerformanceHomeInteraction(PerformanceHomeSignal.TOP_PAGER) {
         isTopLevelActive && pagerState.isScrollInProgress
@@ -1901,7 +1896,7 @@ internal fun HomeScreen(
         //  Header 现在在外层 Box 内、hazeSource 外部，可以正确模糊内层内容
         //  [Restored] Header 始终显示，不再随 Loading/Error 状态隐藏
         //  这保证了 Tab 指示器状态的连续性，防止消失或重置
-        val isFeedScrollInProgress by remember(activeGridState, pagerState, topTabEntries, subscriptionListState) {
+        val isFeedScrollInProgress = remember(activeGridState, pagerState, topTabEntries, subscriptionListState) {
             derivedStateOf {
                 if (resolveHomeTopTabEntryOrNull(topTabEntries, pagerState.currentPage) == HomeTopTabEntry.Subscriptions) {
                     if (subscriptionArticleOpen) subscriptionArticleScrolling
@@ -1909,33 +1904,11 @@ internal fun HomeScreen(
                 } else activeGridState?.isScrollInProgress == true
             }
         }
-        if (isTopLevelActive) {
-            SideEffect {
-                globalFeedScrollInProgress.value = isFeedScrollInProgress
-            }
-        }
-        DisposableEffect(isTopLevelActive) {
-            if (!isTopLevelActive) {
-                globalFeedScrollInProgress.value = false
-            }
-            onDispose {
-                if (isTopLevelActive) {
-                    globalFeedScrollInProgress.value = false
-                }
-            }
-        }
-        val isHeaderTransitionRunning by remember(pagerState, headerScrollState, isFeedScrollInProgress) {
-            derivedStateOf {
-                resolveHomeHeaderTransitionRunning(
-                    isFeedScrolling = isFeedScrollInProgress,
-                    isPagerScrolling = pagerState.isScrollInProgress,
-                    isHeaderSettleAnimating = headerScrollState.isSettling
-                )
-            }
-        }
-        TrackJankStateFlag(
-            stateName = "home:header_transition",
-            isActive = isHeaderTransitionRunning
+        HomeScrollSignals(
+            isTopLevelActive = isTopLevelActive,
+            feedScrolling = isFeedScrollInProgress,
+            pagerScrolling = { pagerState.isScrollInProgress },
+            headerSettling = { headerScrollState.isSettling },
         )
         val activeHeaderDepthClock = videoCardClock?.takeIf {
             !homeFeedOwnsVideoCardSnapshot && it.phase != VideoCardTransitionBackgroundPhase.IDLE &&
@@ -2144,6 +2117,35 @@ private suspend fun executeHomeScrollRequest(
         }
         true
     }
+}
+
+// Keep scroll telemetry and bottom-bar coordination out of the HomeScreen restart scope.
+@Composable
+private fun HomeScrollSignals(
+    isTopLevelActive: Boolean,
+    feedScrolling: State<Boolean>,
+    pagerScrolling: () -> Boolean,
+    headerSettling: () -> Boolean,
+) {
+    val globalScrolling = LocalHomeFeedScrollInProgress.current
+    val scrolling = feedScrolling.value
+    if (isTopLevelActive) {
+        SideEffect { globalScrolling.value = scrolling }
+    }
+    DisposableEffect(globalScrolling, isTopLevelActive) {
+        if (!isTopLevelActive) globalScrolling.value = false
+        onDispose { if (isTopLevelActive) globalScrolling.value = false }
+    }
+    val swiping = pagerScrolling()
+    TrackJankStateFlag(stateName = "home:pager_swipe", isActive = swiping)
+    TrackJankStateFlag(
+        stateName = "home:header_transition",
+        isActive = resolveHomeHeaderTransitionRunning(
+            isFeedScrolling = scrolling,
+            isPagerScrolling = swiping,
+            isHeaderSettleAnimating = headerSettling(),
+        ),
+    )
 }
 
 @Composable
@@ -3181,7 +3183,7 @@ private fun BoxScope.HomeFeedActionOverlays(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp)
                 .padding(bottom = homeSnackbarBottomPadding),
         )
     }

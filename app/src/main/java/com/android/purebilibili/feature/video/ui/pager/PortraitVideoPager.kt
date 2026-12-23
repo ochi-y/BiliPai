@@ -1046,10 +1046,19 @@ fun PortraitVideoPager(
 
     val playbackManager = remember(context) { MiniPlayerManager.getInstance(context) }
     if (!useSharedPlayer) {
+        val homeScrolling = com.android.purebilibili.feature.home.LocalHomeFeedScrollInProgress.current
         DisposableEffect(exoPlayer) {
             onDispose {
+                exoPlayer.pause()
                 preloadQueue.close()
-                exoPlayer.release()
+                com.android.purebilibili.feature.video.playback.session.schedulePlaybackRelease(
+                    windowView = view.rootView,
+                    isInteractionBusy = { homeScrolling.value },
+                ) {
+                    if (!playbackManager.isPlayerRetainedByPage(exoPlayer) &&
+                        !playbackManager.isPlayerManaged(exoPlayer)
+                    ) exoPlayer.release()
+                }
             }
         }
     }

@@ -164,7 +164,9 @@ internal fun ProfileAvatarEffect(
                     avatar.visibility = if (expanded <= 0f) View.INVISIBLE else View.VISIBLE
                     avatar.scaleX = scale
                     avatar.scaleY = scale
-                    avatar.translationX = (width - sizePx) / 2f
+                    val startX = PROFILE_AVATAR_LEFT_DP * layoutDensity + (restingSizePx - sizePx) / 2f
+                    val endX = (width - sizePx) / 2f
+                    avatar.translationX = startX + (endX - startX) * (1f - expanded * 4f).coerceIn(0f, 1f)
                     avatar.translationY = endY + (startY - endY) * expanded + (restingSizePx - sizePx) / 2f
                     setStatusBarHeight(latestTop.value.toInt())
                     updateFrame(1f - expanded, latestMotion.value)

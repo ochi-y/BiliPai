@@ -100,7 +100,7 @@ import androidx.compose.ui.platform.LocalContext
 internal val LocalCommentEmojiRequest =
     androidx.compose.runtime.staticCompositionLocalOf<MutableState<Boolean>?> { null }
 
-private val CommentPublishPink = Color(0xFFFA648E)
+private val CommentPublishPink = Color(0xFFFB7299)
 
 /** 展开按钮以浮层覆盖外层顶部和编辑区顶部留白，不额外占宽高。 */
 private const val COMMENT_INPUT_EXPAND_BUTTON_SIZE_DP = 40
@@ -939,7 +939,7 @@ fun CommentInputDialog(
                                             .fillMaxWidth()
                                             .weight(1f)
                                             .testTag("comment_emote_content")
-                                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                                            .padding(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
                         if (showingKaomojis) {
                                             CommentKaomojiGrid(

@@ -1,5 +1,6 @@
 package com.android.purebilibili.core.ui.renderer.material3
 
+import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.components.appCombinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ColumnScope
@@ -80,12 +81,20 @@ internal fun AppMaterial3Card(
                     },
                 )
             } ?: CardDefaults.elevatedCardColors()
+            val flatElevation = CardDefaults.elevatedCardElevation(
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp,
+                focusedElevation = 0.dp,
+                hoveredElevation = 0.dp,
+                draggedElevation = 0.dp,
+            )
 
             if (onClick != null && onLongClick == null) {
                 ElevatedCard(
                     onClick = onClick,
                     modifier = modifier,
                     shape = resolvedShape ?: CardDefaults.elevatedShape,
+                    elevation = flatElevation,
                     colors = resolvedColors,
                     content = content,
                 )
@@ -93,6 +102,7 @@ internal fun AppMaterial3Card(
                 ElevatedCard(
                     modifier = cardModifier,
                     shape = resolvedShape ?: CardDefaults.elevatedShape,
+                    elevation = flatElevation,
                     colors = resolvedColors,
                     content = content,
                 )

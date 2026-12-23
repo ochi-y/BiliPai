@@ -339,7 +339,7 @@ fun VideoTitleSection(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
         // Title row (expandable)
         Row(
@@ -443,7 +443,7 @@ internal fun VideoTitleWithDesc(
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     val lfmtContext = androidx.compose.ui.platform.LocalContext.current
-    val horizontalPadding = 14.dp
+    val horizontalPadding = 12.dp
     val argueMsgShown = headerSettings.showDeclaration
     val showDetailBgm = headerSettings.showBgm
     // 简介滚出列表视口再回来时，仍使用当前视频的手动选择。
@@ -1562,7 +1562,7 @@ fun DescriptionSection(desc: String) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
                 .animateContentSize()
         ) {
             SelectionContainer {

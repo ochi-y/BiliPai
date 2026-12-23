@@ -4,25 +4,25 @@ import androidx.compose.ui.unit.dp
 
 /** Semantic container categories shared by the Material 3 and MIUIX themes. */
 enum class ContainerLevel {
-    /** Progress tracks / hairline chips. base = 1.5dp. */
+    /** Progress tracks / hairline chips. */
     Micro,
-    /** Tiny tags / badges. base = 4dp. */
+    /** Tiny tags / badges. */
     Tag,
-    /** Small chips / micro-buttons. base = 6dp. */
+    /** Small chips / micro-buttons. */
     Chip,
-    /** Input fields, search bars, small chip-like containers. base = 10dp. */
+    /** Input fields, search bars, small chip-like containers. */
     Field,
-    /** Standard surface cards. base = 12dp. */
+    /** Standard surface cards. */
     Card,
-    /** Dense media cover; retains the legacy Card geometry outside non-glass MIUIX. */
+    /** Dense media cover. */
     MediaCover,
-    /** Prominent media / hero cards with a full large-radius outline. base = 20dp. */
+    /** Prominent media / hero cards with a full large-radius outline. */
     ProminentCard,
-    /** Alert / confirm dialog containers. base = 14dp. */
+    /** Alert / confirm dialog containers. */
     Dialog,
-    /** Bottom sheet / modal sheet (top-rounded). base = 20dp. */
+    /** Bottom sheet / modal sheet (top-rounded). */
     Sheet,
-    /** Floating elements — FABs, floating bars. base = 28dp. */
+    /** Floating elements — FABs, floating bars. */
     Floating,
     /** Pill / segmented selectors — radius comes from chrome tokens directly. */
     Pill
@@ -30,26 +30,26 @@ enum class ContainerLevel {
 
 /** Pure geometry shared by phone theme adapters and TV. */
 object AppShapeTokens {
-    const val MaterialCornerRadiusScale = 0.9f
+    const val MaterialCornerRadiusScale = 1f
     const val MiuixCornerRadiusScale = 1.15f
 
-    val MaterialExtraSmall = 4.dp
-    val MaterialSmall = 8.dp
-    val MaterialMedium = 12.dp
-    val MaterialLarge = 16.dp
-    val MaterialExtraLarge = 28.dp
+    val MaterialExtraSmall = 3.dp
+    val MaterialSmall = 5.dp
+    val MaterialMedium = 8.dp
+    val MaterialLarge = 12.dp
+    val MaterialExtraLarge = 16.dp
 
     fun baseCornerDp(level: ContainerLevel): Float = when (level) {
         ContainerLevel.Micro -> 1.5f
-        ContainerLevel.Tag -> 4f
-        ContainerLevel.Chip -> 6f
-        ContainerLevel.Field -> 10f
-        ContainerLevel.Card -> 12f
-        ContainerLevel.MediaCover -> 12f
-        ContainerLevel.ProminentCard -> 20f
-        ContainerLevel.Dialog -> 14f
-        ContainerLevel.Sheet -> 20f
-        ContainerLevel.Floating -> 28f
+        ContainerLevel.Tag -> 3f
+        ContainerLevel.Chip -> 5f
+        ContainerLevel.Field -> 8f
+        ContainerLevel.Card -> 6f
+        ContainerLevel.MediaCover -> 4f
+        ContainerLevel.ProminentCard -> 10f
+        ContainerLevel.Dialog -> 12f
+        ContainerLevel.Sheet -> 14f
+        ContainerLevel.Floating -> 22f
         ContainerLevel.Pill -> 0f
     }
 }

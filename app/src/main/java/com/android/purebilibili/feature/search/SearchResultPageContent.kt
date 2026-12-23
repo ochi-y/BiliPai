@@ -314,7 +314,7 @@ internal fun SearchResultPageContent(
             com.android.purebilibili.core.ui.ContentStateViewport(Modifier.fillMaxSize().padding(resultPadding)) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     com.android.purebilibili.core.ui.EmptyState(
                         message = copy.title,
@@ -899,7 +899,7 @@ internal fun SearchResultPageContent(
                     backdrop = pinchHudBackdropSource.takeIf { it.isReady }?.backdrop,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(SearchResultPadding(resultChromePadding, extraTop = 16.dp))
+                        .padding(SearchResultPadding(resultChromePadding, extraTop = 8.dp))
                 )
             }
         }
@@ -907,7 +907,7 @@ internal fun SearchResultPageContent(
             //  UP主搜索结果
             LazyColumn(
                 contentPadding = resultPadding.copy(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 state = activePageListState,
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
@@ -982,7 +982,7 @@ internal fun SearchResultPageContent(
             //  番剧/影视搜索结果
             LazyColumn(
                 contentPadding = resultPadding.copy(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 state = activePageListState,
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
@@ -1064,7 +1064,7 @@ internal fun SearchResultPageContent(
             //  直播搜索结果
             LazyColumn(
                 contentPadding = resultPadding.copy(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 state = activePageListState,
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
@@ -1134,7 +1134,7 @@ internal fun SearchResultPageContent(
         com.android.purebilibili.data.model.response.SearchType.LIVE_USER -> {
             LazyColumn(
                 contentPadding = resultPadding.copy(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 state = activePageListState,
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
@@ -1192,7 +1192,7 @@ internal fun SearchResultPageContent(
         com.android.purebilibili.data.model.response.SearchType.ARTICLE -> {
             LazyColumn(
                 contentPadding = resultPadding.copy(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 state = activePageListState,
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
@@ -1260,7 +1260,7 @@ internal fun SearchResultPageContent(
         com.android.purebilibili.data.model.response.SearchType.TOPIC -> {
             LazyColumn(
                 contentPadding = resultPadding.copy(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 state = activePageListState,
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())
@@ -1305,7 +1305,7 @@ internal fun SearchResultPageContent(
         com.android.purebilibili.data.model.response.SearchType.PHOTO -> {
             LazyColumn(
                 contentPadding = resultPadding.copy(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 state = activePageListState,
                 modifier = Modifier
                     .responsiveContentWidth(maxWidth = resolveSearchSingleColumnResultMaxWidth())

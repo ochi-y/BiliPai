@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.settings
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -282,7 +283,7 @@ private fun BiliPaiIconColorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = AppSpacingTokens.PageHorizontal)
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

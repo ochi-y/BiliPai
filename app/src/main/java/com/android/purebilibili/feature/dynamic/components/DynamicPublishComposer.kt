@@ -384,7 +384,7 @@ fun DynamicPublishComposer(
                     AppText(
                         text = it,
                         color = AppContentColors.error(),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 5.dp),
                         maxLines = 2,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
@@ -623,7 +623,7 @@ fun DynamicPublishComposer(
                 }
 
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

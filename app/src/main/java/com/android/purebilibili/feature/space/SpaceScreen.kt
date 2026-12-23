@@ -1447,7 +1447,7 @@ private fun SpaceWatchHistorySheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Row(
                 modifier = Modifier
@@ -4480,7 +4480,7 @@ private fun SpaceSearchEntryChip(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 4.dp),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
         border = BorderStroke(
@@ -4491,7 +4491,7 @@ private fun SpaceSearchEntryChip(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 11.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -4938,7 +4938,7 @@ private fun SpaceSectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 2.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         AppText(
@@ -5543,7 +5543,7 @@ private fun SpaceNoticeCard(notice: String) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = AppSpacingTokens.PageHorizontal)
             .clip(AppShapes.container(ContainerLevel.Card))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
             .padding(14.dp)
@@ -5745,7 +5745,7 @@ private fun SpaceArchiveListItemRow(
         horizontalCoverMaxWidthDp = com.android.purebilibili.feature.home.components.cards.WIDE_LIST_COVER_MAX_WIDTH_DP,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = AppSpacingTokens.PageHorizontal)
             .videoCardSourceAnchor(
                 sharedTransitionKey.orEmpty(),
                 cardShellShape,
@@ -5918,7 +5918,7 @@ private fun SpaceAudioListItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = AppSpacingTokens.PageHorizontal)
             .clip(AppShapes.container(ContainerLevel.Card))
             .appActionClickable { onClick() }
             .padding(vertical = 6.dp),
@@ -6006,7 +6006,7 @@ private fun SpaceFavoriteFolderRow(
     AppSurface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = AppSpacingTokens.PageHorizontal)
             .then(control.modifier),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f),
@@ -6015,7 +6015,7 @@ private fun SpaceFavoriteFolderRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -6110,7 +6110,7 @@ private fun SpaceCheeseCard(
     AppSurface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal),
         shape = AppShapes.container(ContainerLevel.Card),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
         onClick = onClick,
@@ -6212,7 +6212,7 @@ private fun SpaceCheeseSkeletonItem(
     AppSurface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal),
         shape = AppShapes.container(ContainerLevel.Card),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
     ) {
@@ -6279,7 +6279,7 @@ private fun SpaceCollectionSummaryCard(
     AppSurface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = AppSpacingTokens.PageHorizontal)
             .then(control.modifier),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
@@ -6362,7 +6362,7 @@ private fun SpaceCollectionWithPreviewCard(
     AppSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = AppSpacingTokens.PageHorizontal)
             .then(control.modifier),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
@@ -6587,7 +6587,7 @@ private fun SpaceHeaderRelationActions(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = AppSpacingTokens.PageHorizontal),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {

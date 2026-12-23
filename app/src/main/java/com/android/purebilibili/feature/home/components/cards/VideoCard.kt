@@ -32,7 +32,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,7 +48,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -67,9 +65,6 @@ import com.android.purebilibili.core.util.homeCoverDecodePolicy
 import coil3.request.ImageRequest
 import com.android.purebilibili.core.util.rememberHapticFeedback
 import com.android.purebilibili.core.util.CardPositionManager
-import com.android.purebilibili.core.ui.transition.videoCardSourceBoundsInRoot
-import com.android.purebilibili.core.ui.transition.VideoCardSourceChromeSnapshot
-import com.android.purebilibili.core.ui.transition.VideoCardSourceCoverPresentation
 import com.android.purebilibili.core.ui.transition.VideoCardSourceLayout
 import com.android.purebilibili.data.model.resolveVideoCardStatsTexts
 import com.android.purebilibili.data.model.response.VideoItem
@@ -164,12 +159,6 @@ internal fun resolveVideoCardCoverCacheKey(
         else -> baseKey
     }
 }
-
-private data class VideoCardScreenMetrics(
-    val widthPx: Float,
-    val heightPx: Float,
-    val density: Float
-)
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -598,29 +587,8 @@ internal fun ElegantVideoCard(
         imageWorkAllowed = imageWorkAllowed,
     )
 
-    //  获取屏幕尺寸用于计算归一化坐标
-    val configuration = LocalConfiguration.current
-    val density = LocalDensity.current
-    val screenMetrics = remember(
-        configuration.screenWidthDp,
-        configuration.screenHeightDp,
-        density
-    ) {
-        VideoCardScreenMetrics(
-            widthPx = with(density) { configuration.screenWidthDp.dp.toPx() },
-            heightPx = with(density) { configuration.screenHeightDp.dp.toPx() },
-            density = density.density
-        )
-    }
+    val density = LocalDensity.current.density
     val coordsRefs = remember { VideoCardCoordsRefs() }
-    val sharedSourceInstanceId = rememberSaveable(video.bvid) {
-        CardPositionManager.newVideoCardSourceInstanceId()
-    }
-    val localSharedElementSourceRoute = LocalVideoCardSharedElementSourceRoute.current
-    val effectiveSharedElementSourceRoute = remember(styleConfig.sharedElementSourceRoute, localSharedElementSourceRoute) {
-        styleConfig.sharedElementSourceRoute ?: localSharedElementSourceRoute
-    }
-
     val homeGrid = styleConfig.homeGrid
     val inset = if (homeGrid) 8.dp else 0.dp
     val corner = if (homeGrid) styleConfig.cardCornerRadiusDp ?: 4 else 6
@@ -632,7 +600,7 @@ internal fun ElegantVideoCard(
         val position = resolveVideoCardMenuOffset(
             coordsRefs.card?.takeIf { it.isAttached }?.boundsInRoot(),
             anchor?.takeIf { it.isAttached }?.boundsInRoot(),
-            screenMetrics.density,
+            density,
             offset,
         )
         menuState = VideoCardMenuState(position, fromOverflowButton = offset == null)
@@ -648,45 +616,8 @@ internal fun ElegantVideoCard(
             else -> openMenu(coordsRefs.card, position)
         }
     }
-    // 只在点击时读取坐标，导航可以复用卡片已有的封面，不再为每张卡片单独录制图层。
     val play by rememberUpdatedState(appActionWithFeedback {
         if (CardPositionManager.isVideoNavigationDebounceActive()) return@appActionWithFeedback
-        coordsRefs.card?.takeIf { it.isAttached }?.videoCardSourceBoundsInRoot()?.let { bounds ->
-            CardPositionManager.recordVideoCardPosition(
-                bvid = video.bvid,
-                sourceRoute = effectiveSharedElementSourceRoute,
-                bounds = bounds,
-                screenWidth = screenMetrics.widthPx,
-                screenHeight = screenMetrics.heightPx,
-                density = screenMetrics.density,
-                sourceCornerDp = corner,
-                coverBounds = coordsRefs.cover?.takeIf { it.isAttached }?.videoCardSourceBoundsInRoot(),
-                sourceLayout = VideoCardSourceLayout.STACKED,
-                sourceInstanceId = sharedSourceInstanceId,
-                sourceChromeSnapshot = VideoCardSourceChromeSnapshot(
-                    title = video.title,
-                    ownerName = video.owner.name,
-                    ownerFaceUrl = video.owner.face,
-                    viewText = cardTexts.primaryStatText,
-                    danmakuText = cardTexts.secondaryStatText.orEmpty(),
-                    durationText = cardTexts.durationText,
-                    followed = isFollowing || video.isFollowed,
-                    coverUrl = coverUrl,
-                    coverCacheKey = coverCacheKey,
-                    coverDecodeWidthPx = styleConfig.coverRequestSpec?.widthPx ?: 0,
-                    coverDecodeHeightPx = styleConfig.coverRequestSpec?.heightPx ?: 0,
-                    coverPresentation = VideoCardSourceCoverPresentation(
-                        showStatsOnCover = showStats,
-                        showSecondaryStatOnCover = showStats && cardTexts.secondaryStatText != null,
-                        showDurationOnCover = true,
-                        showGradientMask = true,
-                        showHistoryProgressBar = historyProgressState.showProgressBar,
-                        historyProgressFraction = historyProgressState.progressFraction,
-                        cornerRadiusDp = corner.toFloat(),
-                    ),
-                ),
-            )
-        }
         onClick(video.bvid, video.cid)
     })
     val playLabel = stringResource(R.string.w8h_play_video)
@@ -697,17 +628,6 @@ internal fun ElegantVideoCard(
     val publishTime = rememberVideoCardPublishTimeText(video, showPublishTime, imageWorkAllowed)
     val upClickable = com.android.purebilibili.core.ui.LocalVideoCardOpenUpSpace.current &&
         video.owner.mid > 0 && onUpClick != null
-    val coverRequest = remember(context, coverUrl, coverCacheKey, styleConfig.coverRequestSpec) {
-        ImageRequest.Builder(context)
-            .data(coverUrl)
-            .homeCoverDecodePolicy()
-            .apply { styleConfig.coverRequestSpec?.let { size(it.widthPx, it.heightPx) } }
-            .placeholderMemoryCacheKey(coverCacheKey)
-            .crossfade(false)
-            .memoryCacheKey(coverCacheKey)
-            .diskCacheKey(coverCacheKey)
-            .build()
-    }
     Box(
         modifier = modifier.fillMaxWidth()
             .videoCardSourceAnchor(
@@ -715,12 +635,11 @@ internal fun ElegantVideoCard(
                 coverShape,
                 preloadCid = video.cid,
                 resumeMs = historyProgressState.progressSec.coerceAtLeast(0) * 1000L,
-                sourceInstanceId = sharedSourceInstanceId,
                 landingStyle = NavigationReturnLandingStyle.VIDEO_CARD,
                 sourceLayout = VideoCardSourceLayout.STACKED,
                 sourceFeedback = cardVisibility.observerModifier,
+                onPositioned = { coordsRefs.card = it },
             )
-            .onPlaced { coordsRefs.card = it }
             .semantics { semanticClick(label = playLabel) { play(); true } }
             .then(if (longPressEnabled) Modifier.onSecondaryClick(longPress) else Modifier)
             .pointerInput(video.bvid, video.cid, longPressEnabled) {
@@ -752,14 +671,7 @@ internal fun ElegantVideoCard(
                     } else Modifier)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                PageAwareAsyncImage(
-                    model = coverRequest,
-                    dimInDarkTheme = true,
-                    loadingAllowed = LocalHomeCardCoverLoadingAllowed.current ?: LocalPageImageLoadingAllowed.current,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
+                GridVideoCover(coverUrl, coverCacheKey, styleConfig.coverRequestSpec)
                 onlineCountState?.value?.takeIf { it.isNotBlank() }?.let { count ->
                     AppText(
                         text = count, style = contentTypography.coverBadge,
@@ -887,6 +799,31 @@ internal fun ElegantVideoCard(
             },
         )
     }
+}
+
+/** 网格预组合完成后，封面曝光权限变化只更新图片节点，不重组标题、统计和菜单。 */
+@Composable
+private fun GridVideoCover(coverUrl: String, coverCacheKey: String, spec: HomeCoverRequestSpec?) {
+    val context = LocalContext.current
+    val coverRequest = remember(context, coverUrl, coverCacheKey, spec) {
+        ImageRequest.Builder(context)
+            .data(coverUrl)
+            .homeCoverDecodePolicy()
+            .apply { spec?.let { size(it.widthPx, it.heightPx) } }
+            .placeholderMemoryCacheKey(coverCacheKey)
+            .crossfade(false)
+            .memoryCacheKey(coverCacheKey)
+            .diskCacheKey(coverCacheKey)
+            .build()
+    }
+    PageAwareAsyncImage(
+        model = coverRequest,
+        dimInDarkTheme = true,
+        loadingAllowed = LocalHomeCardCoverLoadingAllowed.current ?: LocalPageImageLoadingAllowed.current,
+        contentDescription = null,
+        modifier = Modifier.fillMaxSize(),
+        contentScale = ContentScale.Crop,
+    )
 }
 
 private class VideoCardCoordsRefs {

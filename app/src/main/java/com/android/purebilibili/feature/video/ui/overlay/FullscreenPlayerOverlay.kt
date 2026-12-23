@@ -1456,7 +1456,12 @@ private fun FullscreenPlayerOverlayContent(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            AppIconButton(
+                            PlayerControlPlayPauseAction(
+                                isPlaying = isPlaying,
+                                description = stringResource(if (isPlaying) R.string.vp_ov_pause else R.string.vp_ov_play),
+                                width = 48.dp,
+                                height = 48.dp,
+                                iconSize = 32.dp,
                                 onClick = {
                                     lastInteractionTime = System.currentTimeMillis()
                                     player?.let {
@@ -1468,14 +1473,7 @@ private fun FullscreenPlayerOverlayContent(
                                         )
                                     }
                                 },
-                            ) {
-                                AppIcon(
-                                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                    contentDescription = stringResource(if (isPlaying) R.string.vp_ov_pause else R.string.vp_ov_play),
-                                    tint = AppContentColors.accent(),
-                                    modifier = Modifier.size(32.dp),
-                                )
-                            }
+                            )
 
                             Spacer(modifier = Modifier.width(8.dp))
 

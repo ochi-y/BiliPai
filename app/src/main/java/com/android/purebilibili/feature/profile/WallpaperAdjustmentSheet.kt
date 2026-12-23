@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.profile
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.store.SPLASH_WALLPAPER_SCALE_MAX
 import com.android.purebilibili.core.store.SPLASH_WALLPAPER_SCALE_MIN
 import com.android.purebilibili.core.store.sanitizeSplashWallpaperScale
@@ -113,7 +114,7 @@ fun WallpaperAdjustmentSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                    .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 16.dp)
             ) {
                 AppText(
                     text = stringResource(R.string.w14_cancel),
@@ -361,7 +362,7 @@ fun ProfileWallpaperAdjustmentSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                    .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 16.dp)
             ) {
                 AppText(
                     text = stringResource(R.string.w14_cancel),

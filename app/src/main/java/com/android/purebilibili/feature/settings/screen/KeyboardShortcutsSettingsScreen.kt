@@ -213,7 +213,7 @@ fun KeyboardShortcutsSettingsScreen(
                     FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -303,7 +303,7 @@ private fun ShortcutGroupCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = AppSpacingTokens.PageHorizontal)
             .clip(AppShapes.container(ContainerLevel.Field))
             .background(com.android.purebilibili.core.ui.components.adaptivePreferenceGroupContainerColor())
     ) {

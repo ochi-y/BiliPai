@@ -11,7 +11,7 @@ object AppSpacingTokens {
     val Medium = 12.dp
     val Large = 16.dp
     /** Canonical horizontal page outer margin shared across top-level tabs, detail screens, and sheets. */
-    val PageHorizontal = Large
+    val PageHorizontal = Medium
     val ExtraLarge = 24.dp
     val DoubleExtraLarge = 32.dp
     val TripleExtraLarge = 48.dp

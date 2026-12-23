@@ -485,7 +485,7 @@ private fun MessageCenterTopShortcutRow(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp)
     ) {
         val columns = 4
         val rows = remember(items, columns) { items.chunked(columns) }
@@ -541,7 +541,7 @@ private fun MessageCenterShortcutCard(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
-            AppSurface(modifier = Modifier.size(44.dp), shape = CircleShape, color = AppSurfaceTokens.surfaceContainer()) {
+            AppSurface(modifier = Modifier.size(36.dp), shape = CircleShape, color = AppSurfaceTokens.surfaceContainer()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AppIcon(icon, item.title, tint = AppContentColors.accent(), modifier = Modifier.size(20.dp)) }
             }
             if (item.unreadCount > 0) MessageUnreadBadge(
@@ -549,7 +549,7 @@ private fun MessageCenterShortcutCard(
                 modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp),
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         AppText(item.title, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
@@ -627,16 +627,16 @@ private fun SessionListItemSkeleton(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = if (useGroupedListCards) 10.dp else 12.dp),
+                .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = if (useGroupedListCards) 6.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ContentSkeletonBlock(
                 color = blockColor,
                 shape = CircleShape,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(40.dp)
             )
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 ContentSkeletonBlock(
@@ -730,11 +730,11 @@ internal fun SessionListItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = if (useGroupedListCards) 10.dp else 12.dp),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = if (useGroupedListCards) 6.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box {
-            Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 val hasPendant = pendantUrl.isNotBlank()
                 PageAwareAsyncImage(
                     model = displayAvatar,
@@ -781,7 +781,7 @@ internal fun SessionListItem(
             }
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(10.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

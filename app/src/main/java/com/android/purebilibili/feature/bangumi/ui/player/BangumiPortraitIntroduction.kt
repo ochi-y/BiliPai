@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.bangumi.ui.player
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import com.android.purebilibili.core.ui.components.AppLazyRow as LazyRow
@@ -149,7 +150,7 @@ internal fun BangumiSupplementarySections(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         LazyRow(
             state = sectionListState,
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             items(
@@ -171,7 +172,7 @@ internal fun BangumiSupplementarySections(
         }
         LazyRow(
             state = episodeListState,
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(selectedEpisodes, key = { it.id }) { episode ->

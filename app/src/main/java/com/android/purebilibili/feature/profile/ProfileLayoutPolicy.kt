@@ -7,18 +7,18 @@ data class ProfileLayoutTokens(
     val heroMinHeightDp: Int = 336,
     val heroMaxHeightDp: Int = 360,
     val contentSheetTopOverlapDp: Int = 0,
-    val contentSheetTopPaddingDp: Int = 8,
+    val contentSheetTopPaddingDp: Int = 2,
     val contentSheetBottomPaddingDp: Int = 24,
-    val heroBottomInsetDp: Int = 16,
-    val sectionSpacingDp: Int = 20,
+    val heroBottomInsetDp: Int = 4,
+    val sectionSpacingDp: Int = 12,
     val tabletWallpaperRevealHeightDp: Int = 224
 )
 
 data class ProfileCardTokens(
-    val widthDp: Int = 148,
+    val widthDp: Int = 124,
     val coverAspectRatio: Float = 3f / 4f,
-    val metadataHeightDp: Int = 56,
-    val gapDp: Int = 12
+    val metadataHeightDp: Int = 52,
+    val gapDp: Int = 8
 )
 
 fun resolveProfileLayoutTokens(): ProfileLayoutTokens = ProfileLayoutTokens()
@@ -73,10 +73,13 @@ fun resolveProfileCardHeightDp(cardTokens: ProfileCardTokens = resolveProfileCar
 }
 
 // Shared geometry repair for both native and liquid-glass profiles, not a material override.
-internal const val PROFILE_EXPANDED_AVATAR_SIZE_DP = 96f
-internal const val PROFILE_EXPANDED_AVATAR_TOP_DP = 35f
-internal const val PROFILE_EXPANDED_NAME_TOP_DP = 147.3f
-internal const val PROFILE_EXPANDED_NAME_SCALE = 1.12f
+internal const val PROFILE_EXPANDED_AVATAR_SIZE_DP = 64f
+internal const val PROFILE_AVATAR_LEFT_DP = 12f
+internal const val PROFILE_IDENTITY_LEFT_DP = 90f
+internal const val PROFILE_STATS_TOP_DP = 140f
+internal const val PROFILE_EXPANDED_AVATAR_TOP_DP = 60f
+internal const val PROFILE_EXPANDED_NAME_TOP_DP = 66f
+internal const val PROFILE_EXPANDED_NAME_SCALE = 1f
 
 internal fun resolveProfileAvatarSizePx(
     density: Float,
@@ -94,7 +97,7 @@ internal fun resolveProfileIdentityStatsTopPx(
     nameHeightPx: Int,
     uidHeightPx: Int,
 ): Float = statusBarTopPx + maxOf(
-    215f * density,
+    PROFILE_STATS_TOP_DP * density,
     PROFILE_EXPANDED_NAME_TOP_DP * density +
         nameHeightPx * PROFILE_EXPANDED_NAME_SCALE + uidHeightPx + 30f * density,
 )

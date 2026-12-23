@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.live
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.app.StatusBarScrollableContent
 
 import androidx.compose.foundation.layout.*
@@ -187,7 +188,7 @@ private fun LiveMatchContent(
                     }
                 }
                 if (state.gamesError != null) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal), verticalAlignment = Alignment.CenterVertically) {
                         AppText(stringResource(R.string.w12_match_category_load_fallback), modifier = Modifier.weight(1f), color = AppContentColors.secondaryText())
                         AppTextButton(onClick = onRefresh) { AppText(stringResource(R.string.w12_retry)) }
                     }

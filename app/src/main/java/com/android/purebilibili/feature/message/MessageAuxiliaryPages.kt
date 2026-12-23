@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.message
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState
 import com.android.purebilibili.core.ui.components.appVerticalScroll as verticalScroll
@@ -208,7 +209,7 @@ internal fun MessageAuxiliaryPage(
                             liquidGlassAdaptIndicatorToLabel = !com.android.purebilibili.core.ui.LocalAppThemeConfig.current.liquidGlassEnabled,
                             modifier = Modifier.fillMaxWidth().padding(12.dp),
                         )
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal), verticalAlignment = Alignment.CenterVertically) {
                             AppCompactInputField(value = search, onValueChange = { search = it }, placeholder = stringResource(R.string.w14_msg_search_following), modifier = Modifier.weight(1f))
                             AppTextButton(onClick = { model.loadPage("contacts:following", search.trim()) }) { AppText(stringResource(R.string.w14_search)) }
                         }

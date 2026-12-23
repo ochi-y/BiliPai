@@ -14,7 +14,7 @@ import com.android.purebilibili.core.ui.AppShapeTokens
 val LocalCornerRadiusScale = staticCompositionLocalOf { 1f }
 
 /**
- * Material 3 官方默认形状槽位（extraSmall=4dp, small=8dp, medium=12dp, large=16dp, extraLarge=28dp）。
+ * 普通控件、卡片和弹层使用同一组紧凑圆角。
  * 浮层/胶囊等大容器圆角继续由 [resolveAndroidNativeChromeTokens] 独立提供。
  */
 val Md3Shapes = Shapes(

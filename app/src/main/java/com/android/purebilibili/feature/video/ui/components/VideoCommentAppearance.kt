@@ -18,7 +18,8 @@ internal fun resolveVideoCommentFontSize(typography: Typography, role: VideoComm
         // 评论正文与楼中楼都是主要阅读内容，跟随页面正文的字阶。
         VideoCommentTextRole.SUB_REPLY,
         VideoCommentTextRole.BODY -> typography.bodyMedium.fontSize
-        VideoCommentTextRole.METADATA, VideoCommentTextRole.ACTION_COUNT -> typography.labelSmall.fontSize
+        VideoCommentTextRole.METADATA -> typography.labelSmall.fontSize
+        VideoCommentTextRole.ACTION_COUNT,
         VideoCommentTextRole.ACTION -> typography.labelMedium.fontSize
     }
 
@@ -83,11 +84,11 @@ internal fun resolveVideoCommentAppearance(
         secondaryTextColor = onSurfaceVariantColor,
         accentColor = primaryColor,
         actionTint = onSurfaceVariantColor,
-        sortTint = primaryColor.copy(alpha = 0.86f),
-        auxiliaryTint = primaryColor.copy(alpha = 0.72f),
+        sortTint = onSurfaceVariantColor,
+        auxiliaryTint = onSurfaceVariantColor.copy(alpha = 0.75f),
         placeholderColor = surfaceVariantColor,
-        composerHintBackgroundColor = surfaceVariantColor.copy(alpha = 0.40f),
-        subReplyPreviewBackgroundColor = surfaceContainerHighColor.copy(alpha = 0.68f),
+        composerHintBackgroundColor = surfaceVariantColor,
+        subReplyPreviewBackgroundColor = surfaceContainerHighColor,
         toggleCheckedBackgroundColor = primaryColor,
         toggleCheckedContentColor = onPrimaryColor,
         toggleUncheckedBackgroundColor = surfaceVariantColor.copy(alpha = 0.50f),

@@ -34,6 +34,7 @@ import android.view.Menu
 import android.widget.FrameLayout
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import com.android.purebilibili.core.ui.systemNavigationKeyBackground
 import androidx.annotation.OptIn
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
@@ -1283,6 +1284,7 @@ class MainActivity : AppCompatActivity() {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .systemNavigationKeyBackground()
                             .onGloballyPositioned(miniPlayerMotion::recordOverlayHost)
                             .appScreenshotGestureDetector(
                                 enabled = appGestureScreenshotEnabled,

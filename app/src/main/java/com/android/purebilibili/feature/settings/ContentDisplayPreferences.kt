@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.settings
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material.icons.Icons
@@ -450,7 +451,7 @@ private fun DualEngineDownloadDialog(
                 AppContentCard(
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = sectionContainerColor,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal, vertical = 14.dp),
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),

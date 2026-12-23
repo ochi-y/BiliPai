@@ -278,7 +278,7 @@ fun SystemNoticeScreen(
                     state = rememberStatusBarLazyListState(),
                     modifier = Modifier.fillMaxSize().responsiveContentWidth(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = paddingValues.calculateTopPadding() + 12.dp, bottom = paddingValues.calculateBottomPadding() + 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     when {
                         uiState.isLoading -> {
@@ -328,7 +328,7 @@ fun SystemNoticeScreen(
                                     .appCombinedClickable(onClick = {}, onLongClick = { pendingDelete = item.id })
                                     .messageSecondaryClick { pendingDelete = item.id }) {
                                     Column(
-                                        modifier = Modifier.padding(14.dp),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         AppText(

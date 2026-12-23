@@ -3,10 +3,10 @@
 // 文件路径: feature/bangumi/ui/player/BangumiPlayerContent.kt
 package com.android.purebilibili.feature.bangumi.ui.player
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.feature.comment.rememberCommentLikeAction
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.navigation.tabSelectedPage
-import com.android.purebilibili.navigation.tabIndicatorPosition
 import com.android.purebilibili.feature.video.viewmodel.CommentSubjectKey
 import com.android.purebilibili.feature.video.viewmodel.resolveReplyCount
 import com.android.purebilibili.core.ui.AppContentColors
@@ -33,7 +33,6 @@ import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.components.AppHorizontalDivider
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -194,13 +193,7 @@ fun BangumiPlayerContent(
     FreezeScrollableDuringPredictiveBack(pagerState)
     val tabSelectionAnimationSpec = com.android.purebilibili.feature.video.screen.rememberVideoContentTabSelectionAnimationSpec()
     val pagerInteractions = remember(pagerState) { MutableInteractionSource() }
-    val pagerDragHeld by pagerInteractions.collectIsDraggedAsState()
     val scope = rememberCoroutineScope()
-    val selectionBackdropSource = com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource()
-    val selectionBackdrop = selectionBackdropSource.backdrop
-    val indicatorPositionProvider = remember(pagerState) {
-        { pagerState.tabIndicatorPosition }
-    }
     val subReplyState by commentViewModel.subReplyState.collectAsStateWithLifecycle()
     val subReplyCoveredBlurProgress = remember(currentEpisode.id) { mutableFloatStateOf(0f) }
     val commentState by commentViewModel.commentState.collectAsStateWithLifecycle()
@@ -209,20 +202,11 @@ fun BangumiPlayerContent(
     val commentSubject = if (isCourse) CommentSubjectKey(currentEpisode.id, 33) else CommentSubjectKey(currentEpisode.aid)
     val detailReplyCount = detail.stat?.reply?.coerceIn(0L, Int.MAX_VALUE.toLong())?.toInt()
     val displayedReplyCount = commentState.resolveReplyCount(commentSubject, detailReplyCount)
-    val commentTabTitle = if (showCommentCount && displayedReplyCount != null) {
-        stringResource(R.string.w12_comments_count_fmt, com.android.purebilibili.core.util.LocalizedFormatUtils.formatStat(lfmtContext, displayedReplyCount.toLong()))
-    } else {
-        stringResource(R.string.w12_comments)
+    val commentCount = remember(lfmtContext, showCommentCount, displayedReplyCount) {
+        if (showCommentCount && displayedReplyCount != null) {
+            com.android.purebilibili.core.util.LocalizedFormatUtils.formatStat(lfmtContext, displayedReplyCount.toLong())
+        } else null
     }
-    // Seed geometry from detail metadata, not from later comment-state emissions.
-    val commentMeasurementTitle = if (showCommentCount && detailReplyCount != null) {
-        stringResource(R.string.w12_comments_count_fmt, com.android.purebilibili.core.util.LocalizedFormatUtils.formatStat(lfmtContext, detailReplyCount.toLong()))
-    } else if (isCourse && showCommentCount) {
-        // Reserve space while the count is unknown, independently of later comment updates.
-        stringResource(R.string.w12_comments_count_fmt, "9999.9")
-    } else commentTabTitle
-    val introLabel = stringResource(R.string.w12_intro)
-    val tabs = if (commentsOnly) listOf(commentTabTitle) else listOf(introLabel, commentTabTitle)
     val commentListState = key(currentEpisode.id) { rememberLazyListState() }
     FreezeScrollableDuringPredictiveBack(commentListState)
 
@@ -276,29 +260,17 @@ fun BangumiPlayerContent(
     }
     val tabBarContent: @Composable (Modifier) -> Unit = { tabModifier ->
         VideoContentTabBar(
-            tabs = tabs,
-            measurementLabels = if (commentsOnly) listOf(commentMeasurementTitle) else listOf(introLabel, commentMeasurementTitle),
-            liquidGlassAdaptIndicatorToLabel = true,
-            // 仅玻璃外壳补偿动态首槽留白，对齐下方 16dp 起始边距的封面；原生保持默认布局。
-            liquidGlassAlignShellStart = true,
-            replyCount = displayedReplyCount ?: 0,
+            commentCount = commentCount,
+            commentsOnly = commentsOnly,
             selectedTabIndex = pagerState.tabSelectedPage,
             onTabSelected = { index ->
                 scope.launch { animatePagerSelection(pagerState, index, tabSelectionAnimationSpec) }
             },
-            sortMode = commentState.sortMode,
-            onSortModeChange = commentViewModel::setSortMode,
             onDanmakuSendClick = onDanmakuSendClick,
             danmakuEnabled = danmakuEnabled,
             onDanmakuToggle = onDanmakuToggle,
             showDanmakuActions = showDanmakuActions,
-            showNearbyAction = true,
             modifier = tabModifier,
-            miuixBackdrop = if (liquidGlassEnabled) selectionBackdrop else null,
-            indicatorPositionProvider = indicatorPositionProvider,
-            isScrollInProgressProvider = { pagerState.isScrollInProgress },
-            isPagerDraggingProvider = { pagerDragHeld },
-            pagerTargetPositionProvider = { pagerState.targetPage.toFloat() },
         )
     }
 
@@ -447,7 +419,7 @@ fun BangumiPlayerContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     FlowRow(
@@ -517,7 +489,7 @@ fun BangumiPlayerContent(
                     // 范围选择器
                     LazyRow(
                         state = pageListState,
-                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.padding(bottom = 8.dp)
                     ) {
@@ -615,13 +587,11 @@ fun BangumiPlayerContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                // 玻璃采样必须覆盖标签坐标并包含实色背景，且不能录入玻璃控件自身。
                 // 玻璃分页覆盖完整内容区，顶部间距放入列表内，滚动内容可经过标签背后。
                 // 原生 MD3/Miuix 仍按 Column 顺序放置标签与分页内容。
                 .then(
                     if (liquidGlassEnabled) {
                         Modifier
-                            .then(selectionBackdropSource.modifier)
                             .background(MaterialTheme.colorScheme.background)
                     } else Modifier
                 )
@@ -904,7 +874,7 @@ fun BangumiPlayerContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                        .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     AppButton(
@@ -940,7 +910,7 @@ fun BangumiPlayerContent(
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(detail.seasons.orEmpty().filter { it.seasonId > 0L }.distinctBy { it.seasonId }, key = { it.seasonId }) { season ->
@@ -1040,7 +1010,7 @@ fun BangumiPlayerContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = AppSpacingTokens.PageHorizontal),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     detail.briefImgs.orEmpty().forEach { briefImg ->

@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.login
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
@@ -264,7 +265,7 @@ internal fun LoginPage(
                         .fillMaxWidth()
                         .widthIn(max = 560.dp)
                         .testTag("login_scroll_content"),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                    contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
@@ -924,7 +925,7 @@ private fun PhoneRegionPickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = AppSpacingTokens.PageHorizontal)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

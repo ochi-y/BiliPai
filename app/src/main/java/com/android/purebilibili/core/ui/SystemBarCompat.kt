@@ -7,13 +7,39 @@ import android.graphics.Color
 import android.os.Build
 import android.view.WindowManager
 import android.view.Window
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 internal val LocalHideGlobalStatusBar = compositionLocalOf { false }
+
+/** 在系统三键下方覆盖实色，不消费页面边距。隐藏导航栏或使用手势导航时不占空间。 */
+@Composable
+internal fun Modifier.systemNavigationKeyBackground(): Modifier {
+    val bars = WindowInsets.navigationBars
+    val keys = WindowInsets.tappableElement
+    val background = MaterialTheme.colorScheme.background.copy(alpha = 1f)
+    return drawWithContent {
+        drawContent()
+        val bottom = minOf(bars.getBottom(this), keys.getBottom(this)).toFloat()
+        val left = minOf(bars.getLeft(this, layoutDirection), keys.getLeft(this, layoutDirection)).toFloat()
+        val right = minOf(bars.getRight(this, layoutDirection), keys.getRight(this, layoutDirection)).toFloat()
+        if (bottom > 0f) drawRect(background, Offset(0f, size.height - bottom), Size(size.width, bottom))
+        if (left > 0f) drawRect(background, Offset.Zero, Size(left, size.height))
+        if (right > 0f) drawRect(background, Offset(size.width - right, 0f), Size(right, size.height))
+    }
+}
 
 internal fun applyGlobalStatusBarPolicy(
     insetsController: WindowInsetsControllerCompat,

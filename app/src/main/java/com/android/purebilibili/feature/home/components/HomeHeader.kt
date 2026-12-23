@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.home.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -48,7 +49,7 @@ internal val HomeSearchRowHeight = 44.dp
 internal val HomeCategoryRowHeight = 38.dp
 private val Accent = Color(0xFFFB7299)
 
-internal fun resolveHomeTopAvatarInnerSize(): Dp = 32.dp
+internal fun resolveHomeTopAvatarInnerSize(): Dp = 36.dp
 internal fun resolveHomeTopSearchContainerShape(chromePolicy: AppTopChromePolicy): Shape = CircleShape
 internal fun resolveHomeTopEdgeButtonShape(chromePolicy: AppTopChromePolicy): Shape = CircleShape
 internal fun resolveHomeTopSearchRowHorizontalPadding(chromePolicy: AppTopChromePolicy): Dp = 12.dp
@@ -114,8 +115,8 @@ internal fun HomeHeader(
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val surface = if (dark) Color(0xFF171719) else Color.White
     val field = if (dark) Color(0xFF28282C) else Color(0xFFF1F2F3)
-    val text = if (dark) Color(0xFFF1F1F1) else Color(0xFF333333)
-    val muted = if (dark) Color(0xFFACACB4) else Color(0xFF797F87)
+    val text = if (dark) Color(0xFFF1F1F1) else Color(0xFF61666D)
+    val muted = if (dark) Color(0xFFACACB4) else Color(0xFF61666D)
     val divider = if (dark) Color(0xFF29292D) else Color(0xFFE3E5E7)
     val haptic = rememberHapticFeedback(com.android.purebilibili.core.ui.AppHapticScene.NAVIGATION)
     val topRightActionIcon = if (topRightAction == HomeTopRightAction.INBOX) resolveAppInboxIcon() else resolveAppSettingsIcon()
@@ -197,15 +198,16 @@ internal fun HomeHeader(
                 contentAlignment = Alignment.Center,
             ) {
                 Row(
-                    Modifier.fillMaxWidth().height(32.dp).then(searchAnchor)
-                        .background(field, CircleShape).padding(horizontal = 12.dp),
+                    Modifier.fillMaxWidth().height(34.dp).then(searchAnchor)
+                        .background(surface, CircleShape)
+                        .border(1.dp, muted.copy(alpha = 0.65f), CircleShape).padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    AppIcon(imageVector = resolveAppSearchIcon(), contentDescription = null, tint = muted, modifier = Modifier.size(17.dp))
+                    AppIcon(imageVector = resolveAppSearchIcon(), contentDescription = null, tint = muted, modifier = Modifier.size(19.dp))
                     Text(
                         if (searchTarget == BiliPaiNavKey.LiveSearch) "搜索直播" else "搜索视频、UP 主",
-                        color = muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = muted, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -221,7 +223,7 @@ internal fun HomeHeader(
         }
         BoxWithConstraints(Modifier.fillMaxWidth().height(HomeCategoryRowHeight)) {
             val state = rememberLazyListState()
-            val minWidth = 60.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val minWidth = 54.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
             val itemWidth = maxOf(minWidth, maxWidth / topCategories.size.coerceAtLeast(1))
             LaunchedEffect(categoryIndex, itemWidth, topCategories) {
                 if (categoryIndex !in topCategories.indices) return@LaunchedEffect
@@ -244,7 +246,7 @@ internal fun HomeHeader(
                         Text(topCategories[index], color = if (active) Accent else text, fontSize = 15.sp,
                             lineHeight = 20.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (active) Box(Modifier.align(Alignment.BottomCenter).width(24.dp).height(3.dp).background(Accent, CircleShape))
+                        if (active) Box(Modifier.align(Alignment.BottomCenter).width(22.dp).height(3.dp).background(Accent, CircleShape))
                     }
                 }
             }

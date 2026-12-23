@@ -38,7 +38,6 @@ internal fun pageTransitionPresetOrNull(style: BiliPaiPredictiveBackAnimationSty
 
 internal const val PAGE_PRESET_DURATION_MILLIS = 300
 internal const val PAGE_PRESET_BACK_COMMIT_MILLIS = 220
-internal const val FULLSCREEN_VIDEO_SWITCH_DURATION_MILLIS = 280
 
 internal val PagePresetMotion = NavMotion(
     programmatic = NavSettleSpec.Tween(PAGE_PRESET_DURATION_MILLIS, AppMotionEasing.Md3Standard),
@@ -46,48 +45,24 @@ internal val PagePresetMotion = NavMotion(
     cancel = NavSettleSpec.Spring(stiffness = 1500f),
 )
 
-internal val FullscreenVideoSwitchMotion = NavMotion(
-    programmatic = NavSettleSpec.Tween(FULLSCREEN_VIDEO_SWITCH_DURATION_MILLIS, AppMotionEasing.Md3Standard),
-    commit = NavSettleSpec.Tween(PAGE_PRESET_BACK_COMMIT_MILLIS, AppMotionEasing.Md3Standard, matchReleaseVelocity = true),
-    cancel = NavSettleSpec.Spring(stiffness = 1500f),
-)
-
-/** 横屏全屏内无卡片形变源地切换视频时，使用柔和的横屏全屏交叉淡入与轻位移过渡，避免硬切。 */
-internal fun shouldUseFullscreenVideoSwitchTransition(
-    targetKey: com.android.purebilibili.navigation3.BiliPaiNavKey?,
-    cardMorphAvailable: Boolean,
-): Boolean = !cardMorphAvailable &&
-    targetKey is com.android.purebilibili.navigation3.BiliPaiNavKey.VideoDetail &&
-    targetKey.fullscreen
-
-internal fun fullscreenVideoSwitchNavTransition(
-    reduceMotion: Boolean = false,
-): NavTransition = if (reduceMotion) {
-    InstantPageNavTransition
-} else {
-    navGraphicsTransition(
+/** 视频页只移动顶层，返回和手势取消共用同一进度，底下的列表保持静止。 */
+internal val VideoSlideTransition: NavTransition = run {
+    val slide = navGraphicsTransition(
         opaqueDepth = 1f,
-        motion = FullscreenVideoSwitchMotion,
-        scrim = { 0.35f },
+        motion = NavMotion(
+            instantPop = true,
+            programmatic = NavSettleSpec.Tween(120, AppMotionEasing.Md3Standard),
+            commit = NavSettleSpec.Tween(160, AppMotionEasing.Md3Standard, matchReleaseVelocity = true),
+            cancel = NavSettleSpec.Tween(140, AppMotionEasing.Md3Standard),
+        ),
+        scrim = { 0f },
     ) { scope ->
-        val depth = scope.relativeDepth
-        val width = scope.layoutSize.width.toFloat()
-        if (depth <= 0f) {
-            val progress = topProgress(depth)
-            val remaining = 1f - progress
-            alpha = progress
-            val scale = 0.965f + 0.035f * progress
-            scaleX = scale
-            scaleY = scale
-            translationX = snapTranslationToPixelEdge(0.06f * remaining * width, scale, width)
-        } else {
-            val cover = coverProgress(depth)
-            alpha = (1f - 0.85f * cover).coerceIn(0f, 1f)
-            val scale = 1f - 0.03f * cover
-            scaleX = scale
-            scaleY = scale
-            translationX = snapTranslationToPixelEdge(-0.04f * cover * width, scale, width)
-        }
+        val progress = topProgress(scope.relativeDepth)
+        translationX = with(scope.density) { 32.dp.toPx() } * (1f - progress)
+        alpha = progress
+    }
+    object : NavTransition by slide {
+        override val handlesOwnClipping: Boolean = true
     }
 }
 

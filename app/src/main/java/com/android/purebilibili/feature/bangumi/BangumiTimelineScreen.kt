@@ -1,6 +1,7 @@
 // 文件路径: feature/bangumi/BangumiTimelineScreen.kt
 package com.android.purebilibili.feature.bangumi
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.app.rememberStatusBarLazyListState
 
@@ -176,7 +177,7 @@ private fun TimelineView(
         // 日期选择器
         LazyRow(
             state = dayListState,
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(days.size, key = { index -> days[index].date }) { index ->
@@ -265,7 +266,7 @@ private fun DayChip(
             selectedLabelColor = AppContentColors.onAccent(),
         ),
         border = null,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal, vertical = 10.dp),
         label = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 AppText(

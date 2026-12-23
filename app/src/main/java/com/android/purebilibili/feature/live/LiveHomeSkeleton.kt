@@ -43,7 +43,7 @@ internal fun rememberLiveSkeletonLayout(
                     spacing = metrics.cardSpaceDp.dp.roundToPx(),
                 )
             }
-            val cardHeight = cells.first().toDp().value / metrics.coverAspectRatio + 50f
+            val cardHeight = cells.first().toDp().value / metrics.coverAspectRatio + LIVE_ROOM_DETAILS_HEIGHT_DP * fontScale
             val rows = ceil(height.value / (cardHeight + metrics.cardSpaceDp)).toInt() + 1
             LiveSkeletonLayout(cardCount = rows * cells.size)
         }

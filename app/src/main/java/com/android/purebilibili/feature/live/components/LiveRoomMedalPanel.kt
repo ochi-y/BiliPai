@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.live.components
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.app.StatusBarScrollableContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -232,7 +233,7 @@ private fun LiveRoomMedalPanel(
                     }
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     AppTextButton(onClick = { showSettings = true }) { AppText(stringResource(R.string.w12_live_medal_display_settings)) }
@@ -289,7 +290,7 @@ private fun LiveMedalVisibilitySettings(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {

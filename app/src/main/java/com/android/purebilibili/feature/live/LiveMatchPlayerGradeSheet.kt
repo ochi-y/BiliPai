@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.live
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.app.rememberStatusBarLazyListState
 
 import androidx.compose.foundation.layout.*
@@ -52,7 +53,7 @@ internal fun LiveMatchPlayerGradeSheet(
             modifier = Modifier.fillMaxWidth()
                 .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.88f).dp)
                 .imePadding().navigationBarsPadding(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {

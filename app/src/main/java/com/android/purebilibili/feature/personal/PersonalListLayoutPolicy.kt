@@ -24,7 +24,7 @@ internal fun resolvePersonalListDefaultColumns(
 }
 
 internal const val PERSONAL_LIST_MAX_ITEM_WIDTH_DP = 480f
-internal const val PERSONAL_LIST_BASE_MIN_HEIGHT_DP = 90f
+internal const val PERSONAL_LIST_BASE_MIN_HEIGHT_DP = 76f
 /** Shared horizontal cover ratio for history and Watch Later. */
 internal const val PERSONAL_LIST_HORIZONTAL_COVER_ASPECT_RATIO =
     HORIZONTAL_VIDEO_CARD_COVER_ASPECT_RATIO

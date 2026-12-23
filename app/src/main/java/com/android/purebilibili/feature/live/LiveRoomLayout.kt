@@ -8,13 +8,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.R
@@ -49,12 +47,6 @@ internal fun LiveRoomLayout(
     }
     val adaptiveInfo = LocalAppWindowAdaptiveInfo.current
     val tabletopFullscreen = isFullscreen && adaptiveInfo.posture == AppFoldPosture.Tabletop
-    val latestPlayer = androidx.compose.runtime.rememberUpdatedState(player)
-    val movablePlayer = androidx.compose.runtime.remember {
-        androidx.compose.runtime.movableContentOf {
-            latestPlayer.value()
-        }
-    }
     Box(modifier.background(Color.Black)) {
         if (!isFullscreen) LiveRoomBackground(
             backgroundUrl,
@@ -79,7 +71,7 @@ internal fun LiveRoomLayout(
                 modifier = Modifier.fillMaxSize(),
                 content = {
                     Box { if (!isFullscreen) roomHeader() }
-                    Box(Modifier.clipToBounds().focusGroup()) { movablePlayer() }
+                    Box(Modifier.clipToBounds().focusGroup()) { player() }
                     Box(Modifier.focusGroup()) { if (showInteraction) interaction(vertical, !vertical) }
                     Box { if (vertical && !isFullscreen) inputFooter() }
                     Box { superChat?.invoke() }
@@ -147,13 +139,16 @@ internal fun LiveRoomLayout(
 
 @Composable
 private fun LiveRoomBackground(imageUrl: String, modifier: Modifier = Modifier) {
-    val fallback = painterResource(R.drawable.live_room_background)
+    // 远程图失败后才异步解码本地背景。加载期间沿用房间黑色底，避免首帧同步解码。
+    val useLocal = androidx.compose.runtime.remember(imageUrl) {
+        androidx.compose.runtime.mutableStateOf(imageUrl.isBlank())
+    }
     PageAwareAsyncImage(
-        model = if (imageUrl.isBlank()) R.drawable.live_room_background else imageUrl,
-        placeholder = fallback,
-        error = fallback,
+        model = if (useLocal.value) R.drawable.live_room_background else imageUrl,
+        onError = if (useLocal.value) null else { _ -> useLocal.value = true },
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = modifier.graphicsLayer(alpha = 0.6f),
+        alpha = 0.6f,
+        modifier = modifier,
     )
 }

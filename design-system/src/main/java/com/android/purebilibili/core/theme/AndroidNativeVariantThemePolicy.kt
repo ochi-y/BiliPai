@@ -24,11 +24,11 @@ data class AndroidNativeChromeTokens(
 fun resolveAndroidNativeChromeTokens(
     uiStyle: AppUiStyle
 ): AndroidNativeChromeTokens = AndroidNativeChromeTokens(
-        containerCornerRadiusDp = 24,
+        containerCornerRadiusDp = 12,
         pillCornerRadiusDp = 28,
-        selectedContainerAlpha = 0.14f,
-        tonalSurfaceElevationDp = 3,
-        denseHorizontalSpacingDp = 18,
+        selectedContainerAlpha = 0.10f,
+        tonalSurfaceElevationDp = 0,
+        denseHorizontalSpacingDp = 12,
         rowMinTouchTargetDp = 48,
         expressiveMotionDurationMillis = 200,
         motionScale = 1f,

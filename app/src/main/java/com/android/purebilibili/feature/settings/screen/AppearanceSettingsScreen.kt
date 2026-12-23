@@ -2,6 +2,7 @@
 
 package com.android.purebilibili.feature.settings
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.localizedDescription
 import com.android.purebilibili.core.ui.localizedLabel
 import com.android.purebilibili.app.StatusBarScrollableContent
@@ -1583,7 +1584,7 @@ fun DynamicColorPreview(title: String? = null) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp)
     ) {
         AppText(
             text = title ?: stringResource(R.string.appearance_dynamic_color_preview),

@@ -45,6 +45,9 @@ import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import kotlinx.coroutines.CoroutineStart
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.tappableElement
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import com.android.purebilibili.navigation.runtimehost.gesture.LocalNavFreeDragDriver
@@ -223,7 +226,12 @@ private fun NavPresentation.animateTopTo(
                 animatedTop.snapTo(enterStart)
             }
         }
-        if (animatedTop.value == target) return@LaunchedEffect
+        if (animatedTop.value == target) {
+            if (change == NavChange.Pop && motion.instantPop && gesture == null) {
+                android.util.Log.i("PaiPreload", "back=instant phase=reconcile")
+            }
+            return@LaunchedEffect
+        }
         if (prepareEnterFrame && target > animatedTop.value) {
             // The incoming source frame participates in this frame's layout/draw. Start the
             // clock on the following frame so its initial composition cannot consume the tween.
@@ -231,6 +239,11 @@ private fun NavPresentation.animateTopTo(
             withFrameNanos { }
         }
         val motionNow = currentMotion.value
+        if (motionNow.instantPop && target < animatedTop.value && gesture == null) {
+            android.util.Log.i("PaiPreload", "back=instant")
+            animatedTop.snapTo(target)
+            return@LaunchedEffect
+        }
         if (gesture != null && target < animatedTop.value) {
             // A gesture-driven back resolved into this retarget (the commit context stays frozen
             // through the settle). Phase comes from the context, not the velocity: platforms
@@ -479,7 +492,15 @@ private fun NavDisplayLayout(
                 }
             }
         }
-        presentation.reconcile(currentEntries, navReconcile(previousContentKeys[0] ?: emptyList(), newContentKeys))
+        val oldKeys = previousContentKeys[0].orEmpty()
+        val change = navReconcile(oldKeys, newContentKeys)
+        if (change == NavChange.Pop) {
+            val outgoing = presentation.presented.firstOrNull { it.contentKey == oldKeys.last() }
+            if (outgoing != null && (outgoing.transitionOrNull() ?: transition).motion.instantPop) {
+                presentation.landIdlePop(newContentKeys.lastIndex)
+            }
+        }
+        presentation.reconcile(currentEntries, change)
         previousContentKeys[0] = newContentKeys
         currentEntries.forEachIndexed { index, e ->
             if (indexByContentKey[e.contentKey] != index) indexByContentKey[e.contentKey] = index
@@ -594,10 +615,19 @@ private fun NavDisplayLayout(
         }
         settleBackIfStackUnchanged(session.stack)
     }
+    val keyInsets = WindowInsets.tappableElement
+    val backDensity = LocalDensity.current
+    val backDirection = LocalLayoutDirection.current
     PredictiveBackHandlerWithSessions(
         enabled = backStack.size > 1,
         onProgress = progress@{ sessionId, events ->
             if (currentKeyList != latestStack.value) return@progress
+            // 三键导航也可能收到带进度的系统回调。按键只消费完成事件，不驱动页面预览。
+            val keyBack = topMotion.instantPop && (
+                keyInsets.getBottom(backDensity) > 0 ||
+                    keyInsets.getLeft(backDensity, backDirection) > 0 ||
+                    keyInsets.getRight(backDensity, backDirection) > 0
+                )
             notifyBackStarted()
             pointerGestureStack[0] = null
             val session = PredictiveBackSession(
@@ -627,7 +657,10 @@ private fun NavDisplayLayout(
             drivePredictiveBack(
                 // Mirror each event into the live gesture context for gesture-aware transitions
                 // (touch-following shifts etc.); NavBackEvent and NavGesture share field semantics.
-                events = events.onEach { event ->
+                events = events.filter { event ->
+                    !topMotion.instantPop || (!keyBack && event.swipeEdge != NavSwipeEdge.None &&
+                        (event.progress > 0f || session.gesture != null))
+                }.onEach { event ->
                     if (!ownsPreview()) return@onEach
                     if (initialTouchX.isNaN() && event.touchX.isFinite()) initialTouchX = event.touchX
                     if (initialTouchY.isNaN()) initialTouchY = event.touchY
@@ -732,7 +765,9 @@ private fun NavDisplayLayout(
         SideEffect {
             finishedLeaving.fastForEach { e ->
                 stateHolder.removeState(e.contentKey)
-                viewModelStores.clearStore(e.contentKey)
+                viewModelStores.clearStore(
+                    e.contentKey, afterFrame = (e.transitionOrNull() ?: transition).motion.instantPop,
+                )
                 indexByContentKey.remove(e.contentKey)
                 presentation.unload(e)
             }
@@ -1055,7 +1090,6 @@ private fun NavDisplayLayout(
                             presentation = presentation,
                             entryIndex = entryIndex - 1,
                             isRemoving = belowEntry?.presentation?.isRemoving == true,
-                            change = presentation.change,
                             layoutSize = layoutSize,
                             layoutDirection = layoutDirection,
                             density = density,
@@ -1078,7 +1112,6 @@ private fun NavDisplayLayout(
                         viewModelStores = viewModelStores,
                         ownTransition = ownTransition,
                         upperTransition = upperTransition,
-                        change = presentation.change,
                         effects = effects,
                         layoutSize = layoutSize,
                         layoutDirection = layoutDirection,
@@ -1141,7 +1174,6 @@ private fun NavEntryHost(
     viewModelStores: NavEntryViewModelStores,
     ownTransition: NavTransition,
     upperTransition: NavTransition,
-    change: NavChange,
     effects: NavDisplayEffects,
     layoutSize: IntSize,
     layoutDirection: LayoutDirection,
@@ -1212,7 +1244,6 @@ private fun NavEntryHost(
         presentation,
         entryIndex,
         entry.presentation.isRemoving,
-        change,
         layoutSize,
         layoutDirection,
         density,
@@ -1221,7 +1252,6 @@ private fun NavEntryHost(
             presentation = presentation,
             entryIndex = entryIndex,
             isRemoving = entry.presentation.isRemoving,
-            change = change,
             layoutSize = layoutSize,
             layoutDirection = layoutDirection,
             density = density,

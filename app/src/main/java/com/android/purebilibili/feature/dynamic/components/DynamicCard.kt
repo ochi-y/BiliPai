@@ -620,7 +620,7 @@ fun DynamicCardV2(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = AppSpacingTokens.Medium)
+                        .padding(bottom = AppSpacingTokens.Small)
                         .clip(AppShapes.container(ContainerLevel.Chip))
                         .background(disputeColors.containerColor)
                         .then(disputeClickModifier)
@@ -779,7 +779,7 @@ fun DynamicCardV2(
                 },
                 sharedElementKey = com.android.purebilibili.core.ui.transition.videoPlayerSharedElementKey(archive.bvid)
             )
-            Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+            Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
         }
 
         content?.major?.pgc?.let { pgc ->
@@ -797,7 +797,7 @@ fun DynamicCardV2(
                     pgc.bvid.ifBlank { item.id_str }
                 )
             )
-            Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+            Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
         }
 
         DynamicCardDrawMedia(
@@ -889,7 +889,7 @@ fun DynamicCardV2(
                 showWebLinkPreviews = !menuCapabilities.isPrivate,
                 isDetail = isDetail,
             )
-            Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+            Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
         }
 
         additionalLinkCard?.let { linkCard ->
@@ -901,7 +901,7 @@ fun DynamicCardV2(
                 onOpenCard = openLinkCardTarget,
                 onOpenUrl = { url -> openContentUrl(url) },
             )
-            Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+            Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
         }
 
         DynamicCardActionBar(
@@ -1524,7 +1524,7 @@ private fun DynamicCardHeader(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
     }
 }
 
@@ -1558,7 +1558,7 @@ private fun DynamicCardBodyText(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = AppSpacingTokens.Medium),
+                    .padding(bottom = AppSpacingTokens.Small),
             ) {
                 Column {
                     RichTextContent(
@@ -1751,7 +1751,7 @@ private fun DynamicCardDrawMedia(
                 }
             }
         )
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
 
         // 全屏图片预览
         if (selectedImageIndex >= 0) {
@@ -1909,7 +1909,7 @@ private fun DynamicOpusMedia(
                         sourceAnchor = anchor
                     },
                 )
-                Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+                Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
                 if (contiguousImageRun.suffixBlocks.isNotEmpty()) {
                     DynamicOpusFullBody(
                         item = item,
@@ -2019,7 +2019,7 @@ private fun DynamicOpusMedia(
                         }
                     },
                 )
-                Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+                Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
             } else {
                 val drawItems = renderableOpusPics.map { pic ->
                     DrawItem(
@@ -2041,7 +2041,7 @@ private fun DynamicOpusMedia(
                         }
                     }
                 )
-                Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+                Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
             }
 
             // 全屏图片预览
@@ -2160,7 +2160,7 @@ private fun DynamicOpusFullBody(
                     thumbnailSourceAnchor = anchor
                 }
             )
-            Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+            Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
         }
         when (block) {
             is OpusContentBlock.Text -> {
@@ -2174,7 +2174,7 @@ private fun DynamicOpusFullBody(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = AppSpacingTokens.Medium),
+                            .padding(bottom = AppSpacingTokens.Small),
                     ) {
                         RichTextContent(
                             onLinkClick = onOpenLink,
@@ -2202,7 +2202,7 @@ private fun DynamicOpusFullBody(
                         textAlign = resolveOpusTextAlign(block.alignment),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = AppSpacingTokens.Medium)
+                            .padding(bottom = AppSpacingTokens.Small)
                     )
                 }
             }
@@ -2229,7 +2229,7 @@ private fun DynamicOpusFullBody(
                 AppContentCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = AppSpacingTokens.Medium),
+                        .padding(bottom = AppSpacingTokens.Small),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                     contentPadding = PaddingValues(AppSpacingTokens.Medium),
                 ) {
@@ -2262,7 +2262,7 @@ private fun DynamicOpusFullBody(
                 AppContentCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = AppSpacingTokens.Medium),
+                        .padding(bottom = AppSpacingTokens.Small),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentPadding = PaddingValues(AppSpacingTokens.Medium),
                 ) {
@@ -2383,14 +2383,14 @@ private fun DynamicOpusFullBody(
                             },
                         contentScale = ContentScale.FillWidth
                     )
-                    Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+                    Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
                 }
             }
             is OpusContentBlock.LinkCard -> {
                 DynamicLinkCardSlot(
                     card = block.card,
                     dynamicId = item.id_str,
-                    modifier = Modifier.padding(bottom = AppSpacingTokens.Medium),
+                    modifier = Modifier.padding(bottom = AppSpacingTokens.Small),
                     onReserveClick = onReserveClick,
                     onVoteClick = onVoteClick,
                     onOpenCard = openLinkCardTarget,
@@ -2411,7 +2411,7 @@ private fun DynamicOpusFullBody(
                 thumbnailSourceAnchor = anchor
             }
         )
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
     }
 
     if (fullContentSelectedImageIndex >= 0) {
@@ -2481,7 +2481,7 @@ private fun DynamicCardArticleImages(
                     }
                 }
             )
-            Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+            Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
 
             if (selectedImageIndex >= 0) {
                 ImagePreviewDialog(
@@ -2553,7 +2553,7 @@ private fun DynamicCardAttachedMedia(
                     seasonArchive.bvid
                 )
             )
-            Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+            Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
         } else {
             AppText(
                  stringResource(R.string.w11_collection_prefix_fmt, season.title),
@@ -2581,7 +2581,7 @@ private fun DynamicCardAttachedMedia(
                 )
             }
         )
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
     }
 
     content?.major?.live?.let { live ->
@@ -2600,7 +2600,7 @@ private fun DynamicCardAttachedMedia(
                 )
             }
         )
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
     }
 
     content?.major?.subscription_new?.live_rcmd?.let { liveRcmd ->
@@ -2619,7 +2619,7 @@ private fun DynamicCardAttachedMedia(
                 )
             }
         )
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
     }
 
     content?.major?.music?.takeIf { it.title.isNotBlank() }?.let { music ->
@@ -2639,7 +2639,7 @@ private fun DynamicCardAttachedMedia(
                 }
             },
         )
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
     }
 
     content?.major?.medialist?.takeIf { it.title.isNotBlank() }?.let { mediaList ->
@@ -2665,7 +2665,7 @@ private fun DynamicCardAttachedMedia(
                     ?: openContentUrl(mediaList.jump_url)
             },
         )
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
     }
 
     content?.major?.courses?.takeIf { it.title.isNotBlank() }?.let { course ->
@@ -2684,7 +2684,7 @@ private fun DynamicCardAttachedMedia(
                     ?: openContentUrl(course.jump_url)
             },
         )
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
     }
 
     resolveDynamicMajorCard(
@@ -2705,7 +2705,7 @@ private fun DynamicCardAttachedMedia(
             enabled = majorCard.enabled && majorCard.jumpUrl.isNotBlank(),
             onClick = { openContentUrl(majorCard.jumpUrl) },
         )
-        Spacer(modifier = Modifier.height(AppSpacingTokens.Medium))
+        Spacer(modifier = Modifier.height(AppSpacingTokens.Small))
     }
 }
 
@@ -3516,7 +3516,7 @@ fun DynamicCardCompact(
                     ?.let(onVideoClick)
                     ?: authorControl?.onClick?.invoke()
             }
-            .padding(horizontal = AppSpacingTokens.Large, vertical = AppSpacingTokens.Medium),  //  优化间距
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = AppSpacingTokens.Small),  //  优化间距
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(

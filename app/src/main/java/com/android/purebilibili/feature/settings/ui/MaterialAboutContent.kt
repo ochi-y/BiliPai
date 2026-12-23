@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.settings
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.core.ui.components.appCombinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +43,7 @@ internal fun MaterialAboutOverview(
     val copyVersion = rememberClipboardCopyHandler()
     Column(modifier = modifier) {
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp),
             shape = LocalAboutCardShape.current.toShape(),
             color = colors.primaryContainer,
             contentColor = colors.onPrimaryContainer,

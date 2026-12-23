@@ -1,6 +1,7 @@
 // 文件路径: feature/bangumi/ui/detail/BangumiDetailComponents.kt
 package com.android.purebilibili.feature.bangumi.ui.detail
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.core.ui.components.rememberContentImageDimFilter
 import com.android.purebilibili.core.ui.AppContentColors
@@ -276,7 +277,7 @@ fun SeasonSelector(
         )
 
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(seasons, key = { it.seasonId }) { season ->
@@ -434,7 +435,7 @@ fun EpisodePreviewRow(
     val previewEpisodes = episodes.take(maxPreviewCount)
 
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
     ) {

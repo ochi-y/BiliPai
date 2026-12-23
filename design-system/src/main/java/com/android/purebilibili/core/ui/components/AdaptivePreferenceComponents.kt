@@ -23,8 +23,7 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
+import com.android.purebilibili.core.ui.components.AppListItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -183,9 +182,9 @@ internal fun resolveAdaptiveListComponentVisualSpec(
             sectionStartPaddingDp = chromeTokens.denseHorizontalSpacingDp,
             groupCornerRadiusDp = chromeTokens.containerCornerRadiusDp,
             groupTonalElevationDp = chromeTokens.tonalSurfaceElevationDp,
-            iconCornerRadiusDp = 12,
-            iconContainerSizeDp = 40,
-            iconGlyphSizeDp = 22,
+            iconCornerRadiusDp = 8,
+            iconContainerSizeDp = 32,
+            iconGlyphSizeDp = 19,
             iconBackgroundAlpha = chromeTokens.selectedContainerAlpha,
             gridCornerRadiusDp = chromeTokens.containerCornerRadiusDp,
             searchBarCornerRadiusDp = compactChrome.primaryCornerRadiusDp,
@@ -202,7 +201,7 @@ private fun rememberAdaptiveListComponentVisualSpec(): AdaptiveListComponentVisu
     val colorful = useColorfulPreferenceIcons()
     return remember(style, colorful) {
         val native = resolveAdaptiveListComponentVisualSpec(style)
-        if (colorful) native.copy(iconContainerSizeDp = 32, iconGlyphSizeDp = 22, iconCornerRadiusDp = 10)
+        if (colorful) native.copy(iconContainerSizeDp = 32, iconGlyphSizeDp = 19, iconCornerRadiusDp = 10)
         else native
     }
 }
@@ -266,7 +265,7 @@ internal fun resolveAdaptiveListRowVisualSpec(
     // Native renderers retain their intrinsic content height; long text can grow the row.
     return run {
         AdaptiveListRowVisualSpec(
-            insideHorizontalPaddingDp = 16,
+            insideHorizontalPaddingDp = 12,
             insideVerticalPaddingDp = AppChromeSizeTokens.PreferenceVerticalPaddingDp,
             trailingIconSizeDp = 16,
             trailingSpacingDp = 8,
@@ -709,10 +708,10 @@ internal fun AdaptiveSwitchPreferenceContent(
         }
     }
     if (listItemStyle == AppListItemStyle.NATIVE && uiStyle == AppUiStyle.MATERIAL3) {
-        // MD3 原生:ListItem + M3 Switch
+        // 紧凑 AppListItem + M3 Switch
         // 与 AppSingleChoicePreference 的禁用态保持一致：整行 alpha 0.6。
         // 只给文字降透明度会和开关的禁用态不同步。
-        ListItem(
+        AppListItem(
             headlineContent = {
                 if (titleTrailingContent == null) {
                     Text(
@@ -762,7 +761,6 @@ internal fun AdaptiveSwitchPreferenceContent(
                 null
             },
             trailingContent = trailingSwitch,
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier
                 .fillMaxWidth()
                 .alpha(if (enabled) 1f else 0.6f)
@@ -935,7 +933,7 @@ private fun Md3NativeListItemContent(
     leadingContent: (@Composable () -> Unit)? = null,
 ) {
     val feedbackClick = appActionWithFeedback { onClick?.invoke() }
-    androidx.compose.material3.ListItem(
+    AppListItem(
         headlineContent = {
             Text(
                 text = appSearchHighlightedText(title),
@@ -1011,7 +1009,6 @@ private fun Md3NativeListItemContent(
                 }
             }
         },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = minTouchHeight.dp)

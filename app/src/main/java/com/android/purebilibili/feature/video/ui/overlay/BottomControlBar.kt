@@ -519,8 +519,8 @@ fun BottomControlBar(
                         .testTag("player_control_row"),
                     left = {
                         if (showPlayPauseButton) {
-                            PlayerControlIconAction(
-                                icon = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            PlayerControlPlayPauseAction(
+                                isPlaying = isPlaying,
                                 description = stringResource(if (isPlaying) R.string.w9v_play_pause else R.string.w9v_play_start),
                                 width = slotWidth,
                                 height = 30.dp,

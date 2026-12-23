@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.aicu
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.app.StatusBarScrollableContent
 
 import com.android.purebilibili.core.ui.AppContentColors
@@ -344,7 +345,7 @@ internal fun AicuScreen(
 private fun AicuCategoryTabs(category: AicuCategory, liquidEnabled: Boolean, onSelect: (AicuCategory) -> Unit) {
     val options = remember { AicuCategory.entries.map { AppSegmentOption(it, it.label) } }
     val fontScale = LocalDensity.current.fontScale
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp)) {
         val useGlass = shouldUseAicuLiquidTabs(liquidEnabled, Build.VERSION.SDK_INT, maxWidth.value, fontScale, hasBackdrop = true)
         if (useGlass) {
             // Let the shared dock own its bounded fallback backdrop. Supplying a synthetic

@@ -24,9 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,26 +42,16 @@ import com.android.purebilibili.core.ui.components.AppIconButton
 import com.android.purebilibili.core.ui.components.AppLinearProgressIndicator
 import com.android.purebilibili.core.ui.components.AppText
 import com.android.purebilibili.core.ui.components.UpBadgeName
-import com.android.purebilibili.core.ui.transition.LocalVideoCardSharedElementSourceRoute
-import com.android.purebilibili.core.ui.transition.LocalVideoSharedTransitionSpeedSettings
-import com.android.purebilibili.core.ui.transition.VideoCardSourceChromeSnapshot
-import com.android.purebilibili.core.ui.transition.VideoCardSourceCoverPresentation
-import com.android.purebilibili.core.ui.transition.VideoCardSourceLayout
-import com.android.purebilibili.core.ui.transition.rememberNativeVideoCardSnapshotController
-import com.android.purebilibili.core.ui.transition.resolveVideoCardSharedTransitionMotionSpec
-import com.android.purebilibili.core.ui.transition.shouldUseVideoCardShellSharedBounds
-import com.android.purebilibili.core.ui.transition.withMeasuredCoverDecodeSize
 import com.android.purebilibili.core.util.CardPositionManager
 import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.core.util.LocalizedFormatUtils
 import com.android.purebilibili.data.model.response.VideoItem
 import com.android.purebilibili.feature.personal.PersonalCardSelectMask
-import com.android.purebilibili.feature.personal.rememberPersonalCardVideoTransition
+import com.android.purebilibili.feature.video.playback.policy.preloadVisibleVideo
 import com.android.purebilibili.feature.personal.PersonalMediaCardFrame
 import com.android.purebilibili.feature.home.components.cards.HorizontalVideoStatRow
 import com.android.purebilibili.feature.home.components.cards.VideoCardCoverDurationText
 import com.android.purebilibili.feature.home.components.cards.PersonalVideoCardCoverMetadata
-import kotlin.math.roundToInt
 import com.android.purebilibili.R
 import androidx.compose.ui.res.stringResource
 
@@ -93,15 +81,6 @@ internal fun FavoritePersonalCard(
 ) {
     val lfmtContext = androidx.compose.ui.platform.LocalContext.current
     val context = LocalContext.current
-    val cardShape = AppShapes.container(ContainerLevel.Card)
-    val transition = rememberPersonalCardVideoTransition(
-        bvid = item.bvid,
-        preloadCid = item.cid,
-        resumeMs = item.progress.coerceAtLeast(0) * 1000L,
-        transitionEnabled = transitionEnabled,
-        clipShape = cardShape,
-        stacked = stacked,
-    )
     val progressState = remember(item.progress, item.duration, item.view_at) {
         resolveVideoDisplayProgressState(
             serverProgressSec = item.progress,
@@ -118,7 +97,6 @@ internal fun FavoritePersonalCard(
             .diskCacheKey(stationaryCoverUrl)
             .build()
     }
-    val cardCornerRadiusDp = AppShapes.containerCornerDp(ContainerLevel.Card).value.roundToInt()
     val (view, danmaku) = item.resolvePlaybackCounts()
     val playText = view?.let { LocalizedFormatUtils.formatStat(lfmtContext, it) }.orEmpty()
     val danmakuText = danmaku?.let { LocalizedFormatUtils.formatStat(lfmtContext, it) }.orEmpty()
@@ -135,52 +113,12 @@ internal fun FavoritePersonalCard(
     val coverStatStyle = feedContentTypography().coverBadge.merge(
         TextStyle(shadow = resolveVideoCardCoverOverlayTextShadow()),
     )
-    val triggerClick = {
-        if (!batchMode) {
-            transition.recordPosition(
-                bvid = item.bvid,
-                stacked = stacked,
-                sourceCornerDp = cardCornerRadiusDp,
-                chrome = VideoCardSourceChromeSnapshot(
-                    title = item.title,
-                    ownerName = item.owner.name.ifBlank { context.getString(R.string.w13_unknown_up) },
-                    ownerFaceUrl = item.owner.face,
-                    viewText = playText,
-                    danmakuText = danmakuText,
-                    durationText = durationText,
-                    infoPresentation = com.android.purebilibili.core.ui.transition
-                        .resolveVideoCardSourceInfoPresentation(
-                            publishTimeText = resolveFavoriteDateLabel(item.view_at) { ts, now -> com.android.purebilibili.core.util.LocalizedFormatUtils.formatPublishTime(context, ts, now) },
-                            showStatsInInfo = statPlacement == PersonalCardPlaybackStatPlacement.INFO,
-                            ownerBeforePublish = true,
-                            showOverflowMenu = !batchMode && canRemove && onRemove != null,
-                        ),
-                    coverPresentation = VideoCardSourceCoverPresentation(
-                        showStatsOnCover = statPlacement == PersonalCardPlaybackStatPlacement.COVER,
-                        usePersonalCoverMetadata = true,
-                        showDurationOnCover = true,
-                        showHistoryProgressBar = progressState.showProgressBar,
-                        historyProgressFraction = progressState.progressFraction,
-                    ),
-                    coverUrl = stationaryCoverUrl,
-                    coverCacheKey = stationaryCoverUrl,
-                ),
-                onClick = onClick,
-            )
-        } else {
-            onClick()
-        }
-    }
-
     PersonalMediaCardFrame(
         stacked = stacked,
         horizontalCoverMaxWidthDp = com.android.purebilibili.feature.home.components.cards.WIDE_LIST_COVER_MAX_WIDTH_DP,
-        coverModifier = transition.bounds.coverModifier,
-        modifier = modifier
-            .then(transition.shellModifier)
-            .then(transition.bounds.cardModifier),
-        nativeSnapshotModifier = transition.nativeCardSnapshot.modifier,
-        coverOverlayModifier = transition.nativeCardSnapshot.coverOverlayModifier,
+        modifier = if (batchMode) modifier else modifier.preloadVisibleVideo(
+            item.bvid, item.cid, item.progress.coerceAtLeast(0) * 1000L,
+        ),
         headlineContent = {
             AppText(
                 text = item.title,
@@ -288,7 +226,7 @@ internal fun FavoritePersonalCard(
                 }
             }
         } else null,
-        onClick = triggerClick,
+        onClick = onClick,
         onLongClick = onLongClick,
     )
 }

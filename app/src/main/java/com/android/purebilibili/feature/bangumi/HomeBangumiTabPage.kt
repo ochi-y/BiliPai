@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.bangumi
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.feature.home.collectAsHomeFeedState
 import com.android.purebilibili.navigation.tabIndicatorPosition
 import androidx.compose.foundation.layout.Box
@@ -197,7 +198,7 @@ fun HomeBangumiTabPage(
                     tapPressRefractionEnabled = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 8.dp),
                     miuixBackdrop = channelBackdrop,
                 )
             }

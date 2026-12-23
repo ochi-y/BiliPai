@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.settings
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
@@ -359,7 +360,7 @@ internal fun AboutDevelopersSection(modifier: Modifier = Modifier) {
                             LazyRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 state = contributorsState,
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                                contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 items(others, key = { it.githubLogin }, contentType = { "developer" }) {
@@ -370,7 +371,7 @@ internal fun AboutDevelopersSection(modifier: Modifier = Modifier) {
                                 state = contributorsState,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
+                                    .padding(horizontal = AppSpacingTokens.PageHorizontal)
                                     .padding(bottom = 12.dp)
                                     .height(3.dp),
                             )

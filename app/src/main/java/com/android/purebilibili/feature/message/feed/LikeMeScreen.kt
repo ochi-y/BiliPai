@@ -342,7 +342,7 @@ fun LikeMeScreen(
                     state = rememberStatusBarLazyListState(),
                     modifier = Modifier.fillMaxSize().responsiveContentWidth(),
                     contentPadding = PaddingValues(top = paddingValues.calculateTopPadding() + 10.dp, bottom = paddingValues.calculateBottomPadding() + 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     when {
                         uiState.isLoading -> {
@@ -354,7 +354,7 @@ fun LikeMeScreen(
                                 MessageFeedCardSkeleton(
                                     slotIndex = index,
                                     modifier = asyncListItemMotion(listMotionPhase)
-                                        .padding(horizontal = 16.dp),
+                                        .padding(horizontal = 12.dp),
                                 )
                             }
                         }
@@ -393,7 +393,7 @@ fun LikeMeScreen(
                                     LikeMeCard(
                                         item = item,
                                         modifier = asyncListItemMotion(listMotionPhase)
-                                            .padding(horizontal = 16.dp),
+                                            .padding(horizontal = 12.dp),
                                         onClick = {
                                             val link = item.item?.let { content ->
                                                 buildMessageFeedCommentNavigationLink(
@@ -433,7 +433,7 @@ fun LikeMeScreen(
                                     LikeMeCard(
                                         item = item,
                                         modifier = asyncListItemMotion(listMotionPhase)
-                                            .padding(horizontal = 16.dp),
+                                            .padding(horizontal = 12.dp),
                                         onClick = {
                                             val link = item.item?.let { content ->
                                                 buildMessageFeedCommentNavigationLink(
@@ -513,13 +513,13 @@ private fun LikeMeCard(
             .appCombinedClickable(onClick = onClick, onLongClick = { showMenu = true })
             .messageSecondaryClick { showMenu = true }
     ) {
-        Row(modifier = Modifier.padding(14.dp)) {
+        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             MessageFeedUserAvatar(
                 avatarUrl = firstUser?.avatar.orEmpty(),
                 mid = firstUser?.mid,
                 onClick = onUserClick,
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 AppText(
                     text = buildString {

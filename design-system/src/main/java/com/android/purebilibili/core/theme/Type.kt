@@ -112,8 +112,32 @@ val BiliTypography = Typography(
     )
 )
 
-/** Material 3's unmodified typography scale. */
-val Md3Typography = Typography()
+/** 手机中文界面按内容层级统一字号、行高和字距，主题层继续应用用户字号与字重设置。 */
+private fun biliText(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
+    fontFamily = FontFamily.SansSerif,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    fontWeight = weight,
+    letterSpacing = 0.sp,
+)
+
+val Md3Typography = Typography(
+    displayLarge = biliText(36, 46, FontWeight.Medium),
+    displayMedium = biliText(32, 42, FontWeight.Medium),
+    displaySmall = biliText(28, 38, FontWeight.Medium),
+    headlineLarge = biliText(24, 32, FontWeight.Medium),
+    headlineMedium = biliText(21, 29, FontWeight.Medium),
+    headlineSmall = biliText(18, 26, FontWeight.Medium),
+    titleLarge = biliText(17, 24, FontWeight.Medium),
+    titleMedium = biliText(15, 21, FontWeight.Medium),
+    titleSmall = biliText(14, 20, FontWeight.Medium),
+    bodyLarge = biliText(15, 23),
+    bodyMedium = biliText(14, 21),
+    bodySmall = biliText(12, 17),
+    labelLarge = biliText(13, 18),
+    labelMedium = biliText(12, 16),
+    labelSmall = biliText(11, 15),
+)
 
 /**
  * Miuix-owned compact typography. Its density intentionally matches the MD3 baseline, but it is

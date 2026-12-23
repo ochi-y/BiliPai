@@ -187,7 +187,7 @@ internal fun ProfileExpandedAvatar(
         val image = measurables.single().measure(Constraints.fixed(imageWidth, imageHeight))
         val imageY = ((statusBarTopPadding + PROFILE_EXPANDED_AVATAR_TOP_DP.dp).toPx() * (1f - progress)).roundToInt()
         layout(constraints.maxWidth, constraints.maxHeight) {
-            image.placeRelative((constraints.maxWidth - imageWidth) / 2, imageY)
+            image.placeRelative((PROFILE_AVATAR_LEFT_DP.dp.toPx() * (1f - progress)).roundToInt(), imageY)
         }
     }
 }

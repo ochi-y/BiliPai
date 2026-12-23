@@ -6,24 +6,19 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import com.android.purebilibili.core.ui.components.LocalPageImageLoadingAllowed
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onVisibilityChanged
 
-/** One observer on the card root; home and card consumers share the actual window visibility. */
-internal class VideoCardVisibilityState(pageAllowed: State<Boolean>? = null) {
-    var visible by mutableStateOf(false)
-        private set
-
-    val imageWorkAllowed = pageAllowed?.let { page -> derivedStateOf { page.value && visible } }
-
-    val observerModifier = Modifier.onVisibilityChanged(
+/** Home uses the grid viewport. Standalone cards still observe their window visibility. */
+internal class VideoCardVisibilityState(val imageWorkAllowed: State<Boolean>? = null) {
+    private val windowVisible = if (imageWorkAllowed == null) mutableStateOf(false) else null
+    val visible: Boolean get() = windowVisible?.value ?: (imageWorkAllowed?.value == true)
+    val observerModifier = if (windowVisible == null) Modifier else Modifier.onVisibilityChanged(
         minFractionVisible = 0.01f,
         minDurationMs = 0L,
-    ) { visible = it }
+    ) { windowVisible.value = it }
 }
 
 internal val LocalHomeCardVisibility = compositionLocalOf<VideoCardVisibilityState?> { null }

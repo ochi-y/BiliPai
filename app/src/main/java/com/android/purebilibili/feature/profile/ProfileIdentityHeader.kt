@@ -124,8 +124,8 @@ internal fun ProfileIdentityHeader(
                     Box(modifier = Modifier.weight(1f, fill = false)) {
                         AppText(
                             text = user.name,
-                            color = heroChrome.textColor,
-                            fontWeight = FontWeight.Bold,
+                            color = if (user.isVip && heroTextShadow == null) MaterialTheme.colorScheme.primary else heroChrome.textColor,
+                            fontWeight = FontWeight.Medium,
                             style = MaterialTheme.typography.titleLarge.copy(shadow = heroTextShadow),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -135,7 +135,7 @@ internal fun ProfileIdentityHeader(
                             text = user.name,
                             color = Color.White,
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
@@ -146,7 +146,7 @@ internal fun ProfileIdentityHeader(
                             text = user.name,
                             color = collapsedTextColor,
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
@@ -195,7 +195,7 @@ internal fun ProfileIdentityHeader(
             val nameScale = normalNameScale + (1.38f - normalNameScale) * photo
             val nameMargin = 112.dp.toPx() + (36.dp.toPx() - 112.dp.toPx()) * photo
             val name = measurables[0].measure(Constraints(maxWidth = ((width - nameMargin).coerceAtLeast(0f) / nameScale).roundToInt()))
-            val status = measurables[1].measure(Constraints(maxWidth = (width - 32.dp.toPx() * photo).roundToInt().coerceAtLeast(0)))
+            val status = measurables[1].measure(Constraints(maxWidth = (width - nameMargin).roundToInt().coerceAtLeast(0)))
             if (measuredIdentityHeights[0] != name.height || measuredIdentityHeights[1] != status.height) {
                 measuredIdentityHeights[0] = name.height
                 measuredIdentityHeights[1] = status.height
@@ -220,9 +220,9 @@ internal fun ProfileIdentityHeader(
             val statusY = path(normalStatusY, photoStatusY)
             val statsY = statsTopProvider() - collapseRangeProvider() * (1f - expanded) + (photoBottomProvider() - statsTopProvider())
             val statusAlpha = expanded * ((statsY - statusY - status.height - 8.dp.toPx()) / 16.dp.toPx()).coerceIn(0f, 1f) * (1f - photo) + photo
-            val centeredNameX = (width - name.width * nameScale) / 2f
-            val nameX = path(56.dp.toPx() + (centeredNameX - 56.dp.toPx()) * expanded, 18.dp.toPx())
-            val statusX = path((width - status.width) / 2f, 16.dp.toPx())
+            val identityX = PROFILE_IDENTITY_LEFT_DP.dp.toPx()
+            val nameX = path(56.dp.toPx() + (identityX - 56.dp.toPx()) * expanded, 18.dp.toPx())
+            val statusX = path(identityX - 6.dp.toPx(), 16.dp.toPx())
             layout(width, constraints.maxHeight) {
                 name.placeWithLayer(nameX.roundToInt(), nameY.roundToInt()) {
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)

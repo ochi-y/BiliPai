@@ -769,6 +769,8 @@ internal fun CompactBottomBar(
                     modifier = Modifier.weight(1f).fillMaxHeight()
                         .selectable(
                             selected = selected,
+                            interactionSource = null,
+                            indication = null,
                             enabled = interactive,
                             role = Role.Tab,
                             onClick = {

@@ -157,7 +157,6 @@ internal fun BiliPaiNavDisplayHost(
     providedNavigationSharedSources: SettingsSharedContainerSources? = null,
     systemVideoCardCaptureEnabled: Boolean = false,
     systemWindowEntry: BiliPaiNavKey? = null,
-    videoMiniPlayerDeparture: Boolean = false,
     videoTransitionRealtimeBlurEnabled: Boolean = false,
     isLightBackground: Boolean = false,
     reduceMotion: Boolean = false,
@@ -472,7 +471,6 @@ internal fun BiliPaiNavDisplayHost(
         predictiveBackAnimationStyle
     }
     // NONE 仍播放普通页面返回；只有零时长过渡无需等待导航暴露阶段。
-    val videoReturnAnimated = cardMorphAvailable || style != BiliPaiPredictiveBackAnimationStyle.NO_TRANSITION
     val performBack = remember(
         backStack,
         cardMorphAvailable,
@@ -544,59 +542,13 @@ internal fun BiliPaiNavDisplayHost(
             springSetProvider = { latestVideoCardMorphSprings },
         )
     }
-    // 卡片形变开启时优先使用专属过渡，缺少来源时使用固定回退；关闭后使用当前页面过渡。
-    val videoFallbackTransition = resolveVideoCardFallbackTransition(
-        cardTransitionEnabled = videoCardTransitionEnabled,
-        animationStyle = style,
-        globalTransition = globalTransition,
-        cardEnabledFallback = if (reduceMotion) globalTransition else
-            com.android.purebilibili.navigation.runtimehost.transition.NavTransitions.Default,
-    )
-    val observedVideoFallbackTransition = remember(
-        videoFallbackTransition,
-        videoCardTransitionProgress,
-    ) {
-        videoCardTransitionProgress.observe(videoFallbackTransition)
-    }
     val navCornerRadius = rememberDeviceCornerRadius(defaultRadius = 0.dp)
-    val useFullscreenVideoSwitchTransition =
-        com.android.purebilibili.navigation3.predictiveback.shouldUseFullscreenVideoSwitchTransition(
-            targetKey = stackSnapshot.lastOrNull(),
-            cardMorphAvailable = cardMorphAvailable,
+    val videoCardTransition = remember(reduceMotion, videoCardTransitionProgress) {
+        // 保留返回状态观察，相关推荐退栈需要知道手势是提交还是取消。
+        videoCardTransitionProgress.observe(
+            if (reduceMotion) com.android.purebilibili.navigation3.predictiveback.InstantPageNavTransition
+            else com.android.purebilibili.navigation3.predictiveback.VideoSlideTransition
         )
-    // 路线 A：视频卡片一镜到底由 SettingsSharedContainerTransition 唯一接管，此处仅保留小窗离场、全屏切换与普通回退。
-    val videoCardTransition = remember(
-        videoMiniPlayerDeparture,
-        useFullscreenVideoSwitchTransition,
-        reduceMotion,
-        videoCardTransitionProgress,
-        observedVideoFallbackTransition,
-    ) {
-        if (videoMiniPlayerDeparture) {
-            com.android.purebilibili.navigation3.predictiveback.pagePresetNavTransition(
-                BiliPaiPredictiveBackAnimationStyle.FADE_IN,
-            )
-        } else if (useFullscreenVideoSwitchTransition) {
-            videoCardTransitionProgress.observe(
-                com.android.purebilibili.navigation3.predictiveback.fullscreenVideoSwitchNavTransition(
-                    reduceMotion = reduceMotion,
-                )
-            )
-        } else {
-            observedVideoFallbackTransition
-        }
-    }
-    val fullscreenVideoCardTransition = remember(
-        videoMiniPlayerDeparture,
-        observedVideoFallbackTransition,
-    ) {
-        if (videoMiniPlayerDeparture) {
-            com.android.purebilibili.navigation3.predictiveback.pagePresetNavTransition(
-                BiliPaiPredictiveBackAnimationStyle.FADE_IN,
-            )
-        } else {
-            observedVideoFallbackTransition
-        }
     }
 
     DisposableEffect(cardMorphAvailable, videoCardClock, videoCardTransitionProgress) {
@@ -896,6 +848,8 @@ internal fun BiliPaiNavDisplayHost(
             }
         }
     }
+    // 普通返回直接落位，没有可等待的动画帧。交互返回仍需等手势结束。
+    val videoReturnAnimated = cardMorphAvailable || fallbackReturnExposure != VideoCardTransitionExposure.Idle
     val relatedReturnExposure =
         if (cardMorphAvailable) effectiveVideoCardExposure else fallbackReturnExposure
     LaunchedEffect(
@@ -1543,7 +1497,6 @@ internal fun BiliPaiNavDisplayHost(
             globalTransition,
             predictiveBackExcludedTransition,
             videoCardTransition,
-            fullscreenVideoCardTransition,
         ) {
             {
                 biliPaiNavEntries(
@@ -1556,7 +1509,6 @@ internal fun BiliPaiNavDisplayHost(
                     pageTransition = globalTransition,
                     predictiveBackExcludedTransition = predictiveBackExcludedTransition,
                     videoCardTransition = videoCardTransition,
-                    fullscreenVideoCardTransition = fullscreenVideoCardTransition,
                 )
             }
         }

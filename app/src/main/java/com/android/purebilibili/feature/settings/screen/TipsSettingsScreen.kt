@@ -282,7 +282,7 @@ private fun TipSection(items: List<TipEntry>) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = AppSpacingTokens.PageHorizontal)
             .clip(AppShapes.container(ContainerLevel.Field))
             .background(com.android.purebilibili.core.ui.components.adaptivePreferenceGroupContainerColor())
     ) {

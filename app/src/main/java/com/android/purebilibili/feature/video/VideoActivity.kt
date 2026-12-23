@@ -22,6 +22,7 @@ import com.android.purebilibili.core.util.Logger
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.android.purebilibili.core.ui.systemNavigationKeyBackground
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.layout.Box
@@ -536,6 +537,7 @@ open class VideoActivity : FragmentActivity() {
                 Box(
                     modifier = androidx.compose.ui.Modifier
                         .fillMaxSize()
+                        .systemNavigationKeyBackground()
                 ) {
                 com.android.purebilibili.navigation.AppNavigation(
                     initialVideoRoute = request.toInitialRoute(),

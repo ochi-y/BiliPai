@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.profile
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
@@ -110,7 +111,7 @@ internal fun HomeWallpaperAdjustmentSheet(
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -131,7 +132,7 @@ internal fun HomeWallpaperAdjustmentSheet(
                         selectedTab = it
                     }
                 },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal),
             )
             BoxWithConstraints(
                 Modifier.fillMaxWidth().height(300.dp).padding(12.dp),
@@ -225,7 +226,7 @@ private fun WallpaperZoomControls(
     enabled: Boolean,
     onChange: (WallpaperTransform) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             AppText(stringResource(R.string.w14_scale), style = com.android.purebilibili.core.ui.appSectionLabelTextStyle())
             AppTextButton(onClick = { onChange(WallpaperTransform()) }, enabled = enabled) { AppText(stringResource(R.string.w14_reset_pos)) }

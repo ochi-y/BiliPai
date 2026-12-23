@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.bangumi.ui.player
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
@@ -102,7 +103,7 @@ internal fun BangumiEpisodeChoices(
         LazyRow(
             state = listState,
             modifier = modifier.nestedScroll(PagePreviewNestedScrollConnection),
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = AppSpacingTokens.PageHorizontal),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(

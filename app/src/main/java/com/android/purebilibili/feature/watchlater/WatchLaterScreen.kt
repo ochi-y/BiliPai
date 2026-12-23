@@ -5,7 +5,6 @@ import com.android.purebilibili.app.StatusBarScrollToTopHandler
 
 import com.android.purebilibili.core.util.animateScrollToTop
 
-import com.android.purebilibili.core.ui.transition.videoCardSourceAnchor
 import com.android.purebilibili.core.util.responsiveContentWidth
 
 import com.android.purebilibili.navigation.tabSelectedPage
@@ -133,15 +132,6 @@ import com.android.purebilibili.core.ui.rememberAppBackIcon
 import com.android.purebilibili.core.ui.rememberAppWatchLaterIcon
 import com.android.purebilibili.core.network.NetworkModule
 import com.android.purebilibili.core.store.SettingsManager
-import com.android.purebilibili.core.ui.transition.LocalVideoCardSharedElementSourceRoute
-import com.android.purebilibili.core.ui.transition.LocalVideoSharedTransitionSpeedSettings
-import com.android.purebilibili.core.ui.transition.VideoCardSourceChromeSnapshot
-import com.android.purebilibili.core.ui.transition.VideoCardSourceCoverPresentation
-import com.android.purebilibili.core.ui.transition.VideoCardSourceLayout
-import com.android.purebilibili.core.ui.transition.rememberNativeVideoCardSnapshotController
-import com.android.purebilibili.core.ui.transition.resolveVideoCardSharedTransitionMotionSpec
-import com.android.purebilibili.core.ui.transition.shouldUseVideoCardShellSharedBounds
-import com.android.purebilibili.core.ui.transition.withMeasuredCoverDecodeSize
 import com.android.purebilibili.feature.home.components.cards.videoCardShellReturnChromeAlpha
 import com.android.purebilibili.data.model.response.VideoItem
 import com.android.purebilibili.data.model.response.FavFolder
@@ -161,7 +151,7 @@ import com.android.purebilibili.feature.home.components.cards.HorizontalVideoSta
 import com.android.purebilibili.feature.home.components.BiliPaiImmersiveTopBar
 import com.android.purebilibili.feature.home.components.shouldUseBiliPaiProgressiveTopBlur
 import com.android.purebilibili.core.util.CardPositionManager
-import com.android.purebilibili.feature.personal.PersonalCardBoundsHolder
+import com.android.purebilibili.feature.video.playback.policy.preloadVisibleVideo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -2134,40 +2124,6 @@ private fun WatchLaterVideoCard(
     } else {
         formatDuration(item.duration)
     }
-    val configuration = LocalConfiguration.current
-    val density = LocalDensity.current
-    val screenWidthPx = remember(configuration.screenWidthDp, density) {
-        with(density) { configuration.screenWidthDp.dp.toPx() }
-    }
-    val screenHeightPx = remember(configuration.screenHeightDp, density) {
-        with(density) { configuration.screenHeightDp.dp.toPx() }
-    }
-    val sourceBounds = remember(item.bvid) { PersonalCardBoundsHolder() }
-    val nativeCardSnapshot = rememberNativeVideoCardSnapshotController(item.bvid)
-    val sourceRoute = LocalVideoCardSharedElementSourceRoute.current
-    val sharedTransitionSpeedSettings = LocalVideoSharedTransitionSpeedSettings.current
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-    val sharedElementReady = transitionEnabled &&
-        item.bvid.isNotBlank() &&
-        sourceRoute != null &&
-        sharedTransitionScope != null &&
-        animatedVisibilityScope != null
-    val transitionAdaptiveInfo = com.android.purebilibili.core.ui.transition
-        .LocalVideoTransitionAdaptiveInfo.current
-    val sharedTransitionMotionSpec = remember(
-        sourceRoute,
-        transitionEnabled,
-        sharedTransitionSpeedSettings,
-        transitionAdaptiveInfo,
-    ) {
-        resolveVideoCardSharedTransitionMotionSpec(
-            sourceRoute = sourceRoute,
-            transitionEnabled = transitionEnabled,
-            speedSettings = sharedTransitionSpeedSettings,
-            adaptiveInfo = transitionAdaptiveInfo,
-        )
-    }
     val stationaryCoverUrl = remember(item.pic) { fixCoverUrl(item.pic) }
     val stationaryCoverRequest = remember(stationaryCoverUrl) {
         ImageRequest.Builder(context)
@@ -2177,83 +2133,19 @@ private fun WatchLaterVideoCard(
             .diskCacheKey(stationaryCoverUrl)
             .build()
     }
-    val cardCornerRadiusDp = AppShapes.containerCornerDp(ContainerLevel.Card).value.toInt()
-    val cardClick = watchLaterCardClick@{
-        if (isBatchMode) {
-            onClick()
-            return@watchLaterCardClick
-        }
-        if (CardPositionManager.isVideoNavigationDebounceActive()) {
-            // 防抖窗口内的点击注定被导航层拒绝；不得覆写在飞转场的全局记录与冻结像素。
-            return@watchLaterCardClick
-        }
-        val bounds = sourceBounds.cardBounds ?: run {
-            onClick()
-            return@watchLaterCardClick
-        }
-        val sourceCoverBounds = sourceBounds.coverBounds
-        CardPositionManager.recordVideoCardPosition(
-            bvid = item.bvid,
-            sourceRoute = sourceRoute,
-            bounds = bounds,
-            screenWidth = screenWidthPx,
-            screenHeight = screenHeightPx,
-            sourceCornerDp = cardCornerRadiusDp,
-            coverBounds = sourceCoverBounds,
-            sourceLayout = if (stacked) VideoCardSourceLayout.STACKED else VideoCardSourceLayout.SIDE_BY_SIDE,
-            sourceChromeSnapshot = VideoCardSourceChromeSnapshot(
-                title = item.title,
-                ownerName = item.owner.name.ifBlank { context.getString(R.string.w13_unknown_up) },
-                ownerFaceUrl = item.owner.face,
-                viewText = playText,
-                danmakuText = danmakuText,
-                durationText = durationText,
-                infoPresentation = com.android.purebilibili.core.ui.transition
-                    .resolveVideoCardSourceInfoPresentation(
-                        publishTimeText = "",
-                        showStatsInInfo = statPlacement == PersonalCardPlaybackStatPlacement.INFO,
-                        showOverflowMenu = false,
-                    ),
-                coverPresentation = VideoCardSourceCoverPresentation(
-                    showStatsOnCover = statPlacement == PersonalCardPlaybackStatPlacement.COVER,
-                    usePersonalCoverMetadata = true,
-                    keepStatsAtBottom = stacked,
-                    showDurationOnCover = true,
-                    showHistoryProgressBar = progressState.showProgressBar,
-                    historyProgressFraction = progressState.progressFraction,
-                ),
-                coverUrl = stationaryCoverUrl,
-                coverCacheKey = stationaryCoverUrl,
-            ).withMeasuredCoverDecodeSize(sourceCoverBounds),
-        )
-        nativeCardSnapshot.captureThen(onClick)
+    val cardClick = {
+        if (isBatchMode || !CardPositionManager.isVideoNavigationDebounceActive()) onClick()
     }
-    val useCardShellSharedBounds = shouldUseVideoCardShellSharedBounds(
-        sourceRoute = sourceRoute,
-        transitionEnabled = sharedElementReady
-    )
-    val cardShellShape = AppShapes.container(ContainerLevel.Card)
-
     PersonalMediaCardFrame(
         stacked = stacked,
         stackedSupportingContentAtBottom = stacked &&
             !com.android.purebilibili.core.ui.LocalFullVideoCardContentVisible.current,
         horizontalCoverMaxWidthDp = com.android.purebilibili.feature.home.components.cards.WIDE_LIST_COVER_MAX_WIDTH_DP,
         enabled = enabled,
-        coverModifier = sourceBounds.coverModifier,
         selected = isSelected,
-        modifier = modifier
-            .videoCardSourceAnchor(
-                item.bvid,
-                cardShellShape,
-                preloadCid = item.cid,
-                resumeMs = item.progress.coerceAtLeast(0) * 1000L,
-                landingStyle = com.android.purebilibili.core.ui.transition.NavigationReturnLandingStyle.VIDEO_CARD,
-                sourceLayout = if (stacked) VideoCardSourceLayout.STACKED else VideoCardSourceLayout.SIDE_BY_SIDE,
-            )
-            .then(sourceBounds.cardModifier),
-        nativeSnapshotModifier = nativeCardSnapshot.modifier,
-        coverOverlayModifier = nativeCardSnapshot.coverOverlayModifier,
+        modifier = if (isBatchMode) modifier else modifier.preloadVisibleVideo(
+            item.bvid, item.cid, item.progress.coerceAtLeast(0) * 1000L,
+        ),
         headlineContent = {
             AppText(
                 text = item.title,
@@ -2275,11 +2167,6 @@ private fun WatchLaterVideoCard(
         },
         supportingContent = {
             Column(
-                modifier = Modifier.videoCardShellReturnChromeAlpha(
-                    enabled = useCardShellSharedBounds,
-                    bvid = item.bvid,
-                    sourceRoute = sourceRoute,
-                ),
                 verticalArrangement = Arrangement.spacedBy(AppSpacingTokens.ExtraSmall),
             ) {
                 UpBadgeName(

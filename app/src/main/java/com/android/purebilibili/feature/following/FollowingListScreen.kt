@@ -887,7 +887,7 @@ fun FollowingListScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = AppSpacingTokens.Large, vertical = AppSpacingTokens.Small)
+                    .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = AppSpacingTokens.Small)
             ) {
                 AppLiquidAwareSearchField(
                     query = searchQuery,
@@ -914,7 +914,7 @@ fun FollowingListScreen(
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                            .padding(horizontal = AppSpacingTokens.Large, vertical = AppSpacingTokens.Small + AppSpacingTokens.Micro),
+                            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = AppSpacingTokens.Small + AppSpacingTokens.Micro),
                         horizontalArrangement = Arrangement.spacedBy(AppSpacingTokens.Medium),
                         verticalArrangement = Arrangement.spacedBy(AppSpacingTokens.Small),
                         itemVerticalAlignment = Alignment.CenterVertically
@@ -1018,7 +1018,7 @@ fun FollowingListScreen(
                                         Row(
                                             modifier = Modifier.fillMaxWidth()
                                                 .horizontalScroll(rememberScrollState())
-                                                .padding(horizontal = AppSpacingTokens.Large, vertical = AppSpacingTokens.ExtraSmall),
+                                                .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = AppSpacingTokens.ExtraSmall),
                                             horizontalArrangement = Arrangement.spacedBy(AppSpacingTokens.Small),
                                         ) {
                                             AppFilterChip(
@@ -1132,7 +1132,7 @@ fun FollowingListScreen(
                                                     searchQuery.isBlank() -> stringResource(R.string.w14_group_count_fmt, filteredUsers.size)
                                                     else -> stringResource(R.string.w14_found_results_fmt, filteredUsers.size)
                                                 },
-                                                modifier = Modifier.padding(horizontal = AppSpacingTokens.Large, vertical = AppSpacingTokens.Medium)
+                                                modifier = Modifier.padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = AppSpacingTokens.Small)
                                             ) { text, animatedModifier ->
                                                 AppText(
                                                     text = text,
@@ -1251,7 +1251,7 @@ fun FollowingListScreen(
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(vertical = AppSpacingTokens.Medium),
+                                                .padding(vertical = AppSpacingTokens.Small),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             AdaptiveLoadingIndicator()
@@ -1441,15 +1441,15 @@ private fun FollowingUserRowSkeleton(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpacingTokens.Large, vertical = AppSpacingTokens.Medium),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = AppSpacingTokens.Small),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ContentSkeletonBlock(
             color = blockColor,
             shape = CircleShape,
-            modifier = Modifier.size(AppSpacingTokens.TripleExtraLarge),
+            modifier = Modifier.size(40.dp),
         )
-        Spacer(Modifier.width(AppSpacingTokens.Medium))
+        Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             ContentSkeletonBlock(
                 color = blockColor,
@@ -1492,7 +1492,7 @@ private fun FollowingUserItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = userControl?.onClick ?: onClick)
-            .padding(horizontal = AppSpacingTokens.Large, vertical = AppSpacingTokens.Medium),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = AppSpacingTokens.Small),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
@@ -1500,7 +1500,7 @@ private fun FollowingUserItem(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // 头像
-            Box(modifier = Modifier.size(AppSpacingTokens.TripleExtraLarge)) {
+            Box(modifier = Modifier.size(40.dp)) {
                 val avatarContext = LocalContext.current
                 val avatarRequest = remember(avatarContext, user.face) {
                     ImageRequest.Builder(avatarContext)
@@ -1535,7 +1535,7 @@ private fun FollowingUserItem(
                 }
             }
 
-            Spacer(Modifier.width(AppSpacingTokens.Medium))
+            Spacer(Modifier.width(10.dp))
 
             // 用户信息
             Column(modifier = Modifier.weight(1f)) {

@@ -34,11 +34,13 @@ internal class LiveNavTransitionScope(
     private val presentation: NavPresentation,
     private val entryIndex: Int,
     override val isRemoving: Boolean,
-    override val change: NavChange,
     override val layoutSize: IntSize,
     override val layoutDirection: LayoutDirection,
     override val density: Density,
 ) : NavTransitionScope {
+    // 栈方向变化只通知读取方向的转场，保留页面无需更换整个 CompositionLocal。
+    override val change: NavChange get() = presentation.change
+
     override val relativeDepth: Float
         get() = relativeDepth(presentation.animatedTop.value, entryIndex)
 

@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.settings
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -68,7 +69,7 @@ internal fun HomeCardSettingsPreview(
     ).joinToString(" · ")
     AppSurface(
         onClick = { expanded = true },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 4.dp),
         color = AppSurfaceTokens.cardContainer(),
         shape = AppShapes.container(ContainerLevel.Card),
     ) {

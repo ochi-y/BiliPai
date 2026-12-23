@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.onboarding
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -857,7 +858,7 @@ private fun AppearanceColorStage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(
@@ -1485,7 +1486,7 @@ private fun HomeLayoutStage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(

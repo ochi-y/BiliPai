@@ -166,6 +166,19 @@ internal fun VideoDetailSecondaryPaneSkeleton(
 
 @Composable
 private fun VideoDetailTabBarSkeleton(tablet: Boolean, showDanmakuActions: Boolean) {
+    if (!tablet) {
+        Row(
+            Modifier.fillMaxWidth().height(phoneVideoDetailTabBarMinHeight).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SkeletonBox(Modifier.width(28.dp), height = 13.dp)
+            Spacer(Modifier.width(40.dp))
+            SkeletonBox(Modifier.width(48.dp), height = 13.dp)
+            Spacer(Modifier.weight(1f))
+            if (showDanmakuActions) SkeletonBox(Modifier.width(128.dp), height = 30.dp, cornerRadius = 15.dp)
+        }
+        return
+    }
     val width = LocalConfiguration.current.screenWidthDp
     val context = LocalContext.current
     val layout = remember(width) { resolveVideoContentTabBarLayoutSpec(width) }

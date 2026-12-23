@@ -18,7 +18,6 @@ internal fun NavEntryBuilder.biliPaiNavEntries(
     pageTransition: NavTransition,
     predictiveBackExcludedTransition: NavTransition,
     videoCardTransition: NavTransition,
-    fullscreenVideoCardTransition: NavTransition,
 ) {
     val content = emptyRouteContent
     entry<BiliPaiNavKey.MainHost>(swipeDismiss = NavSwipeDirection.None, content = content)
@@ -116,7 +115,7 @@ internal fun NavEntryBuilder.biliPaiNavEntries(
     sharedControlEntry<BiliPaiNavKey.Chat>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
     sharedControlEntry<BiliPaiNavKey.Partition>(navigationContainerTransitions, swipeDismiss = NavSwipeDirection.None, content = content)
     entry<BiliPaiNavKey.Story>(
-        transition = fullscreenVideoCardTransition,
+        transition = videoCardTransition,
         swipeDismiss = NavSwipeDirection.None,
         content = content,
     )
@@ -131,7 +130,7 @@ internal fun NavEntryBuilder.biliPaiNavEntries(
         content = content,
     )
     sharedControlEntry<BiliPaiNavKey.WeeklySeries>(navigationContainerTransitions, swipeDismiss = swipeBackDirection, content = content)
-    sharedControlEntry<BiliPaiNavKey.VideoDetail>(navigationContainerTransitions,
+    entry<BiliPaiNavKey.VideoDetail>(
         transition = videoCardTransition,
         swipeDismiss = NavSwipeDirection.None,
         content = content,

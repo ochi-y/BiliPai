@@ -4,7 +4,8 @@ import androidx.compose.ui.graphics.Color
 import com.android.purebilibili.core.ui.AppTopTabPresentation
 import com.android.purebilibili.core.ui.CompactCapsuleChromeSpec
 
-internal const val LIVE_ROOM_COVER_ASPECT_RATIO = 16f / 10f
+internal const val LIVE_ROOM_COVER_ASPECT_RATIO = 4f / 3f
+internal const val LIVE_ROOM_DETAILS_HEIGHT_DP = 72
 
 internal data class LiveBiliPaiHomeMetrics(
     val safeSpaceDp: Int,
@@ -104,19 +105,19 @@ internal data class LiveMedalBadgeVisualSpec(
 internal fun resolveLiveVisualSpec(
     tabPresentation: AppTopTabPresentation,
 ): LiveVisualSpec {
-    // 列表在所有材质中共用内容几何，材质差异由 App 组件负责；外边距与首页其他 Tab 统一为 PageHorizontal (16dp)。
+    // 列表在所有材质中共用内容几何，材质差异由 App 组件负责；外边距与首页其他 Tab 统一为 PageHorizontal。
     val safeSpaceDp = com.android.purebilibili.core.ui.AppSpacingTokens.PageHorizontal.value.toInt()
-    val cardSpaceDp = 8
+    val cardSpaceDp = 5
     val playerButtonVisualSizeDp = 30
-    val roomCardDetailsMinHeightDp = 90
+    val roomCardDetailsMinHeightDp = LIVE_ROOM_DETAILS_HEIGHT_DP
     return LiveVisualSpec(
         homeMetrics = LiveBiliPaiHomeMetrics(
             safeSpaceDp = safeSpaceDp,
             cardSpaceDp = cardSpaceDp,
-            cardRadiusDp = 12,
+            cardRadiusDp = 4,
             coverAspectRatio = LIVE_ROOM_COVER_ASPECT_RATIO,
-            followAvatarSizeDp = 45,
-            followItemExtentDp = 70,
+            followAvatarSizeDp = 36,
+            followItemExtentDp = 62,
         ),
         roomCardDetailsMinHeightDp = roomCardDetailsMinHeightDp,
         playerButtonTouchTargetDp = 48,

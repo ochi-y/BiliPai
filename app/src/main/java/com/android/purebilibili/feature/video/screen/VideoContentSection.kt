@@ -4,7 +4,6 @@ package com.android.purebilibili.feature.video.screen
 import com.android.purebilibili.core.util.animateScrollToTop
 
 import com.android.purebilibili.feature.video.ui.components.commentSectionNotice
-import com.android.purebilibili.navigation.tabIndicatorPosition
 import com.android.purebilibili.core.ui.motion.AppMotionEasing
 import com.android.purebilibili.feature.video.ui.components.RelatedVideoList
 
@@ -24,11 +23,15 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import com.android.purebilibili.core.ui.components.AppLazyColumn as LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -54,7 +57,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
@@ -212,7 +214,7 @@ internal fun resolveVideoContentTabBarStartPaddingDp(
     containerHorizontalPaddingDp: Int,
 ): Int = if (reusesLiquidGlassDock) 16 else containerHorizontalPaddingDp
 
-internal val phoneVideoDetailTabBarMinHeight = AppChromeSizeTokens.MinimumTouchTarget
+internal val phoneVideoDetailTabBarMinHeight = 44.dp
 
 internal fun resolveVideoContentTabBarLiquidChromeSpec(
     androidNativeLiquidGlassEnabled: Boolean,
@@ -550,7 +552,7 @@ internal class VideoContentPresentationState(
     val ownerVideoCount: Int?,
     val showUpBadge: Boolean,
     val showInteractionActions: Boolean,
-    val isVideoPlaying: Boolean,
+    val playbackFlags: DetailPlaybackFlags,
     val bottomContentPadding: Dp,
     val commentPullToRefreshEnabled: Boolean = true,
     val relatedContentReady: Boolean = true,
@@ -594,7 +596,6 @@ internal class VideoContentCommentActions(
 
 internal class VideoContentUiActions(
     val onSelectedTabChange: (Int) -> Unit,
-    val onCommentScrollStateChange: (Int, Int) -> Unit,
 )
 
 // 录制节点随预测返回暂停和恢复，正文始终由同一层绘制，屏幕与采样只引用它的绘制指令。
@@ -619,7 +620,6 @@ internal fun VideoContentSection(
     val commentListState = data.commentListState
     val pagerState = data.pagerState
     val contentPagerInteractions = remember(pagerState) { MutableInteractionSource() }
-    val pagerDragHeld by contentPagerInteractions.collectIsDraggedAsState()
     val relatedVideos = data.relatedVideos
     val replies = data.replies
     val replyCount = data.replyCount
@@ -656,7 +656,7 @@ internal fun VideoContentSection(
     val ownerVideoCount = presentationState.ownerVideoCount
     val showUpBadge = presentationState.showUpBadge
     val showInteractionActions = presentationState.showInteractionActions
-    val isVideoPlaying = presentationState.isVideoPlaying
+    val playbackFlags = presentationState.playbackFlags
     val bottomContentPadding = presentationState.bottomContentPadding
     val onFollowClick = primaryActions.onFollowClick
     val onFavoriteClick = primaryActions.onFavoriteClick
@@ -687,7 +687,6 @@ internal fun VideoContentSection(
     val onToggleTopComment = commentActions.onToggleTopComment
     val onCheckCommentFraud = commentActions.onCheckCommentFraud
     val onSelectedTabChange = uiActions.onSelectedTabChange
-    val onCommentScrollStateChange = uiActions.onCommentScrollStateChange
     val context = LocalContext.current
     val themeConfig = LocalAppThemeConfig.current
     val liquidGlassEnabled = themeConfig.liquidGlassEnabled
@@ -699,24 +698,12 @@ internal fun VideoContentSection(
         solidProgressiveCommentHeaderEnabled
     val showFloatingCommentHeader = liquidGlassEnabled || immersiveVideoContentChromeEnabled
     val showVideoDetailCommentCount = presentationState.headerSettings.showCommentCount
-    val introTabLabel = stringResource(R.string.w10v_intro)
-    val commentTabLabel = stringResource(R.string.w10v_comments)
-    val commentCountPattern = stringResource(R.string.w10v_comments_count_fmt, "8888")
-    val tabMeasurementLabels = remember(
-        showVideoDetailCommentCount, introTabLabel, commentTabLabel, commentCountPattern,
-    ) {
-        // Reserve the common plain/abbreviated count width before the live count is published.
-        listOf(introTabLabel, if (showVideoDetailCommentCount) commentCountPattern else commentTabLabel)
-    }
-    val tabs = remember(replyCount, showVideoDetailCommentCount, context) {
-        listOf(
-            context.getString(R.string.w10v_intro),
-            if (showVideoDetailCommentCount) {
-                context.getString(R.string.w10v_comments_count_fmt, com.android.purebilibili.core.util.LocalizedFormatUtils.formatStat(lfmtContext, replyCount.coerceAtLeast(0).toLong()))
-            } else {
-                context.getString(R.string.w10v_comments)
-            },
-        )
+    val commentCount = remember(replyCount, showVideoDetailCommentCount, lfmtContext) {
+        if (showVideoDetailCommentCount) {
+            com.android.purebilibili.core.util.LocalizedFormatUtils.formatStat(
+                lfmtContext, replyCount.coerceAtLeast(0).toLong(),
+            )
+        } else null
     }
     val scope = rememberCoroutineScope()
     var showCommentSearchSheet by remember { mutableStateOf(false) }
@@ -732,27 +719,23 @@ internal fun VideoContentSection(
         scrollableState = commentListState,
         stateName = "video_detail:comment_scroll"
     )
-    val isIntroListScrolling by remember(introListState) {
-        derivedStateOf { introListState.isScrollInProgress }
-    }
-    val isCommentListScrolling by remember(commentListState) {
-        derivedStateOf { commentListState.isScrollInProgress }
-    }
-    val videoDetailMotionBudget by remember(pagerState, introListState, commentListState) {
+    // 只在对应页读取滚动预算，列表起停不触发整个正文和顶部工具栏重组。
+    val animateVideoDetailLayout by remember(pagerState, introListState, commentListState) {
         derivedStateOf {
-            resolveVideoDetailMotionBudget(
-                isTabSwitching = pagerState.isScrollInProgress,
-                isContentScrolling = isIntroListScrolling || isCommentListScrolling
+            shouldAnimateVideoDetailLayout(
+                resolveVideoDetailMotionBudget(
+                    isTabSwitching = pagerState.isScrollInProgress,
+                    isContentScrolling = introListState.isScrollInProgress || commentListState.isScrollInProgress,
+                )
             )
         }
     }
-    val animateVideoDetailLayout = shouldAnimateVideoDetailLayout(videoDetailMotionBudget)
-    val lightweightCommentRendering by remember(pagerState, isVideoPlaying, commentListState) {
+    val lightweightCommentRendering by remember(pagerState, playbackFlags, commentListState) {
         derivedStateOf {
             shouldUseLightweightCommentRendering(
                 selectedTabIndex = pagerState.currentPage,
-                isVideoPlaying = isVideoPlaying,
-                isCommentListScrolling = isCommentListScrolling
+                isVideoPlaying = playbackFlags.playing,
+                isCommentListScrolling = commentListState.isScrollInProgress,
             )
         }
     }
@@ -823,13 +806,13 @@ internal fun VideoContentSection(
                 }
             }
     }
-    LaunchedEffect(pagerState, tabs.size) {
+    LaunchedEffect(pagerState) {
         snapshotFlow {
             resolveVideoContentEffectiveSelectedTabIndex(
                 currentPage = pagerState.currentPage,
                 targetPage = pagerState.targetPage,
                 isScrollInProgress = pagerState.isScrollInProgress,
-                pageCount = tabs.size
+                pageCount = pagerState.pageCount
             )
         }
             .distinctUntilChanged()
@@ -837,14 +820,6 @@ internal fun VideoContentSection(
                 latestOnSelectedTabChange(effectiveTabIndex)
             }
     }
-    LaunchedEffect(commentListState) {
-        snapshotFlow { commentListState.firstVisibleItemIndex to commentListState.firstVisibleItemScrollOffset }
-            .distinctUntilChanged()
-            .collect { state: Pair<Int, Int> ->
-                onCommentScrollStateChange(state.first, state.second)
-            }
-    }
-
     val density = LocalDensity.current
     val chromeMeasurements = remember { VideoContentChromeMeasurements() }
     val commentHeaderHeightProvider = remember(chromeMeasurements) {
@@ -1010,7 +985,7 @@ internal fun VideoContentSection(
                             likeStatusKnown = likeStatusKnown,
                             coinCount = coinCount,
                             isLoggedIn = isLoggedIn,
-                            isVideoPlaying = isVideoPlaying,
+                            playbackFlags = playbackFlags,
                             onFollowClick = onFollowClick,
                             onFavoriteClick = onFavoriteClick,
                             onLikeClick = onLikeClick,
@@ -1136,44 +1111,28 @@ internal fun VideoContentSection(
                     com.android.purebilibili.core.ui.LocalProgressiveTopChromeActive provides immersiveVideoContentChromeEnabled,
                 ) {
                     VideoContentTabBar(
-                    tabs = tabs,
-                    minRowHeight = phoneVideoDetailTabBarMinHeight,
-                    // 玻璃外壳对齐 UP 头像：MD3 为 16dp，Miuix 为 12dp；原生保留默认布局。
-                    liquidGlassAlignShellStart = true,
-                    progressiveBackground = immersiveVideoContentChromeEnabled,
-                    liquidGlassTabsOffsetX = 0.dp,
-                    measurementLabels = tabMeasurementLabels,
-                    replyCount = replyCount,
-                    selectedTabIndex = pagerState.currentPage,
-                    onTabSelected = onTabSelected,
-                    sortMode = sortMode,
-                    onSortModeChange = onSortModeChange,
-                    onDanmakuSendClick = onDanmakuSendClick,
-                    danmakuEnabled = danmakuEnabled,
-                    onDanmakuToggle = onDanmakuToggle,
-                    tabSwipeModifier = Modifier.verticalPriorityHorizontalPagerSwipe(
-                        state = pagerState,
-                        enabled = shouldEnableVideoContentHorizontalPagerSwipe(
-                            currentPage = pagerState.currentPage,
-                            commentPageIndex = 1,
-                            isPagerScrollInProgress = pagerState.isScrollInProgress,
+                        commentCount = commentCount,
+                        selectedTabIndex = pagerState.currentPage,
+                        onTabSelected = onTabSelected,
+                        onDanmakuSendClick = onDanmakuSendClick,
+                        danmakuEnabled = danmakuEnabled,
+                        onDanmakuToggle = onDanmakuToggle,
+                        tabSwipeModifier = Modifier.verticalPriorityHorizontalPagerSwipe(
+                            state = pagerState,
+                            enabled = shouldEnableVideoContentHorizontalPagerSwipe(
+                                currentPage = pagerState.currentPage,
+                                commentPageIndex = 1,
+                                isPagerScrollInProgress = pagerState.isScrollInProgress,
+                            ),
+                            forceVerticalPriority = liquidGlassEnabled,
+                            dragInteractionSource = contentPagerInteractions,
+                            settleAnimationSpec = tabSwipeSettleAnimationSpec,
+                            exposePageActions = false,
                         ),
-                        forceVerticalPriority = liquidGlassEnabled,
-                        dragInteractionSource = contentPagerInteractions,
-                        settleAnimationSpec = tabSwipeSettleAnimationSpec,
-                        exposePageActions = false,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight(unbounded = true),
-                    isPlayerCollapsed = isPlayerCollapsed,
-                    miuixBackdrop = videoContentMiuixBackdrop,
-                    indicatorPositionProvider = {
-                        pagerState.tabIndicatorPosition
-                    },
-                    isScrollInProgressProvider = { pagerState.isScrollInProgress },
-                    isPagerDraggingProvider = { pagerDragHeld },
-                    pagerTargetPositionProvider = { pagerState.targetPage.toFloat() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wrapContentHeight(unbounded = true),
+                        isPlayerCollapsed = isPlayerCollapsed,
                     )
                 }
             }
@@ -1341,7 +1300,7 @@ private fun VideoIntroTab(
     likeStatusKnown: Boolean = false,
     coinCount: Int,
     isLoggedIn: Boolean = false,
-    isVideoPlaying: Boolean = false,
+    playbackFlags: DetailPlaybackFlags,
     onFollowClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     onLikeClick: () -> Unit,
@@ -1387,13 +1346,6 @@ private fun VideoIntroTab(
         chunkRelatedVideosForHomeStyleGrid(visibleRelatedVideos)
     }
     val relatedVideoCardLayout = rememberRelatedVideoCardLayout()
-    val showRelatedCards = relatedContentReady && relatedRows.isNotEmpty()
-    val relatedCardReveal = androidx.compose.runtime.key(info.bvid) {
-        rememberVideoDetailLateContentReveal(
-            animateOnMount = false,
-            contentVisible = showRelatedCards,
-        )
-    }
     RelatedVideoList(
         cardLayout = relatedVideoCardLayout,
         state = listState,
@@ -1416,7 +1368,7 @@ private fun VideoIntroTab(
                 likeStatusKnown = likeStatusKnown,
                 coinCount = coinCount,
                 isLoggedIn = isLoggedIn,
-                isVideoPlaying = isVideoPlaying,
+                playbackFlags = playbackFlags,
                 onFollowClick = onFollowClick,
                 onFavoriteClick = onFavoriteClick,
                 onLikeClick = onLikeClick,
@@ -1427,7 +1379,6 @@ private fun VideoIntroTab(
                 onOpenPartsPanel = onOpenPartsPanel,
                 onShareClick = onShareClick,
 
-                onGloballyPositioned = { },
                 transitionEnabled = transitionEnabled,  // 🔗 传递共享元素开关
                 isQuickReturnLimitedForSharedElements = isQuickReturnLimitedForSharedElements,
                 sourceRouteForSharedElement = sourceRouteForSharedElement,
@@ -1490,28 +1441,22 @@ private fun VideoIntroTab(
                         LocalVideoCardSharedElementSourceRoute.current, info.bvid,
                     )
             ) {
-                com.android.purebilibili.feature.video.ui.components.RelatedVideoRowHandoff(
+                RelatedVideoGridRow(
+                    videos = row,
                     cardLayout = relatedVideoCardLayout,
                     cardPresentation = cardPresentation,
-                    reveal = relatedCardReveal,
-                ) {
-                    RelatedVideoGridRow(
-                        videos = row,
-                        cardLayout = relatedVideoCardLayout,
-                        cardPresentation = cardPresentation,
-                        followingMids = followingMids,
-                        showUpBadge = showUpBadge,
-                        onVideoClick = { video ->
-                            val navOptions = buildVideoNavigationOptions(
-                                targetCid = video.cid,
-                                coverUrl = video.pic,
-                                fromRecommendation = true,
-                            )
-                            onRelatedVideoClick(video.bvid, navOptions)
-                        },
-                        onUpClick = onUpClick,
-                    )
-                }
+                    followingMids = followingMids,
+                    showUpBadge = showUpBadge,
+                    onVideoClick = { video ->
+                        val navOptions = buildVideoNavigationOptions(
+                            targetCid = video.cid,
+                            coverUrl = video.pic,
+                            fromRecommendation = true,
+                        )
+                        onRelatedVideoClick(video.bvid, navOptions)
+                    },
+                    onUpClick = onUpClick,
+                )
             }
         }
     }
@@ -1579,28 +1524,20 @@ internal fun VideoCommentTab(
     val commentSkeletonSlotCount = resolveVideoCommentSkeletonSlotCount(
         LocalConfiguration.current.screenHeightDp
     )
-    val shouldLoadMore by remember(
-        listState,
-        replies.size,
-        replyCount,
-        isRepliesLoading,
-        isRepliesRefreshing,
-        repliesError,
-        isRepliesEnd
-    ) {
-        derivedStateOf {
+    val latestLoadMore by rememberUpdatedState(onLoadMoreReplies)
+    val canLoadMore = !isRepliesLoading && !isRepliesRefreshing && repliesError == null && !isRepliesEnd
+    LaunchedEffect(listState, canLoadMore, paginationPage) {
+        if (!canLoadMore) return@LaunchedEffect
+        snapshotFlow {
+            val layout = listState.layoutInfo
             shouldLoadMoreVideoComments(
-                lastVisibleItemIndex = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1,
-                totalItemsCount = listState.layoutInfo.totalItemsCount,
-                isLoading = isRepliesLoading || isRepliesRefreshing || repliesError != null,
-                // 置顶/热评会额外插入列表，已渲染条数不能推断服务端分页已结束。
-                isEnd = isRepliesEnd
+                lastVisibleItemIndex = layout.visibleItemsInfo.lastOrNull()?.index ?: -1,
+                totalItemsCount = layout.totalItemsCount,
+                isLoading = false,
+                isEnd = false,
             )
-        }
-    }
-    LaunchedEffect(shouldLoadMore, isRepliesRefreshing, repliesError, paginationPage) {
-        if (shouldLoadMore && !isRepliesRefreshing && repliesError == null) {
-            onLoadMoreReplies()
+        }.collect { shouldLoadMore ->
+            if (shouldLoadMore) latestLoadMore()
         }
     }
     Column(modifier = modifier.fillMaxSize()) {
@@ -1774,8 +1711,6 @@ internal fun VideoCommentTab(
                             isRepliesEnd -> {
                                 AppText(stringResource(R.string.w10v_no_more_replies), color = commentAppearance.secondaryTextColor, style = MaterialTheme.typography.bodySmall)
                             }
-                            // 当 shouldLoadMore 为 true 时才显示加载指示器
-                            shouldLoadMore -> AdaptiveLoadingIndicator()
                         }
                     }
                 }
@@ -2062,7 +1997,7 @@ private fun VideoHeaderContent(
     likeStatusKnown: Boolean = false,
     coinCount: Int,
     isLoggedIn: Boolean = false,
-    isVideoPlaying: Boolean = false,
+    playbackFlags: DetailPlaybackFlags,
     onFollowClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     onLikeClick: () -> Unit,
@@ -2072,7 +2007,6 @@ private fun VideoHeaderContent(
     onOpenCollectionSheet: () -> Unit,
     onOpenPartsPanel: () -> Unit,
     onShareClick: () -> Unit = {},
-    onGloballyPositioned: (Float) -> Unit,
     transitionEnabled: Boolean = false,  // 🔗 共享元素过渡开关
     isQuickReturnLimitedForSharedElements: Boolean = false,
     sourceRouteForSharedElement: String? = null,
@@ -2098,10 +2032,7 @@ private fun VideoHeaderContent(
     Column(
         modifier = readingLayout.itemModifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface) // 🎨 [修复] 与 TabBar 统一使用容器背景色，消除割裂感
-            .onGloballyPositioned { coordinates ->
-                onGloballyPositioned(coordinates.size.height.toFloat())
-            },
+            .background(MaterialTheme.colorScheme.surface),
         verticalArrangement = Arrangement.spacedBy(sectionSpacing)
     ) {
         UpInfoSection(
@@ -2165,7 +2096,7 @@ private fun VideoHeaderContent(
                 ugcSeason = season,
                 currentBvid = info.bvid,
                 currentCid = info.cid,
-                isPlaying = isVideoPlaying,
+                isPlaying = playbackFlags.playing,
                 onClick = onOpenCollectionSheet
             )
         }
@@ -2175,7 +2106,7 @@ private fun VideoHeaderContent(
                 pages = info.pages,
                 coverUrl = info.pic,
                 currentPageIndex = currentPageIndex,
-                isPlaying = isVideoPlaying,
+                isPlaying = playbackFlags.playing,
                 onPageSelect = onPageSelect,
                 onOpenExpanded = onOpenPartsPanel,
             )
@@ -2230,89 +2161,104 @@ private fun VideoContentProgressiveBackground(
  */
 @Composable
 internal fun VideoContentTabBar(
-    tabs: List<String>,
-    replyCount: Int,
+    commentCount: String?,
+    commentsOnly: Boolean = false,
+    showDanmakuActions: Boolean = true,
     selectedTabIndex: Int,
     onTabSelected: (Int) -> Unit,
-    sortMode: CommentSortMode,
-    onSortModeChange: (CommentSortMode) -> Unit,
     onDanmakuSendClick: () -> Unit,
     danmakuEnabled: Boolean,
     onDanmakuToggle: () -> Unit,
     modifier: Modifier = Modifier,
     tabSwipeModifier: Modifier = Modifier,
     isPlayerCollapsed: Boolean = false,
-    miuixBackdrop: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
-    indicatorPositionProvider: (() -> Float)? = null,
-    isScrollInProgressProvider: () -> Boolean = { false },
-    isPagerDraggingProvider: (() -> Boolean)? = null,
-    pagerTargetPositionProvider: (() -> Float)? = null,
-    showDanmakuActions: Boolean = true,
-    showNearbyAction: Boolean = true,
-    measurementLabels: List<String>? = null,
-    liquidGlassTabsOffsetX: Dp = 0.dp,
-    liquidGlassAlignShellStart: Boolean = false,
-    liquidGlassAdaptIndicatorToLabel: Boolean = false,
-    minRowHeight: Dp = 0.dp,
-    progressiveBackground: Boolean = false,
 ) {
-    val accent = Color(0xFFFA638E)
-    val secondary = AppContentColors.secondaryText()
-    val capsule = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
-    val compact = LocalConfiguration.current.screenWidthDp < 360
+    val compact = LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale > 1.15f
+    val accent = Color(0xFFFB7299)
+    val secondary = MaterialTheme.colorScheme.onSurface.copy(alpha = .64f)
+    val divider = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f)
+    val intro = stringResource(R.string.w10v_intro)
+    val comments = stringResource(R.string.w10v_comments)
     Column(modifier.background(MaterialTheme.colorScheme.surface)) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = maxOf(minRowHeight, 48.dp))
-                .padding(horizontal = if (compact) 8.dp else 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(end = if (compact) 8.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
                 modifier = Modifier.weight(1f).then(tabSwipeModifier),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 14.dp),
             ) {
-                tabs.forEachIndexed { index, label ->
+                repeat(if (commentsOnly) 1 else 2) { index ->
                     val selected = index == selectedTabIndex
+                    val isComment = commentsOnly || index == 1
+                    val title = if (isComment) comments else intro
+                    val count = if (isComment) commentCount else null
+                    val label = remember(title, count) {
+                        buildAnnotatedString {
+                            append(title)
+                            if (!count.isNullOrBlank()) {
+                                withStyle(SpanStyle(fontSize = 11.sp, fontWeight = FontWeight.Normal)) {
+                                    append(" ")
+                                    append(count)
+                                }
+                            }
+                        }
+                    }
                     Box(
-                        modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 44.dp)
-                            .selectable(
-                                selected = selected,
-                                role = androidx.compose.ui.semantics.Role.Tab,
-                                onClick = { onTabSelected(index) },
-                            ),
-                        contentAlignment = Alignment.Center,
+                        Modifier.selectable(
+                            selected = selected,
+                            role = androidx.compose.ui.semantics.Role.Tab,
+                            onClick = { onTabSelected(index) },
+                        ).padding(horizontal = if (compact) 9.dp else 12.dp),
                     ) {
-                        AppText(
-                            text = label,
-                            fontSize = 15.sp,
-                            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-                            color = if (selected) accent else secondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-                        )
-                        if (selected) {
-                            Box(Modifier.align(Alignment.BottomCenter).width(28.dp).height(3.dp)
-                                .background(accent, androidx.compose.foundation.shape.CircleShape))
+                        Box(
+                            Modifier.heightIn(min = phoneVideoDetailTabBarMinHeight).drawBehind {
+                                if (selected) {
+                                    val line = 2.dp.toPx()
+                                    drawRoundRect(
+                                        color = accent,
+                                        topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - line),
+                                        size = androidx.compose.ui.geometry.Size(size.width, line),
+                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(line / 2),
+                                    )
+                                }
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            androidx.compose.material3.Text(
+                                text = label,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                letterSpacing = 0.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = if (selected) accent else secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
             }
             if (showDanmakuActions && shouldShowVideoContentTabBarDanmakuActions(selectedTabIndex)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Box(Modifier.matchParentSize().padding(vertical = 6.dp)
-                        .background(capsule, androidx.compose.foundation.shape.CircleShape))
+                    Box(Modifier.matchParentSize().padding(vertical = 7.dp)
+                        .border(1.dp, divider, CircleShape))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (shouldShowDanmakuSendInput(isPlayerCollapsed)) {
                             Box(
-                                Modifier.heightIn(min = 44.dp).clickable(onClick = onDanmakuSendClick)
-                                    .padding(horizontal = if (compact) 10.dp else 14.dp),
+                                Modifier.heightIn(min = phoneVideoDetailTabBarMinHeight)
+                                    .clickable(onClick = onDanmakuSendClick)
+                                    .padding(horizontal = if (compact) 9.dp else 13.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                AppText(if (compact) "发弹幕" else "点我发弹幕", fontSize = 13.sp,
-                                    color = secondary, maxLines = 1)
+                                androidx.compose.material3.Text(
+                                    if (compact) "发弹幕" else "点我发弹幕",
+                                    fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.sp,
+                                    color = secondary.copy(alpha = .48f), maxLines = 1,
+                                )
                             }
-                            Box(Modifier.width(1.dp).height(18.dp).background(secondary.copy(alpha = 0.2f)))
+                            Box(Modifier.width(1.dp).height(15.dp).background(divider))
                         }
                         NativeDanmakuToggleButton(
                             enabled = danmakuEnabled,
@@ -2320,13 +2266,13 @@ internal fun VideoContentTabBar(
                             activeTint = accent,
                             inactiveTint = secondary,
                             modifier = Modifier.size(44.dp),
-                            iconSize = 22.dp,
+                            iconSize = 21.dp,
                         )
                     }
                 }
             }
         }
-        AppHorizontalDivider()
+        Box(Modifier.fillMaxWidth().height(Dp.Hairline).background(divider))
     }
 }
 

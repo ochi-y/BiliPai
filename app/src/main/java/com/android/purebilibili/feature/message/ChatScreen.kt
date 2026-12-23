@@ -967,7 +967,7 @@ fun ChatInputBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = CHAT_INPUT_VERTICAL_PADDING),
+            .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = CHAT_INPUT_VERTICAL_PADDING),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -178,7 +178,7 @@ internal fun MessageFeedAvatar(
         model = avatarUrl,
         contentDescription = stringResource(R.string.w14_avatar_cd),
         modifier = modifier
-            .size(46.dp)
+            .size(36.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentScale = ContentScale.Crop
@@ -253,7 +253,7 @@ internal fun MessageFeedLoadMore(
 internal fun MessageFeedSectionHeader(text: String) {
     AppText(
         text = text,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         style = com.android.purebilibili.core.ui.appSectionLabelTextStyle(),
         color = AppContentColors.accent(),
         fontWeight = FontWeight.SemiBold
@@ -287,7 +287,7 @@ internal fun MessageFeedCard(
 /**
  * 通知卡片骨架（头像版，对齐 @我 / 回复我的 / 收到的赞 的卡片布局）。
  *
- * 复用 [MessageFeedCard] 的容器与 14dp 内边距、46dp 头像，因此骨架与真实卡片行高一致；
+ * 复用 [MessageFeedCard] 的容器与紧凑内边距、36dp 头像，因此骨架与真实卡片行高一致；
  * 颜色用 [rememberStaticSkeletonBlockColor] 固定色，不参与呼吸脉冲——呼吸中的灰块与随后的
  * 内容淡入叠加，观感上就是「闪」。
  */
@@ -298,13 +298,13 @@ internal fun MessageFeedCardSkeleton(
 ) {
     val blockColor = rememberStaticSkeletonBlockColor()
     MessageFeedCard(modifier = modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(14.dp)) {
+        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             ContentSkeletonBlock(
                 color = blockColor,
                 shape = CircleShape,
-                modifier = Modifier.size(46.dp),
+                modifier = Modifier.size(36.dp),
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 ContentSkeletonBlock(
                     color = blockColor,
@@ -348,7 +348,7 @@ internal fun MessageFeedCardSkeleton(
 }
 
 /**
- * 系统通知骨架：标题 + 两行正文 + 右对齐时间，对齐 [MessageFeedCard] 的 14dp 内边距与 8dp 行距。
+ * 系统通知骨架：标题 + 两行正文 + 右对齐时间，对齐 [MessageFeedCard] 的 紧凑内边距与 8dp 行距。
  */
 @Composable
 internal fun MessageFeedNoticeSkeleton(
@@ -358,7 +358,7 @@ internal fun MessageFeedNoticeSkeleton(
     val blockColor = rememberStaticSkeletonBlockColor()
     MessageFeedCard(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ContentSkeletonBlock(

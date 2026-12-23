@@ -10,8 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.media3.exoplayer.ExoPlayer
-import com.android.purebilibili.core.lifecycle.PendingResource
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.ui.LocalVisualWorkAllowed
 import com.android.purebilibili.core.ui.LocalVideoDetailNavigationTransitionScope
@@ -73,7 +71,6 @@ internal fun VideoDetailScreen(
     onImmersivePlaybackChanged: (Boolean) -> Unit = {},
     onPlaybackIdentityChanged: (String, Long) -> Unit = { _, _ -> },
     onBgmClick: (BgmInfo) -> Unit = {},
-    preparedPlayer: PendingResource<ExoPlayer>? = null,
     sourceClickNs: Long? = null,
 ) {
     val context = LocalContext.current
@@ -88,11 +85,11 @@ internal fun VideoDetailScreen(
             requestCid = cid,
         )
     }
-    val pending = rememberVideoDetailEntryPlayer(
+    val entryStartMs = remember(bvid, cid) { android.os.SystemClock.elapsedRealtime() }
+    val pendingState = rememberVideoDetailEntryPlayer(
         context = context,
         bvid = bvid,
         cid = cid,
-        preparedPlayer = preparedPlayer,
         reuseAtEntry = reuseAtEntry,
         canPrepare = isVisible || isPlaybackSessionActive,
     )
@@ -112,21 +109,24 @@ internal fun VideoDetailScreen(
         bvid, sourceClickNs ?: openingSeed?.takeIf { it.bvid == bvid }?.clickNs,
         directPlayback = directPlayback,
     )
-    // 只有手动起播需要在转场期间保留封面，自动起播拿到播放器就挂载。
+    // 转场期间只保留轻量布局。播放器、元数据在上方并行准备，避免预热命中时
+    // 在滑动中途同步挂载完整详情页和视频 Surface。自动播放仍跳过封面请求。
     val navigation = LocalVideoDetailNavigationTransitionScope.current
     val deferScreen = remember {
-        navigation != null && !transitionEnabled && !sourceRouteForSharedElement.isNullOrBlank() &&
+        navigation != null && !transitionEnabled && (directPlayback || !sourceRouteForSharedElement.isNullOrBlank()) &&
             !reuseAtEntry && !isReturningFromDetail && !keepLoadedContentForBackPreview &&
             !startInFullscreen && !isInPipMode && !directPortraitEntryFromRoute
     }
     val ready = rememberVideoDetailEntryTransitionFinished(
-        deferLoad = !directPlayback && deferScreen && navigation != null && !isInPipMode,
+        deferLoad = deferScreen && navigation != null && !isInPipMode,
         sharedTransitionScope = null,
         animatedVisibilityScope = null,
         fallbackDurationMillis = transitionEnterDurationMillis,
         navigationTransitionScope = navigation,
     )
-    if (!reuseAtEntry && (pending == null || !ready)) {
+    // 滑入期间不订阅播放器就绪事件，结束时直接领取已准备的实例。
+    val pending = if (ready) pendingState.value else null
+    if (!reuseAtEntry && pending == null) {
         VideoDetailOpeningPreview(
             entryCover = entryCover,
             coverUrl = coverUrl,
@@ -144,6 +144,12 @@ internal fun VideoDetailScreen(
         return
     }
 
+    if (deferScreen) {
+        androidx.compose.runtime.LaunchedEffect(entryCover) {
+            val elapsed = android.os.SystemClock.elapsedRealtime() - entryStartMs
+            android.util.Log.i("PaiPreload", "detailMounted entryMs=$elapsed")
+        }
+    }
     val miniPlayerMode by remember(context) {
         SettingsManager.getMiniPlayerMode(context)
     }.collectAsStateWithLifecycle(

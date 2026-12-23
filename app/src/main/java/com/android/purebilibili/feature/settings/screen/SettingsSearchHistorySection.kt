@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.settings
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.AppContentColors
 
 import androidx.compose.foundation.clickable
@@ -42,7 +43,7 @@ internal fun SettingsSearchQuickTopicsSection(
 ) {
     val chipShape = AppShapes.container(ContainerLevel.Tag)
     val topics = SETTINGS_SEARCH_QUICK_TOPIC_RES_IDS.map { resId -> stringResource(resId) }
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal)) {
         AppText(
             text = stringResource(R.string.settings_search_quick_topics_title),
             style = MaterialTheme.typography.titleMedium,
@@ -83,7 +84,7 @@ internal fun SettingsSearchHistorySection(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacingTokens.PageHorizontal),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppText(stringResource(R.string.settings_search_history_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

@@ -72,11 +72,11 @@ internal fun resolveHomeFeedCardLayout(
     }
     return HomeFeedCardLayout(
         coverAspectRatio = coverAspectRatio,
-        outerPaddingDp = 8,
-        itemSpacingDp = 8,
-        verticalItemSpacingDp = 12,
-        storyCardHorizontalPaddingDp = 8,
+        outerPaddingDp = 12,
+        itemSpacingDp = 6,
+        verticalItemSpacingDp = 8,
+        storyCardHorizontalPaddingDp = 12,
         density = density,
-        cardCornerOverrideDp = 6,
+        cardCornerOverrideDp = 4,
     )
 }

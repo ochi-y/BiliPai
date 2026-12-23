@@ -273,7 +273,7 @@ internal fun <T> AppMaterial3TabRow(
         with(density) { labelSizes.map { it.width.toDp() } }
     }
     val measuredTabItemWidths = labelContentWidths.map { labelWidth ->
-        maxOf(AppChromeSizeTokens.MinimumTouchTarget, labelWidth + 32.dp)
+        maxOf(AppChromeSizeTokens.MinimumTouchTarget, labelWidth + 24.dp)
     }
     val labelContentHeight = with(density) { labelSizes.maxOfOrNull { it.height }?.toDp() }
     val tabs: @Composable (Dp?) -> Unit = { slotWidth ->
@@ -291,7 +291,7 @@ internal fun <T> AppMaterial3TabRow(
                 modifier = Modifier
                     .then(if (slotWidth != null) Modifier.width(slotWidth).clipToBounds() else Modifier)
                     .then(if (height != null) Modifier.height(height) else Modifier),
-                selectedContentColor = AppContentColors.link(),
+                selectedContentColor = AppContentColors.accent(),
                 unselectedContentColor = AppContentColors.secondaryText(),
                 text = {
                     Text(
@@ -314,7 +314,7 @@ internal fun <T> AppMaterial3TabRow(
                             TextOverflow.Clip
                         },
                         style = labelStyle,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                     )
                 },
             )

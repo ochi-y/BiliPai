@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.profile
 
+import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.AppContentColors
 
 import com.android.purebilibili.core.ui.AppSurfaceTokens
@@ -75,13 +76,9 @@ internal fun ProfileLoadingSkeleton(
 
 @Composable
 private fun ProfilePhoneLoadingSkeleton(blockColor: () -> Color) {
-    val configuration = LocalConfiguration.current
-    val windowSizeClass = LocalWindowSizeClass.current
     val layoutTokens = remember { resolveProfileLayoutTokens() }
-    val heroHeight = resolveProfileHeroHeightDp(
-        screenHeightDp = configuration.screenHeightDp,
-        widthSizeClass = windowSizeClass.widthSizeClass,
-    ).dp
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val heroHeight = statusTop + PROFILE_STATS_TOP_DP.dp + 96.dp
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -96,22 +93,23 @@ private fun ProfilePhoneLoadingSkeleton(blockColor: () -> Color) {
                     .height(heroHeight)
                     .background(MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 35.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    ProfileSkeletonBlock(96.dp, 96.dp, blockColor, CircleShape)
+                Row(
+                modifier = Modifier.padding(start = PROFILE_AVATAR_LEFT_DP.dp, top = statusTop + PROFILE_EXPANDED_AVATAR_TOP_DP.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy((PROFILE_IDENTITY_LEFT_DP - PROFILE_AVATAR_LEFT_DP - PROFILE_EXPANDED_AVATAR_SIZE_DP).dp),
+            ) {
+                ProfileSkeletonBlock(PROFILE_EXPANDED_AVATAR_SIZE_DP.dp, PROFILE_EXPANDED_AVATAR_SIZE_DP.dp, blockColor, CircleShape)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ProfileSkeletonBlock(156.dp, 24.dp, blockColor)
                     ProfileSkeletonBlock(100.dp, 14.dp, blockColor)
                 }
-                Row(
+            }
+            Row(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
+                        .align(Alignment.TopCenter)
+                    .padding(top = statusTop + PROFILE_STATS_TOP_DP.dp)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = layoutTokens.heroBottomInsetDp.dp),
+                        .padding(horizontal = AppSpacingTokens.PageHorizontal, vertical = layoutTokens.heroBottomInsetDp.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
                     repeat(3) {
@@ -131,14 +129,14 @@ private fun ProfilePhoneLoadingSkeleton(blockColor: () -> Color) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(AppSurfaceTokens.surface())
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    repeat(3) { ProfileSkeletonBlock(64.dp, 32.dp, blockColor) }
+                    repeat(4) { ProfileSkeletonBlock(48.dp, 44.dp, blockColor) }
                 }
                 ProfileSkeletonServiceGroup(blockColor = blockColor)
                 ProfileSkeletonFeedGroup(blockColor = blockColor)

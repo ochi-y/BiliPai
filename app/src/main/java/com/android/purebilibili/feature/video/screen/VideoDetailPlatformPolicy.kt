@@ -185,9 +185,9 @@ internal fun resolveVideoDetailSystemBarsApplySpec(
             hiddenBars = hiddenBars,
             systemBarsBehavior = transientBarsBehavior,
             statusBarColor = transparentColor,
-            navigationBarColor = transparentColor,
+            navigationBarColor = backgroundColor,
             lightStatusBars = useCollapsedPlayerChromeAppearance && isLightBackground,
-            lightNavigationBars = false
+            lightNavigationBars = isLightBackground
         )
     }
 }

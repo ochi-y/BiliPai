@@ -102,61 +102,6 @@ internal suspend fun revealVideoDetailFirstFrame(
 }
 
 /**
- * Call inside the success-content identity. Decide once on mounting: early/cached content
- * continues to use the root morph; only content arriving after landing gets this fade.
- * [contentVisible] gates the animation start: content mounted while the entry transition
- * is still running (Loading skeleton already swapped out) holds at 0 and only fades in
- * once the gate opens, so the skeleton underlay bridges the whole wait without a black gap.
- * Refreshes and return-preview cancellation must not restart the reveal.
- */
-@Composable
-internal fun rememberVideoDetailLateContentReveal(
-    animateOnMount: Boolean,
-    contentVisible: Boolean = true,
-): State<Float> {
-    val reduceMotion = rememberSystemReduceMotion()
-    val componentMotionEnabled = LocalComponentMotionEnabled.current
-    val reveal = remember {
-        Animatable(if ((!animateOnMount || !componentMotionEnabled) && contentVisible) 1f else 0f)
-    }
-    LaunchedEffect(reveal, reduceMotion, componentMotionEnabled, contentVisible) {
-        if (contentVisible && reveal.value < 1f) {
-            if (!componentMotionEnabled) {
-                reveal.snapTo(1f)
-            } else {
-                reveal.animateTo(
-                    1f,
-                    tween(
-                        durationMillis = if (reduceMotion) VIDEO_DETAIL_REDUCED_REVEAL_DURATION_MS
-                        else VIDEO_DETAIL_ENTRY_REVEAL_DURATION_MS,
-                        easing = AppMotionEasing.Md3StandardDecelerate,
-                    ),
-                )
-            }
-        }
-    }
-    return reveal.asState()
-}
-
-/**
- * 手机竖屏正文是否已具备从骨架平滑揭开的完整条件：
- * 当推荐数据在进场期间已就绪且用户开启了相关推荐时，等待短暂的 `entryRelatedReady`
- * 错峰放行（通常仅数帧）后再一次性淡入完整正文，避免全局骨架刚淡出又闪出一套推荐骨架再硬切真卡。
- * 若推荐仍在网络加载或用户已关闭推荐，则不阻塞正文立即揭开。
- */
-internal fun shouldRevealPhoneDetailContentFromSkeleton(
-    hasDetailContent: Boolean,
-    detailContentVisible: Boolean,
-    entryRelatedReady: Boolean,
-    relatedAlreadyLoaded: Boolean,
-    showRelatedSection: Boolean,
-): Boolean {
-    if (!hasDetailContent || !detailContentVisible) return false
-    if (!showRelatedSection || !relatedAlreadyLoaded) return true
-    return entryRelatedReady
-}
-
-/**
  * 关闭一镜到底时的自动播放首帧封面衔接：
  * 自动播放场景下常驻封面持续覆盖到首帧渲染后再经 `entryFirstFrameReveal` 平滑淡出，
  * 手动候播则等播放器封面实际绘制，再交给播放器的起播按钮。

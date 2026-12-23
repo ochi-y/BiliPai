@@ -107,11 +107,9 @@ object HistoryRepository {
                 val normalizedBvid = bvid.trim()
                 val key = PlaybackHistoryKey(session.storageKey, normalizedBvid, cid)
                 val started = android.os.SystemClock.elapsedRealtime()
-                if (!prefetch) {
-                    val warm = warmHistory.remove(key)
-                    if (warm != null && started - warm.atMs in 0L..8_000L) {
-                        return@withContext Result.success(warm.data)
-                    }
+                val warm = if (prefetch) warmHistory.get(key) else warmHistory.remove(key)
+                if (warm != null && started - warm.atMs in 0L..8_000L) {
+                    return@withContext Result.success(warm.data)
                 }
                 val result = playbackHistoryRequests.getOrLoad(key) {
                     dataRequest {

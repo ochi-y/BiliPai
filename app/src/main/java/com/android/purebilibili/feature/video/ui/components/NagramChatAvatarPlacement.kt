@@ -1,7 +1,7 @@
 /** 评论头像位置约束。保持约束顺序：视口底部、分组顶部、单元格底部。 */
 package com.android.purebilibili.feature.video.ui.components
 
-internal const val NAGRAM_CHAT_AVATAR_SIZE_DP = 42
+internal const val NAGRAM_CHAT_AVATAR_SIZE_DP = 30
 
 internal fun resolveNagramChatAvatarTop(
     groupTopPx: Int,

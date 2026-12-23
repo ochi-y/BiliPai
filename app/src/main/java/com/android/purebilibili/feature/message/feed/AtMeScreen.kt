@@ -271,7 +271,7 @@ fun AtMeScreen(
                     state = rememberStatusBarLazyListState(),
                     modifier = Modifier.fillMaxSize().responsiveContentWidth(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = paddingValues.calculateTopPadding() + 12.dp, bottom = paddingValues.calculateBottomPadding() + 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     when {
                         uiState.isLoading -> {
@@ -377,13 +377,13 @@ private fun AtMeCard(
             .appCombinedClickable(onClick = onClick, onLongClick = { confirmDelete = true })
             .messageSecondaryClick { confirmDelete = true }
     ) {
-        Row(modifier = Modifier.padding(14.dp)) {
+        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             MessageFeedUserAvatar(
                 avatarUrl = item.user?.avatar.orEmpty(),
                 mid = item.user?.mid,
                 onClick = onUserClick,
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 AppText(
                     text = stringResource(R.string.w14_msg_at_desc_fmt, item.user?.nickname.orEmpty().ifBlank { stringResource(R.string.w14_user) }, item.item?.business.orEmpty().ifBlank { stringResource(R.string.w14_content) }),

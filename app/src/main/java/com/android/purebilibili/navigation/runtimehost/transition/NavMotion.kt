@@ -86,6 +86,8 @@ class NavMotion(
     ),
     /** Portion of visual depth available before release. Gesture decisions use raw travel. */
     val previewFraction: Float = 1f,
+    /** 仅离散返回直接落位，交互返回仍由手势提交和取消曲线驱动。 */
+    val instantPop: Boolean = false,
 ) {
     internal fun previewScale(anchor: Float): Float =
         if (previewFraction == 1f) 1f else (previewFraction - anchor.coerceAtLeast(0f)).coerceAtLeast(0f)

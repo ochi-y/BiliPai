@@ -156,8 +156,8 @@ internal fun resolveMeasuredTabContentSlots(
 
 /** Visual padding only; native button sizing and touch-target handling stay intact. */
 object AppButtonDefaults {
-    val ContentPadding = ButtonDefaults.ContentPadding
-    val TextButtonContentPadding = ButtonDefaults.TextButtonContentPadding
+    val ContentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+    val TextButtonContentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
 
 }
 

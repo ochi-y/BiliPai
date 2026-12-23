@@ -394,7 +394,7 @@ private fun AdaptiveTopBarTitle(
     titleColor: Color,
 ) {
     if (subtitle.isNullOrBlank()) {
-        Text(title, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
     } else {
         // 小顶栏高度固定，副标题用更紧的字阶，避免第二行被裁切。Miuix 走自己的副标题高度。
         Column(verticalArrangement = Arrangement.Center) {
@@ -470,8 +470,7 @@ private fun NativeAdaptiveTopAppBar(
             containerColor = Color.Transparent,
             scrolledContainerColor = Color.Transparent,
         )
-        // 模糊接管材质：容器色透明，避免实色盖住 haze 背景。
-        else -> effectiveColors
+        else -> effectiveColors.copy(scrolledContainerColor = effectiveColors.containerColor)
     }
 
     // 与原生顶栏实际容器色合成，透明顶栏继承外层遮色；不改变 MD3/Miuix 绘制参数。
@@ -495,6 +494,7 @@ private fun NativeAdaptiveTopAppBar(
         AdaptiveTopAppBarStyle.SMALL -> {
             TopAppBar(
                 modifier = modifier,
+                expandedHeight = if (subtitle.isNullOrBlank()) 48.dp else 56.dp,
                 title = { AdaptiveTopBarTitle(displayTitle, subtitle, smallTitleColor) },
                 navigationIcon = decoratedNavigationIcon,
                 actions = decoratedActions,
@@ -507,6 +507,7 @@ private fun NativeAdaptiveTopAppBar(
         AdaptiveTopAppBarStyle.CENTERED -> {
             CenterAlignedTopAppBar(
                 modifier = modifier,
+                expandedHeight = if (subtitle.isNullOrBlank()) 48.dp else 56.dp,
                 title = { AdaptiveTopBarTitle(displayTitle, subtitle, Color.Unspecified) },
                 navigationIcon = decoratedNavigationIcon,
                 actions = decoratedActions,
@@ -519,6 +520,8 @@ private fun NativeAdaptiveTopAppBar(
         AdaptiveTopAppBarStyle.LARGE -> {
             LargeTopAppBar(
                 modifier = modifier,
+                collapsedHeight = 52.dp,
+                expandedHeight = 92.dp,
                 title = { AdaptiveTopBarTitle(displayLargeTitle, subtitle, Color.Unspecified) },
                 navigationIcon = decoratedNavigationIcon,
                 actions = decoratedActions,

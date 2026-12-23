@@ -10,7 +10,7 @@ object AppChromeSizeTokens {
     // Shared density applies to glass and native surfaces; material-specific geometry stays local.
     val CompactActionHeight = 40.dp
     const val CompactRowMinHeightDp = 44
-    const val PreferenceVerticalPaddingDp = 12
+    const val PreferenceVerticalPaddingDp = 10
     val TopBarIconVisualSize = 40.dp
     // Glass search visuals have their own height; native search metrics stay unchanged.
     const val LiquidSearchFieldHeightDp = 40
@@ -61,14 +61,14 @@ fun resolveCompactCapsuleChromeSpec(
     val chromeTokens = resolveAndroidNativeChromeTokens(uiStyle)
     val secondarySize = AppChromeSizeTokens.CompactActionHeight.value.toInt()
     return run {
-            val primaryHeight = 48
+            val primaryHeight = 40
             CompactCapsuleChromeSpec(
                 primaryHeightDp = primaryHeight,
                 secondaryButtonSizeDp = secondarySize,
-                chipHeightDp = 32,
-                compactChipHeightDp = 28,
+                chipHeightDp = 30,
+                compactChipHeightDp = 26,
                 primaryCornerRadiusDp = minOf(
-                    chromeTokens.containerCornerRadiusDp, // 24
+                    chromeTokens.containerCornerRadiusDp,
                     (primaryHeight * 0.3f).toInt(),
                 ),
                 secondaryButtonCornerRadiusDp = minOf(
@@ -79,10 +79,10 @@ fun resolveCompactCapsuleChromeSpec(
                 compactChipCornerRadiusDp = 8,
                 iconSizeDp = 24,
                 smallIconSizeDp = 18,
-                inputHorizontalPaddingDp = 16,
-                chipHorizontalPaddingDp = 16,
-                compactChipHorizontalPaddingDp = 12,
-                standardGapDp = 12
+                inputHorizontalPaddingDp = 12,
+                chipHorizontalPaddingDp = 12,
+                compactChipHorizontalPaddingDp = 10,
+                standardGapDp = 8
             )
         }
 }
