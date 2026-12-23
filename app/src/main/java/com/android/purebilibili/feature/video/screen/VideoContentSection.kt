@@ -2208,6 +2208,8 @@ internal fun VideoContentTabBar(
                     Box(
                         Modifier.selectable(
                             selected = selected,
+                            interactionSource = null,
+                            indication = null,
                             role = androidx.compose.ui.semantics.Role.Tab,
                             onClick = { onTabSelected(index) },
                         ).padding(horizontal = if (compact) 9.dp else 12.dp),

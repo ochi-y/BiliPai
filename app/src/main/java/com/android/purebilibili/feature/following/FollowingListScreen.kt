@@ -101,6 +101,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -151,12 +153,6 @@ sealed class FollowingListUiState {
     data class Error(val message: String) : FollowingListUiState()
 }
 
-data class BatchUnfollowResult(
-    val successCount: Int,
-    val failedCount: Int,
-    val succeededMids: Set<Long> = emptySet()
-)
-
 internal fun toggleFollowingSelection(current: Set<Long>, mid: Long): Set<Long> {
     return if (current.contains(mid)) current - mid else current + mid
 }
@@ -169,14 +165,6 @@ internal fun resolveFollowingSelectAll(
     if (visibleSet.isEmpty()) return currentSelected
     val allSelected = visibleSet.all { currentSelected.contains(it) }
     return if (allSelected) currentSelected - visibleSet else currentSelected + visibleSet
-}
-
-internal fun buildBatchUnfollowResultMessage(successCount: Int, failedCount: Int): String {
-    return when {
-        failedCount == 0 -> localizedString(R.string.w14_unfollow_batch_ok_fmt, "已取消关注 $successCount 位 UP 主", successCount)
-        successCount == 0 -> localizedString(R.string.w14_unfollow_batch_fail, "批量取关失败，请稍后重试")
-        else -> localizedString(R.string.w14_unfollow_batch_partial_fmt, "已取消关注 $successCount 位，$failedCount 位失败", successCount, failedCount)
-    }
 }
 
 @Immutable
@@ -192,8 +180,6 @@ private const val FOLLOW_GROUP_META_FETCH_INTERVAL_MS = 80L
 private const val FOLLOWING_PAGE_SIZE = 50
 private const val FOLLOWING_CACHE_CONTROL = "no-cache, no-store"
 private const val BATCH_UNFOLLOW_INTERVAL_MS = 320L
-private const val BATCH_UNFOLLOW_MAX_ATTEMPTS = 3
-private const val BATCH_UNFOLLOW_RETRY_BASE_DELAY_MS = 900L
 
 internal fun shouldSkipFollowingReload(
     cachedMid: Long,
@@ -250,8 +236,9 @@ class FollowingListViewModel : ViewModel() {
     private val _ownerName = MutableStateFlow("")
     val ownerName = _ownerName.asStateFlow()
 
-    private val _isBatchUnfollowing = MutableStateFlow(false)
-    val isBatchUnfollowing = _isBatchUnfollowing.asStateFlow()
+    private val _batch = MutableStateFlow<UnfollowProgress?>(null)
+    internal val batch = _batch.asStateFlow()
+    private var unfollowJob: Job? = null
 
     private val _followGroupTags = MutableStateFlow<ImmutableList<RelationTagItem>>(persistentListOf())
     val followGroupTags = _followGroupTags.asStateFlow()
@@ -301,6 +288,10 @@ class FollowingListViewModel : ViewModel() {
         if (mid <= 0) return
         val identity = TokenManager.accountIdentity.value
         val sameList = currentMid == mid && currentIdentity == identity
+        if (!sameList) {
+            unfollowJob?.cancel()
+            _batch.value = null
+        } else if (_batch.value?.running == true) return
         if (sameList && (initialLoadJob?.isActive == true ||
                 shouldSkipFollowingReload(currentMid, mid, _uiState.value, forceRefresh))
         ) return
@@ -397,7 +388,7 @@ class FollowingListViewModel : ViewModel() {
 
     // 全量加载只允许由用户显式触发；普通滚动每次仅请求一页。
     fun loadAllForSearch() {
-        if (followingRequestActive || loadRemainingPagesJob?.isActive == true) return
+        if (_batch.value?.running == true || followingRequestActive || loadRemainingPagesJob?.isActive == true) return
         val generation = followingGeneration
         loadRemainingPagesJob = viewModelScope.launch {
             try {
@@ -464,7 +455,7 @@ class FollowingListViewModel : ViewModel() {
     }
 
     fun loadMore() {
-        if (followingRequestActive || loadRemainingPagesJob?.isActive == true || currentMid <= 0L) return
+        if (_batch.value?.running == true || followingRequestActive || loadRemainingPagesJob?.isActive == true || currentMid <= 0L) return
         val generation = followingGeneration
         loadRemainingPagesJob = viewModelScope.launch {
             try {
@@ -504,70 +495,131 @@ class FollowingListViewModel : ViewModel() {
         persistFollowingCache(mid, safeTotal, users, hasMore)
     }
 
-    suspend fun batchUnfollow(targetUsers: List<Long>): BatchUnfollowResult {
-        if (targetUsers.isEmpty()) {
-            return BatchUnfollowResult(successCount = 0, failedCount = 0)
-        }
-        if (_isBatchUnfollowing.value) {
-            return BatchUnfollowResult(successCount = 0, failedCount = targetUsers.size)
-        }
-
-        val identity = currentIdentity
-        val targetMid = currentMid
-        if (identity != TokenManager.accountIdentity.value) return BatchUnfollowResult(0, targetUsers.size)
-        _isBatchUnfollowing.value = true
-        val successMids = mutableSetOf<Long>()
-        var failedCount = 0
-        try {
-            targetUsers.forEachIndexed { index, userMid ->
-                if (identity != TokenManager.accountIdentity.value || targetMid != currentMid) {
-                    return BatchUnfollowResult(successMids.size, targetUsers.size - successMids.size, successMids)
-                }
-                val success = unfollowWithRetry(userMid, identity)
-                if (success) {
-                    successMids.add(userMid)
-                } else {
-                    failedCount += 1
-                }
-                if (index < targetUsers.lastIndex) {
-                    delay(BATCH_UNFOLLOW_INTERVAL_MS)
-                }
-            }
-            if (successMids.isNotEmpty() && identity == TokenManager.accountIdentity.value && targetMid == currentMid) {
-                removedUserMids.addAll(successMids)
-                applyRemovedUsers(successMids)
-                com.android.purebilibili.core.events.BrandSuccessEvents.followChanged(
-                    following = false,
-                    detail = if (failedCount == 0) localizedString(R.string.w14_unfollowed_short_fmt, "已取关 ${successMids.size} 位 UP 主", successMids.size)
-                        else localizedString(R.string.w14_unfollowed_partial_fmt, "已取关 ${successMids.size} 位，${failedCount} 位失败", successMids.size, failedCount)
-                )
-            }
-            return BatchUnfollowResult(
-                successCount = successMids.size,
-                failedCount = failedCount,
-                succeededMids = successMids
-            )
-        } finally {
-            _isBatchUnfollowing.value = false
-        }
+    fun stopBatch() {
+        _batch.update { if (it?.running == true) it.copy(stopping = true) else it }
     }
 
-    private suspend fun unfollowWithRetry(mid: Long, identity: AccountSessionIdentity?): Boolean {
-        repeat(BATCH_UNFOLLOW_MAX_ATTEMPTS) { attempt ->
-            if (identity != TokenManager.accountIdentity.value) return false
-            val result = ActionRepository.followUser(mid, follow = false, emitBrandFeedback = false)
-            if (result.isSuccess) return true
+    fun dismissBatch() {
+        if (_batch.value?.running == false) _batch.value = null
+    }
 
-            val message = result.exceptionOrNull()?.message
-            val retryable = isRetryableBatchOperationError(message)
-            if (!retryable || attempt >= BATCH_UNFOLLOW_MAX_ATTEMPTS - 1) {
-                return false
+    fun batchUnfollow(selected: Set<Long>): String? {
+        val identity = currentIdentity ?: return "请先登录"
+        val owner = currentMid
+        val targets = selected.filter { it > 0 && it !in removedUserMids }
+        if (_batch.value != null) return "已有取关任务"
+        if (identity.mid == null || identity != TokenManager.accountIdentity.value) return "请重新登录后再试"
+        if (targets.isEmpty()) return "所选用户已处理，请刷新列表"
+        // 旧分页响应不能覆盖刚移除的用户。取关后将按剩余人数校正下一页。
+        if (followingRequestActive || loadRemainingPagesJob?.isActive == true) {
+            followingGeneration++
+            initialLoadJob?.cancel()
+            loadRemainingPagesJob?.cancel()
+            followingRequestActive = false
+            _uiState.update { old ->
+                (old as? FollowingListUiState.Success)?.copy(isLoadingMore = false, isRefreshing = false) ?: old
             }
-
-            val backoffMs = BATCH_UNFOLLOW_RETRY_BASE_DELAY_MS * (attempt + 1)
-            delay(backoffMs)
         }
-        return false
+        if (groupMembersJob?.isActive == true) {
+            groupMembersJob?.cancel()
+            _groupState.update { entry ->
+                val group = entry?.second as? FollowingListUiState.Success ?: return@update entry
+                entry.first to group.copy(isLoadingMore = false, isRefreshing = false)
+            }
+        }
+        fun sameSession() = currentIdentity == identity && identity == TokenManager.accountIdentity.value &&
+            currentMid == owner
+        val names = mutableMapOf<Long, String>()
+        for (list in listOf(_uiState.value, _groupState.value?.second)) {
+            (list as? FollowingListUiState.Success)?.users?.forEach {
+                if (it.mid in selected) names[it.mid] = it.uname
+            }
+        }
+        val success = mutableSetOf<Long>()
+        val pendingRemoval = mutableSetOf<Long>()
+        var state = UnfollowProgress(identity, targets.size)
+        _batch.value = state
+        unfollowJob = viewModelScope.launch {
+            var reason: String? = null
+            var consecutiveFailures = 0
+            fun stopping() = _batch.value?.stopping != false
+            fun publish() {
+                state = state.copy(stopping = stopping())
+                _batch.value = state
+            }
+            fun flush() {
+                if (pendingRemoval.isEmpty()) return
+                removedUserMids.addAll(pendingRemoval)
+                applyRemovedUsers(pendingRemoval)
+                pendingRemoval.clear()
+            }
+            try {
+                for (mid in targets) {
+                    if (!sameSession() || stopping()) break
+                    val name = names[mid]?.takeIf { it.isNotBlank() } ?: "UID $mid"
+                    state = state.copy(current = name)
+                    publish()
+                    var failure = unfollowOnce(mid)
+                    if (!sameSession()) return@launch
+                    // 只重试未建立连接的请求。超时可能已经写入服务端。
+                    if (!stopping() && (failure is java.net.ConnectException || failure is java.net.UnknownHostException)) {
+                        state = state.copy(current = "$name（重试 1/1）")
+                        publish()
+                        delay(900)
+                        if (!sameSession()) return@launch
+                        if (!stopping()) failure = unfollowOnce(mid)
+                    }
+                    if (!sameSession()) return@launch
+                    if (failure == null) {
+                        success.add(mid)
+                        pendingRemoval.add(mid)
+                        consecutiveFailures = 0
+                        state = state.copy(success = success.size)
+                    } else {
+                        consecutiveFailures++
+                        val message = failure.message?.take(60)?.takeIf { it.isNotBlank() } ?: "请求失败"
+                        state = state.copy(failed = state.failed + 1, lastFailure = "$name · $message")
+                        val code = (failure as? com.android.purebilibili.data.repository.ContentRequestException)?.code
+                        reason = when {
+                            code in setOf(-101, -111, -403, -412, -352, 429) ||
+                                isRetryableBatchOperationError(message) -> "操作受限，已停止"
+                            consecutiveFailures >= 3 -> "连续 3 人失败，已停止，请检查网络或登录状态"
+                            else -> null
+                        }
+                    }
+                    publish()
+                    if (pendingRemoval.size >= 10) flush()
+                    if (reason != null || stopping() || state.done == targets.size) break
+                    delay(BATCH_UNFOLLOW_INTERVAL_MS)
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                reason = error.message?.take(80) ?: "操作中断，请刷新后重试"
+            } finally {
+                if (sameSession() && _batch.value != null) {
+                    flush()
+                    _batch.value = state.copy(
+                        running = false, current = "", stopping = false,
+                        reason = reason ?: if (state.done < targets.size) "已停止，已成功的取关仍然生效" else null,
+                        remaining = targets.filterNotTo(mutableSetOf()) { it in success },
+                    )
+                    if (success.isNotEmpty()) refreshFollowGroupTags()
+                }
+            }
+        }
+        return null
+    }
+
+    private suspend fun unfollowOnce(mid: Long): Throwable? = try {
+        val result = kotlinx.coroutines.withTimeoutOrNull(12_000L) {
+            ActionRepository.followUser(mid, follow = false, emitBrandFeedback = false)
+        }
+        if (result == null) java.net.SocketTimeoutException("请求超时，结果未确认") else result.exceptionOrNull()
+    } catch (cancel: CancellationException) {
+        throw cancel
+    } catch (error: Exception) {
+        error
     }
 
     private fun applyRemovedUsers(removedMids: Set<Long>) {
@@ -575,18 +627,19 @@ class FollowingListViewModel : ViewModel() {
             if (entry == null) return@update null
             val group = entry.second as? FollowingListUiState.Success ?: return@update entry
             val users = group.users.filterNot { it.mid in removedMids }.toImmutableList()
+            if (group.hasMore) nextGroupPage = users.size / ActionRepository.FOLLOW_GROUP_USERS_PAGE_SIZE + 1
             entry.first to group.copy(users = users, total = users.size)
         }
         _uiState.update { state ->
             val current = state as? FollowingListUiState.Success ?: return@update state
             val remaining = current.users.filterNot { it.mid in removedMids }.toImmutableList()
+            if (current.hasMore) nextFollowingPage = remaining.size / FOLLOWING_PAGE_SIZE + 1
             val total = (current.total - removedMids.size).coerceAtLeast(remaining.size)
             current.copy(users = remaining, total = total, hasMore = current.hasMore && remaining.size < total)
         }
         (_uiState.value as? FollowingListUiState.Success)?.let { updated ->
             persistFollowingCache(currentMid, updated.total, updated.users, updated.hasMore)
         }
-        refreshFollowGroupTags()
     }
 
     private fun persistFollowingCache(mid: Long, total: Int, users: List<FollowingUser>, hasMore: Boolean) {
@@ -738,7 +791,8 @@ fun FollowingListScreen(
     val accountIdentity by TokenManager.accountIdentity.collectAsStateWithLifecycle()
     var showGroupOrder by remember(mid, accountIdentity) { mutableStateOf(false) }
 
-    val isBatchUnfollowing by viewModel.isBatchUnfollowing.collectAsStateWithLifecycle()
+    val busyFlow = remember(viewModel) { viewModel.batch.map { it?.running == true }.distinctUntilChanged() }
+    val isBatchUnfollowing by busyFlow.collectAsStateWithLifecycle(initialValue = false)
     val followGroupTags by viewModel.followGroupTags.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val bulletinController = com.android.purebilibili.core.ui.components.LocalAppBulletinController.current
@@ -823,6 +877,10 @@ fun FollowingListScreen(
         }
     }
     val visibleMids = remember(filteredUsers) { filteredUsers.map { it.mid } }
+    UnfollowProgressDialog(viewModel, accountIdentity) { remaining ->
+        selectedMids = remaining
+        isEditMode = remaining.isNotEmpty()
+    }
     val selectedCount = selectedMids.size
     val hasSelection = selectedCount > 0
 
@@ -1208,21 +1266,8 @@ fun FollowingListScreen(
                                 confirmButton = {
                                     AppDialogAction(
                                         onClick = {
-                                            val targets = selectedMids.toList()
-                                            scope.launch {
-                                                val result = viewModel.batchUnfollow(targets)
-                                                showFollowingFeedback(
-                                                    buildBatchUnfollowResultMessage(
-                                                        successCount = result.successCount,
-                                                        failedCount = result.failedCount
-                                                    )
-                                                )
-                                                selectedMids = selectedMids - result.succeededMids
-                                                if (selectedMids.isEmpty()) {
-                                                    isEditMode = false
-                                                }
-                                                showBatchUnfollowConfirm = false
-                                            }
+                                            showBatchUnfollowConfirm = false
+                                            viewModel.batchUnfollow(selectedMids)?.let { showFollowingFeedback(it) }
                                         },
                                         enabled = !isBatchUnfollowing
                                     ) {
