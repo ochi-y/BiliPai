@@ -442,6 +442,10 @@ class VideoPlaybackUseCase(
         com.android.purebilibili.core.player.PlayerVolumeController.applyPreferredVolume(player)
     }
     
+    internal fun detachPlayer(player: ExoPlayer) {
+        if (exoPlayer === player) exoPlayer = null
+    }
+
     private suspend fun loadPlaybackHistory(info: ViewInfo): PlayerInfoData? =
         com.android.purebilibili.data.repository.HistoryRepository
             .getPlaybackHistory(info.bvid, info.cid)
@@ -472,7 +476,8 @@ class VideoPlaybackUseCase(
         onProgress: (String) -> Unit = {},
         onVideoInfo: (ViewInfo) -> Unit = {},
         videoInfoLoader: (suspend () -> Result<ViewInfo>)? = null,
-        onPlaybackSelectionReady: suspend (Long, PlaybackSelectionResult) -> Unit = { _, _ -> },
+        onPlaybackSelectionReady: suspend (Long, PlaybackSelectionResult, Long?, Long) -> Unit = { _, _, _, _ -> },
+        hasLocalResumeFallback: (Long) -> Boolean = { false },
         playbackSpeedOverride: Float? = null,
         onDataLoadStage: (PlaybackDataLoadStage) -> Unit = {},
     ): VideoLoadResult {
@@ -560,7 +565,12 @@ class VideoPlaybackUseCase(
                             },
                             loadHistory = { confirmed ->
                                 if (earlyHistory != null && confirmed.bvid == bvid && confirmed.cid == bootstrapCid) {
-                                    earlyHistory.await()
+                                    try {
+                                        earlyHistory.await()
+                                    } finally {
+                                        // earlyHistory 由外层启动，内层超时后也必须解除等待。
+                                        earlyHistory.cancel()
+                                    }
                                 } else {
                                     earlyHistory?.cancel()
                                     loadPlaybackHistory(confirmed)
@@ -583,6 +593,7 @@ class VideoPlaybackUseCase(
                             },
                             onStage = onDataLoadStage,
                             onPlaybackSelectionReady = onPlaybackSelectionReady,
+                            hasLocalResumeFallback = hasLocalResumeFallback,
                         )
                     },
                     onFailure = {

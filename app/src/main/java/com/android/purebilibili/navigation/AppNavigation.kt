@@ -324,6 +324,7 @@ fun AppNavigation(
     onVideoActivityHome: (() -> Unit)? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val videoClickWarmup = remember { com.android.purebilibili.feature.video.screen.VideoClickWarmup() }
     val miniPlayerMotion = com.android.purebilibili.feature.video.ui.overlay.LocalVideoMiniPlayerMotion.current
     val videoDetailViewModelOwners = remember {
         mutableMapOf<BiliPaiNavKey.VideoDetail, ViewModelStoreOwner>()
@@ -1853,8 +1854,12 @@ fun AppNavigation(
                 if (fromDetail) handOffPlayback()
                 return true
             }
-            // 直接入栈，预热播放器由详情入口领取。
-            commitInAppVideoNavigation(key)
+            // 提交成功即可并行取流，无需等下一帧详情页组合。
+            if (commitInAppVideoNavigation(key) && key is BiliPaiNavKey.VideoDetail &&
+                !key.directPortraitEntry && !key.fullscreen && !appearance.cardTransitionEnabled
+            ) {
+                videoClickWarmup.start(coroutineScope, context.applicationContext, key.bvid, key.cid)
+            }
         }
         fun navigateToVideoInNavigation3Impl(
             bvid: String,

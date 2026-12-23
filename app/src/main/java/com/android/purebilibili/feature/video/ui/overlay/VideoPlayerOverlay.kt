@@ -900,7 +900,6 @@ private fun VideoPlayerOverlayContent(
         player.playbackState,
         player.playWhenReady,
         player.isPlaying,
-        debugInfo.bandwidthEstimate
     ) {
         resolveCenterLoadingUiState(
             isBuffering = isBuffering,
@@ -911,7 +910,7 @@ private fun VideoPlayerOverlayContent(
             playWhenReady = player.playWhenReady,
             isPlaying = player.isPlaying,
             playbackState = player.playbackState,
-            bandwidthEstimate = debugInfo.bandwidthEstimate
+            bandwidthEstimate = "", // 速度由实际传输样本单独显示。
         )
     }
     val themePrimary = AppContentColors.accent()
@@ -920,7 +919,6 @@ private fun VideoPlayerOverlayContent(
             themePrimary = themePrimary
         )
     }
-    val playbackNetworkSpeedBytesPerSecond = rememberPlaybackNetworkSpeed(player)
 
     val playerMenuVisible = showPortraitMore || showPortraitMoreEditor || portraitControlMenuRequest != null || pendingVideoShare != null || bottomControlFloatingPanelVisible || showQualityMenu ||
         showSpeedMenu || showRatioMenu || showEpisodeMenu || showEpisodeSourceMenu ||
@@ -1588,7 +1586,6 @@ private fun VideoPlayerOverlayContent(
             tabletopDeckActive = tabletopDeckActive,
             statusBarBackdropHeight = statusBarBackdropHeight,
             centerLoadingVisualState = centerLoadingVisualState,
-            networkSpeedBytesPerSecond = playbackNetworkSpeedBytesPerSecond,
             progressProvider = progressProvider,
         )
 
@@ -1930,7 +1927,6 @@ private fun BoxScope.OverlaySideAndCenterIndicatorsHost(
     tabletopDeckActive: Boolean = false,
     statusBarBackdropHeight: Dp,
     centerLoadingVisualState: CenterLoadingVisualState,
-    networkSpeedBytesPerSecond: Long?,
     progressProvider: () -> PlayerProgress,
 ) {
     Box(modifier = sideButtonsHostModifier) {
@@ -2018,17 +2014,26 @@ private fun BoxScope.OverlaySideAndCenterIndicatorsHost(
 
 
     val loadingIndicatorsActive = visualWorkActive && progressInViewport
-    val showRebufferingIndicator = loadingIndicatorsActive && shouldShowBufferingIndicator(
+    val rebuffering = loadingIndicatorsActive && shouldShowBufferingIndicator(
         isBuffering = isBuffering,
         isQualitySwitching = isQualitySwitching,
         playWhenReady = player.playWhenReady,
         hasRenderedFirstFrame = hasRenderedFirstFrame,
         suppressTransientOverlays = suppressTransientOverlaysForTransition,
     ) && centerLoadingUiState == null && !state.startupLoadingActive && !player.isPlaying
+    val waitingForSeek = centerLoadingUiState?.reason == CenterLoadingReason.SEEK_BUFFERING
+    val waiting = loadingIndicatorsActive && !state.startupLoadingActive && hasRenderedFirstFrame &&
+        !suppressTransientOverlaysForTransition && !player.isPlaying && (rebuffering || waitingForSeek)
+    val networkSpeedBytesPerSecond = if (waiting || (loadingIndicatorsActive && isQualitySwitching)) {
+        rememberPlaybackNetworkSpeed(player)
+    } else null
+    val showWaiting = rememberPlaybackLoadingVisible(waiting, bvid, cid)
+    val showRebufferingIndicator = rebuffering && showWaiting
+    val visibleCenterLoading = centerLoadingUiState.takeUnless { waitingForSeek && !showWaiting }
     val showCenterLoadingBadge = loadingIndicatorsActive &&
         !suppressTransientOverlaysForTransition &&
         !state.startupLoadingActive && !player.isPlaying && hasRenderedFirstFrame &&
-        (showRebufferingIndicator || centerLoadingUiState != null)
+        (showRebufferingIndicator || visibleCenterLoading != null)
 
     val showCenterPlaybackControl = !hideCenterPlayback && !portraitFullscreenChrome && showPlayerChrome &&
         (player.playbackState == Player.STATE_READY ||
@@ -2060,7 +2065,7 @@ private fun BoxScope.OverlaySideAndCenterIndicatorsHost(
         startupLoadingActive = state.startupLoadingActive,
         hasRenderedFirstFrame = hasRenderedFirstFrame,
         showRebufferingIndicator = showRebufferingIndicator,
-        centerLoadingUiState = centerLoadingUiState,
+        centerLoadingUiState = visibleCenterLoading,
         isQualitySwitching = isQualitySwitching,
     )
     var lastCenterBufferingSlot by remember { mutableStateOf<CenterBufferingSlotState?>(null) }

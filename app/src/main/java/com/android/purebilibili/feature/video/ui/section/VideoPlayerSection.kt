@@ -2066,6 +2066,8 @@ private fun VideoPlayerSectionContent(
             !mediaSourceFailed && waitingForStartup
         VideoPlayerStartupStatus(
             player = playerState.player,
+            bvid = bvid,
+            requestCid = state.requestCid,
             overlaysAllowed = startupOverlaysAllowed,
             playerVisualWorkActive = playerVisualWorkActive,
             startupLoadingCandidate = startupLoadingCandidate,
@@ -4242,6 +4244,8 @@ private fun VideoPlayerDanmakuOverlay(
 @Composable
 private fun BoxScope.VideoPlayerStartupStatus(
     player: androidx.media3.common.Player,
+    bvid: String,
+    requestCid: Long,
     overlaysAllowed: Boolean,
     playerVisualWorkActive: Boolean,
     startupLoadingCandidate: Boolean,
@@ -4264,15 +4268,20 @@ private fun BoxScope.VideoPlayerStartupStatus(
     } else if (startupLoadingCandidate && recovery?.finished != false) {
         val networkSpeedBytesPerSecond =
             com.android.purebilibili.feature.video.ui.overlay.rememberPlaybackNetworkSpeed(player)
-        com.android.purebilibili.feature.video.ui.overlay.PlayerLoadingIndicator(
-            label = stringResource(
-                if (isBuffering) R.string.w9v_buffering_dots else R.string.w9v_loading_dots,
-            ),
-            tint = com.android.purebilibili.core.ui.AppContentColors.accent(),
-            networkSpeedBytesPerSecond = networkSpeedBytesPerSecond,
-            modifier = Modifier.align(Alignment.Center)
-                .zIndex(if (manualStartPending) coverLayerZIndex + 1f else 0f),
+        val showLoading = com.android.purebilibili.feature.video.ui.overlay.rememberPlaybackLoadingVisible(
+            active = !loadFailed, mediaKey = bvid, cid = requestCid, startup = true,
         )
+        if (showLoading) {
+            com.android.purebilibili.feature.video.ui.overlay.PlayerLoadingIndicator(
+                label = stringResource(
+                    if (isBuffering) R.string.w9v_buffering_dots else R.string.w9v_loading_dots,
+                ),
+                tint = com.android.purebilibili.core.ui.AppContentColors.accent(),
+                networkSpeedBytesPerSecond = networkSpeedBytesPerSecond,
+                modifier = Modifier.align(Alignment.Center)
+                    .zIndex(if (manualStartPending) coverLayerZIndex + 1f else 0f),
+            )
+        }
     }
     if (!loadFailed && overlaysAllowed && playerVisualWorkActive) {
         var showRecovery by remember(recovery) {

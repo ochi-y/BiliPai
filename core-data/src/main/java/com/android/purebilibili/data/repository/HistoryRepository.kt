@@ -94,6 +94,11 @@ object HistoryRepository {
     )
     private val warmHistory = androidx.collection.LruCache<PlaybackHistoryKey, WarmHistory>(8)
 
+    private fun readWarmHistory(key: PlaybackHistoryKey, prefetch: Boolean) = synchronized(warmHistory) {
+        val warm = if (prefetch) warmHistory.get(key) else warmHistory.remove(key)
+        warm?.takeIf { android.os.SystemClock.elapsedRealtime() - it.atMs in 0L..8_000L }?.data
+    }
+
     /** 进度按观看记录账号、视频和分 P 隔离。 */
     suspend fun getPlaybackHistory(bvid: String, cid: Long, prefetch: Boolean = false): Result<com.android.purebilibili.data.model.response.PlayerInfoData> =
         withContext(Dispatchers.IO) {
@@ -106,12 +111,10 @@ object HistoryRepository {
                 }
                 val normalizedBvid = bvid.trim()
                 val key = PlaybackHistoryKey(session.storageKey, normalizedBvid, cid)
-                val started = android.os.SystemClock.elapsedRealtime()
-                val warm = if (prefetch) warmHistory.get(key) else warmHistory.remove(key)
-                if (warm != null && started - warm.atMs in 0L..8_000L) {
-                    return@withContext Result.success(warm.data)
-                }
+                readWarmHistory(key, prefetch)?.let { return@withContext Result.success(it) }
                 val result = playbackHistoryRequests.getOrLoad(key) {
+                    // 首次读取与进入共享请求之间可能刚好完成一次预取。
+                    readWarmHistory(key, prefetch)?.let { return@getOrLoad Result.success(it) }
                     dataRequest {
                         val keys = com.android.purebilibili.core.network.WbiKeyManager.getWbiKeys().getOrThrow()
                         val params = com.android.purebilibili.core.network.WbiUtils.sign(
@@ -120,9 +123,21 @@ object HistoryRepository {
                         val response = api.getPlaybackHistory(params, session)
                         if (response.code != 0) throw ContentRequestException(response.code, response.message)
                         response.data ?: error(coreDataLocalizedString(R.string.cd_hist_empty, "播放历史信息为空"))
+                    }.also { loaded ->
+                        // 只允许请求持有者写入，在共享任务唤醒正式播放之前完成。
+                        if (prefetch) loaded.getOrNull()?.let { data ->
+                            synchronized(warmHistory) {
+                                warmHistory.put(key, WarmHistory(android.os.SystemClock.elapsedRealtime(), data))
+                            }
+                        }
                     }
                 }
-                if (prefetch) result.getOrNull()?.let { warmHistory.put(key, WarmHistory(started, it)) }
+                if (!prefetch) result.getOrNull()?.let { data ->
+                    // 和预取并发时，正式播放也会直接拿到共享结果，不能再留给下次进场。
+                    synchronized(warmHistory) {
+                        if (warmHistory.get(key)?.data === data) warmHistory.remove(key)
+                    }
+                }
                 result
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e

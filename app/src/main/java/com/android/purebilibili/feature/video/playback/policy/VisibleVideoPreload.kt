@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.media3.common.Player
+import com.android.purebilibili.core.network.cdn.CdnUrlClassifier
 import com.android.purebilibili.core.player.PlaybackMediaCache
 import com.android.purebilibili.core.store.DataSaverState
 import com.android.purebilibili.core.store.SettingsManager
@@ -180,11 +181,16 @@ internal fun VisibleVideoPreloadHost(active: Boolean, playingBvid: String?) {
                 android.util.Log.i("PaiPreload", "clickPrefetch=$status")
             }
             // 仅取消离屏项；可见列表变化时保留相同任务，点击项继续写入共享缓存。
-            running.toMap().forEach { (card, job) ->
-                if ((wait > 0 || card !in cards) && !(wait > 0 && click?.matches(card) == true)) {
-                    running.remove(card)
-                    // 取消会同步触发 OkHttp 关闭连接，不能占用入场动画的主线程。
-                    workers.launch(Dispatchers.IO) { job.cancel() }
+            val toCancel = running.filter { (card, job) ->
+                job.isActive && (wait > 0 || card !in cards) && !(wait > 0 && click?.matches(card) == true)
+            }
+            running.entries.removeAll { !it.value.isActive || it.key in toCancel }
+            if (toCancel.isNotEmpty()) {
+                // 一次性撤掉未取得许可的任务，再释放其他连接，避免点击期间误唤醒排队的非目标。
+                val reason = if (wait > 0) "click" else "offscreen"
+                workers.launch(Dispatchers.IO) {
+                    toCancel.values.toList().asReversed().forEach { it.cancel() }
+                    android.util.Log.i("PaiPreload", "cancel=$reason count=${toCancel.size}")
                 }
             }
             if (cards.isEmpty()) return@collectLatest
@@ -204,7 +210,10 @@ internal fun VisibleVideoPreloadHost(active: Boolean, playingBvid: String?) {
                         val success = try {
                             withTimeoutOrNull(15_000L) {
                                 withContext(Dispatchers.IO) { preload(context, card, scope) }
-                            } == true
+                            } ?: run {
+                                android.util.Log.i("PaiPreload", "cancel=timeout")
+                                false
+                            }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -272,46 +281,51 @@ private suspend fun preloadMedia(context: Context, card: Candidate, account: Str
         buildNextContinuationCacheKeys(tracks.videoUrl, tracks.audioUrl, tracks.adaptiveDashSource),
         hasProvisionalPlayer = false, playbackStartAllowed = false, networkAllowed = saver.preloadNetwork.value != null,
     )
-    // 按所选码率预算约四秒。先提交首段，再写音频和剩余视频，减少点击时遇到未提交的长写锁。
+    if (targets.isEmpty()) return false
+    // 首段音视频各自提交，避免视频连接较慢时音频一直排在后面。
     val bps = tracks.videoBandwidth?.takeIf { it > 0 } ?: 2_097_152
     val videoBytes = (bps.toLong() * 4 / 8).coerceIn(512L * 1024, 6L * 1024 * 1024)
-    var tail: EntryPlaybackHeadTarget? = null
-    var completed = targets.isNotEmpty()
-    for (target in targets) {
-        if (!allowed()) return false
-        val video = target.url == tracks.videoUrl.trim()
-        val budget = if (video) videoBytes else AUDIO_BYTES
-        val index = if (video) {
-            tracks.cachedDashVideos.firstOrNull { it.getValidUrl() == target.url }?.segmentBase?.indexRange
-        } else {
-            tracks.cachedDashAudios.firstOrNull { it.getValidUrl() == target.url }?.segmentBase?.indexRange
-        }
-        val range = parseCdnByteRange(index)?.takeIf {
-            card.resumeMs > 0 && it.start >= 0 && it.endInclusive in 1L..65535L
-        }
-        if (range == null) {
-            val first = minOf(budget, 256L * 1024)
-            if (!prefetchEntryPlaybackHead(context, listOf(target.copy(lengthBytes = first)), entryHead = true)) {
-                completed = false
-            } else if (budget > first) {
-                tail = target.copy(position = first, lengthBytes = budget - first)
+    suspend fun fetch(target: EntryPlaybackHeadTarget): Boolean =
+        allowed() && prefetchEntryPlaybackHead(context, listOf(target), entryHead = true)
+
+    // 返回后续需要补齐的范围；首段失败不再竞争后续带宽。
+    val heads = coroutineScope {
+        targets.map { target ->
+            async {
+                val video = target.url == tracks.videoUrl.trim()
+                val budget = if (video) videoBytes else AUDIO_BYTES
+                val v = if (video) tracks.cachedDashVideos.firstOrNull { it.getValidUrl() == target.url } else null
+                val a = if (!video) tracks.cachedDashAudios.firstOrNull { it.getValidUrl() == target.url } else null
+                val mirror = CdnUrlClassifier.collectOrderedDashBaseUrls(
+                    primaryUrl = target.url,
+                    baseUrl = v?.baseUrl ?: a?.baseUrl.orEmpty(),
+                    backupUrls = v?.backupUrl ?: a?.backupUrl,
+                    maxUrls = 2,
+                ).getOrNull(1)
+                val source = target.copy(mirrorUrl = mirror)
+                val range = parseCdnByteRange(v?.segmentBase?.indexRange ?: a?.segmentBase?.indexRange)
+                    ?.takeIf { card.resumeMs > 0 && it.start >= 0 && it.endInclusive in 1L..65535L }
+                val header = if (range != null) range.endInclusive + 1 else 0L
+                val position = if (range == null) {
+                    0L
+                } else {
+                    if (!fetch(source.copy(lengthBytes = header))) return@async null
+                    resumeOffset(context, source, range.start, range.length, card.resumeMs) ?: header
+                }
+                val first = minOf(budget - header, 256L * 1024)
+                if (!fetch(source.copy(position = position, lengthBytes = first))) return@async null
+                source.copy(position = position + first, lengthBytes = budget - header - first)
             }
-        } else {
-            val header = range.endInclusive + 1
-            if (!prefetchEntryPlaybackHead(context, listOf(target.copy(lengthBytes = header)), entryHead = true)) {
-                completed = false
-                continue
-            }
-            if (!allowed()) return false
-            val position = resumeOffset(context, target, range.start, range.length, card.resumeMs) ?: header
-            val segment = target.copy(position = position, lengthBytes = budget - header)
-            if (!prefetchEntryPlaybackHead(context, listOf(segment), entryHead = true)) completed = false
-        }
+        }.awaitAll()
     }
-    tail?.let {
-        if (!allowed() || !prefetchEntryPlaybackHead(context, listOf(it), entryHead = true)) completed = false
+    if (heads.any { it == null }) return false
+    // 点击后优先让播放器接管剩余字节，避免新的长写锁和播放请求重复下载。
+    val click = latestClick
+    if (click != null && click.matches(card) && SystemClock.elapsedRealtime() - click.time in 0L..1200L) {
+        android.util.Log.i("PaiPreload", "headReady=true tail=player")
+        return true
     }
-    return completed
+    return heads.filterNotNull().all { it.lengthBytes == 0L || fetch(it) }
 }
 
 @SuppressLint("UnsafeOptInUsageError")

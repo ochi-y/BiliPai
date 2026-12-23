@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -30,9 +31,28 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import java.util.Locale
+import kotlinx.coroutines.delay
+
+/** 只推迟提示，切换媒体或结束等待会直接取消计时，不阻塞取流、解码与首帧。 */
+@Composable
+internal fun rememberPlaybackLoadingVisible(
+    active: Boolean,
+    mediaKey: Any?,
+    cid: Long = 0L,
+    startup: Boolean = false,
+): Boolean {
+    if (!active) return false
+    var visible by remember(mediaKey, cid, startup) { mutableStateOf(false) }
+    LaunchedEffect(mediaKey, cid, startup) {
+        delay(if (startup) 300L else 180L)
+        visible = true
+    }
+    return visible
+}
 
 internal fun formatPlaybackNetworkSpeed(bytesPerSecond: Long?): String? {
     if (bytesPerSecond == null || bytesPerSecond <= 0L) return null
+    if (bytesPerSecond < 1024L) return "$bytesPerSecond B/s"
     val bytesPerKilobyte = 1024.0
     val bytesPerMegabyte = bytesPerKilobyte * 1024.0
     return if (bytesPerSecond < bytesPerMegabyte) {
@@ -60,9 +80,23 @@ internal fun rememberPlaybackNetworkSpeed(player: Player?): Long? {
                 totalBytesLoaded: Long,
                 bitrateEstimate: Long,
             ) {
-                if (bitrateEstimate > 0L) {
-                    bytesPerSecond = (bitrateEstimate / 8L).coerceAtLeast(1L)
-                }
+                // 带宽估值会跨视频复用，只展示本次传输样本的平均速率。
+                if (exoPlayer.playbackState != Player.STATE_BUFFERING) return
+                bytesPerSecond = if (totalLoadTimeMs > 0 && totalBytesLoaded > 0L) {
+                    totalBytesLoaded * 1_000L / totalLoadTimeMs
+                } else null
+            }
+
+            override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
+                if (state != Player.STATE_BUFFERING) bytesPerSecond = null
+            }
+
+            override fun onMediaItemTransition(
+                eventTime: AnalyticsListener.EventTime,
+                mediaItem: androidx.media3.common.MediaItem?,
+                reason: Int,
+            ) {
+                bytesPerSecond = null
             }
         }
         exoPlayer.addAnalyticsListener(listener)
@@ -128,7 +162,7 @@ internal fun formatPlayerLoadingText(
 ): String {
     val trimmed = label.trim()
     val base = if (trimmed.endsWith("...") || trimmed.endsWith("…")) trimmed else "$trimmed..."
-    val speedLabel = formatPlaybackNetworkSpeed(networkSpeedBytesPerSecond) ?: "0.00 KB/s"
+    val speedLabel = formatPlaybackNetworkSpeed(networkSpeedBytesPerSecond) ?: return base
     return "$base $speedLabel"
 }
 
@@ -192,5 +226,7 @@ internal fun PlayerBufferingIndicator(
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
-    if (buffering) BiliTvAnimatedBufferingIndicator(tint = tint, modifier = modifier, size = size)
+    if (rememberPlaybackLoadingVisible(buffering, player)) {
+        BiliTvAnimatedBufferingIndicator(tint = tint, modifier = modifier, size = size)
+    }
 }

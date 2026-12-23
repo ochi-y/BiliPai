@@ -32,6 +32,7 @@ import com.android.purebilibili.core.ui.motion.continuityTween
 import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
 import com.android.purebilibili.feature.video.ui.overlay.PlayerLoadingIndicator
+import com.android.purebilibili.feature.video.ui.overlay.rememberPlaybackLoadingVisible
 import com.android.purebilibili.feature.video.ui.section.resolveVideoPlayerRevealMotionSpec
 import kotlin.math.roundToInt
 
@@ -119,7 +120,7 @@ internal fun PortraitVideoCoverLayer(
                     )
                 }
             }
-            if (showBuffering) {
+            if (rememberPlaybackLoadingVisible(visible && showBuffering, cover, startup = true)) {
                 PlayerLoadingIndicator(
                     label = stringResource(R.string.w9v_loading_dots),
                     modifier = Modifier.align(Alignment.Center),

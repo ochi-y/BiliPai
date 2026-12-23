@@ -1226,9 +1226,8 @@ fun rememberVideoPlayerState(
                         com.android.purebilibili.core.player.PlayerVolumeController
                             .preferredVolumeSync()
                     }
-                    //  [重构] 不在此处调用 prepare()，因为还没有媒体源
-                    // prepare() 和 playWhenReady 将在 attachPlayer/loadVideo 设置媒体源后调用
-                    playWhenReady = !startPaused &&
+                    // 已装载首段时，先让 VM 校验分 P、账号和续播位置，再允许出声。
+                    playWhenReady = mediaItemCount == 0 && !startPaused &&
                         playbackSessionActive &&
                         playbackReturnState.resolveAutoPlay(bvid, cid, entryPlayIntent)
                 }

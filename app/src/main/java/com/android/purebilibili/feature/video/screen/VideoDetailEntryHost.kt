@@ -67,6 +67,19 @@ import com.android.purebilibili.data.repository.SharedContentRepository
 import kotlinx.coroutines.flow.first
 
 /** 滑入期间并行构造播放器、查详情、取流和进度；正式播放仍确认账号与分 P。 */
+internal class VideoClickWarmup {
+    private var job: kotlinx.coroutines.Job? = null
+
+    fun start(scope: CoroutineScope, context: Context, bvid: String, cid: Long) {
+        job?.cancel()
+        job = scope.launch(Dispatchers.IO) {
+            kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+                startVideoEntryMetadata(this, context, bvid, cid)
+            }
+        }
+    }
+}
+
 private fun startVideoEntryMetadata(scope: CoroutineScope, context: Context, bvid: String, cid: Long) {
     if (!bvid.startsWith("BV")) return
     val account = com.android.purebilibili.core.store.TokenManager.accountIdentity.value
@@ -101,23 +114,37 @@ internal fun rememberVideoDetailEntryPlayer(
     cid: Long,
     reuseAtEntry: Boolean,
     canPrepare: Boolean,
+    prebuffer: ((ExoPlayer) -> Unit)?,
+    onAbandon: (ExoPlayer) -> Unit,
 ): State<PendingResource<ExoPlayer>?> {
     val entryPlayer = remember(context, bvid, cid) {
         mutableStateOf<PendingResource<ExoPlayer>?>(null)
     }
     val prepareAllowed = rememberUpdatedState(canPrepare)
+    val latestPrebuffer = rememberUpdatedState(prebuffer)
+    val latestAbandon = rememberUpdatedState(onAbandon)
     LaunchedEffect(entryPlayer, reuseAtEntry) {
         if (reuseAtEntry || entryPlayer.value != null) return@LaunchedEffect
         snapshotFlow { prepareAllowed.value }.first { it }
-        startVideoEntryMetadata(this, context.applicationContext, bvid, cid)
+        // 普通点击在导航提交时已发起取流；其他入口保留原来的并行预热。
+        if (latestPrebuffer.value == null) startVideoEntryMetadata(this, context.applicationContext, bvid, cid)
         val pending = prepareVideoDetailPlayer(context)
+        var preparing = false
         try {
             // 构造期间页面可能已被覆盖，等会话重新可用再创建完整详情。
             if (!prepareAllowed.value) snapshotFlow { prepareAllowed.value }.first { it }
+            latestPrebuffer.value?.let { prepare ->
+                preparing = true
+                prepare(checkNotNull(pending.peek()))
+            }
             entryPlayer.value = pending
             awaitCancellation()
         } finally {
-            pending.dispose()
+            try {
+                if (preparing) pending.peek()?.let(latestAbandon.value)
+            } finally {
+                pending.dispose()
+            }
         }
     }
     return entryPlayer

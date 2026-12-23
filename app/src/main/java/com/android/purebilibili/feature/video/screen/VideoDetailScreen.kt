@@ -86,13 +86,6 @@ internal fun VideoDetailScreen(
         )
     }
     val entryStartMs = remember(bvid, cid) { android.os.SystemClock.elapsedRealtime() }
-    val pendingState = rememberVideoDetailEntryPlayer(
-        context = context,
-        bvid = bvid,
-        cid = cid,
-        reuseAtEntry = reuseAtEntry,
-        canPrepare = isVisible || isPlaybackSessionActive,
-    )
     val horizontalAdaptationEnabled = rememberVideoDetailHorizontalAdaptation(context)
     val appOrientationPolicy = com.android.purebilibili.core.util.LocalAppOrientationPolicy.current
     val effectiveHorizontalAdaptation =
@@ -124,7 +117,35 @@ internal fun VideoDetailScreen(
         fallbackDurationMillis = transitionEnterDurationMillis,
         navigationTransitionScope = navigation,
     )
-    // 滑入期间不订阅播放器就绪事件，结束时直接领取已准备的实例。
+    val viewModel: VideoPlaybackViewModel = viewModel()
+    // 入场只预备当前路由的媒体，不提前挂载评论、推荐或视频 Surface。
+    // 详情接管同一实例和进行中的请求，起播仍由页面的播放许可控制。
+    val earlyEntry = deferScreen && directPlayback && !ready && isPlaybackSessionActive &&
+        isVisible && !isReturningFromDetail && !keepLoadedContentForBackPreview && bvid.startsWith("BV")
+    val pendingState = rememberVideoDetailEntryPlayer(
+        context = context,
+        bvid = bvid,
+        cid = cid,
+        reuseAtEntry = reuseAtEntry,
+        canPrepare = isVisible || isPlaybackSessionActive,
+        prebuffer = if (!earlyEntry) null else { player ->
+            viewModel.initWithContext(context.applicationContext)
+            viewModel.setPlaybackStartAllowed(false)
+            viewModel.setRelatedPublicationAllowed(false)
+            player.playWhenReady = false
+            viewModel.attachPlayer(player)
+            viewModel.setPlaybackPreparationAllowed(true)
+            android.util.Log.i("PaiPreload", "entryPrepare entryMs=" +
+                (android.os.SystemClock.elapsedRealtime() - entryStartMs))
+            viewModel.loadVideo(
+                bvid = bvid, cid = cid, autoPlay = true,
+                fallbackResumePositionMs = resumePositionMsFromRoute,
+                linkStartPositionMs = linkStartPositionMs,
+                entryClickNs = entryCover.takeLoadClickNs(),
+            )
+        },
+        onAbandon = viewModel::abandonEntryPreparation,
+    )
     val pending = if (ready) pendingState.value else null
     if (!reuseAtEntry && pending == null) {
         VideoDetailOpeningPreview(
@@ -165,7 +186,6 @@ internal fun VideoDetailScreen(
             systemPipSupported = systemPipSupported,
         )
     }
-    val viewModel: VideoPlaybackViewModel = viewModel()
     val takePreparedPlayer = remember(pending) { pending?.let { it::take } }
     val visualWorkAllowed = LocalVisualWorkAllowed.current && isVisible && !keepLoadedContentForBackPreview
     CompositionLocalProvider(

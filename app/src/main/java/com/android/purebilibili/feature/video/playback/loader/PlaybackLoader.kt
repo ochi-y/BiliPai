@@ -18,7 +18,8 @@ internal data class PlaybackLoadConfig(
     val onVideoInfo: (ViewInfo) -> Unit = {},
     val videoInfoLoader: (suspend () -> Result<ViewInfo>)? = null,
     val playbackSpeed: Float? = null,
-    val onPlaybackSelectionReady: suspend (Long, PlaybackSelectionResult) -> Unit = { _, _ -> },
+    val onPlaybackSelectionReady: suspend (Long, PlaybackSelectionResult, Long?, Long) -> Unit = { _, _, _, _ -> },
+    val hasLocalResumeFallback: (Long) -> Boolean = { false },
     val onDataLoadStage: (PlaybackDataLoadStage) -> Unit = {},
 )
 
@@ -58,6 +59,7 @@ internal class PlaybackLoader(
                     onVideoInfo = config.onVideoInfo,
                     videoInfoLoader = config.videoInfoLoader,
                     onPlaybackSelectionReady = config.onPlaybackSelectionReady,
+                    hasLocalResumeFallback = config.hasLocalResumeFallback,
                     playbackSpeedOverride = config.playbackSpeed,
                     onDataLoadStage = config.onDataLoadStage
                 )

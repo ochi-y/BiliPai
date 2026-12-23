@@ -354,6 +354,24 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
         cancelNextContinuationPrewarm()
     }
 
+    /** 仅用于提前进入但尚未交给正式页面的实例。所有权和 release 留给入口。 */
+    @SuppressLint("UnsafeOptInUsageError")
+    internal fun abandonEntryPreparation(player: ExoPlayer) {
+        if (exoPlayer !== player) return
+        cancelPendingVideoLoad()
+        player.removeListener(playbackEndListener)
+        playbackUseCase.detachPlayer(player)
+        exoPlayer = null
+        playbackAudioSessionId.value = C.AUDIO_SESSION_ID_UNSET
+        playbackRecoveryGeneration++
+        playbackSourceRecoveryJob?.cancel()
+        cancelPlaybackStallRecovery()
+        setPlaybackPreparationAllowed(true)
+        setPlaybackStartAllowed(true)
+        setRelatedPublicationAllowed(true)
+        signalPlaybackTaskChanges()
+    }
+
     fun cancelRelatedPreload() {
         relatedPreloadJob?.cancel()
         relatedPreloadJob = null
@@ -2754,10 +2772,16 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
             "SUB_DBG loadVideo request resolved progressCid=$progressCid for request=${playbackRequest.bvid}/${playbackRequest.cid}"
         )
         val cachedPosition = playbackUseCase.getCachedPosition(playbackRequest.bvid, progressCid)
-        val requestedStartPositionMs = explicitStartPosition ?: resolveRequestedStartPositionMs(
-            cachedPositionMs = cachedPosition,
-            fallbackResumePositionMs = fallbackResumePositionMs
-        )
+        // 无分 P 入口的通用进度可能属于另一分 P，详情确认后始终以实际分 P 为准。
+        fun localPosition(part: Long): Long = if (part == progressCid) cachedPosition
+            else playbackUseCase.getCachedPosition(playbackRequest.bvid, part)
+
+        fun startPosition(part: Long, serverMs: Long?, durationMs: Long): Long {
+            if (explicitStartPosition != null) return explicitStartPosition
+            if (playbackRequest.ignoreSavedProgress) return 0L
+            val start = fallbackResumePositionMs.takeIf { it > 0L } ?: serverMs ?: localPosition(part)
+            return if (durationMs > 0L && start >= durationMs - 5_000L) 0L else start.coerceAtLeast(0L)
+        }
         clearInteractiveChoiceRuntime()
         onlineCountRequest.value = null
         val loadRequestContext = playbackSessionStore.beginLoadRequest(playbackRequest)
@@ -2833,6 +2857,19 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
             val preparationAccount = com.android.purebilibili.data.repository.videoPlaybackAccountScope()
 
             try {
+                // 显示和解码能力探测与设置读取并行，避免跨线程往返串行阻塞选流。
+                val capabilityContext = appContext
+                val sessionBlockedCodecs = playbackSessionStore.state.value.blockedVideoCodecs
+                val capabilities = async(Dispatchers.Default) {
+                    Triple(
+                        resolveEffectiveAv1Support(
+                            deviceSupportsAv1 = com.android.purebilibili.core.util.MediaUtils.isAv1SupportedForPlayback(capabilityContext),
+                            sessionBlockedCodecs = sessionBlockedCodecs,
+                        ),
+                        com.android.purebilibili.core.util.MediaUtils.isHdrSupported(capabilityContext),
+                        com.android.purebilibili.core.util.MediaUtils.isDolbyVisionSupported(capabilityContext),
+                    )
+                }
                 val loadPreferences = appContext?.let {
                     readPlaybackLoadPreferences(it, exoPlayer?.audioSessionId ?: C.AUDIO_SESSION_ID_UNSET)
                 }
@@ -2852,7 +2889,6 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                 //  [新增] 获取音频/视频偏好
                 val audioQualityPreference = loadPreferences?.routeAudioQuality ?: AUDIO_QUALITY_AUTO
                 val settingsCodecPreference = loadPreferences?.videoCodec ?: HEVC_CODEC_KEY
-                val sessionBlockedCodecs = playbackSessionStore.state.value.blockedVideoCodecs
                 val videoCodecPreference = resolveEffectiveVideoCodecPreference(
                     requestCodecOverride = playbackRequest.videoCodecOverride,
                     settingsCodecPreference = settingsCodecPreference,
@@ -2894,20 +2930,10 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                 com.android.purebilibili.core.util.Logger.d("VideoPlaybackViewModel", "📉 省流量模式(${dataSaverMode.label}): 限制画质为480P")
             }
 
-                val capabilityContext = appContext
                 val loadQuality = finalQuality
                 val playbackSpeed = exoPlayer?.playbackParameters?.speed ?: loadPreferences?.preferredPlaybackSpeed
                 // 设备/显示能力仅在当前请求内共享，提前准备与正式选流使用同一份结果。
-                val (isAv1Supported, isHdrSupported, isDolbyVisionSupported) = withContext(Dispatchers.Default) {
-                    Triple(
-                        resolveEffectiveAv1Support(
-                            deviceSupportsAv1 = com.android.purebilibili.core.util.MediaUtils.isAv1SupportedForPlayback(capabilityContext),
-                            sessionBlockedCodecs = sessionBlockedCodecs,
-                        ),
-                        com.android.purebilibili.core.util.MediaUtils.isHdrSupported(capabilityContext),
-                        com.android.purebilibili.core.util.MediaUtils.isDolbyVisionSupported(capabilityContext),
-                    )
-                }
+                val (isAv1Supported, isHdrSupported, isDolbyVisionSupported) = capabilities.await()
                 val loadConfig = PlaybackLoadConfig(
                     defaultQuality = loadQuality,
                     audioQualityPreference = audioQualityPreference,
@@ -2927,7 +2953,11 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                     },
                     // videoInfoDeferred publishes as soon as metadata arrives.
                     videoInfoLoader = { videoInfoDeferred.await() },
-                    onPlaybackSelectionReady = { preparedCid, selection ->
+                    hasLocalResumeFallback = { part ->
+                        playbackRequest.ignoreSavedProgress || fallbackResumePositionMs > 0L ||
+                            (part > 0L && localPosition(part) > 0L)
+                    },
+                    onPlaybackSelectionReady = { preparedCid, selection, serverPositionMs, durationMs ->
                         // 仅当前请求可暂停准备，等待入场期间仍可能离页、切片或切账号。
                         if (!shouldSkipPlayerPrepare && preparedCid > 0L) {
                             withContext(Dispatchers.Main.immediate) provisional@{
@@ -2950,7 +2980,7 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                                 provisionalAudioUrl = cdn.audioUrl
                                 provisionalSource = cdn.adaptiveDashSource
                                 playResolvedPlayback(cdn.playUrl, cdn.audioUrl, cdn.adaptiveDashSource,
-                                    if (ignoreSavedProgress) 0L else requestedStartPositionMs,
+                                    startPosition(preparedCid, serverPositionMs, durationMs),
                                     playWhenReady = false,
                                     cdnCacheKeysByUrl = cdn.cdnCacheKeysByUrl,
                                     mediaCid = preparedCid)
@@ -3042,17 +3072,7 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
 
                         // 🛠️ [修复] 检查是否已播放结束 (余量 < 5秒)
                         // 若上次已看完，则从头开始播放，避免立即触发 STATE_ENDED 导致循环跳转
-                        val videoDuration = result.duration
-                        var startPos = when {
-                            explicitStartPosition != null -> explicitStartPosition
-                            playbackRequest.ignoreSavedProgress -> 0L
-                            fallbackResumePositionMs > 0L -> fallbackResumePositionMs
-                            else -> loadResult.cachedPositionMs
-                        }
-                        if (explicitStartPosition == null && videoDuration > 0 && startPos >= videoDuration - 5000) {
-                             Logger.d("PlayerVM", "🛡️ Previous position at end ($startPos / $videoDuration), restarting from 0")
-                             startPos = 0
-                        }
+                        val startPos = startPosition(result.info.cid, result.serverPositionMs, result.duration)
 
                         // A timer may have expired while the media request was in flight.
                         if (refreshingMediaSource && loadAccount ==
@@ -3120,7 +3140,7 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                         )
 
                         pendingPlaybackResumeNotice = if (shouldAnnounceSavedPlaybackPosition(
-                                cachedPositionMs = loadResult.cachedPositionMs,
+                                cachedPositionMs = result.serverPositionMs ?: localPosition(result.info.cid),
                                 startPositionMs = startPos,
                                 fallbackResumePositionMs = fallbackResumePositionMs,
                                 ignoreSavedProgress = playbackRequest.ignoreSavedProgress,

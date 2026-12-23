@@ -6,6 +6,9 @@ internal class PendingResource<T : Any>(value: T, private val release: (T) -> Un
 
     val isAvailable: Boolean get() = pending != null
 
+    /** 借用期间仍由入口负责释放，只有 take 才转移所有权。 */
+    fun peek(): T? = pending
+
     fun take(): T? = pending.also { pending = null }
 
     fun dispose() {
