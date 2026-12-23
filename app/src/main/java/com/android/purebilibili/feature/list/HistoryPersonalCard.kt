@@ -207,6 +207,8 @@ internal fun HistoryPersonalCard(
     val transition = rememberPersonalCardVideoTransition(
         bvid = video.bvid,
         transitionEnabled = transitionEnabled && usesVideoTransition,
+        preloadCid = resolveHistoryPlaybackCid(video.cid, item),
+        resumeMs = resolveHistoryResumePositionMs(item),
         clipShape = coverShape,
         stacked = stacked,
     )

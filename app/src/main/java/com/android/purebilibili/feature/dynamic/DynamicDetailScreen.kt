@@ -651,11 +651,6 @@ fun DynamicDetailScreen(
                         },
                         onReply = { reply -> interactionViewModel.startCommentReply(reply) },
                         onLike = { reply -> likeComment(reply.rpid) },
-                        onHate = { reply ->
-                            interactionViewModel.hateComment(reply.rpid) { _, message ->
-                                showFeedback(message)
-                            }
-                        },
                         dynamicAuthorMid = state.item.modules.module_author?.mid ?: 0L,
                         currentUserMid = com.android.purebilibili.core.store.TokenManager.midCache,
                         onDelete = { reply ->
@@ -825,11 +820,6 @@ fun DynamicDetailScreen(
                         interactionViewModel.startCommentReply(reply)
                     },
                     onCommentLike = likeComment,
-                    onCommentHate = { rpid ->
-                        interactionViewModel.hateComment(rpid) { _, message ->
-                            showFeedback(message)
-                        }
-                    },
                     currentMid = com.android.purebilibili.core.store.TokenManager.midCache ?: 0L,
                     onDeleteComment = { rpid ->
                         interactionViewModel.deleteDynamicComment(rpid) { _, message ->

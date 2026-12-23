@@ -107,6 +107,8 @@ internal fun rememberPersonalCardVideoTransition(
     transitionEnabled: Boolean,
     clipShape: Shape,
     stacked: Boolean,
+    preloadCid: Long = 0L,
+    resumeMs: Long = 0L,
 ): PersonalCardVideoTransition {
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
@@ -116,6 +118,8 @@ internal fun rememberPersonalCardVideoTransition(
     val shellModifier = Modifier.videoCardSourceAnchor(
         bvid,
         clipShape,
+        preloadCid = preloadCid,
+        resumeMs = resumeMs,
         enabled = transitionEnabled && LocalVideoCardSourceTrackingEnabled.current,
         landingStyle = NavigationReturnLandingStyle.VIDEO_CARD,
         sourceLayout = if (stacked) {

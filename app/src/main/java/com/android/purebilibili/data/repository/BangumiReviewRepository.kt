@@ -88,14 +88,6 @@ object BangumiReviewRepository {
         }
     }
 
-    suspend fun dislikeReview(mediaId: Long, reviewId: Long): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
-            val csrf = TokenManager.csrfCache.orEmpty().ifBlank { error(localizedString(R.string.w11_please_login, "请先登录")) }
-            val response = NetworkModule.bangumiApi.dislikeBangumiReview(mediaId, reviewId = reviewId, csrf = csrf)
-            if (response.code != 0) error(response.message.ifBlank { localizedString(R.string.w11_op_failed, "操作失败") })
-        }
-    }
-
     suspend fun modifyShortReview(mediaId: Long, reviewId: Long, score: Int, content: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val csrf = TokenManager.csrfCache.orEmpty().ifBlank { error(localizedString(R.string.w11_please_login, "请先登录")) }

@@ -4627,7 +4627,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
 
     // --- 预加载下一个视频 ---
     fun getPrefetchVideo(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_PREFETCH_VIDEO] ?: false }.distinctUntilChanged()
+        .map { preferences -> preferences[KEY_PREFETCH_VIDEO] ?: true }.distinctUntilChanged()
 
     suspend fun setPrefetchVideo(context: Context, value: Boolean) {
         context.settingsDataStore.edit { preferences -> preferences[KEY_PREFETCH_VIDEO] = value }
@@ -5668,7 +5668,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             autoHighestQualityEnabled = preferences[KEY_AUTO_HIGHEST_QUALITY] ?: false,
             videoCodecPreference = preferences[KEY_VIDEO_CODEC] ?: "hev1",
             videoSecondCodecPreference = preferences[KEY_VIDEO_SECOND_CODEC] ?: "avc1",
-            dataSaverMode = DataSaverMode.fromValue(preferences[KEY_DATA_SAVER_MODE] ?: DataSaverMode.MOBILE_ONLY.value),
+            dataSaverMode = DataSaverMode.fromValue(preferences[KEY_DATA_SAVER_MODE] ?: DataSaverMode.OFF.value),
             defaultAudioQuality = preferences[com.android.purebilibili.core.store.player.defaultAudioQualityPreferenceKey] ?: com.android.purebilibili.core.store.player.DEFAULT_AUDIO_QUALITY_FOLLOW_LAST,
             superIslandMediaShareEnabled = preferences[KEY_SUPER_ISLAND_MEDIA_SHARE_ENABLED] ?: true,
         )
@@ -6500,14 +6500,14 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         }?.let { localizedString(it, defaultDescription) } ?: defaultDescription
 
     companion object {
-            fun fromValue(value: Int): DataSaverMode = entries.find { it.value == value } ?: MOBILE_ONLY
+            fun fromValue(value: Int): DataSaverMode = entries.find { it.value == value } ?: OFF
         }
     }
 
     // --- 省流量模式设置 ---
     fun getDataSaverMode(context: Context): Flow<DataSaverMode> = context.settingsDataStore.data
         .map { preferences -> 
-            DataSaverMode.fromValue(preferences[KEY_DATA_SAVER_MODE] ?: DataSaverMode.MOBILE_ONLY.value)
+            DataSaverMode.fromValue(preferences[KEY_DATA_SAVER_MODE] ?: DataSaverMode.OFF.value)
         }.distinctUntilChanged()
 
     suspend fun setDataSaverMode(context: Context, mode: DataSaverMode) {
@@ -6522,7 +6522,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     //  同步读取省流量模式
     fun getDataSaverModeSync(context: Context): DataSaverMode {
         val value = context.getSharedPreferences("data_saver", Context.MODE_PRIVATE)
-            .getInt("mode", DataSaverMode.MOBILE_ONLY.value)
+            .getInt("mode", DataSaverMode.OFF.value)
         return DataSaverMode.fromValue(value)
     }
 

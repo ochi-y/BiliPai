@@ -68,7 +68,6 @@ import com.android.purebilibili.app.LocalStatusBarScrollToTopEnabled
 import com.android.purebilibili.core.ui.components.LocalAppGlassMenuActive
 import com.android.purebilibili.feature.video.player.isXiaomiHyperIslandDevice
 import com.android.purebilibili.feature.article.ArticleDetailScreen
-import com.android.purebilibili.feature.home.components.LinkedDockPhase
 import com.android.purebilibili.feature.home.HomeVideoClickRequest
 import com.android.purebilibili.feature.home.HomeCategory
 import com.android.purebilibili.feature.home.PopularSubCategory
@@ -182,7 +181,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.CompositionLocalProvider
@@ -191,7 +189,7 @@ import com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource
 import com.android.purebilibili.core.ui.LocalSetBottomBarVisible
 import com.android.purebilibili.core.ui.LocalBottomBarVisible
 import com.android.purebilibili.core.ui.LocalBottomBarContentPadding
-import com.android.purebilibili.core.ui.rememberAppBottomBarContentPadding
+import com.android.purebilibili.core.ui.appBottomBarContentPadding
 import com.android.purebilibili.core.ui.LocalGlobalWallpaperBackdropVisible
 import com.android.purebilibili.core.ui.motion.emphasizedEnterTween
 import com.android.purebilibili.core.ui.motion.emphasizedExitTween
@@ -214,7 +212,6 @@ import com.android.purebilibili.feature.home.components.LiquidGlassRenderConfig
 import com.android.purebilibili.feature.home.components.LocalLiquidGlassRenderConfig
 import com.android.purebilibili.feature.home.components.LocalVerticalPhoneDockSpace
 import com.android.purebilibili.feature.home.components.VerticalPhoneDockSpace
-import com.android.purebilibili.feature.home.components.resolveVerticalPhoneDockWidth
 import com.android.purebilibili.feature.home.components.resolveLiquidGlassTuning
 import com.android.purebilibili.feature.profile.shouldShowProfileHistoryService
 import com.android.purebilibili.core.store.AppNavigationSettings
@@ -482,9 +479,6 @@ fun AppNavigation(
     val videoTransitionRealtimeBlurEnabled by remember(context) {
         SettingsManager.getVideoTransitionRealtimeBlurEnabled(context)
     }.collectAsStateWithLifecycle(initialValue = false)
-    val isBottomBarBlurEnabled = appearance.bottomBarBlurEnabled
-    val bottomBarLabelMode = appearance.bottomBarLabelMode
-    val isBottomBarFloating = appearance.bottomBarFloating
     val showUpBadges by remember(context) { SettingsManager.getHomeUpBadgesVisible(context) }
         .collectAsStateWithLifecycle(initialValue = false)
     val showUpAvatars by remember(context) { SettingsManager.getHomeUpAvatarsVisible(context) }
@@ -707,6 +701,12 @@ fun AppNavigation(
         }
         var accountSessionRefreshGeneration by rememberSaveable { mutableIntStateOf(0) }
         val currentNavigation3Key = navigation3BackStack.lastOrNull()
+        com.android.purebilibili.feature.video.playback.policy.VisibleVideoPreloadHost(
+            active = hostWindowFocused && hostWindowResumed && !isInPipMode &&
+                !hasPendingExternalNavigation && currentNavigation3Key !is BiliPaiNavKey.Live &&
+                currentNavigation3Key !is BiliPaiNavKey.BangumiPlayer,
+            playingBvid = (currentNavigation3Key as? BiliPaiNavKey.VideoDetail)?.bvid,
+        )
         val currentRoute = currentNavigation3Key?.toLegacyRoute()
         com.android.purebilibili.feature.message.ForegroundMessageSyncHost(
             messagePageOpen = currentRoute == ScreenRoutes.Inbox.route ||
@@ -822,7 +822,6 @@ fun AppNavigation(
                 bottomRoute = visibleBottomBarItems.getOrNull(mainBottomPagerState.settledPage)?.route.orEmpty(),
             )
         }
-        val bottomPagerDraggingProvider = remember { { false } }
         val bottomPagerSaveableStateHolder = key(memoryRecovery.snapshot?.savedAtMs) {
             rememberSaveableStateHolder()
         }
@@ -928,22 +927,14 @@ fun AppNavigation(
         val bottomBarItemColors = appNavigationSettings.bottomBarItemColors
         val bottomBarItemLabels = appNavigationSettings.bottomBarItemLabels
 
-        val phoneDockPlacement = resolveDockPlacementForLayout(
-            windowSizeClass = windowSizeClass,
-            foldPosture = appWindowAdaptiveInfo.posture,
-            requestedPlacement = appNavigationSettings.phoneDockPlacement,
-        )
+        val phoneDockPlacement = PhoneDockPlacement.Horizontal
         val useSideNavigation = shouldUseSidebarNavigationForLayout(
             windowSizeClass = windowSizeClass,
             tabletUseSidebar = appNavigationSettings.tabletUseSidebar,
             foldPosture = appWindowAdaptiveInfo.posture,
             dockPlacement = phoneDockPlacement,
         )
-        val verticalDockSpace = remember(phoneDockPlacement, bottomBarLabelMode, useSideNavigation) {
-            if (phoneDockPlacement == PhoneDockPlacement.Horizontal || useSideNavigation) null
-            else VerticalPhoneDockSpace(phoneDockPlacement, resolveVerticalPhoneDockWidth(bottomBarLabelMode))
-        }
-        val usesFloatingDock = isBottomBarFloating || phoneDockPlacement != PhoneDockPlacement.Horizontal
+        val verticalDockSpace: VerticalPhoneDockSpace? = null
         // 独立听视频横条按实际内容区定位，随侧栏展开、收起与窗口变化重新测量。
         // 宽度仅在测量阶段读取，玻璃、MD3 与 Miuix 共用相同的避让边界。
         var navigationContentWidthPx by remember { mutableIntStateOf(0) }
@@ -2060,6 +2051,7 @@ fun AppNavigation(
             fromExternalLink: Boolean,
             onNavigationCommitted: (() -> Unit)?,
         ) {
+            com.android.purebilibili.feature.video.playback.policy.prioritizeVideoClick(bvid, cid)
             // 统一兜底：调用方没有显式给出竖屏结论时，用列表预取缓存补全。
             // 这样所有入口（首页/搜索/历史/UP/动态/赛事/收藏…）都不必逐个传参。
             val navigationVertical = initialVertical ||
@@ -2352,14 +2344,6 @@ fun AppNavigation(
             activeBottomTabRoute = activeBottomTabRoute,
             cardTransitionEnabled = cardTransitionEnabled
         )
-        val bottomBarMountGate = shouldShowBottomBarForNavigation(
-            activeRoute = bottomBarMountRoute,
-            visibleBottomBarRoutes = visibleBottomBarRoutes,
-            useSideNavigation = useSideNavigation,
-            shouldHideBottomBarOnTablet = shouldHideBottomBarOnTablet,
-            shouldDeferReveal = false,
-            isChildWindow = isChildWindow,
-        )
         val sideBarRouteGate = shouldShowBottomBarForNavigation(
             activeRoute = bottomBarMountRoute,
             visibleBottomBarRoutes = visibleBottomBarRoutes,
@@ -2419,35 +2403,21 @@ fun AppNavigation(
             isBottomBarVisible = true
         }
 
-        // 最终决定是否显示：
-        // - 必须是用户配置的可见主入口页面
-        // - 不是侧边栏模式
-        // - 不是故事模式
-        // - 且 (模式为始终显示 OR (模式为向下浏览时隐藏 AND 当前状态为可见))
-        // - 且 模式不是永久隐藏
-        val dockState = rememberAppNavigationDockState(
-            feedPaneVisible = feedPaneVisible,
-            showBottomBar = showBottomBar,
-            driveBottomBarByProgress = driveBottomBarByProgress,
-            videoCardSourceChromeVisible = videoCardSourceChromeVisible,
-            bottomBarVisibilityMode = bottomBarVisibilityMode,
-            isBottomBarVisible = isBottomBarVisible,
-            currentBottomNavItem = currentBottomNavItem,
-            bottomBarMountGate = bottomBarMountGate,
-            useSideNavigation = useSideNavigation,
-            usesFloatingDock = usesFloatingDock,
-            hasBottomBarUiSkinDecoration = false,
-            phoneDockPlacement = phoneDockPlacement,
-            onBrandFeedbackBottomInsetChanged = onBrandFeedbackBottomInsetChanged,
+        // 固定栏随主页面挂载。转场仍由导航宿主负责，不叠加底栏自身的显隐动画。
+        val bottomBarCanMount = feedPaneVisible && showBottomBar &&
+            (driveBottomBarByProgress || videoCardSourceChromeVisible) &&
+            resolveBottomBarVisibleForMode(bottomBarVisibilityMode, isBottomBarVisible)
+        val bottomBarReservesSpace = bottomBarCanMount && !driveBottomBarByProgress
+        val bottomBarContentPadding = appBottomBarContentPadding(
+            navigationBarsBottom = WindowInsets.navigationBarsIgnoringVisibility
+                .asPaddingValues().calculateBottomPadding(),
+            reserveBottomBar = bottomBarReservesSpace,
         )
-        var linkedDockPhase by dockState.linkedDockPhaseState
-        val scrollOffsetState = dockState.scrollOffsetState
-        val finalBottomBarVisible = dockState.finalBottomBarVisible
-        val collapseLinkedPlaybackDock = dockState.collapseLinkedPlaybackDock
-        val bottomBarVisibilityState = dockState.bottomBarVisibilityState
-        val bottomBarCanMount = dockState.bottomBarCanMount
-        val bottomBarReservesSpace = dockState.bottomBarReservesSpace
-        val bottomBarContentPadding = dockState.bottomBarContentPadding
+        val latestBrandFeedbackInsetCallback by rememberUpdatedState(onBrandFeedbackBottomInsetChanged)
+        LaunchedEffect(bottomBarContentPadding) {
+            latestBrandFeedbackInsetCallback(bottomBarContentPadding)
+        }
+        val scrollOffsetState = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
 
         val setBottomBarVisible: (Boolean) -> Unit = remember {
             bottomBarSetter@{ visible: Boolean ->
@@ -2703,11 +2673,6 @@ fun AppNavigation(
             bulletinController = bulletinController,
             navigationBackdropCaptureEnabled = navigationBackdropCaptureEnabled,
             bottomDockGlassEnabled = bottomBarHomeSettings.bottomDockGlassEnabled,
-            isBottomBarBlurEnabled = isBottomBarBlurEnabled,
-            videoCardTransitionClock = videoCardTransitionClock,
-            bottomBarCanMount = bottomBarCanMount,
-            driveBottomBarByProgress = driveBottomBarByProgress,
-            bottomBarVisibilityState = bottomBarVisibilityState,
             isVideoDetailDestination = isVideoDetailDestination,
             videoCardChromeExposure = videoCardChromeExposure,
             floatingBackdropDemand = floatingBackdropDemand,
@@ -2739,7 +2704,7 @@ fun AppNavigation(
             onPushKey = ::pushNavigation3Key,
             onPushTarget = ::pushNavigation3Target,
             setBottomBarVisible = setBottomBarVisible,
-            bottomBarVisible = finalBottomBarVisible && !driveBottomBarByProgress,
+            bottomBarVisible = bottomBarReservesSpace,
             bottomBarContentPadding = bottomBarContentPadding,
             verticalDockSpace = verticalDockSpace.takeIf { bottomBarReservesSpace },
             globalWallpaperEnabled = globalWallpaperEnabled,
@@ -3021,17 +2986,6 @@ fun AppNavigation(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(if (recordBottomBarBackdrop) bottomBarBackdropSource?.modifier ?: Modifier else Modifier)
-                        // [Fix] 将内容标记为全局底栏模糊的源
-                        // 必须添加 hazeSource，否则底栏的 hazeEffect 无法获取背景内容，导致模糊失效
-                        .then(
-                            if (navigationBackdropCaptureEnabled && isBottomBarBlurEnabled && false &&
-                                (!isVideoDetailDestination || recordBottomBarBackdrop)
-                            ) {
-                                Modifier
-                            } else {
-                                Modifier
-                            }
-                        )
                 ) {
                     DepthSyncedGlobalHomeWallpaperBackdrop(
                         wallpaperUri = globalHomeWallpaperUri,
@@ -5150,14 +5104,11 @@ fun AppNavigation(
                                 shouldShowMainHostBottomBar() &&
                                     bottomBarVisibilityMode != SettingsManager.BottomBarVisibilityMode.ALWAYS_HIDDEN
                             }
-                            val mainHostBottomBarContentPadding = rememberAppBottomBarContentPadding(
+                            val mainHostBottomBarContentPadding = appBottomBarContentPadding(
                                 navigationBarsBottom = WindowInsets.navigationBarsIgnoringVisibility
                                     .asPaddingValues()
                                     .calculateBottomPadding(),
                                 reserveBottomBar = mainHostBottomBarVisible,
-                                isBottomBarFloating = usesFloatingDock,
-                                hasUiSkinDecoration = false,
-                                isVerticalDock = phoneDockPlacement != PhoneDockPlacement.Horizontal,
                             )
                             CompositionLocalProvider(
                                 LocalBottomBarVisible provides mainHostBottomBarVisible,
@@ -5616,8 +5567,6 @@ fun AppNavigation(
             ) {
             if (bottomBarCanMount) {
                 AppNavigationBottomBarDock(
-                    context = context,
-                    coroutineScope = coroutineScope,
                     bottomBarAlignment = bottomBarAlignment,
                     companionFeedWidth = companionFeedWidth,
                     companionSessionVisible = companionSessionVisible,
@@ -5625,41 +5574,12 @@ fun AppNavigation(
                     companionPaneState = companionPaneState,
                     driveBottomBarByProgress = driveBottomBarByProgress,
                     depthProgressProvider = { videoCardTransitionClock.depthProgress() },
-                    bottomBarVisibilityState = bottomBarVisibilityState,
-                    isReturningFromDetail = navigation3ReturnSession.isReturningFromDetail,
-                    navMotionSpec = navMotionSpec,
-                    finalBottomBarVisible = finalBottomBarVisible,
-                    isBottomBarBlurEnabled = isBottomBarBlurEnabled,
-                    bottomBarBackdrop = bottomBarBackdrop,
-                    liquidGlassRenderConfig = liquidGlassRenderConfig,
-                    isBottomBarFloating = isBottomBarFloating,
-                    phoneDockPlacement = phoneDockPlacement,
-                    isBookPosture = appWindowAdaptiveInfo.posture == com.android.purebilibili.core.util.AppFoldPosture.Book,
                     currentBottomNavItem = currentBottomNavItem,
                     onNavItemClick = handleNavItemClick,
                     homeScrollChannel = homeScrollChannel,
                     dynamicScrollChannel = dynamicScrollChannel,
-                    onSearchClick = { requestSearchFromBottomBar() },
-                    onSearchKeywordSubmit = submitBottomBarSearchKeyword,
-                    bottomBarSearchSuggestionEnabled = bottomBarSearchAutocompleteEnabled,
-                    bottomBarSearchLaunchKey = bottomBarSearchLaunchKey,
-                    bottomBarLabelMode = bottomBarLabelMode,
                     visibleBottomBarItems = visibleBottomBarItems,
-                    bottomBarItemColors = bottomBarItemColors,
-                    bottomBarItemLabels = bottomBarItemLabels,
                     dynamicUnreadDisplay = dynamicUnreadDisplay,
-                    bottomBarHomeSettings = bottomBarHomeSettings,
-                    isPagerTransitionRunning = bottomPagerRenderBudget.isTransitionRunning,
-                    isFeedScrollInProgress = homeFeedScrollInProgressState.value,
-                    collapseLinkedPlaybackDock = collapseLinkedPlaybackDock,
-                    mainBottomPagerState = mainBottomPagerState,
-                    bottomPagerDraggingProvider = bottomPagerDraggingProvider,
-                    bottomBarUiSkinDecoration = null,
-                    linkedDockPhase = linkedDockPhase,
-                    onLinkedDockPhaseChange = { linkedDockPhase = it },
-                    isTopLevelDestination = currentNavigation3Key == BiliPaiNavKey.MainHost,
-                    isBottomBarSearchSelected = isBottomBarSearchSelected,
-                    canToggleSidebar = windowSizeClass.shouldUseSideNavigation,
                 )
             }
             }
@@ -6516,93 +6436,6 @@ private fun rememberAppNavigationScrollChannels(): AppNavigationScrollChannels =
 }
 
 @androidx.compose.runtime.Stable
-private class AppNavigationDockState(
-    val linkedDockPhaseState: MutableState<LinkedDockPhase>,
-    val scrollOffsetState: androidx.compose.runtime.MutableFloatState,
-    val finalBottomBarVisible: Boolean,
-    val collapseLinkedPlaybackDock: Boolean,
-    val bottomBarVisibilityState: MutableTransitionState<Boolean>,
-    val bottomBarCanMount: Boolean,
-    val bottomBarReservesSpace: Boolean,
-    val bottomBarContentPadding: androidx.compose.ui.unit.Dp,
-)
-
-@Composable
-private fun rememberAppNavigationDockState(
-    feedPaneVisible: Boolean,
-    showBottomBar: Boolean,
-    driveBottomBarByProgress: Boolean,
-    videoCardSourceChromeVisible: Boolean,
-    bottomBarVisibilityMode: SettingsManager.BottomBarVisibilityMode,
-    isBottomBarVisible: Boolean,
-    currentBottomNavItem: BottomNavItem,
-    bottomBarMountGate: Boolean,
-    useSideNavigation: Boolean,
-    usesFloatingDock: Boolean,
-    hasBottomBarUiSkinDecoration: Boolean,
-    phoneDockPlacement: PhoneDockPlacement,
-    onBrandFeedbackBottomInsetChanged: (androidx.compose.ui.unit.Dp) -> Unit,
-): AppNavigationDockState {
-    val linkedDockPhaseState = rememberSaveable { mutableStateOf(LinkedDockPhase.Expanded) }
-    val scrollOffsetState = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    val finalBottomBarVisible = feedPaneVisible &&
-        showBottomBar && (driveBottomBarByProgress || videoCardSourceChromeVisible) &&
-        resolveBottomBarVisibleForMode(
-            mode = bottomBarVisibilityMode,
-            scrollVisible = isBottomBarVisible,
-        )
-    val collapseLinkedPlaybackDock by remember(
-        isBottomBarVisible,
-        currentBottomNavItem,
-        scrollOffsetState,
-        bottomBarVisibilityMode,
-    ) {
-        derivedStateOf {
-            bottomBarVisibilityMode != SettingsManager.BottomBarVisibilityMode.SCROLL_HIDE &&
-                (!isBottomBarVisible ||
-                    (currentBottomNavItem in setOf(BottomNavItem.DYNAMIC, BottomNavItem.LIVE) && scrollOffsetState.floatValue > 50f))
-        }
-    }
-    val bottomBarVisibilityState = remember { MutableTransitionState(finalBottomBarVisible) }
-    bottomBarVisibilityState.targetState = finalBottomBarVisible
-    val bottomBarCanMount =
-        feedPaneVisible &&
-            bottomBarVisibilityMode != SettingsManager.BottomBarVisibilityMode.ALWAYS_HIDDEN &&
-            (
-                bottomBarMountGate ||
-                    driveBottomBarByProgress ||
-                    bottomBarVisibilityState.currentState ||
-                    bottomBarVisibilityState.targetState
-            )
-    val bottomBarReservesSpace = bottomBarCanMount &&
-        !driveBottomBarByProgress &&
-        (bottomBarVisibilityState.currentState || bottomBarVisibilityState.targetState)
-    val bottomBarContentPadding = rememberAppBottomBarContentPadding(
-        navigationBarsBottom = WindowInsets.navigationBarsIgnoringVisibility
-            .asPaddingValues()
-            .calculateBottomPadding(),
-        reserveBottomBar = bottomBarReservesSpace && !useSideNavigation,
-        isBottomBarFloating = usesFloatingDock,
-        hasUiSkinDecoration = hasBottomBarUiSkinDecoration,
-        isVerticalDock = phoneDockPlacement != PhoneDockPlacement.Horizontal,
-    )
-    val latestBrandFeedbackInsetCallback by androidx.compose.runtime.rememberUpdatedState(onBrandFeedbackBottomInsetChanged)
-    LaunchedEffect(bottomBarContentPadding) {
-        latestBrandFeedbackInsetCallback(bottomBarContentPadding)
-    }
-    return AppNavigationDockState(
-        linkedDockPhaseState = linkedDockPhaseState,
-        scrollOffsetState = scrollOffsetState,
-        finalBottomBarVisible = finalBottomBarVisible,
-        collapseLinkedPlaybackDock = collapseLinkedPlaybackDock,
-        bottomBarVisibilityState = bottomBarVisibilityState,
-        bottomBarCanMount = bottomBarCanMount,
-        bottomBarReservesSpace = bottomBarReservesSpace,
-        bottomBarContentPadding = bottomBarContentPadding,
-    )
-}
-
-@androidx.compose.runtime.Stable
 private class AppNavigationCompanionPaneState(
     val companionVideoDetailKeyState: MutableState<BiliPaiNavKey.VideoDetail?>,
     val companionPlaybackIdentityState: MutableState<Pair<String, Long>?>,
@@ -6747,11 +6580,6 @@ private fun rememberAppNavigationBottomBarBackdropState(
     bulletinController: com.android.purebilibili.core.ui.components.AppBulletinController?,
     navigationBackdropCaptureEnabled: Boolean,
     bottomDockGlassEnabled: Boolean,
-    isBottomBarBlurEnabled: Boolean,
-    videoCardTransitionClock: com.android.purebilibili.core.ui.transition.VideoCardTransitionClock,
-    bottomBarCanMount: Boolean,
-    driveBottomBarByProgress: Boolean,
-    bottomBarVisibilityState: MutableTransitionState<Boolean>,
     isVideoDetailDestination: Boolean,
     videoCardChromeExposure: VideoCardTransitionExposure,
     floatingBackdropDemand: com.android.purebilibili.core.ui.blur.FloatingChromeBackdropDemand,
@@ -6769,25 +6597,12 @@ private fun rememberAppNavigationBottomBarBackdropState(
         bulletinBlurAllowed
     val navigationGlassEnabled = bottomDockGlassEnabled
     val shouldCaptureBottomBarBackdrop = navigationBackdropCaptureEnabled &&
-        (navigationGlassEnabled || isBottomBarBlurEnabled || bulletinGlassEnabled)
-    val bottomBarHasCardReveal by remember(videoCardTransitionClock) {
-        derivedStateOf {
-            resolveVideoCardTransitionChromeReveal(videoCardTransitionClock.depthProgress()) > 0f
-        }
-    }
-    val hasBottomBarBackdropConsumer = bottomBarCanMount &&
-        (!driveBottomBarByProgress || bottomBarHasCardReveal) &&
-        (bottomBarVisibilityState.currentState || bottomBarVisibilityState.targetState ||
-            !bottomBarVisibilityState.isIdle)
+        (navigationGlassEnabled || bulletinGlassEnabled)
     val recordBottomBarBackdrop = com.android.purebilibili.core.ui.transition.shouldRecordVideoCardFloatingBackdrop(
         liquidGlassEnabled = navigationGlassEnabled,
         isVideoDetailDestination = isVideoDetailDestination,
         exposure = videoCardChromeExposure,
-        hasBottomBarConsumer = hasBottomBarBackdropConsumer &&
-            com.android.purebilibili.core.ui.transition.bottomDockNeedsBackdrop(
-                dockGlass = bottomDockGlassEnabled,
-                dockBlur = isBottomBarBlurEnabled,
-            ),
+        hasBottomBarConsumer = false,
         hasFloatingConsumer = floatingBackdropDemand.isRequired,
     )
     val rasterizeNavigationBackdrop =

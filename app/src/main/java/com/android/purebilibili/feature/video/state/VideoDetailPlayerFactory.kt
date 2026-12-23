@@ -64,6 +64,7 @@ private data class BuiltVideoDetailPlayer(
 
 /** 构造与页面接管分开；播放器操作及事件仍绑定主线程 Looper。 */
 internal fun createVideoDetailPlayer(context: Context): ExoPlayer {
+    takeStandby()?.take()?.let { return it }
     val built = buildVideoDetailPlayerRaw(context)
     built.player.setPlaybackSpeed(built.playbackSpeed)
     return VideoDecoderDiagnostics.attach(built.player, built.preferHardware, context)
@@ -113,7 +114,32 @@ private fun buildVideoDetailPlayerRaw(context: Context): BuiltVideoDetailPlayer 
 }
 
 /** 调用方持有未交接资源；取消创建也等待构造结束并在主线程释放。 */
-internal suspend fun prepareVideoDetailPlayer(context: Context): PendingResource<ExoPlayer> {
+// 主线程独占一个无媒体源、无音频焦点的空闲实例，任何卡片都可接管。
+private var standby: PendingResource<ExoPlayer>? = null
+
+internal suspend fun holdStandbyPlayer(context: Context) {
+    if (standby != null) return
+    val pending = constructDetailPlayer(context)
+    standby = pending
+    try {
+        kotlinx.coroutines.awaitCancellation()
+    } finally {
+        if (standby === pending) {
+            standby = null
+            pending.dispose()
+        }
+    }
+}
+
+private fun takeStandby(): PendingResource<ExoPlayer>? = standby?.also {
+    standby = null
+    android.util.Log.i("PaiPreload", "standby claimed")
+}
+
+internal suspend fun prepareVideoDetailPlayer(context: Context): PendingResource<ExoPlayer> =
+    takeStandby() ?: constructDetailPlayer(context)
+
+private suspend fun constructDetailPlayer(context: Context): PendingResource<ExoPlayer> {
     val appContext = context.applicationContext
     var created: BuiltVideoDetailPlayer? = null
     var handedOff = false

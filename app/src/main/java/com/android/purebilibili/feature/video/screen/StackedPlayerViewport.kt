@@ -76,6 +76,7 @@ internal fun rememberStackedPlayer(
         rememberAppPlayerChromeProfile().tabPresentation, LocalAppThemeConfig.current.liquidGlassEnabled,
     )
     val motion = rememberInlinePlayerCollapseMotion(
+        pausedThread = false,
         collapseState = scroll.collapse,
         expandedHeight = collapse.expandedViewportHeight,
         collapseRangePx = collapse.collapseRangePx,

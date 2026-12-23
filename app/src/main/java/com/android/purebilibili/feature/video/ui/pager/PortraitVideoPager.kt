@@ -698,8 +698,8 @@ fun PortraitVideoPager(
             )
         },
     )
-    val portraitWifiAvailable by remember(context) { portraitWifiAvailability(context.applicationContext) }
-        .collectAsStateWithLifecycle(initialValue = false)
+    val saver = remember(context) { com.android.purebilibili.core.store.DataSaverState.get(context) }
+    val portraitPreloadAllowed = prefetchVideoEnabled && saver.preloadNetwork.value != null
     // Align portrait pager playurl qn with detail-page playable default (Wi‑Fi / VIP / auto-highest).
     // 默认画质解析含 SP 与 ConnectivityManager 读取,不能在组合期同步执行;
     // 先以 0 占位,首个播放请求由占位守卫挡下,待解析完成后补发。
@@ -1027,11 +1027,11 @@ fun PortraitVideoPager(
     }
     val portraitPreferredCodec by viewModel.videoCodecPreference.collectAsStateWithLifecycle()
     val portraitSecondPreferredCodec by viewModel.videoSecondCodecPreference.collectAsStateWithLifecycle()
-    val wifiPreloadQueue = remember(exoPlayer, portraitMediaSourceFactory, portraitPlaybackCdnPlugin) {
-        PortraitWifiPreloadQueue(context.applicationContext, exoPlayer, portraitMediaSourceFactory, portraitPlaybackCdnPlugin)
+    val preloadQueue = remember(exoPlayer, portraitMediaSourceFactory, portraitPlaybackCdnPlugin) {
+        PortraitVideoPreloadQueue(context.applicationContext, exoPlayer, portraitMediaSourceFactory, portraitPlaybackCdnPlugin)
     }
     var portraitPreloadSpeed by remember(exoPlayer) { mutableFloatStateOf(exoPlayer.playbackParameters.speed) }
-    DisposableEffect(exoPlayer, wifiPreloadQueue) {
+    DisposableEffect(exoPlayer, preloadQueue) {
         val listener = object : Player.Listener {
             override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
                 portraitPreloadSpeed = playbackParameters.speed
@@ -1040,7 +1040,7 @@ fun PortraitVideoPager(
         exoPlayer.addListener(listener)
         onDispose {
             exoPlayer.removeListener(listener)
-            wifiPreloadQueue.close()
+            preloadQueue.close()
         }
     }
 
@@ -1048,7 +1048,7 @@ fun PortraitVideoPager(
     if (!useSharedPlayer) {
         DisposableEffect(exoPlayer) {
             onDispose {
-                wifiPreloadQueue.close()
+                preloadQueue.close()
                 exoPlayer.release()
             }
         }
@@ -1456,13 +1456,13 @@ fun PortraitVideoPager(
         val useEntryPosition = (seekResumeMs ?: 0L) == 0L && applyInitialSeekOnFirstPage &&
             entryStartPositionMs > 0L && !hasConsumedInitialSeek
         val plannedPositionMs = if (useEntryPosition) entryStartPositionMs else seekResumeMs ?: 0L
-        val preparedPlayback = if (!forceReload && portraitWifiAvailable && targetAudioLanguage == null) {
-            wifiPreloadQueue.claim(
+        val preparedPlayback = if (!forceReload && portraitPreloadAllowed && targetAudioLanguage == null) {
+            preloadQueue.claim(
                 playbackIdentity, targetQuality, targetAudioQuality, exoPlayer.playbackParameters.speed,
                 targetCodec, targetSecondCodec, portraitCdnPreference,
             )
         } else null
-        if (preparedPlayback == null) wifiPreloadQueue.clear(force = true)
+        if (preparedPlayback == null) preloadQueue.clear(force = true)
 
         activeLoadGeneration += 1
         val requestGeneration = activeLoadGeneration
@@ -1506,7 +1506,7 @@ fun PortraitVideoPager(
         renderedFirstFrameGeneration = -1
 
         if (fromPlaybackEnd && preparedPlayback == null) {
-            // Wi-Fi 预加载可能让播放器在上一条片尾暂停，取地址时也要能接收暂停指令。
+            // 视频预加载可能让播放器在上一条片尾暂停，取地址时也要能接收暂停指令。
             exoPlayer.playWhenReady = resumePlayback
         }
         val timerVersion = PlayerBackgroundPlaybackSessions.timerPauseVersion(exoPlayer)
@@ -1709,7 +1709,7 @@ fun PortraitVideoPager(
                         exoPlayer.playWhenReady = shouldPlay
                         portraitOutputTracker.expectFrameFor(mediaId)
                         val reusedPreparedMedia = preparedPlayback?.let {
-                            wifiPreloadQueue.playClaimed(it, plannedPositionMs)
+                            preloadQueue.playClaimed(it, plannedPositionMs)
                         } == true
                         if (!reusedPreparedMedia) {
                             val finalSource = preparedPlayback?.source ?: createPortraitMediaSource(
@@ -1768,7 +1768,7 @@ fun PortraitVideoPager(
                 val playingBvid = currentPlayingBvid ?: return
                 val pendingPage = pendingAutoAdvanceSlot?.let(pageSlotIds::indexOf)?.takeIf { it >= 0 }
                 if (pendingPage == null && canPlayInVisibleWindow && pagerState.isScrollInProgress) {
-                    wifiPreloadQueue.clear(force = true)
+                    preloadQueue.clear(force = true)
                     return
                 }
                 val currentPage = pendingPage ?: pagerState.settledPage
@@ -1792,7 +1792,7 @@ fun PortraitVideoPager(
                     hasNextSeasonEpisode = seasonTarget != null && !hasNextPage,
                 )
                 when (action) {
-                    PlaybackEndAction.STOP -> wifiPreloadQueue.clear(force = true)
+                    PlaybackEndAction.STOP -> preloadQueue.clear(force = true)
                     PlaybackEndAction.REPEAT_CURRENT -> {
                         exoPlayer.seekTo(0)
                         exoPlayer.play()
@@ -1839,12 +1839,12 @@ fun PortraitVideoPager(
     }
 
     LaunchedEffect(
-        exoPlayer, wifiPreloadQueue, portraitWifiAvailable, isPortraitPlaybackAllowed, canPlayInVisibleWindow,
+        exoPlayer, preloadQueue, portraitPreloadAllowed, isPortraitPlaybackAllowed, canPlayInVisibleWindow,
         portraitSelectedQuality, portraitRequestedAudioQuality, portraitPreloadSpeed, activeLoadGeneration, isLoading,
         portraitPreferredCodec, portraitSecondPreferredCodec, portraitCdnPreference,
     ) {
-        if (!portraitWifiAvailable || !isPortraitPlaybackAllowed || !canPlayInVisibleWindow || portraitSelectedQuality <= 0 || isLoading) {
-            wifiPreloadQueue.clear()
+        if (!portraitPreloadAllowed || !isPortraitPlaybackAllowed || !canPlayInVisibleWindow || portraitSelectedQuality <= 0 || isLoading) {
+            preloadQueue.clear()
             exoPlayer.setPreloadConfiguration(ExoPlayer.PreloadConfiguration.DEFAULT)
             return@LaunchedEffect
         }
@@ -1856,10 +1856,10 @@ fun PortraitVideoPager(
             else pageItems.getOrNull(settledPage + 1)?.let(::resolvePortraitPagePlaybackIdentity)
         }.distinctUntilChanged().collectLatest { target ->
             if (target == null) {
-                wifiPreloadQueue.clear()
+                preloadQueue.clear()
                 return@collectLatest
             }
-            wifiPreloadQueue.warm(
+            preloadQueue.warm(
                 target, resolvePortraitPlaybackTargetQuality(portraitSelectedQuality),
                 portraitRequestedAudioQuality, portraitPreloadSpeed,
                 portraitPreferredCodec, portraitSecondPreferredCodec, portraitCdnPreference,
@@ -1923,7 +1923,7 @@ fun PortraitVideoPager(
         portraitSelectedQuality = portraitSelectedQuality,
         portraitRequestedAudioQuality = portraitRequestedAudioQuality,
         prefetchVideoEnabled = prefetchVideoEnabled,
-        portraitWifiAvailable = portraitWifiAvailable,
+        portraitPreloadAllowed = portraitPreloadAllowed,
         isPortraitPlaybackAllowed = isPortraitPlaybackAllowed,
         canPlayInVisibleWindow = canPlayInVisibleWindow,
         portraitPlaybackCdnPlugin = portraitPlaybackCdnPlugin,
@@ -2738,7 +2738,7 @@ private fun PortraitPagerPrefetchWindowEffect(
     portraitSelectedQuality: Int,
     portraitRequestedAudioQuality: Int,
     prefetchVideoEnabled: Boolean,
-    portraitWifiAvailable: Boolean,
+    portraitPreloadAllowed: Boolean,
     isPortraitPlaybackAllowed: Boolean,
     canPlayInVisibleWindow: Boolean,
     portraitPlaybackCdnPlugin: PlaybackCdnPlugin?,
@@ -2753,7 +2753,7 @@ private fun PortraitPagerPrefetchWindowEffect(
         portraitSelectedQuality,
         portraitRequestedAudioQuality,
         prefetchVideoEnabled,
-        portraitWifiAvailable,
+        portraitPreloadAllowed,
         isPortraitPlaybackAllowed,
         canPlayInVisibleWindow,
         portraitPlaybackCdnPlugin,
@@ -2762,7 +2762,7 @@ private fun PortraitPagerPrefetchWindowEffect(
         portraitSecondPreferredCodec,
     ) {
         if (portraitSelectedQuality <= 0 || !isPortraitPlaybackAllowed || !canPlayInVisibleWindow) return@LaunchedEffect
-        if (!portraitWifiAvailable && !prefetchVideoEnabled) return@LaunchedEffect
+        if (!portraitPreloadAllowed || !prefetchVideoEnabled) return@LaunchedEffect
         val prefetchExecutor = PortraitPrefetchWindowExecutor<PortraitPagePlaybackIdentity> {
             resolvePortraitMediaId(it.bvid, it.cid)
         }
@@ -2790,7 +2790,7 @@ private fun PortraitPagerPrefetchWindowEffect(
                     isWifi = com.android.purebilibili.core.store.DataSaverState.get(context).isOnWifi,
                     availableTargets = (pageSnapshot.size - window.anchorPage - 1).coerceAtLeast(0),
                 )
-                val wifiQueuedNextMediaId = if (portraitWifiAvailable && !hasPlaybackFailureProvider()) {
+                val queuedNextMediaId = if (portraitPreloadAllowed && !hasPlaybackFailureProvider()) {
                     pageSnapshot.getOrNull(pagerState.settledPage + 1)
                         ?.let(::resolvePortraitPagePlaybackIdentity)
                         ?.let { resolvePortraitMediaId(it.bvid, it.cid) }
@@ -2804,8 +2804,8 @@ private fun PortraitPagerPrefetchWindowEffect(
                     swipeTargetPage = window.candidatePage,
                     warmAnchor = window.warmAnchor,
                 ).filterNot { target ->
-                    wifiQueuedNextMediaId != null &&
-                        resolvePortraitMediaId(target.bvid, target.cid) == wifiQueuedNextMediaId
+                    queuedNextMediaId != null &&
+                        resolvePortraitMediaId(target.bvid, target.cid) == queuedNextMediaId
                 }
                 prefetchExecutor.updateTargets(scope = this, targets = targets) { target ->
                     val key = resolvePortraitMediaId(target.bvid, target.cid)
@@ -4875,7 +4875,6 @@ private fun VideoPageItem(
                 likeStatusKnown = pageEngagementState.likeStatusKnown,
                 isCoined = pageEngagementState.coinCount > 0,
                 isFavorited = pageEngagementState.isFavorited,
-                isDisliked = pageEngagementState.isDisliked,
                 hasExternalPlaylist = portraitHasExternalPlaylist && portraitExternalPlaylist.isNotEmpty(),
                 commentCount = displayedCommentCount?.toLong(),
                 engagementCountsKnown = portraitDetailInfo?.bvid == bvid,
@@ -4913,11 +4912,6 @@ private fun VideoPageItem(
                 onSecondCodecChange = onSecondCodecSelected,
                 onAudioLangChange = onAudioLanguageSelected,
                 onFloatingPanelVisibilityChange = { portraitPlayerMenuVisible = it },
-                onDislike = {
-                    if (canHandlePortraitInteraction) {
-                        pageEngagementSession.toggleDislike()
-                    }
-                },
                 onPipClick = {
                     val hostActivity = context.findActivity()
                     if (android.os.Build.VERSION.SDK_INT >= 26 && hostActivity != null &&
@@ -5384,6 +5378,7 @@ private fun VideoPageItem(
             )
         }
         CompositionLocalProvider(
+            com.android.purebilibili.feature.video.ui.components.LocalCommentEmojiRequest provides remember(bvid) { mutableStateOf(false) },
             com.android.purebilibili.feature.share.LocalReplyShareContext provides portraitReplyShareContext,
         ) {
             PortraitCommentSheet(
@@ -5411,75 +5406,75 @@ private fun VideoPageItem(
                 onOpenBilibiliLink = onOpenBilibiliLink,
                 preferEndSideSheet = useSideCommentPane,
             )
-        }
 
-        if (isCurrentPage) {
-            val showCommentInput by viewModel.showCommentDialog.collectAsStateWithLifecycle()
-            val isSendingComment by viewModel.isSendingComment.collectAsStateWithLifecycle()
-            val replyingToComment by viewModel.replyingToComment.collectAsStateWithLifecycle()
-            val emotePackages by viewModel.emotePackages.collectAsStateWithLifecycle()
-            val mentionSearchState by viewModel.commentMentionSearchState.collectAsStateWithLifecycle()
-            val composerDrafts by viewModel.composerDrafts.collectAsStateWithLifecycle()
-            val draftVideoId = composerDrafts.videoId
-            val draftSessionId = composerDrafts.comments.sessionId
-            val draftReplyRpid = replyingToComment?.rpid
-            val draftKey = remember(draftVideoId, draftSessionId, draftReplyRpid) {
-                "$draftVideoId:$draftReplyRpid:$draftSessionId"
-            }
-            val commentDraft = composerDrafts.comments.drafts[
-                com.android.purebilibili.feature.video.viewmodel.commentComposerDraftKey(draftReplyRpid)
-            ] ?: com.android.purebilibili.feature.video.viewmodel.CommentComposerDraft()
-            val commentState by portraitCommentStateHandle
-            LaunchedEffect(activeAid) {
-                viewModel.commentSentEvent.collect { event ->
-                    commentViewModel.onExternalCommentSent(
-                        aid = event.aid,
-                        newReply = event.reply,
-                        senderAccount = event.account,
-                    )
+            if (isCurrentPage) {
+                val showCommentInput by viewModel.showCommentDialog.collectAsStateWithLifecycle()
+                val isSendingComment by viewModel.isSendingComment.collectAsStateWithLifecycle()
+                val replyingToComment by viewModel.replyingToComment.collectAsStateWithLifecycle()
+                val emotePackages by viewModel.emotePackages.collectAsStateWithLifecycle()
+                val mentionSearchState by viewModel.commentMentionSearchState.collectAsStateWithLifecycle()
+                val composerDrafts by viewModel.composerDrafts.collectAsStateWithLifecycle()
+                val draftVideoId = composerDrafts.videoId
+                val draftSessionId = composerDrafts.comments.sessionId
+                val draftReplyRpid = replyingToComment?.rpid
+                val draftKey = remember(draftVideoId, draftSessionId, draftReplyRpid) {
+                    "$draftVideoId:$draftReplyRpid:$draftSessionId"
                 }
-            }
-
-            com.android.purebilibili.feature.video.ui.components.CommentInputDialog(
-                visible = showCommentInput,
-                draftKey = draftKey,
-                onDismiss = {
-                    val current = viewModel.composerDrafts.value
-                    if (current.videoId == draftVideoId && current.comments.sessionId == draftSessionId) {
-                        viewModel.hideCommentInputDialog()
-                    }
-                },
-                isSending = isSendingComment,
-                replyToName = replyingToComment?.member?.uname,
-                inputHint = if (replyingToComment != null) commentState.childInputHint else commentState.rootInputHint,
-                canInputComment = commentState.canInputComment,
-                emotePackages = emotePackages,
-                mentionUsers = mentionSearchState.users,
-                isMentionSearching = mentionSearchState.isLoading,
-                mentionSearchError = mentionSearchState.errorMessage,
-                onMentionSearchQueryChange = viewModel::searchCommentMentionUsers,
-                initialText = commentDraft.text,
-                initialImageUris = commentDraft.imageUris,
-                initialSyncToDynamic = commentDraft.syncToDynamic,
-                onDraftChange = { text, images, sync ->
-                    viewModel.updateCommentDraft(draftVideoId, draftSessionId, draftReplyRpid, text, images, sync)
-                },
-                currentVideoPositionMsProvider = { exoPlayer.currentPosition.coerceAtLeast(0L) },
-                onSend = { message, imageUris, syncToDynamic ->
-                    val current = viewModel.composerDrafts.value
-                    if (current.videoId == draftVideoId && current.comments.sessionId == draftSessionId &&
-                        viewModel.replyingToComment.value?.rpid == draftReplyRpid &&
-                        viewModel.showCommentDialog.value
-                    ) {
-                        viewModel.sendComment(
-                            inputMessage = message,
-                            imageUris = imageUris,
-                            syncToDynamic = syncToDynamic,
-                            targetAid = activeAid
+                val commentDraft = composerDrafts.comments.drafts[
+                    com.android.purebilibili.feature.video.viewmodel.commentComposerDraftKey(draftReplyRpid)
+                ] ?: com.android.purebilibili.feature.video.viewmodel.CommentComposerDraft()
+                val commentState by portraitCommentStateHandle
+                LaunchedEffect(activeAid) {
+                    viewModel.commentSentEvent.collect { event ->
+                        commentViewModel.onExternalCommentSent(
+                            aid = event.aid,
+                            newReply = event.reply,
+                            senderAccount = event.account,
                         )
                     }
                 }
-            )
+
+                com.android.purebilibili.feature.video.ui.components.CommentInputDialog(
+                    visible = showCommentInput,
+                    draftKey = draftKey,
+                    onDismiss = {
+                        val current = viewModel.composerDrafts.value
+                        if (current.videoId == draftVideoId && current.comments.sessionId == draftSessionId) {
+                            viewModel.hideCommentInputDialog()
+                        }
+                    },
+                    isSending = isSendingComment,
+                    replyToName = replyingToComment?.member?.uname,
+                    inputHint = if (replyingToComment != null) commentState.childInputHint else commentState.rootInputHint,
+                    canInputComment = commentState.canInputComment,
+                    emotePackages = emotePackages,
+                    mentionUsers = mentionSearchState.users,
+                    isMentionSearching = mentionSearchState.isLoading,
+                    mentionSearchError = mentionSearchState.errorMessage,
+                    onMentionSearchQueryChange = viewModel::searchCommentMentionUsers,
+                    initialText = commentDraft.text,
+                    initialImageUris = commentDraft.imageUris,
+                    initialSyncToDynamic = commentDraft.syncToDynamic,
+                    onDraftChange = { text, images, sync ->
+                        viewModel.updateCommentDraft(draftVideoId, draftSessionId, draftReplyRpid, text, images, sync)
+                    },
+                    currentVideoPositionMsProvider = { exoPlayer.currentPosition.coerceAtLeast(0L) },
+                    onSend = { message, imageUris, syncToDynamic ->
+                        val current = viewModel.composerDrafts.value
+                        if (current.videoId == draftVideoId && current.comments.sessionId == draftSessionId &&
+                            viewModel.replyingToComment.value?.rpid == draftReplyRpid &&
+                            viewModel.showCommentDialog.value
+                        ) {
+                            viewModel.sendComment(
+                                inputMessage = message,
+                                imageUris = imageUris,
+                                syncToDynamic = syncToDynamic,
+                                targetAid = activeAid
+                            )
+                        }
+                    }
+                )
+            }
         }
 
         PortraitDetailSheet(

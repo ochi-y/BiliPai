@@ -39,7 +39,6 @@ internal fun resolvePortraitEngagementSeed(
             relationshipStatusKnown = root.relationshipStatusKnown || seed.relationshipStatusKnown,
             isFavorited = if (root.relationshipStatusKnown) root.isFavorited else seed.isFavorited,
             favoriteCount = if (root.relationshipStatusKnown) root.favoriteCount else seed.favoriteCount,
-            isDisliked = if (root.relationshipStatusKnown) root.isDisliked else seed.isDisliked,
             coinCount = if (root.relationshipStatusKnown) root.coinCount else seed.coinCount,
             totalCoinCount = if (root.relationshipStatusKnown) root.totalCoinCount else seed.totalCoinCount,
             followingMids = if (root.followStatusKnown) root.followingMids else seed.followingMids,

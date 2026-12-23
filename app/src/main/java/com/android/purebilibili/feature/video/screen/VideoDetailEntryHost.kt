@@ -26,6 +26,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +34,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.ExoPlayer
 import coil3.BitmapImage
+import coil3.imageLoader
+import com.android.purebilibili.core.ui.components.RecentVideoCoverKeys
+import com.android.purebilibili.core.ui.transition.resolveVideoSharedCoverCacheKey
+import com.android.purebilibili.feature.video.ui.components.VideoDetailSkeleton
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.android.purebilibili.core.lifecycle.PendingResource
@@ -128,7 +133,7 @@ internal fun rememberTabletCommentPanelWidthPreset(context: Context): State<Tabl
         SettingsManager.getTabletCommentPanelWidthPreset(context)
     }.collectAsStateWithLifecycle(initialValue = TabletCommentPanelWidthPreset.STANDARD)
 
-/** 播放器准备期间只绘制来源封面，玻璃与原生详情共用入场占位。 */
+/** 自动播放不请求封面，保持播放器区域尺寸直到视频输出就绪。 */
 @Composable
 internal fun VideoDetailOpeningPreview(
     entryCover: VideoDetailEntryCover,
@@ -138,7 +143,21 @@ internal fun VideoDetailOpeningPreview(
     horizontalAdaptationEnabled: Boolean,
     directPortraitEntry: Boolean,
 ) {
-    val openingCover = rememberVideoDetailOpeningCoverImage(entryCover.bvid)
+    val openingCover = if (entryCover.directPlayback) null else rememberVideoDetailOpeningCoverImage(entryCover.bvid)
+    val context = LocalContext.current
+    val cached = remember(entryCover, coverUrl, openingCover, context) {
+        if (entryCover.directPlayback || openingCover != null || coverUrl.isBlank()) null else context.imageLoader.memoryCache?.let { cache ->
+            RecentVideoCoverKeys.find(cache, FormatUtils.fixImageUrl(coverUrl))
+                ?: RecentVideoCoverKeys.find(cache, resolveVideoSharedCoverCacheKey(entryCover.bvid))
+                ?: RecentVideoCoverKeys.find(cache, resolveVideoSharedCoverCacheKey(entryCover.bvid, true))
+        }
+    }
+    if (cached != null) {
+        androidx.compose.runtime.DisposableEffect(entryCover, cached) {
+            entryCover.retainPreview(cached)
+            onDispose { }
+        }
+    }
     val display = LocalAppWindowAdaptiveInfo.current.displayContext
     BoxWithConstraints(Modifier.fillMaxSize().background(AppSurfaceTokens.background())) {
         val width = maxWidth
@@ -199,8 +218,12 @@ internal fun VideoDetailOpeningPreview(
         ) {
             if (openingCover != null) {
                 Image(openingCover.painter, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            } else if (coverUrl.isNotBlank()) {
-                val context = LocalContext.current
+            } else if (cached != null) {
+                Image(
+                    cached.bitmap.asImageBitmap(), null, Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop, colorFilter = rememberContentImageDimFilter(),
+                )
+            } else if (!entryCover.directPlayback && coverUrl.isNotBlank()) {
                 val request = remember(context, coverUrl) {
                     ImageRequest.Builder(context)
                         .data(FormatUtils.fixImageUrl(coverUrl))
@@ -218,6 +241,11 @@ internal fun VideoDetailOpeningPreview(
                         (success.result.image as? BitmapImage)?.let(entryCover::retainPreview)
                     },
                 )
+            }
+        }
+        if (!fullscreen && metrics == null && !usePortraitInline && coverHeight + insets < height) {
+            Box(Modifier.fillMaxSize().padding(top = coverHeight + insets)) {
+                VideoDetailSkeleton()
             }
         }
     }

@@ -59,7 +59,6 @@ sealed class VideoPlaybackUiState {
         val followStatusKnown: Boolean = false,
         val relationshipStatusKnown: Boolean = false,
         val interactionAccountSession: Any = videoEngagementAccountScope(),
-        val isDisliked: Boolean = false,
         val coinCount: Int = 0,
         val emoteMap: Map<String, String> = emptyMap(),
         val isInWatchLater: Boolean = false,  //  稍后再看状态

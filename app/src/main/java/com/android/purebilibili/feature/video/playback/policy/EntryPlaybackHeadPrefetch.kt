@@ -20,6 +20,7 @@ internal data class EntryPlaybackHeadTarget(
     val url: String,
     val cacheKey: String,
     val lengthBytes: Long,
+    val position: Long = 0L,
 )
 
 /**
@@ -32,9 +33,9 @@ internal fun resolveEntryPlaybackHeadPrefetchTargets(
     cdnCacheKeysByUrl: Map<String, String>,
     hasProvisionalPlayer: Boolean,
     playbackStartAllowed: Boolean,
-    isDataSaverActive: Boolean,
+    networkAllowed: Boolean,
 ): List<EntryPlaybackHeadTarget> {
-    if (hasProvisionalPlayer || playbackStartAllowed || isDataSaverActive) return emptyList()
+    if (hasProvisionalPlayer || playbackStartAllowed || !networkAllowed) return emptyList()
     return buildList {
         val trimmedVideo = videoUrl.trim()
         if (trimmedVideo.isNotEmpty() && shouldUsePlaybackMediaCache(trimmedVideo)) {
@@ -66,13 +67,13 @@ internal suspend fun prefetchEntryPlaybackHead(
     context: Context,
     targets: List<EntryPlaybackHeadTarget>,
     entryHead: Boolean,
-) {
-    if (targets.isEmpty()) return
+): Boolean {
+    if (targets.isEmpty()) return false
     val headers = mapOf(
         "Referer" to "https://www.bilibili.com",
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
     )
-    coroutineScope {
+    return coroutineScope {
         targets.map { target ->
             async(Dispatchers.IO) {
                 val (upstreamFactory, cancelUpstream) = PlaybackMediaCache.buildCancelableOkHttpDataSourceFactory(
@@ -85,17 +86,19 @@ internal suspend fun prefetchEntryPlaybackHead(
                         upstreamFactory = upstreamFactory,
                         url = Uri.parse(target.url),
                         cacheKey = target.cacheKey,
-                        position = 0L,
+                        position = target.position,
                         length = target.lengthBytes,
                         onCancelUpstream = cancelUpstream,
                         entryHead = entryHead,
                     )
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (error: Exception) {
+                    android.util.Log.i("PaiPreload", "range failed type=" + error.javaClass.simpleName)
                     // 进场预拉属于纯加速项，失败不阻塞正常起播。
+                    false
                 }
             }
-        }.awaitAll()
+        }.awaitAll().all { it }
     }
 }

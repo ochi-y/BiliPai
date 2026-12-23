@@ -11,20 +11,14 @@ internal data class HomeFeedCardDensityPolicy(
     val compactStatsOnCover: Boolean,
 )
 
+@Suppress("UNUSED_PARAMETER")
 internal fun resolveHomeFeedCardDensityPolicy(
     style: HomeFeedCardStyle,
     gridColumns: Int,
     widthSizeClass: WindowWidthSizeClass,
-): HomeFeedCardDensityPolicy {
-    val denseLargeGrid = widthSizeClass >= WindowWidthSizeClass.Expanded && gridColumns >= 6
-    val styleUsesCompactMetadata = style == HomeFeedCardStyle.OFFICIAL
-
-    return HomeFeedCardDensityPolicy(
-        compactMetadata = styleUsesCompactMetadata || denseLargeGrid,
-        // Do not reserve a blank second line for short titles on dense tablet grids.
-        titleMinLines = if (denseLargeGrid) 1 else 2,
-        titleMaxLines = 2,
-        // Counts remain available on the cover while the redundant metadata row is removed.
-        compactStatsOnCover = denseLargeGrid,
-    )
-}
+): HomeFeedCardDensityPolicy = HomeFeedCardDensityPolicy(
+    compactMetadata = true,
+    titleMinLines = 2,
+    titleMaxLines = 2,
+    compactStatsOnCover = true,
+)

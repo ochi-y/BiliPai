@@ -92,7 +92,7 @@ private val DefaultPortraitEngagementLoader = PortraitEngagementLoader { request
             when {
                 seed.relationshipStatusKnown -> Result.success(PortraitEngagementSnapshot(subject, metadataSeed, info))
                 !seed.isLoggedIn -> Result.success(PortraitEngagementSnapshot(subject, metadataSeed.copy(
-                    isLiked = false, likeStatusKnown = true, isDisliked = false,
+                    isLiked = false, likeStatusKnown = true,
                     isFollowing = false, followStatusKnown = true, isFavorited = false,
                     relationshipStatusKnown = true, coinCount = 0,
                 ), info))
@@ -100,7 +100,7 @@ private val DefaultPortraitEngagementLoader = PortraitEngagementLoader { request
                     PortraitEngagementSnapshot(subject, metadataSeed.copy(
                         isLiked = if (seed.likeStatusKnown) seed.isLiked else flags.like, likeStatusKnown = true,
                         isFollowing = if (seed.followStatusKnown) seed.isFollowing else flags.attention, followStatusKnown = true,
-                        relationshipStatusKnown = true, isDisliked = flags.dislike,
+                        relationshipStatusKnown = true,
                         isFavorited = flags.favorite, coinCount = flags.coin,
                         followingMids = if (flags.attention) seed.followingMids + subject.ownerMid
                             else seed.followingMids - subject.ownerMid,
@@ -111,7 +111,7 @@ private val DefaultPortraitEngagementLoader = PortraitEngagementLoader { request
     }, onFailure = { Result.failure(it) })
 }
 
-internal enum class PortraitEngagementAction { LIKE, FOLLOW, DISLIKE, FAVORITE, COIN, TRIPLE }
+internal enum class PortraitEngagementAction { LIKE, FOLLOW, FAVORITE, COIN, TRIPLE }
 
 /** One account and one video (aid/bvid), deliberately not one part/cid or one pager position. */
 internal class PortraitVideoEngagementSession(
@@ -210,7 +210,6 @@ internal class PortraitVideoEngagementSession(
                         val confirmed = snapshot.seed.copy(
                             isLiked = if (current.likeStatusKnown) current.isLiked else snapshot.seed.isLiked,
                             likeCount = if (current.likeStatusKnown) current.likeCount else snapshot.seed.likeCount,
-                            isDisliked = if (current.likeStatusKnown && current.isLiked) false else snapshot.seed.isDisliked,
                             isFollowing = if (current.followStatusKnown) current.isFollowing else snapshot.seed.isFollowing,
                             followingMids = if (current.followStatusKnown) current.followingMids else snapshot.seed.followingMids,
                         )
@@ -242,7 +241,6 @@ internal class PortraitVideoEngagementSession(
     }
     fun toggleLike() = submit(PortraitEngagementAction.LIKE) { model.toggleLike() }
     fun toggleFollow() = submit(PortraitEngagementAction.FOLLOW) { model.toggleFollow() }
-    fun toggleDislike() = submit(PortraitEngagementAction.DISLIKE) { model.toggleDislike() }
     fun quickSaveFavorite(onSaved: (VideoSubjectSnapshot, Any) -> Unit) =
         submit(PortraitEngagementAction.FAVORITE) { model.quickSaveFavorite(onSaved) }
     fun openCoinDialog() = submit(PortraitEngagementAction.COIN) { model.openCoinDialog() }

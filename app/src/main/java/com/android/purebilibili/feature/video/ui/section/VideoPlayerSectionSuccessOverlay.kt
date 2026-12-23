@@ -342,6 +342,7 @@ private fun VideoPlayerOverlayContentBridge(
         viewPoints = state.viewPoints,
         pbpRidgeSamples = runtime.pbpRidgeSamples,
         isVerticalVideo = state.isVerticalVideo,
+        screenSeekActive = runtime.gestureMode == VideoGestureMode.Seek,
         isSeekScrubbing = runtime.seekSliderMoving && runtime.gestureMode != VideoGestureMode.Seek,
         isPlaybackTransitionPending = uiState.pendingPlaybackTransitionPositionMs != null,
         highFrequencyProgressActive = runtime.isLongPressing,
@@ -367,7 +368,6 @@ private fun VideoPlayerOverlayContentBridge(
         isFollowed = state.isFollowed,
         followStatusKnown = state.followStatusKnown,
         isLiked = state.isLiked,
-        isDisliked = state.isDisliked,
         likeStatusKnown = state.likeStatusKnown,
         isCoined = state.isCoined,
         isFavorited = state.isFavorited,
@@ -506,7 +506,11 @@ private fun VideoPlayerOverlayContentBridge(
             runtime.sharedSeekSessionState.value = cancelPlaybackSeekInteraction(runtime.sharedSeekSessionState.value)
             runtime.danmakuManager.cancelSeekScrub()
         },
-        onSeekTo = { runtime.commitExplicitSeek(it, false) },
+        onSeekTo = { target ->
+            val fromSlider = runtime.sharedSeekSessionState.value.isSliderMoving
+            runtime.commitExplicitSeek(target, false)
+            if (fromSlider) runtime.onShowControlsChange(false)
+        },
         onChapterSeekTo = { runtime.commitExplicitSeek(it, true) },
         progressDisplayOverridePositionProvider = {
             resolveProgressDisplayOverridePositionMs(
@@ -541,7 +545,6 @@ private fun VideoPlayerOverlayContentBridge(
         onDismissEndDrawer = runtime.onDismissEndDrawer,
         onToggleFollow = actions.onToggleFollow,
         onToggleLike = actions.onToggleLike,
-        onDislike = actions.onDislike,
         onCoin = actions.onCoin,
         onToggleFavorite = actions.onToggleFavorite,
         onDrawerVideoClick = { vid, options ->

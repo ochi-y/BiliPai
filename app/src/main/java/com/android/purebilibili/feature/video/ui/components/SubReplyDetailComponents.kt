@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -138,7 +139,7 @@ internal fun resolveSubReplyDetailLayoutPolicy(): SubReplyDetailLayoutPolicy {
         listBottomPaddingDp = 8,
         headerVerticalPaddingDp = 0,
         sectionVerticalPaddingDp = 0,
-        sectionDividerThicknessDp = 6,
+        sectionDividerThicknessDp = 9,
     )
 }
 
@@ -344,7 +345,6 @@ internal fun VideoInlineSubReplyDetailContent(
     onDeleteComment: (Long) -> Unit,
     onCheckCommentFraud: (ReplyItem) -> Unit = {},
     onCommentLike: (Long) -> Unit,
-    onCommentHate: (Long) -> Unit,
     onReportComment: (Long, Int) -> Unit,
     onToggleTopComment: (ReplyItem) -> Unit = {},
     onUrlClick: (String) -> Unit,
@@ -417,7 +417,6 @@ internal fun VideoInlineSubReplyDetailContent(
         onDeleteComment = onDeleteComment,
         onCheckCommentFraud = onCheckCommentFraud,
         onCommentLike = onCommentLike,
-        onCommentHate = onCommentHate,
         onReportComment = onReportComment,
         onToggleTopComment = onToggleTopComment,
         pinnedReplyIds = commentState.pinnedReplyIds,
@@ -427,7 +426,6 @@ internal fun VideoInlineSubReplyDetailContent(
             onToggleTop = onToggleTopComment,
         ),
         likedComments = commentState.likedComments,
-        hatedComments = commentState.hatedComments,
         onUrlClick = onUrlClick,
         showIdentityDecorations = showIdentityDecorations,
         onAvatarClick = onAvatarClick,
@@ -516,13 +514,11 @@ internal fun SubReplyDetailContent(
     onDeleteComment: ((Long) -> Unit)? = null,
     onCheckCommentFraud: ((ReplyItem) -> Unit)? = null,
     onCommentLike: ((Long) -> Unit)? = null,
-    onCommentHate: ((Long) -> Unit)? = null,
     onReportComment: ((Long, Int) -> Unit)? = null,
     onToggleTopComment: ((ReplyItem) -> Unit)? = null,
     pinnedReplyIds: Set<Long> = emptySet(),
     menuCallbacks: ReplyMenuCallbacks? = null,
     likedComments: Set<Long> = emptySet(),
-    hatedComments: Set<Long> = emptySet(),
     onUrlClick: ((String) -> Unit)? = null,
     showIdentityDecorations: Boolean = true,
     onAvatarClick: ((String) -> Unit)? = null,
@@ -824,7 +820,7 @@ internal fun SubReplyDetailContent(
                     ) { conversationMode ->
                         AppText(
                             text = stringResource(if (conversationMode) R.string.w10v_conversation_detail else R.string.w10v_comment_detail),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                             color = appearance.primaryTextColor,
                         )
                     }
@@ -854,8 +850,8 @@ internal fun SubReplyDetailContent(
                 ) {
                     AppIcon(
                         imageVector = Icons.Outlined.Close,
-                        contentDescription = "Close",
-                        tint = appearance.primaryTextColor
+                        contentDescription = stringResource(R.string.common_close),
+                        tint = appearance.actionTint
                     )
                 }
             }
@@ -967,9 +963,7 @@ internal fun SubReplyDetailContent(
                                     }?.let { delete -> { delete(rootReply.rpid) } },
                                     onCheckFraudClick = rootMenuBindings.onCheckFraudClick,
                                     onLikeClick = { onCommentLike?.invoke(rootReply.rpid) },
-                                    onHateClick = { onCommentHate?.invoke(rootReply.rpid) },
                                     isLiked = rootReply.rpid in likedComments,
-                                    isHated = rootReply.rpid in hatedComments,
                                     onUrlClick = onUrlClick,
                                     maxTimestampMs = maxTimestampMs,
                                     onReportClick = rootMenuBindings.onReportClick,
@@ -1000,7 +994,7 @@ internal fun SubReplyDetailContent(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 AppText(
-                                    modifier = if (threaded) Modifier.weight(1f) else Modifier,
+                                    modifier = Modifier.weight(1f),
                                     text = when {
                                         effectiveConversationMode ->
                                             resolveSubReplyConversationSectionTitle(replyCount = visibleReplies.size)
@@ -1012,9 +1006,8 @@ internal fun SubReplyDetailContent(
                                         )
                                     },
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                    color = appearance.primaryTextColor
+                                    color = appearance.secondaryTextColor
                                 )
-                                if (!threaded) Spacer(modifier = Modifier.weight(1f))
                                 if (effectiveConversationMode && rootReply != null) {
                                     AppText(
                                         text = stringResource(R.string.w10v_back_all_replies),
@@ -1139,9 +1132,7 @@ internal fun SubReplyDetailContent(
                                     }?.let { delete -> { delete(item.rpid) } },
                                     onCheckFraudClick = itemMenuBindings.onCheckFraudClick,
                                     onLikeClick = { onCommentLike?.invoke(item.rpid) },
-                                    onHateClick = { onCommentHate?.invoke(item.rpid) },
                                     isLiked = item.rpid in likedComments,
-                                    isHated = item.rpid in hatedComments,
                                     onUrlClick = onUrlClick,
                                     maxTimestampMs = maxTimestampMs,
                                     onReportClick = itemMenuBindings.onReportClick,
@@ -1231,6 +1222,16 @@ internal fun SubReplyDetailContent(
                 }
                 }
             }
+        }
+        val composerTarget = activeConversationId.takeIf { effectiveConversationMode && it > 0L }
+            ?.let { id -> subReplies.firstOrNull { it.rpid == id } } ?: rootReply
+        if (composerTarget != null && onReplyClick != null) {
+            AppHorizontalDivider(thickness = 0.5.dp, color = appearance.dividerColor)
+            BiliCommentEntryBar(
+                hint = stringResource(R.string.sub_reply_thread_reply_to, composerTarget.member.uname),
+                onClick = { onReplyClick(composerTarget) },
+                modifier = Modifier.navigationBarsPadding(),
+            )
         }
     }
 }

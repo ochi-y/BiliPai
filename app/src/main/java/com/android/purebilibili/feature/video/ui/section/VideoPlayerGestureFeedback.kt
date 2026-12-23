@@ -59,7 +59,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.Player
 import com.android.purebilibili.core.store.LongPressSpeedSlideMode
 import com.android.purebilibili.feature.video.ui.components.GlassSpeedNumber
 import com.android.purebilibili.feature.video.ui.components.PlayerFeedbackNumber
@@ -81,59 +80,28 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
 
-// 独立的提示渲染边界，状态与手势处理仍由播放器持有；各材质沿用原有组件与布局。
+/** 横向滑动只预览目标，播放器在手势结束后才执行 seek。 */
 @Composable
-internal fun PlayerSeekPreview(
-    visible: Boolean,
-    videoshotData: com.android.purebilibili.data.model.response.VideoshotData?,
-    player: Player,
-    isPortraitFullscreen: Boolean,
+internal fun BoxScope.PlayerSeekPreview(
     seekTargetTime: () -> Long,
     startPosition: () -> Long,
-    modifier: Modifier = Modifier,
+    durationMs: Long,
 ) {
-    if (visible) {
-        // 🖼️ Seek 模式：显示带缩略图的预览气泡
-        // zIndex must sit above forced return cover (100f) so landscape seek feedback is never buried.
-        BoxWithConstraints(
-            modifier = modifier,
-            contentAlignment = Alignment.Center
-        ) {
-            if (videoshotData != null && videoshotData.isValid) {
-                if (isPortraitFullscreen) {
-                    com.android.purebilibili.feature.video.ui.components.CompactSeekPreview(
-                        videoshotData = videoshotData,
-                        targetPositionMs = seekTargetTime(),
-                        durationMs = player.duration,
-                        // 使用播放器实际视频宽比，避免横屏内容预览被压扁/裁切
-                        videoAspectRatio = player.videoSize.takeIf { it.width > 0 && it.height > 0 }
-                            ?.let { it.width.toFloat() / it.height.toFloat() }
-                            ?: com.android.purebilibili.feature.video.ui.components.PORTRAIT_SEEK_PREVIEW_ASPECT_RATIO,
-                        containerHeightDp = maxHeight.value.toInt()
-                    )
-                } else {
-                    // 普通播放器保留横向预览；竖屏全屏统一使用大尺寸 9:16 预览。
-                    com.android.purebilibili.feature.video.ui.components.SeekPreviewBubble(
-                        videoshotData = videoshotData,
-                        targetPositionMs = seekTargetTime(),
-                        currentPositionMs = startPosition(),
-                        durationMs = player.duration,
-                        offsetX = 0f,
-                        containerWidth = 0f,
-                        placement = com.android.purebilibili.feature.video.ui.components.SeekPreviewBubblePlacement.Centered,
-                        containerHeightDp = maxHeight.value.toInt(),
-                    )
-                }
-            } else {
-                com.android.purebilibili.feature.video.ui.components.SeekPreviewBubbleSimple(
-                    targetPositionMs = seekTargetTime(),
-                    currentPositionMs = startPosition(),
-                    offsetX = 0f,
-                    containerWidth = 0f,
-                    placement = com.android.purebilibili.feature.video.ui.components.SeekPreviewBubblePlacement.Centered
-                )
-            }
-        }
+    if (durationMs <= 0L) return
+    val seconds by remember(seekTargetTime) { derivedStateOf { seekTargetTime() / 1000L } }
+    com.android.purebilibili.feature.video.ui.overlay.SeekTargetReadout(
+        targetMs = seconds * 1000L,
+        originMs = startPosition(),
+        durationMs = durationMs,
+        modifier = Modifier.align(Alignment.Center),
+    )
+    Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp)) {
+        val fraction = (seekTargetTime().toDouble() / durationMs).toFloat().coerceIn(0f, 1f)
+        drawRect(Color.White.copy(alpha = 0.3f))
+        drawRect(
+            color = com.android.purebilibili.feature.video.ui.overlay.PlayerProgressPink,
+            size = Size(size.width * fraction, size.height),
+        )
     }
 }
 

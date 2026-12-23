@@ -6,6 +6,12 @@ import android.content.res.Configuration
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.android.purebilibili.core.ui.components.AppText
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
@@ -278,7 +284,83 @@ fun BottomControlBar(
         }.appGlassMenuSource(menuSources.getValue(action))
     val density = LocalDensity.current
     // 竖屏全屏使用独立布局；内嵌、横屏与小窗竖向全屏保留原有参数、槽位与菜单行为。
-    if (portraitFullscreenChrome) {
+    if (compactInline) {
+        // 视频下方已有弹幕与互动入口，内嵌底栏只承担观看和定位。
+        Column(
+            modifier = modifier.fillMaxWidth()
+                .windowInsetsPadding(playerControlHorizontalInsets(false, true))
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+        ) {
+            if (showViewPoints && showChapterSegmentBar && viewPoints.isNotEmpty()) {
+                val chapter by remember(viewPoints, displayPosition) {
+                    derivedStateOf { resolveActiveChapterLabelAtPosition(viewPoints, displayPosition()) }
+                }
+                val label = stringResource(R.string.w9v_chapter_default)
+                AppText(
+                    text = listOfNotNull(label, chapter).joinToString(" · ") + "  ›",
+                    color = Color.White, fontSize = 13.sp, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, tapToCopyEnabled = false,
+                    modifier = Modifier.graphicsLayer { alpha = if (isSeekScrubbing) 0f else 1f }
+                        .clickable(enabled = !isSeekScrubbing, onClick = onChapterClick)
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlayerControlPlayPauseAction(
+                    isPlaying = isPlaying,
+                    description = stringResource(if (isPlaying) R.string.w9v_play_pause else R.string.w9v_play_start),
+                    width = 44.dp, height = 44.dp, iconSize = 26.dp,
+                    onClick = onPlayPauseClick,
+                    modifier = Modifier.testTag("player_play_pause"),
+                )
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    PlayerControlProgressBar(
+                        progressProvider = progressProvider,
+                        displayPositionProvider = displayPosition,
+                        isSeekScrubbing = isSeekScrubbing,
+                        layoutPolicy = progressLayout.copy(
+                            touchContainerHeightDp = 44,
+                            trackHeightDp = if (isSeekScrubbing) 4f else 3f,
+                            thumbIdleSizeDp = 12,
+                            thumbDraggingSizeDp = 16,
+                        ),
+                        seekAreaHeight = 44.dp,
+                        onSeek = onSeek,
+                        onSeekStart = onSeekStart,
+                        onSeekDragStart = onSeekDragStart,
+                        onSeekDragUpdate = onSeekDragUpdate,
+                        onSeekDragCancel = onSeekDragCancel,
+                        videoshotData = videoshotData,
+                        viewPoints = if (showViewPoints) viewPoints else emptyList(),
+                        pbpRidgeSamples = emptyList(),
+                        abLoopPointAMs = abLoopPointAMs,
+                        abLoopPointBMs = abLoopPointBMs,
+                        currentChapterProvider = { null },
+                        onChapterClick = onChapterClick,
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                            .testTag("player_progress")
+                            .wrapContentHeight(Alignment.Bottom, unbounded = true),
+                    )
+                }
+                ProgressTimeText(
+                    positionProvider = displayPosition,
+                    durationProvider = { progressProvider().duration },
+                    singleLine = widthDp >= 340 && density.fontScale <= 1.25f,
+                    modifier = Modifier.padding(start = 10.dp).testTag("player_time_viewport"),
+                )
+                PlayerControlIconAction(
+                    icon = Icons.Outlined.Fullscreen,
+                    description = stringResource(R.string.w9v_fs_enter),
+                    width = 44.dp, height = 44.dp, iconSize = 26.dp,
+                    onClick = onToggleFullscreen,
+                    modifier = Modifier.testTag("player_fullscreen_toggle"),
+                )
+            }
+        }
+    } else if (portraitFullscreenChrome) {
         // 进度条继承播放器采样许可，按钮行仍沿用竖屏原生布局。
         val portraitControlsTheme = com.android.purebilibili.core.ui.LocalAppThemeConfig.current
         Column(
@@ -295,7 +377,7 @@ fun BottomControlBar(
                     displayPositionProvider = displayPosition,
                     isSeekScrubbing = isSeekScrubbing,
                     layoutPolicy = progressLayout.copy(
-                        trackHeightDp = if (isSeekScrubbing) 5f else 2f,
+                        trackHeightDp = if (isSeekScrubbing) 4f else 2f,
                         thumbIdleSizeDp = 0,
                         thumbDraggingSizeDp = 12,
                     ),

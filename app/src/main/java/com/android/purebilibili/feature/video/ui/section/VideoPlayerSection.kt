@@ -3109,10 +3109,13 @@ private fun rememberVideoPlayerRevealAndSurfaceState(
             hasStartedSmoothReveal = hasStartedSmoothRevealState.value,
         )
     }
+    val directPlayback = com.android.purebilibili.feature.video.LocalVideoDetailEntryCover.current?.directPlayback == true
     val playerSurfaceAlpha = key(currentPlaybackIdentity, player) {
         animateFloatAsState(
-            targetValue = surfaceRevealSpec.alpha,
-            animationSpec = if (LocalComponentMotionEnabled.current) {
+            targetValue = if (directPlayback && hasCurrentOutputFrame &&
+                !forceCoverDuringReturnAnimation && !keepCoverForManualStart
+            ) 1f else surfaceRevealSpec.alpha,
+            animationSpec = if (!directPlayback && LocalComponentMotionEnabled.current) {
                 tween(revealMotionSpec.surfaceRevealDurationMillis)
             } else snap(),
             label = "playerSurfaceAlpha",
@@ -3298,7 +3301,10 @@ private fun BoxScope.VideoPlayerCoverAndRevealHost(
         hasStartedSmoothReveal = hasStartedSmoothReveal,
         isSurfaceRevealSettling = isSurfaceRevealSettling,
     )
-    val showCover = holdEntryCoverUnderlay
+    val showCover = holdEntryCoverUnderlay && (
+        entryCover?.directPlayback != true || !autoPlayOnOpenEnabled ||
+            keepCoverForManualStart || forceCoverDuringReturnAnimation
+    )
     val coverPresentation = rememberVideoPlayerCoverPresentation(
         bvid = bvid,
         requestCid = requestCid,
@@ -3899,9 +3905,10 @@ private fun BoxScope.VideoPlayerInteractiveFeedbackOverlays(
         tabletopPlayback = tabletopPlayback,
         showSeekPreview = shouldShowSeekIndicator,
         showLevelIndicator = shouldShowLevelIndicator,
-        videoshotData = state.videoshotData,
-        player = playerState.player,
-        isPortraitFullscreen = isPortraitFullscreen,
+        durationMs = resolveGestureSeekableDurationMs(
+            playbackDurationMs = playerState.player.duration,
+            fallbackDurationMs = (uiState as? VideoPlaybackUiState.Success)?.videoDurationMs ?: 0L,
+        ),
         seekTargetTime = seekTargetTimeProvider,
         startPosition = startPositionProvider,
         compact = !isFullscreen || uiLayoutPolicy.compactWindowHeight || tabletopPlayback,
@@ -4602,7 +4609,7 @@ private fun Modifier.withPlayerDragGestures(
     uiLayoutPolicy: VideoPlayerUiLayoutPolicy,
     bottomGestureExclusionHeightDp: Int,
     gestureSeekFallbackDurationMs: Long,
-    showControlsState: State<Boolean>,
+    showControlsState: MutableState<Boolean>,
     dragGestureState: VideoPlayerDragGestureState,
     longPressGestureState: VideoPlayerLongPressGestureState,
     longPressSpeedLockSensitivity: LongPressSpeedLockSensitivityPolicy,
@@ -4793,6 +4800,7 @@ private fun Modifier.withPlayerDragGestures(
                                 .writeSystemBrightnessFraction(context, finalBrightness)
                         }
                     } else if (completedGestureMode == VideoGestureMode.Seek) {
+                        showControlsState.value = false
                         val currentPosition = player.currentPosition
                         if (seekCancelPending) {
                             // 手指已拖入「松手取消」逃生口：丢弃本次手势 seek
@@ -6198,9 +6206,7 @@ private fun BoxScope.VideoPlayerGestureFeedback(
     tabletopPlayback: Boolean,
     showSeekPreview: Boolean,
     showLevelIndicator: Boolean,
-    videoshotData: VideoshotData?,
-    player: Player,
-    isPortraitFullscreen: Boolean,
+    durationMs: Long,
     seekTargetTime: () -> Long,
     startPosition: () -> Long,
     compact: Boolean,
@@ -6211,15 +6217,13 @@ private fun BoxScope.VideoPlayerGestureFeedback(
 ) {
     val viewportModifier = if (tabletopPlayback) tabletopMediaModifier else Modifier
     Box(modifier = viewportModifier.matchParentSize().zIndex(120f)) {
-        PlayerSeekPreview(
-            visible = showSeekPreview,
-            videoshotData = videoshotData,
-            player = player,
-            isPortraitFullscreen = isPortraitFullscreen,
-            seekTargetTime = seekTargetTime,
-            startPosition = startPosition,
-            modifier = Modifier.align(Alignment.Center),
-        )
+        if (showSeekPreview) {
+            PlayerSeekPreview(
+                seekTargetTime = seekTargetTime,
+                startPosition = startPosition,
+                durationMs = durationMs,
+            )
+        }
         // 悬停态锚定上半屏媒体区，避免居中提示压在折痕上。
         VideoPlayerGestureLevelFeedback(
             visible = showLevelIndicator,

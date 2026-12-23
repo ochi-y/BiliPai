@@ -76,7 +76,6 @@ internal enum class PortraitMoreMenuEntry(override val id: String, override val 
     DANMAKU_TOGGLE("danmaku_toggle", "弹幕开关"),
     SEND_DANMAKU("send_danmaku", "发弹幕"),
     DANMAKU_SETTINGS("danmaku_settings", "弹幕设置"),
-    DISLIKE("dislike", "点踩"),
     COIN("coin", "投币"),
     LIKE("like", "点赞"),
     FAVORITE("favorite", "收藏"),
@@ -110,7 +109,6 @@ internal fun PlayerMenuEntry.localizedTitle(): String {
                 PortraitMoreMenuEntry.DANMAKU_TOGGLE -> com.android.purebilibili.R.string.w9v_entry_danmaku_toggle
                 PortraitMoreMenuEntry.SEND_DANMAKU -> com.android.purebilibili.R.string.w9v_entry_send_danmaku
                 PortraitMoreMenuEntry.DANMAKU_SETTINGS -> com.android.purebilibili.R.string.w9v_danmaku_settings_title
-                PortraitMoreMenuEntry.DISLIKE -> com.android.purebilibili.R.string.w9v_dislike
                 PortraitMoreMenuEntry.COIN -> com.android.purebilibili.R.string.w9v_coin
                 PortraitMoreMenuEntry.LIKE -> com.android.purebilibili.R.string.w9v_like
                 PortraitMoreMenuEntry.FAVORITE -> com.android.purebilibili.R.string.w9v_favorite

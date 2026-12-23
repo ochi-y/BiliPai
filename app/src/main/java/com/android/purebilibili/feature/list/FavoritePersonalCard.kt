@@ -96,6 +96,8 @@ internal fun FavoritePersonalCard(
     val cardShape = AppShapes.container(ContainerLevel.Card)
     val transition = rememberPersonalCardVideoTransition(
         bvid = item.bvid,
+        preloadCid = item.cid,
+        resumeMs = item.progress.coerceAtLeast(0) * 1000L,
         transitionEnabled = transitionEnabled,
         clipShape = cardShape,
         stacked = stacked,

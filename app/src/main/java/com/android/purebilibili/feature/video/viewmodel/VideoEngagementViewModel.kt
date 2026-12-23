@@ -55,7 +55,6 @@ data class VideoEngagementSeed(
     val likeStatusKnown: Boolean = false,
     val followStatusKnown: Boolean = false,
     val relationshipStatusKnown: Boolean = false,
-    val isDisliked: Boolean = false,
     val likeCount: Int = 0,
     val coinCount: Int = 0,
     val totalCoinCount: Int = 0,
@@ -77,14 +76,14 @@ internal fun VideoEngagementUiState.authoritativeSnapshot(): VideoEngagementAuth
         isLoggedIn = isLoggedIn, isVip = isVip,
         isLiked = isLiked, likeStatusKnown = likeStatusKnown,
         isFollowing = isFollowing, followStatusKnown = followStatusKnown,
-        relationshipStatusKnown = true, isDisliked = isDisliked, isFavorited = isFavorited,
+        relationshipStatusKnown = true, isFavorited = isFavorited,
         likeCount = likeCount, favoriteCount = favoriteCount, coinCount = coinCount, totalCoinCount = totalCoinCount,
         isInWatchLater = isInWatchLater, isRepost = isRepost,
         followingMids = if (isFollowing) setOf(owner.ownerMid) else emptySet(),
     ))
 }
 
-enum class VideoActionIndicator { DISLIKE, SHARE, COIN }
+enum class VideoActionIndicator { SHARE, COIN }
 
 data class VideoEngagementUiState(
     val subject: VideoSubjectSnapshot? = null,
@@ -99,7 +98,6 @@ data class VideoEngagementUiState(
     val accountSession: Any = videoEngagementAccountScope(),
     val isFollowSubmitting: Boolean = false,
     val isTripleSubmitting: Boolean = false,
-    val isDisliked: Boolean = false,
     val likeCount: Int = 0,
     val coinCount: Int = 0,
     val totalCoinCount: Int = 0,
@@ -168,7 +166,6 @@ interface VideoEngagementActions {
     suspend fun queryFollowStatus(mid: Long): Result<Boolean>
     suspend fun toggleFollow(mid: Long, currentlyFollowing: Boolean): Result<Boolean>
     suspend fun toggleLike(aid: Long, currentlyLiked: Boolean, bvid: String): Result<Boolean>
-    suspend fun toggleDislike(aid: Long, currentlyDisliked: Boolean, bvid: String): Result<Boolean>
     suspend fun toggleFavorite(aid: Long, currentlyFavorited: Boolean, bvid: String): Result<Boolean>
     suspend fun toggleWatchLater(aid: Long, currentlyInWatchLater: Boolean, bvid: String): Result<Boolean>
     suspend fun doCoin(aid: Long, count: Int, alsoLike: Boolean, bvid: String): Result<Boolean>
@@ -190,8 +187,6 @@ private class DefaultVideoEngagementActions(
     override suspend fun toggleLike(aid: Long, currentlyLiked: Boolean, bvid: String) =
         useCase.toggleLike(aid, currentlyLiked, bvid)
 
-    override suspend fun toggleDislike(aid: Long, currentlyDisliked: Boolean, bvid: String) =
-        useCase.toggleDislike(aid, currentlyDisliked, bvid)
 
     override suspend fun toggleFavorite(aid: Long, currentlyFavorited: Boolean, bvid: String) =
         useCase.toggleFavorite(aid, currentlyFavorited, bvid)
@@ -263,7 +258,6 @@ class VideoEngagementViewModel(
         FOLLOWING,
         FAVORITE,
         LIKE,
-        DISLIKE,
         COIN,
         WATCH_LATER,
         FOLLOWING_MIDS
@@ -300,7 +294,6 @@ class VideoEngagementViewModel(
             followStatusKnown = seed.followStatusKnown,
             relationshipStatusKnown = seed.relationshipStatusKnown,
             accountSession = videoEngagementAccountScope(boundSession),
-            isDisliked = seed.isDisliked,
             likeCount = seed.likeCount,
             coinCount = seed.coinCount,
             totalCoinCount = seed.totalCoinCount,
@@ -326,8 +319,6 @@ class VideoEngagementViewModel(
                     (current.likeStatusKnown && !seed.likeStatusKnown)) current.isLiked else seed.isLiked,
                 likeStatusKnown = current.likeStatusKnown || seed.likeStatusKnown,
                 followStatusKnown = current.followStatusKnown || seed.followStatusKnown,
-                isDisliked = if (VideoEngagementField.DISLIKE in locallyModifiedFields ||
-                    (current.relationshipStatusKnown && !seed.relationshipStatusKnown)) current.isDisliked else seed.isDisliked,
                 relationshipStatusKnown = current.relationshipStatusKnown || seed.relationshipStatusKnown,
                 likeCount = if (VideoEngagementField.LIKE in locallyModifiedFields) current.likeCount else seed.likeCount,
                 coinCount = if (VideoEngagementField.COIN in locallyModifiedFields ||
@@ -372,7 +363,7 @@ class VideoEngagementViewModel(
         if (targetSubject.bvid != owner.bvid || targetSubject.aid != owner.aid) return
         val sameOwner = targetSubject.ownerMid == owner.ownerMid
         locallyModifiedFields = locallyModifiedFields + setOf(
-            VideoEngagementField.LIKE, VideoEngagementField.DISLIKE,
+            VideoEngagementField.LIKE,
             VideoEngagementField.FAVORITE, VideoEngagementField.COIN,
         ) + if (sameOwner) setOf(VideoEngagementField.FOLLOWING, VideoEngagementField.FOLLOWING_MIDS) else emptySet()
         _uiState.update { target ->
@@ -382,7 +373,6 @@ class VideoEngagementViewModel(
             target.copy(
                 isLiked = source.isLiked,
                 likeStatusKnown = source.likeStatusKnown,
-                isDisliked = source.isDisliked,
                 isFavorited = source.isFavorited,
                 likeCount = source.likeCount,
                 favoriteCount = source.favoriteCount,
@@ -577,15 +567,12 @@ class VideoEngagementViewModel(
                 actions.toggleLike(targetAid, wasLiked, targetBvid)
                     .onSuccess { liked ->
                         if (!isCurrent(state, session) || revision != likeRevision) return@onSuccess
-                        locallyModifiedFields = locallyModifiedFields + VideoEngagementField.LIKE +
-                            if (liked) setOf(VideoEngagementField.DISLIKE) else emptySet()
+                        locallyModifiedFields = locallyModifiedFields + VideoEngagementField.LIKE
                         _uiState.update { current ->
                             if (current.subject?.generation != state.subject?.generation) current
                             else current.copy(
                                 isLiked = liked,
                                 likeStatusKnown = true,
-                                // 点赞与点踩互斥：点赞时本地静默清除点踩（对齐 PiliPlus）
-                                isDisliked = if (liked) false else current.isDisliked,
                                 likeCount = (current.likeCount + if (liked == current.isLiked) 0 else if (liked) 1 else -1)
                                     .coerceAtLeast(0),
                                 likeBurstVisible = liked,
@@ -616,47 +603,6 @@ class VideoEngagementViewModel(
             }
         }
         if (!state.likeStatusKnown) likeStatusRecoveryJob = likeJob
-    }
-
-    fun toggleDislike(
-        aid: Long? = null,
-        bvid: String? = null,
-        currentlyDisliked: Boolean? = null
-    ) {
-        val state = _uiState.value
-        val subject = state.subject ?: return
-        val targetAid = aid ?: subject.aid
-        val targetBvid = bvid ?: subject.bvid
-        if (targetAid != subject.aid || targetBvid != subject.bvid) return
-        val session = interactionSession()
-        launchMutation {
-            likeToggleMutex.withLock {
-                if (!isCurrent(state, session)) return@withLock
-                val wasDisliked = currentlyDisliked ?: _uiState.value.isDisliked
-                actions.toggleDislike(targetAid, wasDisliked, targetBvid)
-                    .onSuccess { disliked ->
-                        if (!isCurrent(state, session)) return@onSuccess
-                        locallyModifiedFields = locallyModifiedFields + VideoEngagementField.DISLIKE +
-                            if (disliked) setOf(VideoEngagementField.LIKE) else emptySet()
-                        _uiState.update { current ->
-                            if (!isCurrent(state, session)) current else current.copy(
-                                isDisliked = disliked,
-                                likeBurstVisible = false,
-                                actionIndicator = if (disliked) VideoActionIndicator.DISLIKE else null,
-                                actionIndicatorId = if (disliked) current.actionIndicatorId + 1 else current.actionIndicatorId,
-                                isLiked = if (disliked) false else current.isLiked,
-                                likeCount = if (disliked && current.isLiked) (current.likeCount - 1).coerceAtLeast(0)
-                                    else current.likeCount,
-                            )
-                        }
-                        emitMessage(if (disliked) w10bStr(com.android.purebilibili.R.string.w10b_disliked, "已点踩") else w10bStr(com.android.purebilibili.R.string.w10b_undisliked, "已取消点踩"))
-                    }
-                    .onFailure {
-                        it.rethrowCancellation()
-                        if (isCurrent(state, session)) emitMessage(it.message ?: w10bStr(com.android.purebilibili.R.string.w10b_op_failed, "操作失败"))
-                    }
-            }
-        }
     }
 
     fun toggleFavorite() = toggleFavorite(onSaved = null)
@@ -746,7 +692,7 @@ class VideoEngagementViewModel(
                 .onSuccess {
                     if (!isCurrent(state, session)) return@onSuccess
                     locallyModifiedFields = locallyModifiedFields + VideoEngagementField.COIN +
-                        if (alsoLike) setOf(VideoEngagementField.LIKE, VideoEngagementField.DISLIKE) else emptySet()
+                        if (alsoLike) setOf(VideoEngagementField.LIKE) else emptySet()
                     _uiState.update { current ->
                         if (current.subject?.generation != subject.generation) current
                         else current.copy(
@@ -758,7 +704,6 @@ class VideoEngagementViewModel(
                             isLiked = current.isLiked || alsoLike,
                             likeStatusKnown = current.likeStatusKnown || alsoLike,
                             likeCount = current.likeCount + if (alsoLike && current.likeStatusKnown && !current.isLiked) 1 else 0,
-                            isDisliked = if (alsoLike) false else current.isDisliked
                         )
                     }
                     _events.trySend(VideoEngagementEvent.CoinSucceeded(subject, state.accountSession))
@@ -833,8 +778,6 @@ class VideoEngagementViewModel(
                         else current.copy(
                             isLiked = visual.isLiked,
                             likeStatusKnown = current.likeStatusKnown || result.likeSuccess || result.coinSuccess,
-                            // 三连含点赞，点踩态随之清除（对齐 PiliPlus）
-                            isDisliked = if (visual.isLiked) false else current.isDisliked,
                             likeCount = (
                                 current.likeCount +
                                     if (visual.isLiked == current.isLiked) 0 else if (visual.isLiked) 1 else -1
@@ -859,7 +802,6 @@ class VideoEngagementViewModel(
                     locallyModifiedFields = locallyModifiedFields + buildSet {
                         if (result.likeSuccess || result.coinSuccess) {
                             add(VideoEngagementField.LIKE)
-                            add(VideoEngagementField.DISLIKE)
                         }
                         if (result.coinSuccess) add(VideoEngagementField.COIN)
                         if (result.favoriteSuccess) add(VideoEngagementField.FAVORITE)
@@ -979,7 +921,6 @@ internal fun VideoPlaybackUiState.Success.toEngagementSeed(): VideoEngagementSee
         likeStatusKnown = currentAccount && likeStatusKnown,
         followStatusKnown = currentAccount && followStatusKnown,
         relationshipStatusKnown = currentAccount && relationshipStatusKnown,
-        isDisliked = currentAccount && isDisliked,
         likeCount = info.stat.like,
         coinCount = if (currentAccount) coinCount else 0,
         totalCoinCount = info.stat.coin,
@@ -1004,7 +945,6 @@ internal fun VideoPlaybackUiState.Success.withEngagementUiState(
         followStatusKnown = engagement.followStatusKnown,
         relationshipStatusKnown = engagement.relationshipStatusKnown,
         interactionAccountSession = engagement.accountSession,
-        isDisliked = engagement.isDisliked,
         coinCount = engagement.coinCount,
         isInWatchLater = engagement.isInWatchLater,
         followingMids = engagement.followingMids,

@@ -27,7 +27,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.android.purebilibili.core.ui.components.AppIcon
 import androidx.compose.material3.MaterialTheme
 import com.android.purebilibili.core.ui.components.AppText
@@ -45,7 +44,6 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.AppSurfaceTokens
 import com.android.purebilibili.core.ui.ContainerLevel
@@ -57,15 +55,14 @@ import com.android.purebilibili.core.ui.performance.isLowBlurBudgetForced
 import com.android.purebilibili.core.ui.blur.shouldAllowRuntimeShaderBackedHazeEffect
 import com.android.purebilibili.core.ui.rememberAppChevronUpIcon
 import com.android.purebilibili.data.model.response.BgmInfo
-import com.android.purebilibili.core.util.FormatUtils
 import com.android.purebilibili.feature.video.share.VideoSharePayload
 import com.android.purebilibili.feature.video.share.VideoShareSheet
 import com.android.purebilibili.feature.video.share.buildVideoSharePayload
 import com.android.purebilibili.feature.video.danmaku.DanmakuManager
 import com.android.purebilibili.feature.video.state.VideoPlayerState
-import com.android.purebilibili.feature.video.ui.components.BottomInputBar
+import com.android.purebilibili.feature.video.ui.components.BiliCommentEntryBar
+import com.android.purebilibili.feature.video.ui.components.CommentEntryBarHeight
 import com.android.purebilibili.feature.video.ui.components.commentReplyButtonBottomInset
-import com.android.purebilibili.feature.video.ui.components.resolveBottomInputBarContentBottomPadding
 import com.android.purebilibili.feature.video.ui.components.shouldUseFloatingLiquidBottomInputBar
 import com.android.purebilibili.feature.home.components.BottomBarMatchedReusableLiquidDock
 import com.android.purebilibili.feature.home.components.resolveFloatingDockGeometryScale
@@ -276,7 +273,6 @@ internal fun VideoDetailPhoneSuccessContentLayer(
     showCommentInput: Boolean,
     isCommentThreadVisible: Boolean,
     showFavoriteFolderDialog: Boolean,
-    downloadProgress: androidx.compose.runtime.State<Float>,
     danmakuEnabledForDetail: Boolean,
     /**
      * 详情页共享的弹幕会话。
@@ -384,14 +380,7 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                                 )
                             }
                         }
-                        val commentBarVisible by remember(commentBarProgress, showFrozenCommentBar) {
-                            derivedStateOf { showFrozenCommentBar || commentBarProgress.value > 0f }
-                        }
-                        val showCommentEntry = if (floatingLiquidBottomInputBar) {
-                            commentBarVisible
-                        } else {
-                            showFrozenCommentBar && !isCommentThreadVisible
-                        }
+                        val showCommentEntry = showFrozenCommentBar && !isCommentThreadVisible
                         val commentDockVisibility = remember(showCommentEntry) {
                             MutableTransitionState(showCommentEntry)
                         }
@@ -403,12 +392,9 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                         )
                         val bottomInputBarBackdrop = if (floatingLiquidBottomInputBar) contentBackdrop?.backdrop else null
                         val showInteractionActions = shouldShowVideoDetailActionButtons()
-                        val videoContentBottomPadding = resolveBottomInputBarContentBottomPadding(
-                            showBar = showFrozenCommentBar,
-                            floatingLiquidGlass = floatingLiquidBottomInputBar,
-                            showActionButtonsFallback = showInteractionActions,
-                            replyButtonBottomInset = if (floatingLiquidBottomInputBar) 0.dp else commentReplyButtonBottomInset(),
-                        )
+                        val videoContentBottomPadding = if (selectedVideoContentTabIndex == VIDEO_CONTENT_COMMENT_TAB_INDEX) {
+                            CommentEntryBarHeight + commentReplyButtonBottomInset() + 8.dp
+                        } else 84.dp
                         val currentPageIndex = success.info.pages
                             .indexOfFirst { it.cid == success.info.cid }
                             .coerceAtLeast(0)
@@ -431,8 +417,7 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                         ) {
                             VideoDetailBodyUpdates(
                                 comments = commentStateHandle,
-                                downloadProgress = downloadProgress,
-                            ) { commentState, currentDownloadProgress ->
+                            ) { commentState ->
                                 VideoContentSection(
                                     commentUpdates = commentStateHandle,
                                     data = VideoContentData(
@@ -460,11 +445,8 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                                         isFavorited = engagementPresentation.isFavorited,
                                         isLiked = engagementPresentation.isLiked,
                                         likeStatusKnown = engagementPresentation.likeStatusKnown,
-                                        isDisliked = engagementPresentation.isDisliked,
                                         coinCount = engagementPresentation.coinCount,
                                         currentPageIndex = currentPageIndex,
-                                        downloadProgress = currentDownloadProgress,
-                                        isInWatchLater = engagementPresentation.isInWatchLater,
                                     ),
                                     commentState = VideoContentCommentState(
                                         isRepliesLoading = commentState.isRepliesLoading,
@@ -478,7 +460,6 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                                         showIdentityDecorations = commentMemberDecorationsEnabled,
                                         dissolvingIds = commentState.dissolvingIds,
                                         likedComments = commentState.likedComments,
-                                        hatedComments = commentState.hatedComments,
                                         nextPage = commentState.nextPage,
                                         pageControl = commentState.pageControl,
                                         pinnedReplyIds = commentState.pinnedReplyIds,
@@ -508,14 +489,11 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                                             openFavoriteFolders(VideoFavoriteEntryPoint.DetailActionRow, false)
                                         },
                                         onLikeClick = engagementActions.toggleLike,
-                                        onDislikeClick = engagementActions.toggleDislike,
                                         onCoinClick = engagementActions.openCoinDialog,
                                         onTripleClick = engagementActions.doTripleAction,
                                         onPageSelect = playbackActions.switchPage,
                                         onUpClick = navigateToUserSpaceFromVideo,
                                         onRelatedVideoClick = navigateToRelatedVideo,
-                                        onDownloadClick = playbackActions.openDownloadDialog,
-                                        onWatchLaterClick = engagementActions.toggleWatchLater,
                                         onShareClick = {
                                             pendingVideoShare = buildVideoSharePayload(
                                                 title = success.info.title,
@@ -564,7 +542,6 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                                         onDeleteComment = commentActions.deleteComment,
                                         onDissolveStart = commentActions.startDissolve,
                                         onCommentLike = commentActions.likeComment,
-                                        onCommentHate = commentActions.hateComment,
                                         onCommentUrlClick = openCommentUrl,
                                         onDescriptionUrlClick = onOpenBilibiliLink,
                                         onSearchKeywordClick = onSearchKeywordClick,
@@ -580,58 +557,16 @@ internal fun VideoDetailPhoneSuccessContentLayer(
                             }
                         }
                         if (showCommentEntry) {
-                            BottomInputBar(
+                            val commentHint by remember(commentStateHandle) {
+                                derivedStateOf { commentStateHandle.value.rootInputHint }
+                            }
+                            BiliCommentEntryBar(
+                                hint = commentHint.takeIf { it.isNotBlank() } ?: "发条友善的评论吧…",
+                                onClick = playbackActions.openRootCommentComposer,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .graphicsLayer {
-                                        val progress = commentBarProgress.value
-                                        alpha = progress
-                                        translationY = (1f - progress) * 32f
-                                    },
-                                floatingLiquidGlass = floatingLiquidBottomInputBar,
-                                glassVisibilityState = commentDockVisibility,
-                                isLiked = engagementPresentation.isLiked,
-                                likeStatusKnown = engagementPresentation.likeStatusKnown,
-                                isFavorited = engagementPresentation.isFavorited,
-                                isCoined = engagementPresentation.coinCount > 0,
-                                onLikeClick = engagementActions.toggleLike,
-                                onFavoriteClick = {
-                                    openFavoriteFolders(VideoFavoriteEntryPoint.BottomInputBar, false)
-                                },
-                                onFavoriteLongClick = {
-                                    openFavoriteFolders(VideoFavoriteEntryPoint.BottomInputBar, true)
-                                },
-                                onCoinClick = engagementActions.openCoinDialog,
-                                onShareClick = {
-                                    pendingVideoShare = buildVideoSharePayload(
-                                        title = success.info.title,
-                                        bvid = success.info.bvid,
-                                        page = success.info.pages.indexOfFirst { it.cid == success.info.cid }.coerceAtLeast(0) + 1,
-                                        positionMs = playerState.player.currentPosition.coerceAtLeast(0L),
-                                        authorId = success.info.owner.mid,
-                                        coverUrl = success.info.pic,
-                                        upName = success.info.owner.name,
-                                        playCountText = com.android.purebilibili.core.util.LocalizedFormatUtils.formatStat(lfmtContext, success.info.stat.view.toLong()),
-                                    )
-                                },
-                                onCommentClick = {
-                                    android.util.Log.d("VideoDetailScreen", "Comment input clicked")
-                                    playbackActions.openRootCommentComposer()
-                                },
-                                backdrop = bottomInputBarBackdrop,
-                                isScrollInProgressProvider = {
-                                    introListState.isScrollInProgress ||
-                                        commentListState.isScrollInProgress ||
-                                        videoContentPagerState.isScrollInProgress
-                                },
-                                scrollPositionProvider = {
-                                    val state = if (floatingLiquidBottomInputBar && videoContentPagerState.currentPage == 0) {
-                                        introListState
-                                    } else {
-                                        commentListState
-                                    }
-                                    state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset
-                                },
+                                    .navigationBarsPadding()
+                                    .graphicsLayer { alpha = commentBarProgress.value },
                             )
                         }
 

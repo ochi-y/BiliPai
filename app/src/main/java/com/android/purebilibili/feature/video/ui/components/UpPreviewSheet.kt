@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.video.ui.components
 
+import com.android.purebilibili.feature.video.playback.policy.preloadVisibleVideo
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.core.ui.AppSpacingTokens
 import com.android.purebilibili.core.ui.components.rememberFollowActionWithConfirmation
@@ -663,6 +664,7 @@ private fun UpPreviewVideoCard(
     val contentTypography = com.android.purebilibili.core.ui.feedContentTypography()
     Column(
         modifier = modifier
+            .preloadVisibleVideo(item.bvid)
             .fillMaxWidth()
             .clip(AppShapes.container(ContainerLevel.Field))
             .clickable(onClick = onClick)

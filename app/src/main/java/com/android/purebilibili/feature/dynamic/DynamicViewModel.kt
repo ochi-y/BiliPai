@@ -2990,54 +2990,6 @@ class DynamicViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun hateComment(rpid: Long, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
-        if (rpid <= 0L) return
-        val current = _commentUiState.value.pinnedReply?.let { findDynamicComment(it, rpid) }
-            ?: _commentUiState.value.comments.firstNotNullOfOrNull { reply ->
-                findDynamicComment(reply, rpid)
-            } ?: _subReplyState.value.items.firstOrNull { it.rpid == rpid }
-            ?: _subReplyState.value.rootReply?.takeIf { it.rpid == rpid }
-            ?: return
-        val target = _selectedCommentTarget.value
-        if (target == null) {
-            onResult(false, w11DynStr(R.string.w11_cannot_determine_comment_params, "无法确定评论参数"))
-            return
-        }
-        val toHated = !isDynamicCommentHated(current)
-        updateCurrentComments { applyDynamicCommentHateInList(it, rpid, toHated) }
-        _subReplyState.update { subState ->
-            subState.copy(
-                rootReply = subState.rootReply?.let { root ->
-                    if (root.rpid == rpid) applyDynamicCommentHate(root, toHated) else root
-                },
-                items = applyDynamicCommentHateInList(subState.items, rpid, toHated).toImmutableList(),
-            )
-        }
-        launchAccount {
-            CommentRepository.hateCommentForSubject(
-                oid = target.oid,
-                type = target.type,
-                rpid = rpid,
-                hate = toHated,
-            ).fold(
-                onSuccess = { onResult(true, if (toHated) w11DynStr(R.string.w11_dislike_success, "点踩成功") else w11DynStr(R.string.w11_undisliked, "已取消点踩")) },
-                onFailure = { error ->
-                    if (error is CancellationException) throw error
-                    updateCurrentComments { replaceDynamicCommentInList(it, current) }
-                    _subReplyState.update { rollback ->
-                        rollback.copy(
-                            rootReply = rollback.rootReply?.let { root ->
-                                if (root.rpid == rpid) current else root
-                            },
-                            items = replaceDynamicCommentInList(rollback.items, current).toImmutableList(),
-                        )
-                    }
-                    onResult(false, error.message ?: w11DynStr(R.string.w11_dislike_failed, "点踩失败"))
-                },
-            )
-        }
-    }
-
     private fun findDynamicComment(
         reply: com.android.purebilibili.data.model.response.ReplyItem,
         rpid: Long,

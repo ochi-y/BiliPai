@@ -8,15 +8,15 @@ import androidx.compose.ui.graphics.Color
  * iOS 前缀保留历史命名；仅供固定色板、主题后备与明确的领域配色使用。
  */
 // --- B站核心品牌色 ---
-val BiliPink = Color(0xFFFA7298)
-val BiliPinkDim = Color(0xFFE6688C) // 品牌深粉
-val BiliPinkLight = Color(0xFFFFEBF0) // 品牌浅粉
+val BiliPink = Color(0xFFFB7299)
+val BiliPinkDim = Color(0xFFFF6699) // 品牌深粉
+val BiliPinkLight = Color(0xFFFFF0F5) // 品牌浅粉
 
 // 经典蓝主题种子与后备色；最终主题色由主题配置决定。
 val iOSSystemBlue = Color(0xFF007AFF)
 
 // --- 经典浅色色板；页面表面使用 AppSurfaceTokens ---
-val BiliBackground = Color(0xFFF1F2F3) // 经典淡灰
+val BiliBackground = Color(0xFFFFFFFF) // 页面白底
 val SurfaceCard = Color(0xFFFFFFFF)    // 经典纯白
 
 // --- 经典文字色板；页面文字使用 AppContentColors ---
@@ -29,13 +29,13 @@ val White = Color(0xFFFFFFFF)
 val Black = Color(0xFF000000)
 
 // --- 深色色板；由主题构造或明确的深色领域表面使用 ---
-val DarkBackground = Color(0xFF0D0D0D)     // 深黑背景
-val DarkSurface = Color(0xFF1A1A1A)        // 卡片/表面颜色
-val DarkSurfaceVariant = Color(0xFF262626) // 次级表面 (分隔区域)
-val DarkSurfaceElevated = Color(0xFF2D2D2D) // 抬高的表面 (弹窗、悬浮)
-val BiliPinkDark = Color(0xFFFF85A2)       // 深色模式下更亮的粉色
-val TextPrimaryDark = Color(0xFFE8E8E8)    // 主要文字 (柔和白)
-val TextSecondaryDark = Color(0xFFB0B0B0)  // 次要文字 (中灰)
+val DarkBackground = Color(0xFF101012)     // 深黑背景
+val DarkSurface = Color(0xFF171719)        // 卡片/表面颜色
+val DarkSurfaceVariant = Color(0xFF28282C) // 次级表面 (分隔区域)
+val DarkSurfaceElevated = Color(0xFF232327) // 抬高的表面 (弹窗、悬浮)
+val BiliPinkDark = Color(0xFFFB7299)       // 深色模式品牌色
+val TextPrimaryDark = Color(0xFFF1F1F1)    // 主要文字 (柔和白)
+val TextSecondaryDark = Color(0xFF94949E)  // 次要文字 (中灰)
 val TextTertiaryDark = Color(0xFF707070)   // 辅助文字 (深灰)
 
 // --- 固定多彩色板；Miuix 入口图标与用户自定义色板按各自策略取色 ---

@@ -34,7 +34,6 @@ internal fun prepareVideoCommentPage(
 internal class VideoCommentReactions(roots: List<ReplyItem>) {
     private val loaded = hashSetOf<Long>()
     private val likes = hashSetOf<Long>()
-    private val dislikes = hashSetOf<Long>()
 
     init {
         for (root in roots) {
@@ -45,17 +44,14 @@ internal class VideoCommentReactions(roots: List<ReplyItem>) {
 
     private fun add(item: ReplyItem) {
         loaded.add(item.rpid)
-        when (item.action) {
-            1 -> likes.add(item.rpid)
-            2 -> dislikes.add(item.rpid)
-        }
+        if (item.action == 1) likes.add(item.rpid)
     }
 
-    fun resolve(existing: Set<Long>, overrides: Map<Long, Int>, action: Int): ImmutableSet<Long> {
+    fun resolve(existing: Set<Long>, overrides: Map<Long, Int>): ImmutableSet<Long> {
         val result = existing.filterNotTo(mutableSetOf()) { it in loaded }
-        result.addAll(if (action == 1) likes else dislikes)
+        result.addAll(likes)
         for ((id, value) in overrides) {
-            if (value == action) result.add(id) else result.remove(id)
+            if (value == 1) result.add(id) else result.remove(id)
         }
         return result.toImmutableSet()
     }

@@ -198,7 +198,6 @@ internal fun CollapsedPlayerNavigationBar(
     moreMenuSource: AppGlassMenuSource,
     modifier: Modifier = Modifier,
 ) {
-    val useMiuixNonGlassChrome = isMiuixNonGlassEnabled()
     val action = rememberCollapsedPlayerAction(player)
     val playing = action == CollapsedPlayerAction.Pause
     val playLabel = stringResource(action.label)
@@ -206,7 +205,7 @@ internal fun CollapsedPlayerNavigationBar(
     val toolbarInteractive by remember(collapseProgress) {
         derivedStateOf { canInteractWithCollapsedPlayerPlayToolbar(collapseProgress.value) }
     }
-    val toolbarSurface = MaterialTheme.colorScheme.surface.copy(alpha = 1f)
+    val toolbarSurface = Color(0xFFFA638E)
     Box(
         modifier = modifier.drawBehind {
             drawRect(
@@ -243,117 +242,66 @@ internal fun CollapsedPlayerNavigationBar(
                     modifier = Modifier.align(Alignment.CenterStart),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (useMiuixNonGlassChrome) {
-                        AppIconButton(
-                            onClick = onBack,
-                            enabled = toolbarInteractive,
-                            modifier = Modifier.size(AppChromeSizeTokens.MinimumTouchTarget),
-                        ) {
-                            AppIcon(
-                                rememberAppBackIcon(),
-                                contentDescription = "返回",
-                                tint = AppContentColors.primaryText(),
-                            )
-                        }
-                    } else {
-                        AppIconButton(
-                            onClick = onBack,
-                            enabled = toolbarInteractive,
-                            modifier = Modifier.size(width = 42.dp, height = 34.dp).appElasticPress(),
-                        ) {
-                            AppIcon(
-                                rememberAppBackIcon(),
-                                contentDescription = "返回",
-                                tint = AppContentColors.primaryText(),
-                            )
-                        }
+                    AppIconButton(
+                        onClick = onBack,
+                        enabled = toolbarInteractive,
+                        modifier = Modifier.size(AppChromeSizeTokens.MinimumTouchTarget),
+                    ) {
+                        AppIcon(
+                            rememberAppBackIcon(),
+                            contentDescription = "返回",
+                            tint = Color.White,
+                        )
                     }
-                    if (useMiuixNonGlassChrome) {
-                        AppIconButton(
-                            onClick = onHomeClick,
-                            enabled = toolbarInteractive,
-                            modifier = Modifier.size(AppChromeSizeTokens.MinimumTouchTarget),
-                        ) {
-                            AppIcon(
-                                Icons.Filled.Home,
-                                contentDescription = "首页",
-                                tint = AppContentColors.primaryText(),
-                            )
-                        }
-                    } else {
-                        AppIconButton(
-                            onClick = onHomeClick,
-                            enabled = toolbarInteractive,
-                            modifier = Modifier.size(width = 42.dp, height = 34.dp).appElasticPress(),
-                        ) {
-                            AppIcon(
-                                Icons.Filled.Home,
-                                contentDescription = "首页",
-                                tint = AppContentColors.primaryText(),
-                            )
-                        }
+                    AppIconButton(
+                        onClick = onHomeClick,
+                        enabled = toolbarInteractive,
+                        modifier = Modifier.size(AppChromeSizeTokens.MinimumTouchTarget),
+                    ) {
+                        AppIcon(
+                            Icons.Filled.Home,
+                            contentDescription = "首页",
+                            tint = Color.White,
+                        )
                     }
                 }
                 Row(
                     modifier = Modifier.align(Alignment.Center)
-                        .padding(horizontal = if (useMiuixNonGlassChrome) AppChromeSizeTokens.MinimumTouchTarget * 2 else 84.dp),
+                        .padding(horizontal = AppChromeSizeTokens.MinimumTouchTarget * 2),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AppMorphingPlayPauseIcon(
                         isPlaying = playing,
                         contentDescription = null,
-                        tint = AppContentColors.accent(),
+                        tint = Color.White,
                         modifier = Modifier.size(22.dp),
                     )
                     AppText(
                         playLabel,
-                        color = AppContentColors.accent(),
+                        color = Color.White,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
-                if (useMiuixNonGlassChrome) {
-                    AppIconButton(
-                        onClick = onMoreClick,
-                        enabled = toolbarInteractive,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .size(AppChromeSizeTokens.MinimumTouchTarget)
-                            .appGlassMenuSource(
-                                moreMenuSource,
-                                onOpen = onMoreClick,
-                                enabled = toolbarInteractive,
-                                trackAnchorWhenDisabled = true,
-                            ),
-                    ) {
-                        AppIcon(
-                            Icons.Filled.MoreVert,
-                            contentDescription = "更多设置",
-                            tint = AppContentColors.primaryText(),
-                        )
-                    }
-                } else {
-                    AppIconButton(
-                        onClick = onMoreClick,
-                        enabled = toolbarInteractive,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .size(width = 42.dp, height = 34.dp)
-                            .appElasticPress()
-                            .appGlassMenuSource(
-                                moreMenuSource,
-                                onOpen = onMoreClick,
-                                enabled = toolbarInteractive,
-                                trackAnchorWhenDisabled = true,
-                            ),
-                    ) {
-                        AppIcon(
-                            Icons.Filled.MoreVert,
-                            contentDescription = "更多设置",
-                            tint = AppContentColors.primaryText(),
-                        )
-                    }
+                AppIconButton(
+                    onClick = onMoreClick,
+                    enabled = toolbarInteractive,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .size(AppChromeSizeTokens.MinimumTouchTarget)
+                        .appGlassMenuSource(
+                            moreMenuSource,
+                            onOpen = onMoreClick,
+                            enabled = toolbarInteractive,
+                            trackAnchorWhenDisabled = true,
+                        ),
+                ) {
+                    AppIcon(
+                        Icons.Filled.MoreVert,
+                        contentDescription = "更多设置",
+                        tint = Color.White,
+                    )
                 }
             }
         }
@@ -597,7 +545,6 @@ internal fun VideoDetailScreenStateHolder(
     val detailState by viewModel.detailState.collectAsStateWithLifecycle()
     // Keep the handle here; only the mounted info/content scopes read the progress value.
     // Download ticks must not invalidate the transition/player state-holder scope.
-    val downloadProgress = viewModel.downloadProgress.collectAsStateWithLifecycle()
     val subjectSnapshotState = viewModel.subjectSnapshot.collectAsStateWithLifecycle()
     // Retain State handles in this root; render slots below own payload reads so comment,
     // engagement and composer updates cannot invalidate the transition setup and effects.
@@ -661,7 +608,6 @@ internal fun VideoDetailScreenStateHolder(
                 }
             },
             toggleLike = engagementViewModel::toggleLike,
-            toggleDislike = engagementViewModel::toggleDislike,
             openCoinDialog = engagementViewModel::openCoinDialog,
             doTripleAction = engagementViewModel::doTripleAction,
             toggleWatchLater = engagementViewModel::toggleWatchLater
@@ -1125,7 +1071,7 @@ internal fun VideoDetailScreenStateHolder(
     }
 
     // 进场以动画为主：导航/shell morph 期间不挂载手机正文等重型内容。
-    // loadVideo 立即发起按需网络请求，媒体 prepare 才等待 entryTransitionFinished。
+    // 自动播放可提前准备媒体，正文与评论仍按入场进度挂载。
     val entryMotionState = rememberVideoDetailEntryMotionState(
         transitionEnabled = transitionEnabled,
         deferVideoDetailEntryContent = deferVideoDetailEntryContent,
@@ -1327,7 +1273,8 @@ internal fun VideoDetailScreenStateHolder(
         bodyPlaced = entryBodyPlaced.takeIf { awaitInlineEntryLayout },
         playerPlaced = entryPlayerPlaced.takeIf { awaitInlineEntryLayout },
     )
-    val entryPlaybackReady = isVideoDetailEntryPlaybackReady(
+    val directPlayback = detailEntryCover?.directPlayback == true && autoPlayOnOpenEnabled
+    val entryPlaybackReady = directPlayback || isVideoDetailEntryPlaybackReady(
         reuseFromMiniPlayerAtEntry = reuseFromMiniPlayerAtEntry,
         entryTransitionFinished = entryTransitionFinished,
         entryWorkPhase = entryWorkPhase,
@@ -1592,7 +1539,7 @@ internal fun VideoDetailScreenStateHolder(
     var retainedStationaryCoverSource by remember(bvid, sourceRouteForSharedElement) {
         mutableStateOf<VideoDetailResidentCoverSource?>(null)
     }
-    val residentCoverSource = remember(
+    val residentCoverSource = if (directPlayback) null else remember(
         miuixCoverSnapshot,
         clickCoverSnapshot,
         homePrefetchCover,
@@ -1923,6 +1870,9 @@ internal fun VideoDetailScreenStateHolder(
         relatedPublicationAllowed = entryTransitionFinished &&
             (entryRelatedReady || uiState is VideoPlaybackUiState.Error),
         playbackSessionActive = playbackSessionActiveForMorph,
+    )
+    com.android.purebilibili.feature.video.playback.policy.ObserveListPlaybackBuffer(
+        playerState.player, bvid, isVisible && isPlaybackSessionActive,
     )
     VideoDetailFullscreenPositionRestore(
         player = playerState.player,
@@ -2812,7 +2762,7 @@ internal fun VideoDetailScreenStateHolder(
     val continuousPlayerUnitState = remember { mutableFloatStateOf(1f) }
     // Entry lifetime, not BVID lifetime: once attached, never defer the player again.
     val continuousPlayerHostMounted = remember { mutableStateOf(false) }
-    val deferInlinePlayerHost = deferVideoDetailEntryContent && !useTabletLayout &&
+    val deferInlinePlayerHost = !directPlayback && deferVideoDetailEntryContent && !useTabletLayout &&
         (!transitionEnabled || shellSharedBoundsLikely)
     val playerHostReady = entryPlaybackReady || uiState is VideoPlaybackUiState.Error
     var collapsedPlayerMoreRequested by remember(currentBvid) { mutableStateOf(false) }
@@ -2952,7 +2902,6 @@ internal fun VideoDetailScreenStateHolder(
                 onToggleFollow = engagementViewModel::toggleFollow,
                 onFollow = engagementActions.followOwner,
                 onToggleLike = engagementViewModel::toggleLike,
-                onDislike = engagementViewModel::toggleDislike,
                 onCoin = engagementViewModel::openCoinDialog,
                 onToggleFavorite = {
                     openFavoriteFolders(VideoFavoriteEntryPoint.FullscreenOverlay, false)
@@ -3245,7 +3194,6 @@ internal fun VideoDetailScreenStateHolder(
                                 entryBodyPlaced = entryBodyPlaced,
                                 showCommentInput = detailSettingsState.showCommentInputHandle.value,
                                 showFavoriteFolderDialog = detailSettingsState.showFavoriteFolderDialogHandle.value,
-                                downloadProgress = downloadProgress,
                                 effectiveDanmakuEnabledForDetail = (detailSettingsState.headerSettingsHandle.value?.danmakuEnabled == true) &&
                                     !shouldPauseHideDanmakuForReturnBudget(returnVisualBudget),
                                 sharedDanmakuManager = sharedDanmakuManager,
@@ -5051,7 +4999,6 @@ private fun createVideoDetailCommentActions(
     startSubDissolve = commentViewModel::startSubDissolve,
     deleteSubComment = commentViewModel::deleteSubComment,
     likeComment = likeComment,
-    hateComment = commentViewModel::hateComment,
     reportComment = { rpid, reason -> commentViewModel.reportComment(rpid, reason) },
     toggleTopComment = commentViewModel::toggleTopComment,
     checkCommentFraud = commentViewModel::checkCommentFraud

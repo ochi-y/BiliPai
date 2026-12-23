@@ -299,12 +299,19 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
     private var pendingPlaybackResumeNotice: PlaybackResumeNotice? = null
     private var initialPartResumeNoticeCid: Long = 0L
     private var dismissedPartResumeNoticeToken: Long = -1L
+    private var preloadClickMs: Long? = null
     private val videoLoadTimeline = VideoLoadTimeline(android.os.SystemClock::elapsedRealtime)
 
     private fun logVideoLoadStage(stage: VideoLoadStage, requestToken: Long) {
         val elapsedMs = videoLoadTimeline.mark(stage, requestToken) ?: return
         videoLoadTimeline.clickFor(requestToken)?.let {
             com.android.purebilibili.core.performance.PerformanceCapture.recordDataEvent("video_detail", stage.name, it)
+        }
+        if (stage == VideoLoadStage.FIRST_FRAME || stage == VideoLoadStage.PLAY_URL_READY ||
+            stage == VideoLoadStage.HISTORY_REQUEST_FINISHED || stage == VideoLoadStage.PLAYER_PREBUFFER_REQUESTED
+        ) {
+            val clickMs = preloadClickMs?.let { android.os.SystemClock.elapsedRealtime() - it }
+            android.util.Log.i("PaiPreload", "token=$requestToken stage=$stage loadMs=$elapsedMs clickMs=$clickMs")
         }
         Logger.d("VideoLoadTiming", "bvid=$currentBvid token=$requestToken stage=$stage elapsedMs=$elapsedMs")
     }
@@ -2757,6 +2764,7 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
         val requestToken = loadRequestContext.requestToken
         val loadAccount = com.android.purebilibili.data.repository.videoPlaybackAccountScope()
         pendingPlaybackResumeNotice = null
+        preloadClickMs = com.android.purebilibili.feature.video.playback.policy.takePreloadClickTime(bvid, cid)
         videoLoadTimeline.start(requestToken, entryClickNs)
         entryClickNs?.let {
             com.android.purebilibili.core.performance.PerformanceCapture.recordDataEvent("video_detail", "load_started", it)
@@ -2870,7 +2878,7 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
             // - MOBILE_ONLY: 仅移动数据时限制 480P（WiFi不受限）
             val isOnMobileNetwork = loadPreferences?.isOnMobileNetwork ?: false
             val dataSaverMode = loadPreferences?.dataSaverMode
-                ?: com.android.purebilibili.core.store.SettingsManager.DataSaverMode.MOBILE_ONLY
+                ?: com.android.purebilibili.core.store.SettingsManager.DataSaverMode.OFF
 
             //  判断是否应该限制画质
             val shouldLimitQuality = when (dataSaverMode) {
@@ -2987,8 +2995,8 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                                         cdnCacheKeysByUrl = cdnSelection.cdnCacheKeysByUrl,
                                         hasProvisionalPlayer = provisionalPlayer != null,
                                         playbackStartAllowed = playbackStartAllowed.value,
-                                        isDataSaverActive = com.android.purebilibili.core.store.SettingsManager
-                                            .isDataSaverActive(context),
+                                        networkAllowed = com.android.purebilibili.core.store.DataSaverState
+                                            .get(context).preloadNetwork.value != null,
                                     )
                             }.orEmpty()
                             val entryHeadPrefetchJob = if (prefetchTargets.isNotEmpty()) {
@@ -5371,7 +5379,6 @@ class VideoPlaybackViewModel(application: Application) : AndroidViewModel(applic
                         relationshipStatusKnown = true,
                         interactionAccountSession = videoEngagementAccountScope(session),
                         isFavorited = relationship.favorite,
-                        isDisliked = relationship.dislike,
                         coinCount = relationship.coin,
                         isLiked = if (repository.likeStatusVersion(aid) == likeVersion) relationship.like else success.isLiked,
                         likeStatusKnown = success.likeStatusKnown || repository.likeStatusVersion(aid) == likeVersion,

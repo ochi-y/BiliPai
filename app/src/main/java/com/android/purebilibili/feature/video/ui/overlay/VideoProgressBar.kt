@@ -49,7 +49,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
 import com.android.purebilibili.core.ui.components.AppIcon
 import com.android.purebilibili.core.ui.components.AppText
@@ -288,7 +287,7 @@ fun VideoProgressBar(
     }
 
     val glassTrackHighlight = rememberPlayerProgressGlassHighlight()
-    val primaryColor = AppContentColors.selectionAccent(false)
+    val primaryColor = PlayerProgressPink
     val bufferedTrackColor = Color.White.copy(alpha = 0.42f)
     val inactiveTrackColor = Color.White.copy(alpha = 0.24f)
     val activePositionProvider: () -> Long = {
@@ -307,7 +306,7 @@ fun VideoProgressBar(
     val previewPositionProvider: () -> Long = remember(isSeekScrubbing, activePositionProvider) {
         { if (isSeekScrubbing) activePositionProvider() else hoverPositionMs.coerceAtLeast(0L) }
     }
-    val previewImageHeightDp = if (showSeekPreview && videoshotData?.isValid == true) {
+    val previewImageHeightDp = if (isPointerHovering && videoshotData?.isValid == true) {
         resolveSeekPreviewBubbleHeightDp(
             screenWidthDp = LocalConfiguration.current.screenWidthDp,
             containerHeightDp = LocalConfiguration.current.screenHeightDp,
@@ -366,14 +365,14 @@ fun VideoProgressBar(
         val chapterExtraDp = if (viewPoints.isNotEmpty()) 18.dp else 0.dp
         val minFilmstripHeight = chapterExtraDp + 28.dp + 7.dp + 3.dp + filmstripDims.stripHeightDp.dp + 4.dp
         maxOf(basePreviewAreaHeightDp, minFilmstripHeight)
-    } else basePreviewAreaHeightDp
+    } else if (isSeekScrubbing) 68.dp else basePreviewAreaHeightDp
     val thumbSizeDp = if (showSeekPreview) {
         layoutPolicy.thumbDraggingSizeDp.dp
     } else {
         layoutPolicy.thumbIdleSizeDp.dp
     }
     val thumbSizePx = with(LocalDensity.current) { thumbSizeDp.toPx() }
-    val trackHeightPx = with(LocalDensity.current) { layoutPolicy.trackHeightDp.dp.toPx() }
+    val trackHeightPx = with(LocalDensity.current) { (if (isSeekScrubbing) 4.dp else layoutPolicy.trackHeightDp.dp).toPx() }
 
     // Seek gestures must wrap chapter + track. A track-sibling pointerInput loses DOWN to the
     // chapter clickable (full-width + 48dp min touch), which is why chapter videos cannot scrub.
@@ -399,7 +398,15 @@ fun VideoProgressBar(
                     .padding(bottom = if (fineScrubbingVisible) 2.dp else layoutPolicy.previewBottomPaddingDp.dp),
                 contentAlignment = if (fineScrubbingVisible) Alignment.BottomCenter else Alignment.BottomStart
             ) {
-                ProgressSeekPreview(
+                if (isSeekScrubbing && !fineScrubbingVisible) {
+                    SeekTargetReadout(
+                        targetMs = previewPositionProvider(),
+                        originMs = dragOriginPositionMs.takeIf { it >= 0L }
+                            ?: currentPositionProvider?.invoke() ?: currentPosition,
+                        durationMs = duration,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                } else ProgressSeekPreview(
                     videoshotData = videoshotData,
                     positionProvider = previewPositionProvider,
                     currentPositionProvider = { currentPositionProvider?.invoke() ?: currentPosition },
@@ -693,7 +700,7 @@ fun VideoProgressBar(
                                 } else emptyList()
                                 val (abStartFraction, abEndFraction) = com.android.purebilibili.feature.video.playback.policy
                                     .resolveAbLoopProgressFractions(abLoopPointAMs, abLoopPointBMs, duration)
-                                val abMarkerColor = Color(0xFF4FC3F7)
+                                val abMarkerColor = Color.White
                                 onDrawBehind {
                                     if (ridgePoints.size >= 2 && size.width > 0f) {
                                         drawPath(ridgePath, ridgeBrush)
@@ -755,7 +762,7 @@ fun VideoProgressBar(
                                     .align(Alignment.CenterStart)
                                     .graphicsLayer { translationX = thumbOffsetProvider().toFloat() }
                                     .size(thumbSizeDp)
-                                    .background(primaryColor, CircleShape)
+                                    .background(Color.White, CircleShape)
                             )
                     }
                 }

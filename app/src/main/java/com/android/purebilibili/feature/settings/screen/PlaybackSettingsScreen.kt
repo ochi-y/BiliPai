@@ -384,6 +384,21 @@ private fun PlaybackSettingsContent(
 
                         AppPreferenceDivider()
 
+                        val preloadEnabled by remember(context) {
+                            SettingsManager.getPrefetchVideo(context)
+                        }.collectAsStateWithLifecycle(initialValue = true)
+                        AppSwitchPreference(
+                            icon = rememberSettingsSemanticIcon(SettingsIconRole.WIFI_PLAYBACK_QUALITY),
+                            title = "视频预加载",
+                            subtitle = "使用 Wi-Fi 和移动数据提前缓存视频片段，始终省流时暂停",
+                            checked = preloadEnabled,
+                            onCheckedChange = { enabled ->
+                                scope.launch { SettingsManager.setPrefetchVideo(context, enabled) }
+                            },
+                            iconTint = AppContentColors.secondaryText(),
+                        )
+                        AppPreferenceDivider()
+
 SettingsItemAnchor("playback.wifi_quality") {
                         SettingsSingleChoicePreference(
                             icon = rememberSettingsSemanticIcon(SettingsIconRole.WIFI_PLAYBACK_QUALITY),

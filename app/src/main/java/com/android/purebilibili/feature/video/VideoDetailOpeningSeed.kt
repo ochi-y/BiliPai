@@ -40,6 +40,7 @@ internal class VideoDetailEntryCover(
     val bvid: String,
     private val previewSlot: State<PageImageSlot>,
     private val clickNs: Long? = null,
+    val directPlayback: Boolean = false,
 ) {
     val painter: Painter? get() = previewSlot.value.retained
     var defaultInlinePreviewPlaced = false
@@ -121,12 +122,16 @@ internal class VideoEntryHandoff(private val report: (String) -> Unit) {
 internal val LocalVideoDetailEntryCover = staticCompositionLocalOf<VideoDetailEntryCover?> { null }
 
 @Composable
-internal fun rememberVideoDetailEntryCover(bvid: String, clickNs: Long? = null): VideoDetailEntryCover {
+internal fun rememberVideoDetailEntryCover(
+    bvid: String,
+    clickNs: Long? = null,
+    directPlayback: Boolean = false,
+): VideoDetailEntryCover {
     val memory = LocalPageImageMemory.current
     val slot = remember(bvid, memory, memory.generation) { PageImageSlot(memory) }
     val previewSlot = rememberUpdatedState(slot)
-    val cover = remember(bvid) {
-        VideoDetailEntryCover(bvid, previewSlot, clickNs)
+    val cover = remember(bvid, directPlayback) {
+        VideoDetailEntryCover(bvid, previewSlot, clickNs, directPlayback)
     }
     DisposableEffect(memory, slot) {
         cover.onComposed()

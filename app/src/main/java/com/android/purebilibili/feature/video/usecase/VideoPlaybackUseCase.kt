@@ -531,6 +531,10 @@ class VideoPlaybackUseCase(
                         )
                     }
                 } else null
+                val earlyHistory = if (earlyPlayUrl != null) async {
+                    com.android.purebilibili.data.repository.HistoryRepository
+                        .getPlaybackHistory(bvid, bootstrapCid).getOrNull()
+                } else null
                 val detail = videoInfoLoader?.invoke() ?: VideoRepository.getVideoInfoOnly(
                     bvid = bvid,
                     aid = aid,
@@ -554,7 +558,14 @@ class VideoPlaybackUseCase(
                                     )
                                 }
                             },
-                            loadHistory = ::loadPlaybackHistory,
+                            loadHistory = { confirmed ->
+                                if (earlyHistory != null && confirmed.bvid == bvid && confirmed.cid == bootstrapCid) {
+                                    earlyHistory.await()
+                                } else {
+                                    earlyHistory?.cancel()
+                                    loadPlaybackHistory(confirmed)
+                                }
+                            },
                             selectPlayback = { data ->
                                 withContext(Dispatchers.Default) {
                                     resolveInitialPlaybackSelection(
@@ -575,6 +586,7 @@ class VideoPlaybackUseCase(
                         )
                     },
                     onFailure = {
+                        earlyHistory?.cancel()
                         earlyPlayUrl?.cancel()
                         Result.failure(it)
                     },
@@ -1071,7 +1083,7 @@ class VideoPlaybackUseCase(
         )?.takeIf { it.isDashPlayback && it.actualQuality == targetQuality && !it.audioUrl.isNullOrBlank() }
     }
 
-    private fun resolveInitialPlaybackSelection(
+    internal fun resolveInitialPlaybackSelection(
         data: PlayUrlData,
         defaultQuality: Int,
         audioQuality: Int,

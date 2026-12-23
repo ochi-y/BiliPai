@@ -12,6 +12,7 @@ import com.android.purebilibili.core.ui.components.AppThemeAdaptiveTabRow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Whatshot
@@ -152,6 +153,44 @@ fun CommentSortHeader(
     onSearchClick: (() -> Unit)? = null,
     compactTypography: Boolean = false,
 ) {
+    if (compactTypography) {
+        val hot = sortMode == CommentSortMode.HOT
+        val tint = AppContentColors.secondaryText()
+        Row(
+            modifier = modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppText(
+                text = if (hot) "热门评论" else "最新评论",
+                fontSize = 13.sp, color = tint, modifier = Modifier.weight(1f),
+            )
+            if (onSearchClick != null) {
+                AppIconButton(onClick = onSearchClick, modifier = Modifier.size(44.dp)) {
+                    AppIcon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = stringResource(R.string.w10v_search_comments),
+                        modifier = Modifier.size(17.dp), tint = tint,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.heightIn(min = 44.dp)
+                    .appActionClickable(role = Role.Button) {
+                        onSortModeChange(if (hot) CommentSortMode.NEWEST else CommentSortMode.HOT)
+                    }
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                AppIcon(
+                    imageVector = Icons.AutoMirrored.Outlined.Sort,
+                    contentDescription = null, tint = tint, modifier = Modifier.size(17.dp),
+                )
+                AppText(text = if (hot) "按热度" else "按时间", fontSize = 13.sp, color = tint)
+            }
+        }
+        return
+    }
     val uiStyle = LocalAppUiStyle.current
     val sortModes = remember { listOf(CommentSortMode.HOT, CommentSortMode.NEWEST) }
     val liquidGlassEnabled = com.android.purebilibili.core.ui.LocalAppThemeConfig.current.liquidGlassEnabled

@@ -21,6 +21,7 @@ import com.android.purebilibili.core.ui.rememberAppBottomSheetMotion
 internal class InputPanelMotion(
     internal val visibility: Animatable<Float, AnimationVector1D>,
     internal val back: AppDialogBackState,
+    internal val followIme: Boolean,
 ) {
     var mounted by mutableStateOf(false)
         internal set
@@ -33,11 +34,12 @@ internal class InputPanelMotion(
 @Composable
 internal fun rememberInputPanelMotion(
     active: Boolean,
+    followIme: Boolean = false,
     onClosed: () -> Unit,
 ): InputPanelMotion {
     val motion = rememberAppBottomSheetMotion()
     val style = LocalAppUiStyle.current
-    val panel = remember { InputPanelMotion(Animatable(0f), AppDialogBackState()) }
+    val panel = remember(followIme) { InputPanelMotion(Animatable(0f), AppDialogBackState(), followIme) }
     val latestOnClosed by rememberUpdatedState(onClosed)
     LaunchedEffect(active, motion, style, panel) {
         if (active) {
@@ -52,6 +54,8 @@ internal fun rememberInputPanelMotion(
         }
         val spec = if (motion.reducedMotion) {
             tween<Float>(if (active) motion.contentEnterFadeDurationMillis else motion.contentExitFadeDurationMillis)
+        } else if (followIme) {
+            tween<Float>(durationMillis = 80)
         } else {
             AppMotionTokens.resolveInteractivePanelSpring(style)
         }
@@ -88,6 +92,7 @@ internal fun Modifier.inputPanelMotion(panel: InputPanelMotion): Modifier {
     return graphicsLayer {
         val visible = panel.visibleFraction()
         alpha = visible
-        if (!reduceMotion) translationY = size.height * (1f - visible)
+        // 评论框由键盘底部占位推动，避免独立滑入造成二次位移。
+        translationY = if (reduceMotion || panel.followIme) 0f else size.height * (1f - visible)
     }
 }

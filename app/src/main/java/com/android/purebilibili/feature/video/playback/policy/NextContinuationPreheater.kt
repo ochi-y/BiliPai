@@ -6,7 +6,6 @@ import com.android.purebilibili.core.store.DataSaverState
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.util.Logger
 import com.android.purebilibili.data.repository.VideoRepository
-import com.android.purebilibili.data.repository.playableVideoQualityIds
 import com.android.purebilibili.data.repository.videoPlaybackAccountScope
 import com.android.purebilibili.feature.plugin.buildPlaybackCdnCacheKeys
 import com.android.purebilibili.feature.video.playback.next.NextWatchSuggestion
@@ -15,7 +14,10 @@ import com.android.purebilibili.core.contracts.PlaybackCdnCandidate
 import com.android.purebilibili.core.contracts.PlaybackCdnCandidateSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.withContext
 
 internal const val NEXT_CONTINUATION_PREWARM_LEAD_MS = 25_000L
@@ -61,13 +63,12 @@ internal fun resolveNextContinuationPrewarmDelayMs(
 
 internal fun shouldPrewarmNextContinuation(
     prefetchVideoEnabled: Boolean,
-    isOnWifiWithoutCellular: Boolean,
-    isDataSaverActive: Boolean,
+    networkAvailable: Boolean,
     isPortraitPlaybackSessionActive: Boolean,
     suggestion: NextWatchSuggestion?,
     isSlowNetwork: Boolean = false,
 ): Boolean {
-    if (!prefetchVideoEnabled || !isOnWifiWithoutCellular || isDataSaverActive || isSlowNetwork) return false
+    if (!prefetchVideoEnabled || !networkAvailable || isSlowNetwork) return false
     if (isPortraitPlaybackSessionActive) return false
     val target = suggestion ?: return false
     return isExplicitContinuationSuggestion(target)
@@ -77,7 +78,10 @@ internal fun buildNextContinuationCacheKeys(
     videoUrl: String,
     audioUrl: String?,
     adaptiveDashSource: AdaptiveDashPlaybackSource? = null,
-): Map<String, String> = buildPlaybackCdnCacheKeys(
+): Map<String, String> = if (audioUrl == null && adaptiveDashSource == null) {
+    // 单文件由 MediaItem.fromUri 播放，使用播放器默认的 URL 缓存键。
+    emptyMap()
+} else buildPlaybackCdnCacheKeys(
     candidates = listOf(
         PlaybackCdnCandidate(
             videoUrl = videoUrl.trim(),
@@ -88,6 +92,7 @@ internal fun buildNextContinuationCacheKeys(
     adaptiveDashSource = adaptiveDashSource,
 )
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 internal suspend fun prewarmNextContinuationPlayback(
     context: Context,
     suggestion: NextWatchSuggestion,
@@ -104,8 +109,7 @@ internal suspend fun prewarmNextContinuationPlayback(
     val saverState = DataSaverState.get(appContext)
     if (!shouldPrewarmNextContinuation(
             prefetchVideoEnabled = prefetchEnabled,
-            isOnWifiWithoutCellular = saverState.isOnWifiWithoutCellular,
-            isDataSaverActive = saverState.active.value,
+            networkAvailable = saverState.preloadNetwork.value != null,
             isPortraitPlaybackSessionActive = false,
             suggestion = suggestion,
             isSlowNetwork = com.android.purebilibili.core.util.NetworkQualityGuard.isSlowNetwork(),
@@ -127,40 +131,10 @@ internal suspend fun prewarmNextContinuationPlayback(
         }
         if (resolvedCid <= 0L || videoPlaybackAccountScope() != expectedAccountScope) return false
 
-        val playData = VideoRepository.getInitialPlayUrlData(
-            bvid = suggestion.bvid,
-            cid = resolvedCid,
-            targetQuality = targetQuality,
+        val selection = resolvePreloadTracks(
+            appContext, suggestion.bvid, resolvedCid, targetQuality, audioQualityPreference,
+            playbackSpeed, videoCodecPreference, videoSecondCodecPreference, expectedAccountScope, playbackUseCase,
         ) ?: return false
-        if (videoPlaybackAccountScope() != expectedAccountScope) return false
-
-        val resolvedTargetQn = if (targetQuality >= 127) {
-            val isHdrSupported = com.android.purebilibili.core.util.MediaUtils.isHdrSupported(appContext)
-            val isDolbyVisionSupported = com.android.purebilibili.core.util.MediaUtils.isDolbyVisionSupported(appContext)
-            playbackUseCase.resolveAutoHighestTargetQuality(
-                playableQualities = playData.playableVideoQualityIds().ifEmpty { listOf(playData.quality) },
-                isHdrSupported = isHdrSupported,
-                isDolbyVisionSupported = isDolbyVisionSupported,
-            )
-        } else if (targetQuality > 0) {
-            targetQuality
-        } else {
-            playData.quality
-        }
-
-        val selection = withContext(Dispatchers.Default) {
-            playbackUseCase.resolvePlaybackSelection(
-                playUrlData = playData,
-                targetQuality = resolvedTargetQn,
-                audioQualityPreference = audioQualityPreference,
-                playbackSpeed = playbackSpeed,
-                videoCodecPreference = videoCodecPreference,
-                videoSecondCodecPreference = videoSecondCodecPreference,
-                allowPremiumApiOnlyQualities = !VideoRepository.isAppApiCoolingDown(),
-                lockSelectedQuality = true,
-            )
-        } ?: return false
-        if (videoPlaybackAccountScope() != expectedAccountScope) return false
 
         val headTargets = resolveEntryPlaybackHeadPrefetchTargets(
             videoUrl = selection.videoUrl,
@@ -172,20 +146,57 @@ internal suspend fun prewarmNextContinuationPlayback(
             ),
             hasProvisionalPlayer = false,
             playbackStartAllowed = false,
-            isDataSaverActive = DataSaverState.get(appContext).active.value,
+            networkAllowed = saverState.preloadNetwork.value != null,
         )
-        if (headTargets.isNotEmpty()) {
-            prefetchEntryPlaybackHead(appContext, headTargets, entryHead = false)
-        }
-        Logger.d(
-            "NextContinuationPrewarm",
-            "Prewarmed next continuation: ${suggestion.bvid}/$resolvedCid targets=${headTargets.size}",
-        )
-        true
+        if (headTargets.isEmpty()) return false
+        // 网络、开关或省流状态改变时，取消正在写入的缓存段。
+        combine(
+            snapshotFlow { saverState.preloadNetwork.value },
+            SettingsManager.getPrefetchVideo(appContext),
+            com.android.purebilibili.core.store.TokenManager.accountIdentity,
+        ) { network, enabled, _ -> network != null && enabled && videoPlaybackAccountScope() == expectedAccountScope }
+            .mapLatest { allowed ->
+                allowed && prefetchEntryPlaybackHead(appContext, headTargets, entryHead = false)
+            }.first()
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (error: Exception) {
         Logger.d("NextContinuationPrewarm", "Skipped next continuation prewarm: ${error.message}")
         false
     }
+}
+
+internal suspend fun resolvePreloadTracks(
+    appContext: Context,
+    bvid: String,
+    resolvedCid: Long,
+    targetQuality: Int,
+    audioQualityPreference: Int,
+    playbackSpeed: Float,
+    videoCodecPreference: String,
+    videoSecondCodecPreference: String,
+    expectedAccountScope: String,
+    playbackUseCase: VideoPlaybackUseCase,
+): com.android.purebilibili.feature.video.usecase.PlaybackSelectionResult? {
+    val playData = VideoRepository.getInitialPlayUrlData(
+        bvid = bvid,
+        cid = resolvedCid,
+        targetQuality = targetQuality,
+    ) ?: return null
+    if (videoPlaybackAccountScope() != expectedAccountScope) return null
+
+    // 使用正式起播相同的设备能力、画质和编码选择，避免预取另一条轨道。
+    val selection = withContext(Dispatchers.Default) {
+        playbackUseCase.resolveInitialPlaybackSelection(
+            data = playData, defaultQuality = targetQuality,
+            audioQuality = audioQualityPreference, speed = playbackSpeed,
+            codec = videoCodecPreference, secondCodec = videoSecondCodecPreference,
+            av1Supported = com.android.purebilibili.core.util.MediaUtils.isAv1SupportedForPlayback(appContext),
+            hdrSupported = com.android.purebilibili.core.util.MediaUtils.isHdrSupported(appContext),
+            dolbyVisionSupported = com.android.purebilibili.core.util.MediaUtils.isDolbyVisionSupported(appContext),
+        )
+    } ?: return null
+    if (videoPlaybackAccountScope() != expectedAccountScope) return null
+
+    return selection
 }

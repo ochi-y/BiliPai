@@ -26,7 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
@@ -104,9 +103,7 @@ fun TopControlBar(
     isLiked: Boolean = false,
     likeStatusKnown: Boolean,
     isCoined: Boolean = false,
-    allowDislikeAction: Boolean = true,
     onLikeClick: (() -> Unit)? = null,
-    onDislikeClick: (() -> Unit)? = null,
     onCoinClick: (() -> Unit)? = null,
     shareMenuSource: com.android.purebilibili.core.ui.components.AppGlassMenuSource? = null,
     onShareClick: (() -> Unit)? = null,
@@ -129,7 +126,6 @@ fun TopControlBar(
     onPipClick: (() -> Unit)? = null,
     onLikeLongClick: (() -> Unit)? = null,
     onFavoriteLongClick: (() -> Unit)? = null,
-    isDisliked: Boolean = false,
     onCommentClick: (() -> Unit)? = null,
     onRelatedVideosClick: (() -> Unit)? = null,
     coinCount: Long? = null,
@@ -225,8 +221,6 @@ fun TopControlBar(
         showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.RELATED)
     val showLikeBtn = policy.showEngagement && onLikeClick != null &&
         showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.LIKE)
-    val showDislikeBtn = policy.showEngagement && policy.showDislike && allowDislikeAction && onDislikeClick != null &&
-        showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.DISLIKE)
     val showCoinBtn = policy.showEngagement && onCoinClick != null &&
         showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.COIN)
     val showFavoriteBtn = policy.showEngagement && onFavoriteClick != null &&
@@ -235,7 +229,7 @@ fun TopControlBar(
         showTopItem(com.android.purebilibili.core.store.FullscreenTopBarItem.SHARE)
     // 侧栏入口属于浏览功能，不随点赞、投币等互动快捷键一起隐藏。
     val hasSecondaryActionRow = !simplifiedPortrait &&
-        (showCommentBtn || showRelatedBtn || showLikeBtn || showDislikeBtn || showCoinBtn || showFavoriteBtn || showShareBtn)
+        (showCommentBtn || showRelatedBtn || showLikeBtn || showCoinBtn || showFavoriteBtn || showShareBtn)
 
     val secondaryActionRow: @Composable (Boolean) -> Unit = { centered ->
         Row(
@@ -278,12 +272,6 @@ fun TopControlBar(
                         count = visibleCount(com.android.purebilibili.core.store.FullscreenActionCount.LIKE, likeCount),
                     )
                 }
-            }
-            if (showDislikeBtn) {
-                HeaderIcon(
-                    if (isDisliked) Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
-                    stringResource(R.string.w9v_dislike), requireNotNull(onDislikeClick), active = isDisliked, iconSize = 18,
-                )
             }
             if (showCoinBtn) {
                 HeaderIcon(
@@ -968,3 +956,52 @@ private fun resolveBatteryLevelPercent(context: Context): Int? = runCatching {
     val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
     if (level < 0 || scale <= 0) null else (level * 100f / scale).toInt().coerceIn(0, 100)
 }.getOrNull()
+
+/** 详情页的播放器顶栏仅提供播放操作，互动区由下方简介承载。 */
+@Composable
+internal fun InlinePlayerTopBar(
+    statusBarVisible: Boolean,
+    speed: Float,
+    quality: String?,
+    onBack: () -> Unit,
+    onSpeed: () -> Unit,
+    onQuality: () -> Unit,
+    onMore: () -> Unit,
+    moreSource: com.android.purebilibili.core.ui.components.AppGlassMenuSource,
+    onAnchor: (PlayerControlAnchor, androidx.compose.ui.unit.IntRect) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .windowInsetsPadding(playerControlHorizontalInsets(false, true))
+            .playerControlTopSafeArea(false, true, statusBarVisible)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlayerControlIconAction(
+            icon = Icons.AutoMirrored.Outlined.ArrowBack,
+            description = stringResource(R.string.w9v_back),
+            width = 44.dp, height = 44.dp, onClick = onBack,
+        )
+        Spacer(Modifier.weight(1f))
+        val speedLabel = stringResource(R.string.w9v_speed_short)
+        PlayerControlTextAction(
+            text = if (speed == 1f) speedLabel else speed.toString().removeSuffix(".0") + "×",
+            description = speedLabel, onClick = onSpeed, height = 44.dp,
+            modifier = Modifier.playerActionBounds { onAnchor(PlayerControlAnchor.SPEED, it) },
+        )
+        if (quality != null) {
+            val label = stringResource(R.string.w9v_quality_short)
+            PlayerControlTextAction(
+                text = quality.substringBefore(" ").takeIf { it.isNotBlank() && it.length <= 8 } ?: label,
+                description = label, onClick = onQuality, height = 44.dp,
+                modifier = Modifier.widthIn(max = 104.dp)
+                    .playerActionBounds { onAnchor(PlayerControlAnchor.QUALITY, it) },
+            )
+        }
+        PlayerControlIconAction(
+            icon = Icons.Outlined.MoreVert, description = stringResource(R.string.w9v_more),
+            width = 44.dp, height = 44.dp, onClick = onMore,
+            modifier = Modifier.appGlassMenuSource(moreSource, onOpen = onMore, trackAnchorWhenDisabled = true),
+        )
+    }
+}

@@ -6,11 +6,8 @@ import com.android.purebilibili.core.util.animateScrollToTop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -51,13 +48,13 @@ import com.android.purebilibili.feature.video.screen.resolveVideoContentTabBarCo
 import com.android.purebilibili.feature.video.screen.videoContentPadding
 import com.android.purebilibili.feature.video.screen.videoContentHeight
 import com.android.purebilibili.feature.video.screen.shouldUseLightweightCommentRendering
-import com.android.purebilibili.feature.video.ui.components.BottomInputBar
+import com.android.purebilibili.feature.video.ui.components.BiliCommentEntryBar
+import com.android.purebilibili.feature.video.ui.components.CommentEntryBarHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
 import com.android.purebilibili.feature.video.ui.components.CommentFraudDetectingBanner
 import com.android.purebilibili.feature.video.ui.components.CommentSearchSheet
 import com.android.purebilibili.feature.video.ui.components.VideoCommentFloatingHeader
 import com.android.purebilibili.feature.video.ui.components.commentReplyButtonBottomInset
-import com.android.purebilibili.feature.video.ui.components.rememberVideoCommentBarGlassEnabled
-import com.android.purebilibili.feature.video.ui.components.resolveBottomInputBarContentBottomPadding
 import com.android.purebilibili.feature.video.ui.components.shouldShowVideoCommentBackToTop
 import com.android.purebilibili.feature.video.viewmodel.CommentSortMode
 import com.android.purebilibili.feature.video.viewmodel.VideoCommentViewModel
@@ -96,13 +93,12 @@ internal fun BangumiCommentPanel(
     val scope = rememberCoroutineScope()
     val themeConfig = LocalAppThemeConfig.current
     val liquidGlassEnabled = themeConfig.liquidGlassEnabled
-    val commentBarGlassEnabled = rememberVideoCommentBarGlassEnabled()
     val progressiveHeaderEnabled = liquidGlassEnabled &&
         themeConfig.progressiveTopBlurEnabled && !themeConfig.headerBlurEnabled
     val solidHeaderEnabled = liquidGlassEnabled &&
         themeConfig.progressiveTopFadeEnabled && !themeConfig.headerBlurEnabled
     val floatingHeader = liquidGlassEnabled || progressiveHeaderEnabled || solidHeaderEnabled
-    val backdropSource = if (liquidGlassEnabled || progressiveHeaderEnabled || commentBarGlassEnabled) {
+    val backdropSource = if (liquidGlassEnabled || progressiveHeaderEnabled) {
         com.android.purebilibili.core.ui.blur.rememberChromeBackdropSource()
     } else null
     val backdrop = backdropSource?.backdrop
@@ -165,16 +161,7 @@ internal fun BangumiCommentPanel(
         viewModel.setSortMode(mode)
         scope.launch { SettingsManager.setCommentDefaultSortMode(context, mode.apiMode) }
     }
-    val bottomPadding = resolveBottomInputBarContentBottomPadding(
-        showBar = true,
-        floatingLiquidGlass = commentBarGlassEnabled,
-        showActionButtonsFallback = false,
-        replyButtonBottomInset = if (commentBarGlassEnabled) 0.dp else commentReplyButtonBottomInset(),
-    ) + if (commentBarGlassEnabled) {
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    } else {
-        0.dp
-    }
+    val bottomPadding = CommentEntryBarHeight + 8.dp + commentReplyButtonBottomInset()
 
     val listPadding = remember(density, bottomPadding, topContentInsetPx) {
         videoContentPadding(topContentInsetPx, bottomPadding, density)
@@ -220,9 +207,7 @@ internal fun BangumiCommentPanel(
                 onDeleteComment = viewModel::deleteComment,
                 onDissolveStart = viewModel::startDissolve,
                 onCommentLike = rememberCommentLikeAction(viewModel::likeComment),
-                onCommentHate = viewModel::hateComment,
                 likedComments = state.likedComments,
-                hatedComments = state.hatedComments,
                 onCommentUrlClick = onCommentUrlClick,
                 onReportComment = { rpid, reason -> viewModel.reportComment(rpid, reason) },
                 onToggleTopComment = viewModel::toggleTopComment,
@@ -304,22 +289,10 @@ internal fun BangumiCommentPanel(
                     )
                 }
             }
-            BottomInputBar(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                floatingLiquidGlass = commentBarGlassEnabled,
-                isLiked = isLiked,
-                likeStatusKnown = likeStatusKnown,
-                isFavorited = isFavorited,
-                isCoined = isCoined,
-                onLikeClick = onLikeClick,
-                onFavoriteClick = onFavoriteClick,
-                onCoinClick = onCoinClick,
-                onShareClick = onShareClick,
-                onCommentClick = onRootCommentClick,
-                backdrop = if (commentBarGlassEnabled) backdrop else null,
-                isScrollInProgressProvider = { listState.isScrollInProgress },
-                scrollPositionProvider = { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset },
-                showActionButtons = showActionButtons,
+            BiliCommentEntryBar(
+                hint = state.rootInputHint.takeIf { it.isNotBlank() } ?: "发条友善的评论吧…",
+                onClick = onRootCommentClick,
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
             )
             AppLiquidGlassBackToTopButton(
                 visible = rememberBackToTopButtonEnabled() && showBackToTop,

@@ -198,11 +198,6 @@ fun DynamicCommentOverlayHost(
             onViewReplies = viewModel::openSubReply,
             onReply = { reply -> viewModel.startCommentReply(reply) },
             onLike = { reply -> likeComment(reply.rpid) },
-            onHate = { reply ->
-                viewModel.hateComment(reply.rpid) { _, message ->
-                    if (!inspectionMode) AppStatusPillBus.showOrToast(toastContext, message)
-                }
-            },
             dynamicAuthorMid = dynamicItem?.modules?.module_author?.mid ?: 0L,
             currentUserMid = TokenManager.midCache,
             onDelete = { reply ->
@@ -232,11 +227,6 @@ fun DynamicCommentOverlayHost(
             onRefreshSubReplies = { viewModel.refreshSubReplies() },
             onSubReplySortModeChange = { viewModel.setSubReplySortMode(it) },
             onThreadCommentLike = likeComment,
-            onThreadCommentHate = { rpid ->
-                viewModel.hateComment(rpid) { _, message ->
-                    if (!inspectionMode) AppStatusPillBus.showOrToast(toastContext, message)
-                }
-            },
             onThreadCommentDelete = { rpid ->
                 viewModel.deleteDynamicComment(rpid) { _, message ->
                     if (!inspectionMode) {
@@ -287,7 +277,6 @@ fun DynamicCommentSheet(
     onViewReplies: (ReplyItem, Long) -> Unit = { _, _ -> },
     onReply: (ReplyItem) -> Unit = {},
     onLike: (ReplyItem) -> Unit = {},
-    onHate: (ReplyItem) -> Unit = {},
     dynamicAuthorMid: Long = 0L,
     currentUserMid: Long? = null,
     onDelete: (ReplyItem) -> Unit = {},
@@ -302,7 +291,6 @@ fun DynamicCommentSheet(
     onRefreshSubReplies: () -> Unit,
     onSubReplySortModeChange: (SubReplySortMode) -> Unit = {},
     onThreadCommentLike: (Long) -> Unit = {},
-    onThreadCommentHate: (Long) -> Unit = {},
     onThreadCommentDelete: (Long) -> Unit = {},
     onThreadCommentReport: (Long, Int) -> Unit = { _, _ -> },
     hasMore: Boolean = false,
@@ -369,9 +357,6 @@ fun DynamicCommentSheet(
     val hostContent = resolveDynamicCommentSheetHostContent(subReplyState.visible)
     val likedThreadComments = remember(subReplyState.rootReply, subReplyState.items) {
         resolveDynamicThreadReactionIds(subReplyState, action = 1)
-    }
-    val hatedThreadComments = remember(subReplyState.rootReply, subReplyState.items) {
-        resolveDynamicThreadReactionIds(subReplyState, action = 2)
     }
 
     AppModalBottomSheet(
@@ -618,8 +603,6 @@ fun DynamicCommentSheet(
                                             onReplyClick = { onReply(reply) },
                                             onLikeClick = { onLike(reply) },
                                             isLiked = isDynamicCommentLiked(reply),
-                                            onHateClick = { onHate(reply) },
-                                            isHated = reply.action == 2,
                                             onDeleteClick = if (actionCapabilities.canDelete) ({ onDelete(reply) }) else null,
                                             onCheckFraudClick = resolvedBindings?.onCheckFraudClick,
                                             onReportClick = resolvedBindings?.onReportClick ?: { reason -> onReport(reply, reason) },
@@ -706,13 +689,11 @@ fun DynamicCommentSheet(
                                 currentMid = currentUserMid ?: 0L,
                                 onDeleteComment = onThreadCommentDelete,
                                 onCommentLike = onThreadCommentLike,
-                                onCommentHate = onThreadCommentHate,
                                 onReportComment = onThreadCommentReport,
                                 onToggleTopComment = onToggleTop,
                                 pinnedReplyIds = pinnedReplyIds,
                                 menuCallbacks = menuCallbacks,
                                 likedComments = likedThreadComments,
-                                hatedComments = hatedThreadComments,
                                 onAvatarClick = { mid -> mid.toLongOrNull()?.let(onUserClick) },
                                 targetReplyId = subReplyState.targetReplyId,
                                 modifier = Modifier.fillMaxSize(),
@@ -900,7 +881,6 @@ fun LazyListScope.dynamicInlineCommentItems(
     onViewReplies: (ReplyItem, Long) -> Unit,
     onReply: (ReplyItem) -> Unit = {},
     onLike: (ReplyItem) -> Unit = {},
-    onHate: (ReplyItem) -> Unit = {},
     dynamicAuthorMid: Long = 0L,
     currentUserMid: Long? = null,
     onDelete: (ReplyItem) -> Unit = {},
@@ -968,8 +948,6 @@ fun LazyListScope.dynamicInlineCommentItems(
                 onReplyClick = { onReply(reply) },
                 onLikeClick = { onLike(reply) },
                 isLiked = isDynamicCommentLiked(reply),
-                onHateClick = { onHate(reply) },
-                isHated = reply.action == 2,
                 onDeleteClick = if (actionCapabilities.canDelete) ({ onDelete(reply) }) else null,
                 onCheckFraudClick = resolvedBindings?.onCheckFraudClick,
                 onReportClick = resolvedBindings?.onReportClick ?: { reason -> onReport(reply, reason) },

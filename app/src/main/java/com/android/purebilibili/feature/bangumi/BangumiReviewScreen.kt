@@ -212,32 +212,6 @@ fun BangumiReviewScreen(
         }
     }
 
-    fun dislikeReview(item: BangumiReviewItem) {
-        val requestQuery = reviewType to sort
-        busyReviews = busyReviews + item.review_id
-        scope.launch {
-            BangumiReviewRepository.dislikeReview(mediaId, item.review_id)
-                .onSuccess {
-                    if (requestQuery != (reviewType to sort)) {
-                        reviewCache.remove(requestQuery)
-                        return@onSuccess
-                    }
-                    items = items.map { current ->
-                        if (current.review_id != item.review_id) current else {
-                            val stat = current.stat ?: com.android.purebilibili.data.model.response.BangumiReviewStat()
-                            val disliked = stat.disliked == 1
-                            current.copy(stat = stat.copy(
-                                disliked = if (disliked) 0 else 1,
-                                liked = if (disliked) stat.liked else 0,
-                                likes = (stat.likes - if (!disliked && stat.liked == 1) 1 else 0).coerceAtLeast(0),
-                            ))
-                        }
-                    }
-                }.onFailure { AppStatusPillBus.showOrToast(context, it.toUserFriendlyMessage(context.getString(R.string.w12_operation_failed))) }
-            busyReviews = busyReviews - item.review_id
-        }
-    }
-
     fun likeReview(item: BangumiReviewItem) {
         if (item.review_id <= 0L || item.review_id in busyReviews) return
         val requestQuery = reviewType to sort
@@ -408,7 +382,6 @@ fun BangumiReviewScreen(
                                     onAuthorClick = { item.author?.let { onUserClick(it.mid) } },
                                     onArticleClick = { onOpenArticle(item.article_id, item.title) },
                                     onLike = { likeReview(item) },
-                                    onDislike = { dislikeReview(item) },
                                     onShowMore = { actionReview = item },
                                 )
                                 AppHorizontalDivider(color = AppContentColors.secondaryText().copy(alpha = 0.1f))

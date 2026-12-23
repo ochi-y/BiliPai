@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.video.ui.components
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import com.android.purebilibili.feature.comment.rememberCommentLikeAction
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
@@ -24,14 +25,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -43,11 +40,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.android.purebilibili.feature.video.screen.VideoCommentRefreshContainer
 import com.android.purebilibili.core.ui.AdaptiveLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.android.purebilibili.core.ui.components.AppIcon
-import androidx.compose.material3.MaterialTheme
 import com.android.purebilibili.core.ui.components.AppLiquidGlassBackToTopButton
 import com.android.purebilibili.core.ui.components.AppSurface
-import com.android.purebilibili.core.ui.components.AppTextButton
 import com.android.purebilibili.core.ui.components.AppText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -70,7 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
@@ -80,7 +73,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.onSizeChanged
 import com.android.purebilibili.core.ui.rememberBackToTopButtonEnabled
 import com.android.purebilibili.core.ui.rememberAppBottomSheetMotion
@@ -105,7 +97,6 @@ import com.android.purebilibili.feature.video.ui.pager.shouldDismissPortraitComm
 import com.android.purebilibili.feature.video.ui.pager.shouldOpenPortraitCommentReplyComposer
 import com.android.purebilibili.feature.video.ui.pager.shouldOpenPortraitCommentThreadDetail
 import com.android.purebilibili.feature.video.viewmodel.CommentSortMode
-import com.android.purebilibili.feature.video.viewmodel.FullCommentSearchUiState
 import com.android.purebilibili.feature.video.viewmodel.VIDEO_COMMENT_TYPE
 import com.android.purebilibili.feature.video.viewmodel.VideoCommentViewModel
 import com.android.purebilibili.feature.video.viewmodel.commentComposerDraftKey
@@ -981,13 +972,11 @@ fun VideoCommentSheetHost(
                                         onDeleteComment = { rpid -> commentViewModel.deleteSubComment(rpid) },
                                         onCheckCommentFraud = commentViewModel::checkCommentFraud,
                                         onCommentLike = rememberCommentLikeAction(commentViewModel::likeComment),
-                                        onCommentHate = commentViewModel::hateComment,
                                         onReportComment = commentViewModel::reportComment,
                                         onToggleTopComment = commentViewModel::toggleTopComment,
                                         pinnedReplyIds = commentState.pinnedReplyIds,
                                         menuCallbacks = menuCallbacks,
                                         likedComments = commentState.likedComments,
-                                        hatedComments = commentState.hatedComments,
                                         onUrlClick = openCommentUrl,
                                         onAvatarClick = { mid ->
                                             mid.toLongOrNull()?.let(onUserClick)
@@ -1149,7 +1138,6 @@ internal fun VideoCommentMainList(
                         modifier = Modifier
                             .fillMaxSize()
                             .then(commentChromeBackdropSource?.modifier ?: Modifier),
-                        contentPadding = WindowInsets.navigationBars.asPaddingValues()
                     ) {
                     commentSectionNotice(state.pageControl)
                     if (state.replies.isEmpty() && !state.isRepliesLoading &&
@@ -1171,23 +1159,6 @@ internal fun VideoCommentMainList(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 14.dp, vertical = 8.dp),
-                            )
-                        }
-                    }
-                    item {
-                        AppSurface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                            color = appearance.composerHintBackgroundColor,
-                            shape = AppShapes.container(ContainerLevel.Card),
-                            onClick = onRootCommentClick
-                        ) {
-                            AppText(
-                                text = stringResource(R.string.vp_cmt_input_placeholder),
-                                color = appearance.secondaryTextColor,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                             )
                         }
                     }
@@ -1248,8 +1219,6 @@ internal fun VideoCommentMainList(
                             onImagePreview = onImagePreview,
                             isLiked = reply.rpid in state.likedComments,
                             onLikeClick = { likeComment(reply.rpid) },
-                            onHateClick = { viewModel.hateComment(reply.rpid) },
-                            isHated = reply.rpid in state.hatedComments,
                             onReplyClick = {
                                 if (shouldOpenPortraitCommentReplyComposer()) {
                                     onReplyClick(reply)
@@ -1316,6 +1285,11 @@ internal fun VideoCommentMainList(
                     }
                 )
             }
+        BiliCommentEntryBar(
+            hint = state.rootInputHint.takeIf { it.isNotBlank() } ?: "发条友善的评论吧…",
+            onClick = onRootCommentClick,
+            modifier = Modifier.navigationBarsPadding(),
+        )
     }
 
     if (showCommentSearchSheet) {

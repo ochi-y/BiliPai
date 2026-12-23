@@ -425,18 +425,8 @@ open class VideoActivity : FragmentActivity() {
             ) {
             com.android.purebilibili.core.theme.PureBiliBiliTheme(
                 uiStyle = themeSettings.uiStyle,
-                themeMode = themeSettings.themeMode,
                 darkTheme = themePreference.useDarkTheme,
                 amoledDarkTheme = themePreference.useAmoledDarkTheme,
-                themeColorIndex = themeSettings.themeColorIndex,
-                md3ColorSource = themeSettings.md3ColorSource,
-                md3CustomColorHex = themeSettings.md3CustomColorHex,
-                themeRoleOverrides = themeSettings.themeRoleOverrides,
-                wallpaperPaletteOverrides = themeSettings.wallpaperPaletteOverrides,
-                seedPaletteStyle = themeSettings.seedPaletteStyle,
-                colorStyle = themeSettings.colorStyle,
-                colorSpec = themeSettings.colorSpec,
-                colorContrast = themeSettings.colorContrast,
                 fontSizePreset = themeSettings.appFontSizePreset,
                 appFontWeightPreset = themeSettings.appFontWeightPreset,
                 appFontFileName = themeSettings.appFontFileName,
@@ -444,7 +434,6 @@ open class VideoActivity : FragmentActivity() {
                 appLineIconColor = themeSettings.appLineIconColor,
                 appListItemStyle = themeSettings.appListItemStyle,
                 liquidGlassEnabled = liquidGlassEnabled,
-                themeTransitionEnabled = uiEntranceAnimationEnabled,
             ) {
                 // 与 MainActivity 对齐：没有这两个 provider 时，overlay 里的每个
                 // unifiedBlur 会各起一个 DataStore 收集器，且完全读不到运行时视觉守卫。

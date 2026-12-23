@@ -112,7 +112,6 @@ import com.android.purebilibili.core.util.Logger
 import com.android.purebilibili.feature.home.components.cards.LocalVideoStatTextMeasurer
 import com.android.purebilibili.app.StartupRecovery
 import com.android.purebilibili.feature.settings.diagnostics.StartupRecoveryActivity
-import com.android.purebilibili.core.theme.resolveEffectiveDynamicColorEnabled
 import com.android.purebilibili.core.theme.buildDisplayMetricsSnapshot
 import com.android.purebilibili.core.theme.withDensityScale
 import com.android.purebilibili.core.ui.AppAlertDialog
@@ -139,7 +138,6 @@ import com.android.purebilibili.feature.home.HomeActivityFeedCheckpoint
 import com.android.purebilibili.feature.home.HomeActivityFeedSnapshot
 import com.android.purebilibili.feature.settings.resolveThemePreferenceState
 import com.android.purebilibili.feature.settings.AppThemeMode
-import com.android.purebilibili.core.theme.resolveMd3DynamicColorEnabled
 import com.android.purebilibili.feature.screenshot.AppScreenshotCaptureMode
 import com.android.purebilibili.feature.screenshot.AppScreenshotGestureBlockState
 import com.android.purebilibili.feature.screenshot.AppScreenshotResult
@@ -1003,13 +1001,6 @@ class MainActivity : AppCompatActivity() {
             //  检查并请求所有文件访问权限 (已移除启动时强制检查，改为按需申请)
             // LaunchedEffect(Unit) { ... }
 
-            val md3ColorSource = appThemeSettings.md3ColorSource
-            val md3CustomColorHex = appThemeSettings.md3CustomColorHex
-            val themeRoleOverrides = appThemeSettings.themeRoleOverrides
-            val colorStyle = appThemeSettings.colorStyle
-            val colorSpec = appThemeSettings.colorSpec
-            val colorContrast = appThemeSettings.colorContrast
-            val themeColorIndex = appThemeSettings.themeColorIndex
             val appFontSizePreset = appThemeSettings.appFontSizePreset
             val appFontWeightPreset = appThemeSettings.appFontWeightPreset
             val appFontFileName = appThemeSettings.appFontFileName
@@ -1057,14 +1048,7 @@ class MainActivity : AppCompatActivity() {
             }
             val useDarkTheme = themePreferenceState.useDarkTheme
             val useAmoledDarkTheme = themePreferenceState.useAmoledDarkTheme
-            val effectiveDynamicColor = resolveEffectiveDynamicColorEnabled(
-                dynamicColorEnabled = resolveMd3DynamicColorEnabled(
-                    source = md3ColorSource,
-                    sdkInt = Build.VERSION.SDK_INT
-                ),
-                amoledDarkTheme = useAmoledDarkTheme,
-                uiStyle = appThemeSettings.uiStyle
-            )
+
 
             //  [新增] 根据主题动态更新状态栏/导航栏样式（两条系统栏均保持透明，
             //  只翻转图标明暗；补传 navigationBarStyle 避免回落到 enableEdgeToEdge 的默认 scrim）
@@ -1143,22 +1127,10 @@ class MainActivity : AppCompatActivity() {
             ) {
             PureBiliBiliTheme(
                 syncLauncherIcon = true,
-                themeTransitionEnabled = uiEntranceAnimationEnabled,
                 liquidGlassEnabled = liquidGlassEnabled,
                 uiStyle = appThemeSettings.uiStyle,
-                themeMode = themeMode,
                 darkTheme = useDarkTheme,
-                dynamicColor = effectiveDynamicColor,
                 amoledDarkTheme = useAmoledDarkTheme,
-                themeColorIndex = themeColorIndex, //  传入主题色索引
-                md3ColorSource = md3ColorSource,
-                md3CustomColorHex = md3CustomColorHex,
-                themeRoleOverrides = themeRoleOverrides,
-                wallpaperPaletteOverrides = appThemeSettings.wallpaperPaletteOverrides,
-                seedPaletteStyle = appThemeSettings.seedPaletteStyle,
-                colorStyle = colorStyle,
-                colorSpec = colorSpec,
-                colorContrast = colorContrast,
                 fontSizePreset = appFontSizePreset,
                 appFontWeightPreset = appFontWeightPreset,
                 appFontFileName = appFontFileName,

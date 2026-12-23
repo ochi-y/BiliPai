@@ -1,6 +1,13 @@
 package com.android.purebilibili.feature.video.ui.overlay
 
-import com.android.purebilibili.core.ui.AppContentColors
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
+import com.android.purebilibili.core.ui.components.AppText
+import com.android.purebilibili.core.util.FormatUtils
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,9 +32,7 @@ internal fun PersistentBottomProgressBar(
     progressProvider: () -> PlayerProgress,
     modifier: Modifier = Modifier,
 ) {
-    val activeColor = AppContentColors.selectionAccent(
-        com.android.purebilibili.core.ui.LocalAppThemeConfig.current.liquidGlassEnabled,
-    )
+    val activeColor = PlayerProgressPink
     val trackColor = Color.White.copy(alpha = 0.3f)
     Spacer(
         modifier = modifier
@@ -58,9 +63,7 @@ internal fun PersistentBottomProgressBar(
     modifier: Modifier = Modifier
 ) {
     if (duration <= 0L) return
-    val activeColor = AppContentColors.selectionAccent(
-        com.android.purebilibili.core.ui.LocalAppThemeConfig.current.liquidGlassEnabled,
-    )
+    val activeColor = PlayerProgressPink
     val trackColor = Color.White.copy(alpha = 0.3f)
     val fraction = resolvePersistentProgressFraction(current = current, duration = duration)
     Spacer(
@@ -77,4 +80,35 @@ internal fun PersistentBottomProgressBar(
                 }
             }
     )
+}
+
+internal val PlayerProgressPink = Color(0xFFFB7299)
+
+@Composable
+internal fun SeekTargetReadout(
+    targetMs: Long,
+    originMs: Long,
+    durationMs: Long,
+    modifier: Modifier = Modifier,
+) {
+    val target = targetMs.coerceIn(0L, durationMs.coerceAtLeast(0L))
+    val offsetSeconds = (target - originMs.coerceAtLeast(0L)) / 1000L
+    val sign = if (offsetSeconds > 0) "+" else ""
+    fun time(ms: Long) = FormatUtils.formatDuration((ms.coerceAtLeast(0L) / 1000L).toInt())
+    Column(
+        modifier = modifier.background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AppText(
+            text = time(target) + " / " + time(durationMs),
+            color = Color.White, fontSize = 14.sp, lineHeight = 18.sp,
+            tapToCopyEnabled = false, maxLines = 1,
+        )
+        AppText(
+            text = sign + offsetSeconds + " 秒",
+            color = PlayerProgressPink, fontSize = 13.sp, lineHeight = 17.sp,
+            tapToCopyEnabled = false, maxLines = 1,
+        )
+    }
 }

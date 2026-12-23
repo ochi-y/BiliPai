@@ -40,7 +40,6 @@ internal class ReplyPreviewReactionViewModel : ViewModel() {
     fun react(
         item: ReplyItem,
         account: AccountSessionIdentity,
-        like: Boolean,
         onError: (String) -> Unit,
         onLikeConfirmed: (Boolean) -> Unit = {},
     ) {
@@ -48,19 +47,14 @@ internal class ReplyPreviewReactionViewModel : ViewModel() {
         val key = Key(account, item.oid, item.replyType, item.rpid)
         if (!pending.add(key)) return
         val before = reactions[key] ?: PreviewReplyReaction(item.action, item.like)
-        val target = if (like) 1 else 2
-        val action = if (before.action == target) 0 else target
+        val action = if (before.action == 1) 0 else 1
         val count = before.likeCount + (if (action == 1) 1 else 0) - (if (before.action == 1) 1 else 0)
         recordReaction(key, PreviewReplyReaction(action, count))
         viewModelScope.launch {
             try {
-                val result = if (like) {
-                    CommentRepository.likeCommentForSubject(item.oid, item.replyType, item.rpid, action == 1)
-                } else {
-                    CommentRepository.hateCommentForSubject(item.oid, item.replyType, item.rpid, action == 2)
-                }
+                val result = CommentRepository.likeCommentForSubject(item.oid, item.replyType, item.rpid, action == 1)
                 result.onSuccess {
-                    if (like && TokenManager.accountIdentity.value == account) onLikeConfirmed(action == 1)
+                    if (TokenManager.accountIdentity.value == account) onLikeConfirmed(action == 1)
                 }.onFailure { error ->
                     if (error is CancellationException) throw error
                     recordReaction(key, before)

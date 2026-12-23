@@ -296,6 +296,8 @@ internal fun HomeStyleSingleColumnVideoCard(
             .videoCardSourceAnchor(
                 video.bvid,
                 cardShape,
+                preloadCid = video.cid,
+                resumeMs = video.progress.coerceAtLeast(0) * 1000L,
                 landingStyle = NavigationReturnLandingStyle.VIDEO_CARD,
                 sourceLayout = VideoCardSourceLayout.SIDE_BY_SIDE,
             )

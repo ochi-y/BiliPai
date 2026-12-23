@@ -23,9 +23,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.android.purebilibili.R
-import com.android.purebilibili.core.theme.AppUiStyle
-import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.ui.AppChromeSizeTokens
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.LocalAppThemeConfig
@@ -46,8 +45,8 @@ import com.android.purebilibili.feature.video.screen.resolveVideoContentTabBarDa
 import com.android.purebilibili.feature.video.screen.resolveVideoContentTabBarLayoutSpec
 import com.android.purebilibili.feature.video.screen.resolveVideoContentTabBarStartPaddingDp
 import com.android.purebilibili.feature.video.ui.section.VIDEO_DETAIL_BASE_ACTION_COUNT
-import com.android.purebilibili.feature.video.ui.section.resolveVideoDetailActionButtonHorizontalPadding
-import com.android.purebilibili.feature.video.ui.section.resolveVideoDetailActionRowItemSpacing
+import com.android.purebilibili.feature.video.ui.section.DetailActionPadding
+import com.android.purebilibili.feature.video.ui.section.DetailActionSpacing
 import com.android.purebilibili.feature.video.ui.section.shouldUseCompactUpInfoLayout
 
 internal val LocalVideoDetailLoadingTitle = staticCompositionLocalOf { "" }
@@ -121,15 +120,14 @@ internal fun VideoDetailInfoPaneSkeleton(modifier: Modifier = Modifier) {
 
 @Composable
 private fun VideoDetailHeaderSkeleton(tablet: Boolean) {
-    val md3 = LocalAppUiStyle.current == AppUiStyle.MATERIAL3
-    val inset = if (md3) 16.dp else 12.dp
+    val inset = 14.dp
     Column(
         modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
             .then(if (tablet) Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp) else Modifier),
         verticalArrangement = Arrangement.spacedBy(if (tablet) 12.dp else 4.dp),
     ) {
         VideoDetailUpInfoSkeleton(horizontalPadding = if (tablet) 0.dp else inset)
-        VideoDetailTitleInfoSkeleton(horizontalPadding = inset, verticalPadding = if (md3) 4.dp else 3.dp)
+        VideoDetailTitleInfoSkeleton(horizontalPadding = inset, verticalPadding = 3.dp)
         VideoDetailActionButtonsSkeleton()
     }
 }
@@ -207,8 +205,8 @@ private fun VideoDetailTabBarSkeleton(tablet: Boolean, showDanmakuActions: Boole
 private fun VideoDetailUpInfoSkeleton(horizontalPadding: Dp) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = shouldUseCompactUpInfoLayout(maxWidth.value.toInt())
-        val avatar = if (compact) 32.dp else 35.dp
-        Column(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = 4.dp)) {
+        val avatar = if (compact) 32.dp else 36.dp
+        Column(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SkeletonCircle(size = avatar)
                 Spacer(Modifier.width(10.dp))
@@ -217,7 +215,7 @@ private fun VideoDetailUpInfoSkeleton(horizontalPadding: Dp) {
                     Spacer(modifier = Modifier.height(2.dp))
                     SkeletonBox(modifier = Modifier.width(88.dp), height = 12.dp)
                 }
-                if (!compact) SkeletonBox(Modifier.width(68.dp), height = 28.dp, cornerRadius = 14.dp)
+                if (!compact) SkeletonBox(Modifier.width(76.dp), height = 32.dp, cornerRadius = 16.dp)
             }
             if (compact) {
                 Spacer(Modifier.height(4.dp))
@@ -235,7 +233,7 @@ private fun VideoDetailTitleInfoSkeleton(horizontalPadding: Dp, verticalPadding:
         val color = videoSkeletonBlockColor()
         ContentSkeletonText(
             text = title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
             colorProvider = remember(color) { { color } },
             modifier = Modifier.fillMaxWidth(),
             maxLines = 2,
@@ -261,8 +259,8 @@ private fun VideoDetailActionButtonsSkeleton() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(resolveVideoDetailActionRowItemSpacing(count)),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(DetailActionSpacing),
         verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(count) {
@@ -270,7 +268,7 @@ private fun VideoDetailActionButtonsSkeleton() {
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
-                    .padding(horizontal = resolveVideoDetailActionButtonHorizontalPadding(count), vertical = 2.dp),
+                    .padding(horizontal = DetailActionPadding, vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {

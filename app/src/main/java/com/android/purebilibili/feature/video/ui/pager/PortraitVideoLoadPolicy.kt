@@ -462,8 +462,9 @@ internal suspend fun prefetchPortraitPlaybackHead(
     context: Context,
     streamUrls: PortraitPlaybackStreamUrls
 ) {
-    // 头部预取是纯加速项：蜂窝网络下跳过，滑动多页累积的流量不小。
-    if (!com.android.purebilibili.core.util.NetworkUtils.isWifi(context)) return
+    if (com.android.purebilibili.core.store.DataSaverState.get(context).preloadNetwork.value == null ||
+        com.android.purebilibili.core.util.NetworkQualityGuard.isSlowNetwork()
+    ) return
     coroutineScope {
         val headers = buildPortraitPlaybackHttpHeaders()
         buildList {

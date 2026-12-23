@@ -792,7 +792,6 @@
     <string name="w16a_hl_cmf_d">新增 SPEC_2026，让主题色、容器和背景有新的搭配。先看看深浅色效果，再决定是否使用。</string>
     <string name="w16a_hl_srch_av_t">搜索词中的 av / BV 不再误跳转</string>
     <string name="w16a_hl_srch_av_d">包含 av1 等字样的关键词会正常搜索。完整稿件号和站内视频链接仍可直接打开视频。</string>
-    <string name="w16a_hl_cmt_vote_t">评论点赞和点踩更易区分</string>
     <string name="w16a_hl_cmt_vote_d">用空心和实心图标表示状态。点赞数从 0 变为 1 或从 1 变为 0 时，操作栏尺寸保持稳定。</string>
     <string name="w16a_hl_mi_fp_t">修复小米设备误识别手柄</string>
     <string name="w16a_hl_mi_fp_d">部分小米设备的指纹输入设备不再被当作外接手柄。</string>

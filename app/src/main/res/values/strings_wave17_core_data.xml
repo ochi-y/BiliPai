@@ -567,8 +567,6 @@
     <string name="w17_title_empty">标题不能为空</string>
     <string name="w17_missing_csrf">未登录或登录态缺少 CSRF，请重新登录</string>
     <string name="w17_like_poll_expired">点赞操作结果已过期</string>
-    <string name="w17_dislike_need_app_auth">视频点踩需要 APP 鉴权，请先在登录页完成高画质（TV）鉴权登录</string>
-    <string name="w17_dislike_fail_fmt">点踩失败: %1$d</string>
     <string name="w17_coin_poll_expired">投币操作结果已过期</string>
     <string name="w17_coin_fail_fmt">投币失败: %1$d</string>
     <string name="w17_act_state_unavail">无法获取视频互动状态</string>

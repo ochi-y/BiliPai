@@ -5,8 +5,7 @@ import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
 import com.android.purebilibili.core.ui.AppContentColors
 
 import com.android.purebilibili.core.ui.components.appSearchElasticPress
-import com.android.purebilibili.core.ui.resolveFilledButtonContainerColor
-import com.android.purebilibili.core.ui.resolveFilledButtonContentColor
+import androidx.compose.ui.graphics.Color
 import com.android.purebilibili.core.ui.components.AppSegmentOption
 import com.android.purebilibili.core.ui.components.AppThemeAdaptiveTabRow
 import com.android.purebilibili.core.ui.components.AppTabRowRole
@@ -97,6 +96,12 @@ import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
 import androidx.compose.ui.platform.LocalContext
 
+// 由当前播放页提供，只有实际打开的输入会话会消费表情入口。
+internal val LocalCommentEmojiRequest =
+    androidx.compose.runtime.staticCompositionLocalOf<MutableState<Boolean>?> { null }
+
+private val CommentPublishPink = Color(0xFFFA648E)
+
 /** 展开按钮以浮层覆盖外层顶部和编辑区顶部留白，不额外占宽高。 */
 private const val COMMENT_INPUT_EXPAND_BUTTON_SIZE_DP = 40
 private const val COMMENT_INPUT_EXPAND_ICON_SIZE_DP = 16
@@ -177,8 +182,8 @@ internal fun resolveCommentInputDialogLayoutPolicy(
             sendButtonHorizontalPaddingDp = 18
         )
         else -> CommentInputDialogLayoutPolicy(
-            inputBoxMinHeightDp = 84,
-            inputBoxMaxHeightDp = 136,
+            inputBoxMinHeightDp = 68,
+            inputBoxMaxHeightDp = 116,
             emojiPanelHeightDp = 280,
             sheetHorizontalPaddingDp = 12,
             sheetTopPaddingDp = 10,
@@ -304,7 +309,10 @@ fun CommentInputDialog(
         mutableStateOf(commentDraftTextFieldValue(initialText))
     }
     var isForwardToDynamic by rememberSaveable(draftKey) { mutableStateOf(initialSyncToDynamic) } // 转发到动态
-    var showEmojiPanel by remember { mutableStateOf(false) }    // 表情面板
+    val emojiRequest = LocalCommentEmojiRequest.current
+    var showEmojiPanel by rememberSaveable(visible, draftKey) {
+        mutableStateOf(visible && canInputComment && emojiRequest?.value == true)
+    }
     var showMentionPanel by remember { mutableStateOf(false) }
     var mentionSearchText by remember { mutableStateOf("") }
     var currentTab by remember { mutableLongStateOf(1L) }
@@ -340,7 +348,7 @@ fun CommentInputDialog(
             isSending = latestSending,
         )
 
-    val panelMotion = rememberInputPanelMotion(inputActive) {
+    val panelMotion = rememberInputPanelMotion(inputActive, followIme = true) {
         if (dismissRequested) onDismiss()
     }
     val dismissDialog: () -> Unit = {
@@ -365,7 +373,7 @@ fun CommentInputDialog(
     }
 
     fun updateTextFieldValue(nextValue: TextFieldValue) {
-        if (nextValue.text.length > 1000) return
+        if (!inputActive || currentDraftKey != draftKey || nextValue.text.length > 1000) return
         textFieldValue = nextValue
         onDraftChange(nextValue.text, selectedImageUris, isForwardToDynamic)
         if (showEmojiPanel) return
@@ -412,7 +420,8 @@ fun CommentInputDialog(
         // 正文回流不参与 effect key，避免每次输入都重置 IME 选区。
         textFieldValue = commentDraftTextFieldValue(initialText)
         isForwardToDynamic = initialSyncToDynamic
-        showEmojiPanel = false
+        showEmojiPanel = canInputComment && emojiRequest?.value == true
+        emojiRequest?.value = false
         imeHandoff.clearHandoff()
         showMentionPanel = false
         mentionSearchText = ""
@@ -420,7 +429,7 @@ fun CommentInputDialog(
     }
 
 
-    if (panelMotion.mounted) {
+    if (inputActive || panelMotion.mounted) {
         Dialog(
             onDismissRequest = dismissDialog,
             properties = DialogProperties(
@@ -476,6 +485,7 @@ fun CommentInputDialog(
             }
             LaunchedEffect(inputActive, canInputComment, draftKey) {
                 if (!inputActive || !canInputComment) {
+                    if (!canInputComment) showEmojiPanel = false
                     imeHandoff.clearHandoff()
                     keyboardController?.hide()
                     focusManager.clearFocus(force = true)
@@ -497,16 +507,15 @@ fun CommentInputDialog(
                 onDismissRequest = dismissDialog,
             ) {
                 Box(Modifier.inputPanelMotion(panelMotion), propagateMinConstraints = true) {
-                    // 输入区域（开启液态玻璃时自动走共享玻璃 SHEET 材质，关闭时回退原生 AppSurface）
                     com.android.purebilibili.core.ui.AppPopupSurface(
                         type = com.android.purebilibili.core.ui.AppPopupSurfaceType.SHEET,
                         modifier = modifier
                             .widthIn(max = inputOverlayMaxWidthDp.dp)
                             .fillMaxWidth()
                             .then(if (inputExpanded) Modifier.fillMaxHeight() else Modifier.wrapContentHeight()),
-                        shape = AppShapes.container(ContainerLevel.Sheet),
+                        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
                         containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 8.dp,
+                        tonalElevation = 0.dp,
                     ) {
                         Box(
                             modifier = Modifier
@@ -537,7 +546,7 @@ fun CommentInputDialog(
                                             max = layoutPolicy.inputBoxMaxHeightDp.dp
                                         )
                                     )
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f), AppShapes.container(ContainerLevel.Chip))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(12.dp))
                                     .testTag("comment_composer_editor_surface")
                                     .padding(
                                         start = COMMENT_INPUT_EDITOR_HORIZONTAL_PADDING_DP.dp,
@@ -556,8 +565,7 @@ fun CommentInputDialog(
                                         enabled = canInputComment && !isSending,
                                         readOnly = showEmojiPanel,
                                         autoShowKeyboard = shouldAutoShowCommentKeyboard(
-                                            // 先完成面板入场，再由 IME 推起，避免滑入与键盘位移叠加。
-                                            inputActive && panelMotion.isOpen,
+                                            inputActive,
                                             canInputComment && !isSending,
                                             showEmojiPanel,
                                         ),
@@ -566,7 +574,7 @@ fun CommentInputDialog(
                                             if (replyToName != null) stringResource(R.string.w10v_reply_to_fmt, replyToName, resolvedHint) else resolvedHint
                                         },
                                         hintColor = AppContentColors.secondaryText().copy(alpha = 0.7f),
-                                        cursorColor = AppContentColors.accent(),
+                                        cursorColor = CommentPublishPink,
                                         modifier = Modifier.fillMaxSize()
                                             .testTag("comment_composer_input"),
                                         textStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -687,40 +695,7 @@ fun CommentInputDialog(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(layoutPolicy.toolbarToolSpacingDp.dp)
                                 ) {
-                                    // 转发到动态
-                                    if (showSyncToDynamic) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier
-                                                .clip(AppShapes.container(ContainerLevel.Tag))
-                                                .clickable(enabled = canInputComment && !isSending) {
-                                                    isForwardToDynamic = !isForwardToDynamic
-                                                    onDraftChange(
-                                                        textFieldValue.text,
-                                                        selectedImageUris,
-                                                        isForwardToDynamic
-                                                    )
-                                                }
-                                                .padding(horizontal = 4.dp, vertical = 4.dp)
-                                        ) {
-                                            // 模拟 RadioButton/Checkbox
-                                            AppIcon(
-                                                imageVector = if (isForwardToDynamic) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                                                contentDescription = null,
-                                                tint = if (isForwardToDynamic) AppContentColors.accent() else AppContentColors.secondaryText(),
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            AppText(
-                                                text = stringResource(R.string.w10v_repost_to_dynamic),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = AppContentColors.secondaryText(),
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
-
-                                    // 图标栏: 表情 @ 图片
+                                    // 先显示高频入口，窄屏下可横滑至动态转发。
                                     AppIconButton(
                                         onClick = {
                                             if (!showEmojiPanel) {
@@ -739,7 +714,7 @@ fun CommentInputDialog(
                                         AppIcon(
                                             imageVector = Icons.Filled.Face,
                                             contentDescription = stringResource(R.string.w10v_emoji),
-                                tint = if (showEmojiPanel) {
+                                            tint = if (showEmojiPanel) {
                                                 AppContentColors.accent()
                                             } else {
                                                 AppContentColors.secondaryText()
@@ -805,8 +780,39 @@ fun CommentInputDialog(
                                             )
                                         }
                                     }
-                                }
 
+                                    // 转发到动态
+                                    if (showSyncToDynamic) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier
+                                                .clip(AppShapes.container(ContainerLevel.Tag))
+                                                .clickable(enabled = canInputComment && !isSending) {
+                                                    isForwardToDynamic = !isForwardToDynamic
+                                                    onDraftChange(
+                                                        textFieldValue.text,
+                                                        selectedImageUris,
+                                                        isForwardToDynamic
+                                                    )
+                                                }
+                                                .padding(horizontal = 4.dp, vertical = 4.dp)
+                                        ) {
+                                            AppIcon(
+                                                imageVector = if (isForwardToDynamic) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                                                contentDescription = null,
+                                                tint = if (isForwardToDynamic) AppContentColors.accent() else AppContentColors.secondaryText(),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            AppText(
+                                                text = stringResource(R.string.w10v_repost_to_dynamic),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = AppContentColors.secondaryText(),
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
 
                                 Spacer(modifier = Modifier.width(8.dp))
 
@@ -823,12 +829,12 @@ fun CommentInputDialog(
                                         }
                                     },
                                     enabled = canSendDraft(),
-                                    shape = AppShapes.container(ContainerLevel.Floating),
+                                    shape = RoundedCornerShape(18.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = resolveFilledButtonContainerColor(MaterialTheme.colorScheme),
-
-                                        contentColor = resolveFilledButtonContentColor(MaterialTheme.colorScheme), // 应该是粉色
-                                        disabledContainerColor = AppContentColors.accent().copy(alpha = 0.3f)
+                                        containerColor = CommentPublishPink,
+                                        contentColor = Color.White,
+                                        disabledContainerColor = CommentPublishPink.copy(alpha = 0.18f),
+                                        disabledContentColor = AppContentColors.secondaryText(),
                                     ),
                                     contentPadding = PaddingValues(horizontal = layoutPolicy.sendButtonHorizontalPaddingDp.dp, vertical = 0.dp),
                                     modifier = Modifier.height(36.dp)
@@ -837,7 +843,7 @@ fun CommentInputDialog(
                                         AppCircularProgressIndicator(
                                             modifier = Modifier.size(16.dp),
                                             strokeWidth = 2.dp,
-                                            color = AppContentColors.onAccent()
+                                            color = CommentPublishPink
                                         )
                                     } else {
                                         AppText(

@@ -1124,63 +1124,6 @@ object ActionRepository {
     suspend fun checkLikeStatus(aid: Long): Boolean { return queryLikeStatus(aid).getOrDefault(false) }
 
     /**
-     *  点踩/取消点踩视频（App 端接口，65007=已踩过、65005=未点踩过视为幂等成功）
-     */
-    suspend fun dislikeVideo(aid: Long, dislike: Boolean): Result<Boolean> {
-        val session = interactionSession()
-        return withContext(Dispatchers.IO) {
-            try {
-                if (session != interactionSession()) {
-                    return@withContext Result.failure(IllegalStateException(localizedString(R.string.w14_interaction_acc_changed, "交互账号已变更")))
-                }
-                val (sessData, csrf, accessKey) = synchronized(TokenManager) {
-                    Triple(
-                        TokenManager.sessDataCache,
-                        TokenManager.csrfCache.orEmpty(),
-                        TokenManager.accessTokenCache,
-                    )
-                }
-                if (sessData.isNullOrEmpty() || csrf.isEmpty()) {
-                    return@withContext Result.failure(Exception(localizedString(R.string.w11_please_login, "请先登录")))
-                }
-                val dislikeAction = if (dislike) 0 else 1
-                val response = api.dislikeVideo(
-                    aid = aid,
-                    dislike = dislikeAction,
-                    csrf = csrf,
-                    accessKey = accessKey
-                )
-                com.android.purebilibili.core.util.Logger.d("ActionRepository", " dislikeVideo: aid=$aid, dislike=$dislike, code=${response.code}")
-
-                when {
-                    response.code == 0 || response.code == 65007 || response.code == 65005 -> {
-                        invalidateVideoRelation(aid = aid)
-                        if (session != interactionSession()) {
-                            return@withContext Result.failure(IllegalStateException(localizedString(R.string.w14_interaction_acc_changed, "交互账号已变更")))
-                        }
-                        Result.success(dislike)
-                    }
-                    response.code == -101 -> Result.failure(
-                        Exception(localizedString(R.string.w17_dislike_need_app_auth, "视频点踩需要 APP 鉴权，请先在登录页完成高画质（TV）鉴权登录"))
-                    )
-                    else -> Result.failure(Exception(response.message.ifEmpty { localizedString(R.string.w17_dislike_fail_fmt, "点踩失败: ${response.code}", response.code) }))
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                android.util.Log.e("ActionRepository", "dislikeVideo failed", e)
-                Result.failure(e)
-            }
-        }
-    }
-
-    /**
-     *  检查是否已点踩（复用 archive/relation 的 dislike 字段）
-     */
-    suspend fun checkDislikeStatus(aid: Long): Boolean {
-        return queryVideoRelation(aid = aid).rethrowCancellation().getOrNull()?.dislike ?: false
-    }
-    
-    /**
      *  投币
      */
     suspend fun coinVideo(aid: Long, count: Int, alsoLike: Boolean): Result<Boolean> {

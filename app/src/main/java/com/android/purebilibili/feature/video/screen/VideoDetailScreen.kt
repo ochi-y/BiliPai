@@ -14,6 +14,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.android.purebilibili.core.lifecycle.PendingResource
 import com.android.purebilibili.core.store.SettingsManager
 import com.android.purebilibili.core.ui.LocalVisualWorkAllowed
+import com.android.purebilibili.core.ui.LocalVideoDetailNavigationTransitionScope
 import com.android.purebilibili.data.model.response.BgmInfo
 import com.android.purebilibili.feature.video.LocalVideoDetailEntryCover
 import com.android.purebilibili.feature.video.rememberVideoDetailEntryCover
@@ -103,10 +104,29 @@ internal fun VideoDetailScreen(
             appOrientationPolicy = appOrientationPolicy,
         )
     val openingSeed = com.android.purebilibili.feature.video.LocalVideoDetailOpeningSeed.current
+    val directPlayback = remember(bvid) {
+        !transitionEnabled && !directPortraitEntryFromRoute && !startInFullscreen &&
+            !isInPipMode && !reuseAtEntry && SettingsManager.getClickToPlaySync(context)
+    }
     val entryCover = rememberVideoDetailEntryCover(
         bvid, sourceClickNs ?: openingSeed?.takeIf { it.bvid == bvid }?.clickNs,
+        directPlayback = directPlayback,
     )
-    if (!reuseAtEntry && pending == null) {
+    // 只有手动起播需要在转场期间保留封面，自动起播拿到播放器就挂载。
+    val navigation = LocalVideoDetailNavigationTransitionScope.current
+    val deferScreen = remember {
+        navigation != null && !transitionEnabled && !sourceRouteForSharedElement.isNullOrBlank() &&
+            !reuseAtEntry && !isReturningFromDetail && !keepLoadedContentForBackPreview &&
+            !startInFullscreen && !isInPipMode && !directPortraitEntryFromRoute
+    }
+    val ready = rememberVideoDetailEntryTransitionFinished(
+        deferLoad = !directPlayback && deferScreen && navigation != null && !isInPipMode,
+        sharedTransitionScope = null,
+        animatedVisibilityScope = null,
+        fallbackDurationMillis = transitionEnterDurationMillis,
+        navigationTransitionScope = navigation,
+    )
+    if (!reuseAtEntry && (pending == null || !ready)) {
         VideoDetailOpeningPreview(
             entryCover = entryCover,
             coverUrl = coverUrl,
@@ -143,6 +163,7 @@ internal fun VideoDetailScreen(
     val takePreparedPlayer = remember(pending) { pending?.let { it::take } }
     val visualWorkAllowed = LocalVisualWorkAllowed.current && isVisible && !keepLoadedContentForBackPreview
     CompositionLocalProvider(
+        com.android.purebilibili.feature.video.ui.components.LocalCommentEmojiRequest provides remember(bvid) { androidx.compose.runtime.mutableStateOf(false) },
         LocalVideoDetailEntryCover provides entryCover,
         LocalPlayerPipEntryAction provides pipEntryAction,
         LocalVisualWorkAllowed provides visualWorkAllowed,

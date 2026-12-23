@@ -19,7 +19,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import com.android.purebilibili.feature.bangumi.BangumiOverlayUnsupportedAction
 import com.android.purebilibili.data.model.response.Page
 import com.android.purebilibili.data.model.response.VideoshotData
 import com.android.purebilibili.feature.bangumi.resolveBangumiQuickSeekTargetPosition
@@ -27,8 +26,6 @@ import com.android.purebilibili.feature.video.ui.overlay.PlayerQuickSeekForwardB
 import com.android.purebilibili.feature.bangumi.resolveBangumiOverlayQualityLabel
 import com.android.purebilibili.feature.bangumi.resolveBangumiOverlayShareTitle
 import com.android.purebilibili.feature.bangumi.resolveBangumiOverlaySwitchableQualityIds
-import com.android.purebilibili.feature.bangumi.resolveBangumiUnsupportedOverlayActionMessage
-import com.android.purebilibili.feature.bangumi.shouldShowBangumiOverlayDislikeAction
 import com.android.purebilibili.core.util.ShareUtils
 import com.android.purebilibili.feature.video.ui.components.VideoAspectRatio
 import com.android.purebilibili.feature.video.ui.overlay.PlaybackDebugInfo
@@ -252,7 +249,6 @@ internal fun BangumiPlayerOverlayHost(
             abLoopState = features.abLoopState,
             danmakuTimeOffsetMs = danmakuManager.timeOffsetMs,
             currentAspectRatio = currentAspectRatio,
-            showDislikeAction = shouldShowBangumiOverlayDislikeAction(),
             coverUrl = coverUrl,
             pages = pages,
             currentPageIndex = currentPageIndex,
@@ -399,13 +395,6 @@ internal fun BangumiPlayerOverlayHost(
             onDownloadAudio = features.onDownloadAudio,
             onPageSelect = onPageSelect,
             onToggleLike = onToggleLike,
-            onDislike = {
-                onShowMessage(
-                    resolveBangumiUnsupportedOverlayActionMessage(
-                        BangumiOverlayUnsupportedAction.DISLIKE
-                    )
-                )
-            },
             onCoin = onCoin,
         ),
         topBarExtraActions = if (isFullscreen && !features.isInPipMode) {

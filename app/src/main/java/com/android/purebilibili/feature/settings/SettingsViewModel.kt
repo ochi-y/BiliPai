@@ -112,7 +112,7 @@ data class SettingsUiState(
     //  实验性功能
     val auto1080p: Boolean = true,
     val autoSkipOpEd: Boolean = false,
-    val prefetchVideo: Boolean = false,
+    val prefetchVideo: Boolean = true,
     val doubleTapLike: Boolean = true,
 
     //  空降助手

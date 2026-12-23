@@ -1,5 +1,7 @@
 package com.android.purebilibili.core.ui.transition
 
+import com.android.purebilibili.feature.video.playback.policy.preloadVisibleVideo
+
 import android.graphics.Rect as AndroidRect
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -308,10 +310,13 @@ internal fun Modifier.videoCardSourceAnchor(
     sourceLayout: VideoCardSourceLayout? = null,
     sourceInstanceId: Long? = null,
     sourceFeedback: Modifier = Modifier,
+    preloadCid: Long = 0L,
+    resumeMs: Long = 0L,
     onPositioned: ((LayoutCoordinates) -> Unit)? = null,
 ): Modifier {
+    val card = preloadVisibleVideo(bvid, preloadCid, resumeMs)
     if (!enabled || bvid.isBlank()) {
-        return (if (onPositioned == null) this else onPlaced(onPositioned)).then(sourceFeedback)
+        return (if (onPositioned == null) card else card.onPlaced(onPositioned)).then(sourceFeedback)
     }
     val view = LocalView.current
     val density = LocalDensity.current
@@ -331,7 +336,7 @@ internal fun Modifier.videoCardSourceAnchor(
             VideoCardSourceInstances.detach(source)
         }
     }
-    return onPlaced {
+    return card.onPlaced {
         source.coordinates = it
         onPositioned?.invoke(it)
     }.navigationReturnLanding(

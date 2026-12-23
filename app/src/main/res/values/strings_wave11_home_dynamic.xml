@@ -411,9 +411,6 @@
     <string name="w11_liked">已点赞</string>
     <string name="w11_cancelled">已取消</string>
     <string name="w11_op_failed">操作失败</string>
-    <string name="w11_dislike_success">点踩成功</string>
-    <string name="w11_undisliked">已取消点踩</string>
-    <string name="w11_dislike_failed">点踩失败</string>
     <string name="w11_comment_deleted">评论已删除</string>
     <string name="w11_delete_failed">删除失败</string>
     <string name="w11_unpinned">已取消置顶</string>

@@ -60,7 +60,6 @@ internal data class VideoDetailEngagementActions(
     val toggleFavorite: () -> Unit,
     val onFavoriteAction: (isLongPress: Boolean) -> Unit,
     val toggleLike: () -> Unit,
-    val toggleDislike: () -> Unit = {},
     val openCoinDialog: () -> Unit,
     val doTripleAction: () -> Unit,
     val toggleWatchLater: () -> Unit
@@ -83,7 +82,6 @@ internal data class VideoDetailCommentActions(
     val startSubDissolve: (Long) -> Unit,
     val deleteSubComment: (Long) -> Unit,
     val likeComment: (Long) -> Unit,
-    val hateComment: (Long) -> Unit,
     val reportComment: (Long, Int) -> Unit,
     val toggleTopComment: (ReplyItem) -> Unit,
     val checkCommentFraud: (ReplyItem) -> Unit

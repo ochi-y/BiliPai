@@ -272,7 +272,8 @@ internal fun rememberVideoDetailPhonePlayerCollapse(
         isPlaybackPaused = isPlaybackPaused,
         wasAutoPausedByCollapse = inlinePlayerCollapseState.autoPaused,
     )
-    val hidePausedPlayerForComments = !isPortraitFullscreen &&
+    val pausedThread = subReplyVisible && isPlaybackPausedForInlineLayout && !isPortraitFullscreen
+    val hidePausedPlayerForComments = pausedThread || !isPortraitFullscreen &&
         shouldHidePausedInlinePlayerForComments(
             collapseMode = mode,
             selectedTabIndex = selectedVideoContentTabIndex,

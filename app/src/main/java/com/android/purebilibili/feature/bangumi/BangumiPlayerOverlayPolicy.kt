@@ -10,7 +10,6 @@ import com.android.purebilibili.core.util.localizedString
 
 internal enum class BangumiOverlayUnsupportedAction {
     LIKE,
-    DISLIKE,
     COIN
 }
 
@@ -126,7 +125,6 @@ internal fun resolveBangumiUnsupportedOverlayActionMessage(
 ): String {
     return when (action) {
         BangumiOverlayUnsupportedAction.LIKE -> localizedString(R.string.w12_pgm_unsupported_like, "番剧暂不支持点赞操作")
-        BangumiOverlayUnsupportedAction.DISLIKE -> localizedString(R.string.w12_pgm_unsupported_dislike, "番剧暂不支持点踩操作")
         BangumiOverlayUnsupportedAction.COIN -> localizedString(R.string.w12_pgm_unsupported_coin, "番剧暂不支持投币操作")
     }
 }
@@ -141,7 +139,6 @@ internal fun resolveBangumiOverlayShareTitle(
         .ifBlank { localizedString(R.string.w12_pgm_channel_bangumi, "番剧") }
 }
 
-internal fun shouldShowBangumiOverlayDislikeAction(): Boolean = false
 
 /**
  * 番剧手动起播待播态判定：

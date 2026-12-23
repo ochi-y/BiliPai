@@ -67,7 +67,6 @@ fun CommentDetailScreen(
 ) {
     val subReplyState by viewModel.subReplyState.collectAsStateWithLifecycle()
     val likedComments by viewModel.likedComments.collectAsStateWithLifecycle()
-    val hatedComments by viewModel.hatedComments.collectAsStateWithLifecycle()
     val showCommentInput by viewModel.showCommentInput.collectAsStateWithLifecycle()
     val replyingTo by viewModel.replyingTo.collectAsStateWithLifecycle()
     val isSending by viewModel.isSending.collectAsStateWithLifecycle()
@@ -225,9 +224,7 @@ fun CommentDetailScreen(
                             AppStatusPillBus.showOrToast(context, message)
                         },
                         onCommentLike = rememberCommentLikeAction(viewModel::likeComment),
-                        onCommentHate = viewModel::hateComment,
                         likedComments = likedComments,
-                        hatedComments = hatedComments,
                         onUrlClick = onOpenLink,
                         showIdentityDecorations = true,
                         onAvatarClick = { midStr ->

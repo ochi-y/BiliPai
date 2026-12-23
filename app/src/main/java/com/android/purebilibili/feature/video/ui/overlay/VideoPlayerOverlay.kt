@@ -1,6 +1,7 @@
 // 文件路径: feature/video/VideoPlayerOverlay.kt
 package com.android.purebilibili.feature.video.ui.overlay
 
+import com.android.purebilibili.feature.video.playback.policy.preloadVisibleVideo
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.ui.unit.Dp
 import com.android.purebilibili.core.ui.components.PageAwareAsyncImage
@@ -344,7 +345,7 @@ private fun VideoPlayerOverlayContent(
     val isVisible = state.isVisible
     val onToggleVisible = actions.onToggleVisible
     val autoHide = if (onToggleVisible != null) {
-        com.android.purebilibili.feature.video.ui.overlay.rememberPlayerControlsAutoHide(4_000L)
+        com.android.purebilibili.feature.video.ui.overlay.rememberPlayerControlsAutoHide(if (state.isFullscreen) 4_000L else 3_000L)
     } else null
     val isFullscreen = state.isFullscreen
     val currentQualityLabel = state.currentQualityLabel
@@ -411,7 +412,6 @@ private fun VideoPlayerOverlayContent(
     val currentAspectRatio = state.currentAspectRatio
     val onAspectRatioChange = actions.onAspectRatioChange
     val onShare = actions.onShare
-    val showDislikeAction = state.showDislikeAction
     val coverUrl = state.coverUrl
     val videoSharePlayCountText = state.videoSharePlayCountText
     val onReloadVideo = actions.onReloadVideo
@@ -491,7 +491,6 @@ private fun VideoPlayerOverlayContent(
     val coinCount = state.coinCount
     val onToggleFollow = actions.onToggleFollow
     val onToggleLike = actions.onToggleLike
-    val onDislike = actions.onDislike
     val onCoin = actions.onCoin
     val onToggleFavorite = actions.onToggleFavorite
     val onDrawerVideoClick = actions.onDrawerVideoClick
@@ -659,7 +658,9 @@ private fun VideoPlayerOverlayContent(
     val chromeSettings = remember(context) {
         VideoDetailSettingsCache.get(context).player
     }.collectAsStateWithLifecycle().value
-    val hideCenterPlayback = chromeSettings?.hideCenterPlayback ?: true
+    val compactInline = !isFullscreen &&
+        configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+    val hideCenterPlayback = compactInline || chromeSettings?.hideCenterPlayback != false
     val overlayChromeMode = resolveVideoPlayerOverlayChromeMode(
         isFullscreen = isFullscreen,
         viewportIsLandscape = viewportIsLandscape,
@@ -715,7 +716,7 @@ private fun VideoPlayerOverlayContent(
     LaunchedEffect(state.moreMenuRequested) {
         if (state.moreMenuRequested) {
             activeMoreSource = requestedMoreSource ?: moreSource
-            if (simplifiedPortraitChrome) showPortraitMore = true else openPlayerSettings()
+            if (simplifiedPortraitChrome && isFullscreen) showPortraitMore = true else openPlayerSettings()
             consumeMoreMenuRequest()
         }
     }
@@ -742,7 +743,7 @@ private fun VideoPlayerOverlayContent(
             )
         }
     }
-    val bottomProgressBehavior = overlaySettings.bottomProgressBehavior
+    val bottomProgressBehavior = if (!isFullscreen) BottomProgressBehavior.ALWAYS_SHOW else overlaySettings.bottomProgressBehavior
     val playerControlVisibility = overlaySettings.playerControlVisibility
     val displayedOnlineCount = remember(onlineCount, showOnlineCount) {
         resolveDisplayedOnlineCount(
@@ -1265,7 +1266,7 @@ private fun VideoPlayerOverlayContent(
         }
 
         // 控件隐藏时保留底部细进度条，便于持续感知当前播放进度
-        if (detailControls == null && !danmakuComposerVisible &&
+        if (detailControls == null && !danmakuComposerVisible && !state.screenSeekActive &&
             shouldShowPersistentBottomProgressBar(
                 controlsVisible = isVisible || showLowerPlayerChrome,
                 isFullscreen = isFullscreen,
@@ -1287,7 +1288,7 @@ private fun VideoPlayerOverlayContent(
             chapterBarPosition = chapterBarPosition,
         )
         // 两条材质路径共用显示策略；按选项置顶或置底（默认底部），置顶时与顶部组件严格互斥。
-        if (shouldShowOverlayPersistentChapterBar(
+        if (!compactInline && shouldShowOverlayPersistentChapterBar(
                 isPersistentMode = chapterDisplayMode == ChapterDisplayMode.PERSISTENT,
                 isFullscreen = isFullscreen,
                 viewportIsLandscape = viewportIsLandscape,
@@ -1336,7 +1337,23 @@ private fun VideoPlayerOverlayContent(
                         .fillMaxWidth()
                         .onSizeChanged { topChromeHeightPx = it.height },
                 ) {
-                TopControlBar(
+                if (compactInline) {
+                    InlinePlayerTopBar(
+                        statusBarVisible = playerChromeStatusBarVisible,
+                        speed = currentSpeed,
+                        quality = currentQualityLabel.takeIf { qualityLabels.isNotEmpty() },
+                        onBack = onBack,
+                        onSpeed = openSpeedMenu,
+                        onQuality = openQualityMenu,
+                        onMore = {
+                            activeMoreSource = moreSource
+                            showEpisodeMenu = false
+                            openPlayerSettings()
+                        },
+                        moreSource = moreSource,
+                        onAnchor = { action, bounds -> actionAnchorBounds[action] = bounds },
+                    )
+                } else TopControlBar(
                     showUpperBar = showUpperPlayerChrome,
                     extraActions = topBarExtraActions,
                     topShortcut = shortcutContent,
@@ -1375,13 +1392,10 @@ private fun VideoPlayerOverlayContent(
                     likeStatusKnown = likeStatusKnown,
                     isCoined = isCoined,
                     isFavorited = isFavorited,
-                    isDisliked = state.isDisliked,
                     onFavoriteClick = onToggleFavorite,
                     onFavoriteLongClick = actions.onQuickFavorite,
-                    allowDislikeAction = showDislikeAction,
                     onLikeClick = onToggleLike,
                     onLikeLongClick = actions.onTripleAction,
-                    onDislikeClick = onDislike,
                     onCoinClick = onCoin,
                     shareMenuSource = shareMenuSource,
                     onShareClick = { onShare?.invoke() ?: openVideoShareSheet() },
@@ -1398,7 +1412,7 @@ private fun VideoPlayerOverlayContent(
                         onDismissEndDrawer()
                         if (landscapeCommentPanelVisible) onLandscapeCommentClick?.invoke()
                         showEpisodeMenu = false
-                        if (simplifiedPortraitChrome) showPortraitMore = true else openPlayerSettings()
+                        if (simplifiedPortraitChrome && isFullscreen) showPortraitMore = true else openPlayerSettings()
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -1647,7 +1661,6 @@ private fun VideoPlayerOverlayContent(
                 onShowPortraitMoreChange = { showPortraitMore = it },
                 onShowPortraitMoreEditorChange = { showPortraitMoreEditor = it },
                 portraitFullscreenChrome = portraitFullscreenChrome,
-                showDislikeAction = showDislikeAction,
                 hasEpisodeEntry = hasEpisodeEntry,
                 landscapeSidePanelsAvailable = landscapeSidePanelsAvailable,
                 showFullscreenLockButton = showFullscreenLockButton,
@@ -2124,7 +2137,6 @@ private fun OverlayPortraitMoreMenuHost(
     onShowPortraitMoreChange: (Boolean) -> Unit,
     onShowPortraitMoreEditorChange: (Boolean) -> Unit,
     portraitFullscreenChrome: Boolean,
-    showDislikeAction: Boolean,
     hasEpisodeEntry: Boolean,
     landscapeSidePanelsAvailable: Boolean,
     showFullscreenLockButton: Boolean,
@@ -2167,13 +2179,6 @@ private fun OverlayPortraitMoreMenuHost(
         add(PortraitMoreMenuEntry.SEND_DANMAKU, action = actions.onDanmakuInputClick)
         add(PortraitMoreMenuEntry.DANMAKU_SETTINGS, action = onShowDanmakuSettings)
         if (state.bvid.isNotBlank()) {
-            if (showDislikeAction) {
-                add(
-                    PortraitMoreMenuEntry.DISLIKE,
-                    currentValue = stringResource(R.string.vp_ov_disliked).takeIf { state.isDisliked },
-                    action = actions.onDislike,
-                )
-            }
             if (!portraitFullscreenChrome) {
                 add(
                     PortraitMoreMenuEntry.COIN,
@@ -3380,6 +3385,7 @@ private fun LandscapeVideoItem(
 ) {
     Row(
         modifier = Modifier
+            .preloadVisibleVideo(video.bvid)
             .fillMaxWidth()
             .height(layoutPolicy.videoItemHeightDp.dp)
             .clickable(onClick = onClick)

@@ -12,9 +12,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +38,6 @@ internal fun BangumiReviewCard(
     onAuthorClick: () -> Unit,
     onArticleClick: () -> Unit,
     onLike: () -> Unit,
-    onDislike: () -> Unit,
     onShowMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -110,17 +107,6 @@ internal fun BangumiReviewCard(
             SelectionContainer { AppText(item.content, style = MaterialTheme.typography.bodyMedium) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            if (!longReview) {
-                AppIconButton(onClick = onDislike, enabled = !busy) {
-                    AppIcon(
-                        if (item.stat?.disliked == 1) Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
-                        contentDescription = stringResource(if (item.stat?.disliked == 1) R.string.w12_undislike else R.string.w12_dislike),
-                        tint = if (item.stat?.disliked == 1) AppContentColors.accent() else secondary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-            // 长评点赞量只展示，点击整条内容打开文章；短评支持点赞与点踩。
             val likeContent: @Composable () -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     AppIcon(

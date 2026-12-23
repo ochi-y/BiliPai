@@ -52,12 +52,12 @@ fun CollectionRow(
 
     AppSurface(
         modifier = modifier
-            .padding(horizontal = if (immersive) 0.dp else 8.dp)
+            .padding(horizontal = if (immersive) 0.dp else 14.dp)
             .fillMaxWidth(),
         shape = if (immersive) {
             androidx.compose.ui.graphics.RectangleShape
         } else {
-            androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
         },
         // PiliPlus 同款：非沉浸时为圆角单行卡片（略浅于页面背景的容器色）
         color = if (immersive) {
@@ -71,8 +71,8 @@ fun CollectionRow(
                 .clickable(onClick = onClick)
                 .heightIn(min = 48.dp)
                 .padding(
-                    horizontal = if (immersive) 12.dp else 8.dp,
-                    vertical = if (immersive) 10.dp else 0.dp,
+                    horizontal = 12.dp,
+                    vertical = 8.dp,
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -80,14 +80,14 @@ fun CollectionRow(
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 AppText(
                     text = stringResource(R.string.w10v_collection_prefix),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = titleColor,
                     fontWeight = FontWeight.Medium
                 )
                 AppText(
                     text = ugcSeason.title,
                     modifier = Modifier.weight(1f, fill = false),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -107,7 +107,6 @@ fun CollectionRow(
                 )
             }
 
-
             Spacer(modifier = Modifier.width(6.dp))
 
             //  右侧箭头
@@ -115,7 +114,7 @@ fun CollectionRow(
                 Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = stringResource(R.string.w10v_view_collection),
                 tint = secondaryColor.copy(alpha = if (immersive) 0.8f else 0.5f),
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
     }

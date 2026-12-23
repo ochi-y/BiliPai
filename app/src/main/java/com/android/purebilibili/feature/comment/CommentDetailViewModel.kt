@@ -58,8 +58,6 @@ class CommentDetailViewModel : ViewModel() {
     private val _likedComments = MutableStateFlow<ImmutableSet<Long>>(persistentSetOf())
     val likedComments = _likedComments.asStateFlow()
 
-    private val _hatedComments = MutableStateFlow<ImmutableSet<Long>>(persistentSetOf())
-    val hatedComments = _hatedComments.asStateFlow()
 
     private val _showCommentInput = MutableStateFlow(false)
     val showCommentInput = _showCommentInput.asStateFlow()
@@ -155,7 +153,6 @@ class CommentDetailViewModel : ViewModel() {
         hideReplyInput()
         _isSending.value = false
         _likedComments.value = persistentSetOf()
-        _hatedComments.value = persistentSetOf()
         // Successful sends and deletions remain in the subject store across UI sessions.
         _subReplyState.update { SubReplyUiState(totalCount = it.totalCount) }
     }
@@ -607,9 +604,6 @@ class CommentDetailViewModel : ViewModel() {
         _likedComments.update {
             if (isCurrentlyLiked) it.toPersistentSet().remove(rpid) else it.toPersistentSet().add(rpid)
         }
-        if (!isCurrentlyLiked) {
-            _hatedComments.update { it.toPersistentSet().remove(rpid) }
-        }
         viewModelScope.launch {
             val result = CommentRepository.likeCommentForSubject(oid, type, rpid, !isCurrentlyLiked)
             (result.exceptionOrNull() as? kotlinx.coroutines.CancellationException)?.let { throw it }
@@ -619,26 +613,6 @@ class CommentDetailViewModel : ViewModel() {
             }.onFailure {
                 _likedComments.update {
                     if (isCurrentlyLiked) it.toPersistentSet().add(rpid) else it.toPersistentSet().remove(rpid)
-                }
-            }
-        }
-    }
-
-    fun hateComment(rpid: Long) {
-        val isCurrentlyHated = _hatedComments.value.contains(rpid)
-        val oid = currentOid
-        val type = currentType
-        _hatedComments.update {
-            if (isCurrentlyHated) it.toPersistentSet().remove(rpid) else it.toPersistentSet().add(rpid)
-        }
-        if (!isCurrentlyHated) {
-            _likedComments.update { it.toPersistentSet().remove(rpid) }
-        }
-        viewModelScope.launch {
-            CommentRepository.hateCommentForSubject(oid, type, rpid, !isCurrentlyHated).onFailure { error ->
-                if (error is kotlinx.coroutines.CancellationException) throw error
-                _hatedComments.update {
-                    if (isCurrentlyHated) it.toPersistentSet().add(rpid) else it.toPersistentSet().remove(rpid)
                 }
             }
         }

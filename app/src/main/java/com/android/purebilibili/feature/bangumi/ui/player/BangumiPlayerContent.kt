@@ -154,6 +154,7 @@ fun BangumiPlayerContent(
 ) {
     val lfmtContext = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.CompositionLocalProvider(
+        com.android.purebilibili.feature.video.ui.components.LocalCommentEmojiRequest provides androidx.compose.runtime.remember(currentEpisode.id) { androidx.compose.runtime.mutableStateOf(false) },
         com.android.purebilibili.feature.share.LocalReplyShareContext provides
             com.android.purebilibili.feature.share.bangumiReplyShareContext(
                 episodeId = currentEpisode.id,
@@ -1185,8 +1186,6 @@ fun BangumiPlayerContent(
         onRefresh = commentViewModel::refreshSubReplies,
         onSortModeChange = commentViewModel::setSubReplySortMode,
         onCommentLike = rememberCommentLikeAction(commentViewModel::likeComment),
-        onCommentHate = commentViewModel::hateComment,
-        hatedComments = commentState.hatedComments,
         onDeleteComment = commentViewModel::deleteComment,
         onDissolveStart = commentViewModel::startDissolve,
         showIdentityDecorations = showIdentityDecorations,

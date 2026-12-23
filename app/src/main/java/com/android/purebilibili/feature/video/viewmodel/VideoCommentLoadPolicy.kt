@@ -36,7 +36,7 @@ internal fun resolveVideoCommentSkeletonSlotCount(viewportHeightDp: Int): Int {
 /**
  * 进程内评论缓存的分桶键：同一个评论主体 + 同一种排序 + 同一个观看者。
  *
- * 带上观看者 mid 是为了避免换账号后读到上一个账号的点赞/点踩态（`action` 字段随账号变化）。
+ * 带上观看者 mid 是为了避免换账号后读到上一个账号的点赞状态（`action` 字段随账号变化）。
  */
 internal fun videoCommentCacheKey(
     oid: Long,

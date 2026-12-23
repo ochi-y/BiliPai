@@ -98,6 +98,8 @@ internal fun shouldEnableInlinePortraitScrollTransform(
     isPlaybackPaused: Boolean = false,
     isCommentThreadVisible: Boolean = false,
 ): Boolean {
+    // 评论滚动只移动列表。用用户的暂停意图判断，缓冲和切换清晰度时也保留画面。
+    if (!isPlaybackPaused && (selectedTabIndex == VIDEO_CONTENT_COMMENT_TAB_INDEX || isCommentThreadVisible)) return false
     return collapseMode.allowsCollapse(isVerticalVideo, isPlaybackPaused)
 }
 

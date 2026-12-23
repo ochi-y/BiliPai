@@ -28,12 +28,18 @@ internal class DataSaverState private constructor(context: Context) {
     val isOnWifi: Boolean
         get() = capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
 
-    /** 仅在纯 Wi-Fi（非蜂窝）下成立的只读快照，避免主线程重复触发 ConnectivityManager Binder IPC。 */
-    val isOnWifiWithoutCellular: Boolean
-        get() = capabilities?.let {
-            it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
-                !it.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
-        } == true
+    // 移动网络按实际播放画质预取。仅“始终省流”禁止两种网络的预加载。
+    private fun resolvePreloadNetwork(): Network? {
+        val caps = capabilities ?: return null
+        if (mode == SettingsManager.DataSaverMode.ALWAYS ||
+            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
+            (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                !caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))
+        ) return null
+        return defaultNetwork
+    }
+    private val preloadNetworkState = mutableStateOf(resolvePreloadNetwork())
+    val preloadNetwork: State<Network?> = preloadNetworkState
     private val activeState = mutableStateOf(resolveActive())
     val active: State<Boolean> = activeState
 
@@ -49,6 +55,10 @@ internal class DataSaverState private constructor(context: Context) {
     }
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
+            if (defaultNetwork != network) {
+                capabilities = null
+                preloadNetworkState.value = null
+            }
             defaultNetwork = network
             // 等待紧随其后的 capabilities 再发布，避免先发一次假非蜂窝状态导致图片重载。
         }
@@ -91,12 +101,13 @@ internal class DataSaverState private constructor(context: Context) {
     }
 
     private fun publish() {
+        preloadNetworkState.value = resolvePreloadNetwork()
         activeState.value = resolveActive()
     }
 
     private fun refreshMode() {
         mode = SettingsManager.DataSaverMode.fromValue(
-            preferences.getInt("mode", SettingsManager.DataSaverMode.MOBILE_ONLY.value)
+            preferences.getInt("mode", SettingsManager.DataSaverMode.OFF.value)
         )
         publish()
     }

@@ -59,7 +59,8 @@ import com.android.purebilibili.core.player.PlaybackMediaCache
 import com.android.purebilibili.core.player.PlaybackProgressManager
 import com.android.purebilibili.core.player.PlayerVolumeController
 import com.android.purebilibili.core.store.SettingsManager
-import com.android.purebilibili.core.store.AppThemeSettings
+import androidx.compose.ui.graphics.toArgb
+import com.android.purebilibili.core.theme.BiliPink
 import com.android.purebilibili.core.store.TokenManager
 import com.android.purebilibili.core.store.player.PlayerSettingsStore
 import com.android.purebilibili.core.store.normalizeAppIconKey
@@ -873,7 +874,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
     private var backgroundSkipJob: kotlinx.coroutines.Job? = null
     private var notificationMetadataJob: kotlinx.coroutines.Job? = null
     private var notificationThemeJob: Job? = null
-    private var notificationThemeSettings: AppThemeSettings? = null
     private var notificationSuperIslandShareEnabled = false
     private var notificationThemeMetadata: Pair<String, String>? = null
     internal var onNotificationRefreshRequested: (() -> Unit)? = null
@@ -2902,7 +2902,6 @@ class MiniPlayerManager private constructor(private val context: Context) :
         notificationThemeMetadata = null
         notificationThemeJob?.cancel()
         notificationThemeJob = null
-        notificationThemeSettings = null
         notificationSuperIslandShareEnabled = false
         currentNotification = null
         cachedArtworkBitmap = null
@@ -3770,15 +3769,13 @@ class MiniPlayerManager private constructor(private val context: Context) :
         if (notificationThemeJob?.isActive != true) {
             notificationThemeJob = scope.launch {
                 combine(
-                    SettingsManager.getAppThemeSettings(context),
                     SettingsManager.getSuperIslandMediaShareEnabled(context),
                     SettingsManager.getAppIcon(context),
                     SettingsManager.getAppIconDarkOverrideEnabled(context),
                     SettingsManager.getAppIconDark(context),
-                ) { settings, superIslandShareEnabled, _, _, _ ->
-                    settings to superIslandShareEnabled
-                }.collect { (settings, superIslandShareEnabled) ->
-                    notificationThemeSettings = settings
+                ) { superIslandShareEnabled, _, _, _ ->
+                    superIslandShareEnabled
+                }.collect { superIslandShareEnabled ->
                     notificationSuperIslandShareEnabled = superIslandShareEnabled
                     notificationThemeMetadata?.let { (latestTitle, latestArtist) ->
                         pushNotification(latestTitle, latestArtist, bitmap = null)
@@ -3801,9 +3798,7 @@ class MiniPlayerManager private constructor(private val context: Context) :
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             ))
         cachedArtworkBitmap?.let { builder.setLargeIcon(it) }
-        notificationThemeSettings?.let { settings ->
-            builder.setColor(resolvePlaybackNotificationColor(context, settings)).setColorized(true)
-        }
+        builder.setColor(BiliPink.toArgb()).setColorized(true)
         if (notificationSuperIslandShareEnabled) {
             resolvePlaybackSuperIslandMediaParamJson(
                 isLiveMode = isLiveMode,

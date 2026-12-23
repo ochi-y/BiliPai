@@ -203,7 +203,7 @@ private class CommentEmoteEditText(
     private var keyboardShowPending = false
     private val showKeyboard = Runnable {
         if (keyboardShowPending && isAttachedToWindow && hasWindowFocus() && isEnabled && !panelReadOnly) {
-            if (requestFocus()) {
+            if (hasFocus() || requestFocus()) {
                 context.getSystemService(InputMethodManager::class.java).showSoftInput(this, 0)
                 keyboardShowPending = false
             }
@@ -219,9 +219,10 @@ private class CommentEmoteEditText(
     }
 
     private fun scheduleKeyboardShow() {
-        if (!keyboardShowPending || !isAttachedToWindow || !hasWindowFocus()) return
-        // 对实际 EditText 请求焦点；等窗口焦点分发完成后再建立输入法连接。
-        requestFocus()
+        if (!keyboardShowPending || !isAttachedToWindow || !isEnabled || panelReadOnly) return
+        // 挂载时先选定编辑器，窗口取得焦点后再通知输入法。
+        if (!hasFocus()) requestFocus()
+        if (!hasWindowFocus()) return
         removeCallbacks(showKeyboard)
         post(showKeyboard)
     }

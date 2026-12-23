@@ -1,16 +1,12 @@
 package com.android.purebilibili.feature.video.ui.pager
 
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
-import com.android.purebilibili.core.util.NetworkUtils
 import com.android.purebilibili.data.model.response.PlayUrlData
 import com.android.purebilibili.data.model.response.ViewInfo
 import com.android.purebilibili.data.repository.VideoRepository
@@ -22,32 +18,7 @@ import com.android.purebilibili.feature.video.playback.audio.collectAudioStreamC
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
-
-internal fun portraitWifiAvailability(context: Context): Flow<Boolean> = callbackFlow {
-    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    fun publish() {
-        trySend(NetworkUtils.isWifi(context) && !NetworkUtils.isMobileData(context))
-    }
-    val callback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = publish()
-        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = publish()
-        override fun onLost(network: Network) = publish()
-    }
-    try {
-        manager.registerDefaultNetworkCallback(callback)
-        publish()
-    } catch (_: SecurityException) {
-        trySend(false)
-        close()
-        return@callbackFlow
-    }
-    awaitClose { manager.unregisterNetworkCallback(callback) }
-}.distinctUntilChanged()
 
 internal data class PortraitPreparedPlayback(
     val info: ViewInfo,
@@ -83,7 +54,7 @@ internal fun createPortraitMediaSource(
 
 /** The calling effect owns warm() and its cancellation. All player operations stay on Main. */
 @UnstableApi
-internal class PortraitWifiPreloadQueue(
+internal class PortraitVideoPreloadQueue(
     private val context: Context,
     private val player: ExoPlayer,
     private val factory: DefaultMediaSourceFactory,
@@ -106,7 +77,7 @@ internal class PortraitWifiPreloadQueue(
         onPreparedInfo: (ViewInfo) -> Unit,
     ) {
         if (closed ||
-            !com.android.purebilibili.core.store.DataSaverState.get(context).isOnWifiWithoutCellular ||
+            com.android.purebilibili.core.store.DataSaverState.get(context).preloadNetwork.value == null ||
             com.android.purebilibili.core.util.NetworkQualityGuard.isSlowNetwork() ||
             player.mediaItemCount != 1
         ) return
@@ -129,7 +100,7 @@ internal class PortraitWifiPreloadQueue(
                     videoTrackFilter = { VideoTrackCapabilities.filterForPlayback(context, it) },
                 )
             } ?: return
-            if (!com.android.purebilibili.core.store.DataSaverState.get(context).isOnWifiWithoutCellular ||
+            if (com.android.purebilibili.core.store.DataSaverState.get(context).preloadNetwork.value == null ||
                 com.android.purebilibili.core.util.NetworkQualityGuard.isSlowNetwork() ||
                 player.currentMediaItem?.mediaId != currentMediaId || player.mediaItemCount != 1
             ) return
@@ -156,7 +127,7 @@ internal class PortraitWifiPreloadQueue(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            com.android.purebilibili.core.util.Logger.w("PortraitWifiPreload", "下一条准备未完成: ${error.message}")
+            com.android.purebilibili.core.util.Logger.w("PortraitVideoPreload", "下一条准备未完成: ${error.message}")
         } finally {
             owned?.let { release(it) }
         }

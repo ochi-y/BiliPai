@@ -27,7 +27,6 @@ fun DynamicSubReplyPreviewHost(
     onUserClick: (Long) -> Unit,
     onReplyClick: ((ReplyItem) -> Unit)? = null,
     onCommentLike: ((Long) -> Unit)? = null,
-    onCommentHate: ((Long) -> Unit)? = null,
     currentMid: Long = 0L,
     onDeleteComment: ((Long) -> Unit)? = null,
     onUrlClick: ((String) -> Unit)? = null,
@@ -70,9 +69,6 @@ fun DynamicSubReplyPreviewHost(
     val likedComments = remember(state.rootReply, state.items) {
         resolveDynamicThreadReactionIds(state, action = 1)
     }
-    val hatedComments = remember(state.rootReply, state.items) {
-        resolveDynamicThreadReactionIds(state, action = 2)
-    }
 
     SubReplySheet(
         state = state,
@@ -91,8 +87,6 @@ fun DynamicSubReplyPreviewHost(
         onUrlClick = onUrlClick,
         onCommentLike = onCommentLike,
         likedComments = likedComments,
-        onCommentHate = onCommentHate,
-        hatedComments = hatedComments,
         currentMid = currentMid,
         onDeleteComment = onDeleteComment,
         pinnedReplyIds = pinnedReplyIds,

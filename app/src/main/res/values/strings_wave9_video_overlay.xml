@@ -52,7 +52,6 @@
     <string name="w9v_unliked">未点赞</string>
     <string name="w9v_like_status_pending">点赞状态尚未确认</string>
     <string name="w9v_recheck_like">重新确认状态并点赞</string>
-    <string name="w9v_dislike">点踩</string>
     <string name="w9v_dislike_plain">不喜欢</string>
     <string name="w9v_coin">投币</string>
     <string name="w9v_coined">已投币</string>

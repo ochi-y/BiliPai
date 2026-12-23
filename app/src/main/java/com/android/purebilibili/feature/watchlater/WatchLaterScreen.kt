@@ -2246,6 +2246,8 @@ private fun WatchLaterVideoCard(
             .videoCardSourceAnchor(
                 item.bvid,
                 cardShellShape,
+                preloadCid = item.cid,
+                resumeMs = item.progress.coerceAtLeast(0) * 1000L,
                 landingStyle = com.android.purebilibili.core.ui.transition.NavigationReturnLandingStyle.VIDEO_CARD,
                 sourceLayout = if (stacked) VideoCardSourceLayout.STACKED else VideoCardSourceLayout.SIDE_BY_SIDE,
             )

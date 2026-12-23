@@ -87,8 +87,15 @@ object HistoryRepository {
         maxAgeMs = 0L,
     )
 
-    /** 进度使用观看记录账号实时读取，不复用取流账号或播放地址缓存。 */
-    suspend fun getPlaybackHistory(bvid: String, cid: Long): Result<com.android.purebilibili.data.model.response.PlayerInfoData> =
+    // 只允许一次进场消费预取结果，正常播放读取不会写回旧进度。
+    private data class WarmHistory(
+        val atMs: Long,
+        val data: com.android.purebilibili.data.model.response.PlayerInfoData,
+    )
+    private val warmHistory = androidx.collection.LruCache<PlaybackHistoryKey, WarmHistory>(8)
+
+    /** 进度按观看记录账号、视频和分 P 隔离。 */
+    suspend fun getPlaybackHistory(bvid: String, cid: Long, prefetch: Boolean = false): Result<com.android.purebilibili.data.model.response.PlayerInfoData> =
         withContext(Dispatchers.IO) {
             try {
                 val account = com.android.purebilibili.core.network.purposeAccount(com.android.purebilibili.core.store.AccountPurpose.WATCH_HISTORY)
@@ -99,7 +106,14 @@ object HistoryRepository {
                 }
                 val normalizedBvid = bvid.trim()
                 val key = PlaybackHistoryKey(session.storageKey, normalizedBvid, cid)
-                playbackHistoryRequests.getOrLoad(key) {
+                val started = android.os.SystemClock.elapsedRealtime()
+                if (!prefetch) {
+                    val warm = warmHistory.remove(key)
+                    if (warm != null && started - warm.atMs in 0L..8_000L) {
+                        return@withContext Result.success(warm.data)
+                    }
+                }
+                val result = playbackHistoryRequests.getOrLoad(key) {
                     dataRequest {
                         val keys = com.android.purebilibili.core.network.WbiKeyManager.getWbiKeys().getOrThrow()
                         val params = com.android.purebilibili.core.network.WbiUtils.sign(
@@ -110,6 +124,8 @@ object HistoryRepository {
                         response.data ?: error(coreDataLocalizedString(R.string.cd_hist_empty, "播放历史信息为空"))
                     }
                 }
+                if (prefetch) result.getOrNull()?.let { warmHistory.put(key, WarmHistory(started, it)) }
+                result
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {

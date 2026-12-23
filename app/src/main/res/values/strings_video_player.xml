@@ -165,7 +165,6 @@
     <string name="vp_ov_export">导出</string>
     <string name="vp_ov_dismiss_stutter">关闭卡顿提示</string>
     <string name="vp_ov_cdn_speed_title">CDN 测速与线路</string>
-    <string name="vp_ov_disliked">已点踩</string>
     <string name="vp_ov_coined">已投币</string>
     <string name="vp_ov_liked">已点赞</string>
     <string name="vp_ov_not_liked">未点赞</string>
@@ -256,14 +255,11 @@
     <string name="vp_cmt_block_dialog_title">拉黑该用户？</string>
     <string name="vp_cmt_block_dialog_msg">拉黑「%1$s」后将不再显示 TA 的评论和动态，可在设置中解除。</string>
     <string name="vp_cmt_confirm_block">确认拉黑</string>
-    <string name="vp_cmt_disliked_expand">已点踩的评论 · 点击展开</string>
     <string name="vp_cmt_block_this_user">屏蔽该用户</string>
     <string name="vp_cmt_translating">翻译中</string>
     <string name="vp_cmt_original">原文</string>
     <string name="vp_cmt_translate">翻译</string>
     <string name="vp_cmt_view_thread">查看对话</string>
-    <string name="vp_cmt_cancel_dislike">取消点踩</string>
-    <string name="vp_cmt_dislike">点踩评论</string>
     <string name="vp_cmt_verify_personal_short">个人</string>
     <string name="vp_cmt_verify_org_short">机构</string>
     <string name="vp_cmt_verify_personal">个人认证</string>

@@ -294,6 +294,28 @@ internal object PlaybackMediaCache {
         return factory to cancelable::cancelAll
     }
 
+    /** 只从已有缓存读取 DASH 索引，缓存缺失时不触发额外网络请求。 */
+    fun cachedIndex(context: Context, uri: Uri, key: String, start: Long, length: Long): ByteArray? {
+        if (start < 0 || length !in 1L..65536L) return null
+        val cache = getOrCreateCache(context) ?: return null
+        if (!cache.isCached(key, start, length)) return null
+        val source = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(null)
+            .createDataSource()
+        return try {
+            source.open(DataSpec.Builder().setUri(uri).setKey(key).setPosition(start).setLength(length).build())
+            val data = ByteArray(length.toInt())
+            var offset = 0
+            while (offset < data.size) {
+                val read = source.read(data, offset, data.size - offset)
+                if (read <= 0) return null
+                offset += read
+            }
+            data
+        } finally {
+            source.close()
+        }
+    }
+
     /** Caller-owned operation; cancellation closes active media requests and stops cache writes. */
     suspend fun prefetchRange(
         context: Context,
@@ -304,11 +326,11 @@ internal object PlaybackMediaCache {
         length: Long,
         onCancelUpstream: (() -> Unit)? = null,
         entryHead: Boolean = false,
-    ) {
-        if (length <= 0L) return
+    ): Boolean {
+        if (length <= 0L) return false
         currentCoroutineContext().ensureActive()
-        val cache = getOrCreateCache(context) ?: return
-        if (cache.isCached(cacheKey, position, length)) return
+        val cache = getOrCreateCache(context) ?: return false
+        if (cache.isCached(cacheKey, position, length)) return true
         currentCoroutineContext().ensureActive()
         val activeUpstream = AtomicReference<CdnPlaybackDataSource?>()
         // 当前视频入场时缓冲本来就是零，首段走可取消的单连接，不进入会因低缓冲退让的后台分片队列。
@@ -374,6 +396,9 @@ internal object PlaybackMediaCache {
                 cancelTransfer()
             }
         }
+        val total = androidx.media3.datasource.cache.ContentMetadata.getContentLength(cache.getContentMetadata(cacheKey))
+        val expected = if (total >= 0L) minOf(length, total - position) else length
+        return expected > 0L && cache.isCached(cacheKey, position, expected)
     }
 
     fun estimateBytes(context: Context): Long {
@@ -450,6 +475,7 @@ internal object PlaybackMediaCache {
     private val cacheEventListener = object : CacheDataSource.EventListener {
         override fun onCachedBytesRead(cacheSizeBytes: Long, cachedBytesRead: Long) {
             cachedBytes.addAndGet(cachedBytesRead)
+            if (cachedBytesRead > 0) android.util.Log.i("PaiPreload", "player cacheReadBytes=$cachedBytesRead")
             Logger.d(TAG, "cache-hit bytes=$cachedBytesRead cacheSize=$cacheSizeBytes")
         }
 

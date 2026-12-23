@@ -42,6 +42,24 @@ import com.android.purebilibili.feature.home.components.cards.LocalHomeCardTrans
 /** 页面覆盖、滚动及返回时频繁切换，只使实际读取加载许可的组件失效。 */
 internal val LocalPageImageLoadingAllowed = compositionLocalOf { true }
 
+// 只索引近期封面的实际 Coil 键（含画质与宽度），不延长位图生命周期。
+internal object RecentVideoCoverKeys {
+    private val keys = android.util.LruCache<String, MemoryCache.Key>(96)
+
+    fun record(key: MemoryCache.Key) {
+        val id = key.key
+        when {
+            id.startsWith("cover_") -> keys.put(id.substringBefore('|'), key)
+            id.startsWith("https://") || id.startsWith("http://") -> keys.put(id, key)
+        }
+    }
+
+    fun find(cache: MemoryCache, id: String): coil3.BitmapImage? {
+        val key = keys.get(id) ?: return null
+        return cache[key]?.image as? coil3.BitmapImage
+    }
+}
+
 /**
  * Removing AsyncImage cancels its request and forgets its animated painter. Keep only the
  * decoded result for a static replay; do not change the request/cache identity on resume.
@@ -229,6 +247,7 @@ private fun PageAwareAsyncImageContent(
                     is AsyncImagePainter.State.Success -> {
                         val resource = state.result.image as ReleasablePageImage
                         resolvedMemoryCacheKey[0] = state.result.memoryCacheKey
+                        state.result.memoryCacheKey?.let(RecentVideoCoverKeys::record)
                         resource.image?.let { image ->
                             reveal?.onSuccess(
                                 state.result.dataSource,

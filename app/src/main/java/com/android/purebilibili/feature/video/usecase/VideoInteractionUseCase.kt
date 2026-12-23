@@ -43,23 +43,6 @@ class VideoInteractionUseCase {
     }
 
     /**
-     * Toggle dislike status（点踩与点赞互斥由 ViewModel 层联动）
-     */
-    suspend fun toggleDislike(
-        aid: Long,
-        currentlyDisliked: Boolean,
-        bvid: String = ""
-    ): Result<Boolean> {
-        Logger.d(TAG, "toggleDislike: aid=$aid, currentlyDisliked=$currentlyDisliked")
-        val newDisliked = !currentlyDisliked
-
-        return ActionRepository.dislikeVideo(aid, newDisliked).also { result ->
-            result.onSuccess { disliked ->
-            }
-        }
-    }
-    
-    /**
      * Toggle favorite status
      */
     suspend fun toggleFavorite(

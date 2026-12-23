@@ -8,7 +8,6 @@ internal data class TopControlBarLayoutPolicy(
     val showCast: Boolean,
     val showDanmakuActions: Boolean,
     val showEngagement: Boolean,
-    val showDislike: Boolean,
 ) {
     val buttonWidthDp: Int get() = 42
     val buttonHeightDp: Int get() = 34
@@ -32,7 +31,6 @@ internal fun resolveTopControlBarLayoutPolicy(
     showCast = !isFileSource && (!isFullscreen || !isPortrait),
     showDanmakuActions = !isPortrait || isFullscreen,
     showEngagement = !isFileSource && isFullscreen && showFullscreenActionItems,
-    showDislike = isUgc,
 )
 
 internal fun shouldApplyStatusBarPaddingToTopControlBar(

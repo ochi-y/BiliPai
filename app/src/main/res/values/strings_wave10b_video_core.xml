@@ -273,8 +273,6 @@
     <string name="w10b_like_status_failed">点赞状态获取失败，请稍后重试</string>
     <string name="w10b_liked">已点赞</string>
     <string name="w10b_unliked">已取消点赞</string>
-    <string name="w10b_disliked">已点踩</string>
-    <string name="w10b_undisliked">已取消点踩</string>
     <string name="w10b_favorited">已收藏</string>
     <string name="w10b_unfavorited">已取消收藏</string>
     <string name="w10b_favorite_failed">收藏操作失败</string>

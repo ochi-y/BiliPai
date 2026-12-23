@@ -102,7 +102,6 @@ import com.android.purebilibili.core.theme.LocalAppUiStyle
 import com.android.purebilibili.core.theme.PureBiliBiliTheme
 import com.android.purebilibili.core.theme.LocalizedThemeColorNames
 import com.android.purebilibili.core.theme.ThemeColors
-import com.android.purebilibili.core.theme.formatMd3CustomColorHex
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.AppShapes
 import com.android.purebilibili.core.ui.AppSurfaceTokens
@@ -288,19 +287,10 @@ fun FirstLaunchSetupScreen(
         }
     }
 
-    val previewCustomColorHex = remember(draft.themeColorIndex) {
-        formatMd3CustomColorHex(ThemeColors.getOrElse(draft.themeColorIndex) { ThemeColors.first() })
-    }
-
     PureBiliBiliTheme(
         uiStyle = draft.uiStyle,
-        themeMode = draft.themeMode,
         darkTheme = resolvedDarkTheme,
-        dynamicColor = draft.dynamicColor,
-        themeColorIndex = draft.themeColorIndex,
-        md3CustomColorHex = previewCustomColorHex,
         liquidGlassEnabled = previewLiquidGlass,
-        themeTransitionEnabled = !reduceMotion,
         syncLauncherIcon = false,
     ) {
         ProvideAppThemeConfig(config = previewConfig) {

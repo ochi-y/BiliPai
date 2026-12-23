@@ -608,6 +608,7 @@ internal fun HomeCategoryPageContent(
             singleColumn = useHorizontalSingleColumnCard(gridColumns, singleColumnCardStyle),
             cardWidthDp = cardWidthDp,
             cardCornerRadiusDp = cardLayout.cardCornerOverrideDp,
+            homeGrid = gridColumns == 2,
         )
     }
     val baseStoryCardStyleConfig = remember(

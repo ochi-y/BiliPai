@@ -1345,17 +1345,6 @@ interface BilibiliApi {
         @retrofit2.http.Field("csrf") csrf: String
     ): SimpleApiResponse
     
-    // [新增] 点踩评论
-    @retrofit2.http.FormUrlEncoded
-    @retrofit2.http.POST("x/v2/reply/hate")
-    suspend fun hateReply(
-        @retrofit2.http.Field("oid") oid: Long,
-        @retrofit2.http.Field("type") type: Int = 1,
-        @retrofit2.http.Field("rpid") rpid: Long,
-        @retrofit2.http.Field("action") action: Int,
-        @retrofit2.http.Field("csrf") csrf: String
-    ): SimpleApiResponse
-    
     // [新增] 删除评论
     @retrofit2.http.FormUrlEncoded
     @retrofit2.http.POST("x/v2/reply/del")
@@ -1531,16 +1520,6 @@ interface BilibiliApi {
         @Query("aid") aid: Long
     ): HasLikedResponse
 
-    //  点踩/取消点踩视频（App 端点：优先 APP access_key 鉴权，同时依赖 CookieJar 注入的登录态与 csrf）
-    @retrofit2.http.FormUrlEncoded
-    @retrofit2.http.POST("https://app.bilibili.com/x/v2/view/dislike")
-    suspend fun dislikeVideo(
-        @retrofit2.http.Field("aid") aid: Long,
-        @retrofit2.http.Field("dislike") dislike: Int,   // 0=点踩, 1=取消点踩
-        @retrofit2.http.Field("csrf") csrf: String,
-        @retrofit2.http.Field("access_key") accessKey: String? = null
-    ): SimpleApiResponse
-    
     //  [新增] 投币（Web 端点；风控严格，第三方客户端常返回"非法访问"，仅作无 App token 时的回退）
     @retrofit2.http.FormUrlEncoded
     @retrofit2.http.POST("x/web-interface/coin/add")
@@ -2708,15 +2687,6 @@ interface BangumiApi {
     @retrofit2.http.FormUrlEncoded
     @retrofit2.http.POST("pgc/review/action/like")
     suspend fun likeBangumiReview(
-        @retrofit2.http.Field("media_id") mediaId: Long,
-        @retrofit2.http.Field("review_type") reviewType: Int = 2,
-        @retrofit2.http.Field("review_id") reviewId: Long,
-        @retrofit2.http.Field("csrf") csrf: String
-    ): SimpleApiResponse
-
-    @retrofit2.http.FormUrlEncoded
-    @retrofit2.http.POST("pgc/review/action/dislike")
-    suspend fun dislikeBangumiReview(
         @retrofit2.http.Field("media_id") mediaId: Long,
         @retrofit2.http.Field("review_type") reviewType: Int = 2,
         @retrofit2.http.Field("review_id") reviewId: Long,

@@ -513,7 +513,6 @@
     <string name="w12_pgm_q_360p">360P 流畅</string>
     <string name="w12_pgm_q_240p">240P 极速</string>
     <string name="w12_pgm_unsupported_like">番剧暂不支持点赞操作</string>
-    <string name="w12_pgm_unsupported_dislike">番剧暂不支持点踩操作</string>
     <string name="w12_pgm_unsupported_coin">番剧暂不支持投币操作</string>
     <string name="w12_pgm_ep_number_fmt">第%1$d集</string>
     <string name="w12_pgm_ep_hua_fmt">第%1$d话</string>
@@ -603,7 +602,6 @@
     <string name="w12_pgm_short_review_actions">短评操作</string>
     <string name="w12_pgm_user_avatar_fmt">%1$s的头像</string>
     <string name="w12_pgm_stars_fmt">%1$d星</string>
-    <string name="w12_undislike">取消点踩</string>
     <string name="w12_dislike">点踩</string>
     <string name="w12_like_count_cd">点赞量</string>
     <string name="w12_unlike">取消点赞</string>

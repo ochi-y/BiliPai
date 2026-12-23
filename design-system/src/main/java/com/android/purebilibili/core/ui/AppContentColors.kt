@@ -102,7 +102,7 @@ private fun ProvideResolvedAppContentColors(miuixContentColors: Boolean, content
     val palette = remember(scheme, secondary, nativeScheme != null) {
         AppContentPalette(
             secondary = if (nativeScheme != null) secondary else resolveReadableNeutralContent(secondary, scheme),
-            link = if (nativeScheme != null) scheme.primary else resolveReadableNeutralContent(scheme.primary, scheme),
+            link = if (scheme.surface.luminance() < 0.5f) Color(0xFF67C5ED) else Color(0xFF008AC5),
             success = resolveStatusContentColor(AppContentStatus.SUCCESS, scheme),
             warning = resolveStatusContentColor(AppContentStatus.WARNING, scheme),
         )

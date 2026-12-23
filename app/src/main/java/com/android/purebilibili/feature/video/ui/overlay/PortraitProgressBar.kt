@@ -340,7 +340,7 @@ fun ThinWigglyProgressBar(
                     .fillMaxWidth(displayProgress)
                     .height(barHeight)
                     .background(
-                        Color.White.copy(alpha = 0.9f),
+                        PlayerProgressPink,
                         RoundedCornerShape(layoutPolicy.trackCornerRadiusDp.dp)
                     )
             )

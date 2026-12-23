@@ -215,7 +215,6 @@ internal class VideoDetailPhoneInlineLayoutParams(
     val entryBodyPlaced: MutableState<Boolean>,
     val showCommentInput: Boolean,
     val showFavoriteFolderDialog: Boolean,
-    val downloadProgress: State<Float>,
     val effectiveDanmakuEnabledForDetail: Boolean,
     val sharedDanmakuManager: DanmakuManager,
     val onBgmClick: (BgmInfo) -> Unit,
@@ -397,6 +396,7 @@ internal fun BoxScope.VideoDetailPhoneInlineLayout(
             }
         }
         val collapseMotion = rememberInlinePlayerCollapseMotion(
+            pausedThread = params.subReplyVisible && phonePlayerCollapse.hidePausedPlayerForComments,
             collapseState = phonePlayerCollapse.inlinePlayerCollapseState,
             expandedHeight = phonePlayerCollapse.expandedViewportHeight,
             collapseRangePx = phonePlayerCollapse.collapseRangePx,
@@ -999,7 +999,6 @@ private fun VideoDetailPhoneBodyRevealContainer(
                 isCommentThreadVisible = params.subReplyVisible,
                 commentThreadCoveredBlurProgressProvider = { params.subReplyCoveredBlurProgress },
                 showFavoriteFolderDialog = params.showFavoriteFolderDialog,
-                downloadProgress = params.downloadProgress,
                 danmakuEnabledForDetail = params.effectiveDanmakuEnabledForDetail,
                 danmakuManager = params.sharedDanmakuManager,
                 isQuickReturnLimitedForSharedElements =

@@ -141,7 +141,6 @@ data class CommentUiState(
     val replyTarget: ReplyItem? = null,  // 回复目标评论（为空则是一级评论）
     val composerDrafts: CommentComposerDraftState = CommentComposerDraftState(),
     val likedComments: ImmutableSet<Long> = persistentSetOf(),  // 已点赞的评论 rpid 集合
-    val hatedComments: ImmutableSet<Long> = persistentSetOf(),   // 已点踩的评论 rpid 集合
     // [新增] 删除与动画状态
     val dissolvingIds: ImmutableSet<Long> = persistentSetOf(), // 正在播放消散动画的评论 ID
     // [新增] 当前登录用户 Mid (直接暴露以便 UI 判断是否显示删除按钮)
@@ -539,14 +538,12 @@ class VideoCommentViewModel : ViewModel() {
             allReplies = sentReplies.merge(cached.replies)
             val cachedRepliesList = allReplies.toImmutableList()
             val reactions = VideoCommentReactions(allReplies)
-            val cachedLiked = reactions.resolve(emptySet(), reactionOverrides, 1)
-            val cachedHated = reactions.resolve(emptySet(), reactionOverrides, 2)
+            val cachedLiked = reactions.resolve(emptySet(), reactionOverrides)
             val cachedPinned = cached.pinnedReplyIds.toImmutableSet()
             _commentState.update { latest ->
                 latest.copy(
                     replies = cachedRepliesList,
                     likedComments = cachedLiked,
-                    hatedComments = cachedHated,
                     pageControl = cached.pageControl,
                     replyCount = maxOf(cached.replyCount, latest.replyCount),
                     replyCountSubject = requestSubject,
@@ -617,8 +614,7 @@ class VideoCommentViewModel : ViewModel() {
                         upMid = latest.upMid.takeIf { it > 0L } ?: data.upper?.mid?.takeIf { it > 0L } ?: 0L,
                         voteCard = if (pageToLoad == 1) data.voteCard else latest.voteCard,
                         pageControl = if (pageToLoad == 1) data.control else latest.pageControl,
-                        likedComments = reactions.resolve(latest.likedComments, overrides, 1),
-                        hatedComments = reactions.resolve(latest.hatedComments, overrides, 2),
+                        likedComments = reactions.resolve(latest.likedComments, overrides),
                         replyCount = resolvedTotalCount,
                         replyCountSubject = requestSubject,
                         replyCountIsAuthoritative = true,
@@ -1084,7 +1080,6 @@ class VideoCommentViewModel : ViewModel() {
                         readyMergedRoot = mergedRoot
                         _commentState.update { comments -> comments.copy(
                             likedComments = reactionIds(comments.likedComments, listOfNotNull(mergedRoot) + items, 1),
-                            hatedComments = reactionIds(comments.hatedComments, listOfNotNull(mergedRoot) + items, 2)
                         ) }
                         appliedPages = pages.size
                     }
@@ -1467,12 +1462,7 @@ class VideoCommentViewModel : ViewModel() {
         _commentState.update { it.copy(replyTarget = null) }
     }
     
-    fun likeComment(rpid: Long, onConfirmed: (Boolean) -> Unit = {}) =
-        reactToComment(rpid, liked = true, onLikeConfirmed = onConfirmed)
-
-    fun hateComment(rpid: Long) = reactToComment(rpid, liked = false)
-
-    private fun reactToComment(rpid: Long, liked: Boolean, onLikeConfirmed: (Boolean) -> Unit = {}) {
+    fun likeComment(rpid: Long, onConfirmed: (Boolean) -> Unit = {}) {
         val subject = currentSubject
         val account = TokenManager.accountIdentity.value
         val store = sentReplies
@@ -1481,35 +1471,24 @@ class VideoCommentViewModel : ViewModel() {
         // 同一评论提交期间保持当前反馈，其他评论仍可独立操作。
         if (!pendingReactions.add(operation)) return
         val before = _commentState.value
-        val previousAction = when (rpid) {
-            in before.likedComments -> 1
-            in before.hatedComments -> 2
-            else -> 0
-        }
-        val action = if (liked) {
-            if (previousAction == 1) 0 else 1
-        } else {
-            if (previousAction == 2) 0 else 2
-        }
+        val previousAction = if (rpid in before.likedComments) 1 else 0
+        val action = 1 - previousAction
         fun applyAction(value: Int) {
             reactionOverrides[rpid] = value
             _commentState.update { state -> state.copy(
                 likedComments = ((state.likedComments - rpid) + if (value == 1) setOf(rpid) else emptySet()).toImmutableSet(),
-                hatedComments = ((state.hatedComments - rpid) + if (value == 2) setOf(rpid) else emptySet()).toImmutableSet(),
             ) }
         }
         applyAction(action)
         viewModelScope.launch {
             try {
-                val result = if (liked) CommentRepository.likeCommentForSubject(
+                val result = CommentRepository.likeCommentForSubject(
                     subject.oid, subject.type, rpid, action == 1
-                ) else CommentRepository.hateCommentForSubject(
-                    subject.oid, subject.type, rpid, action == 2
                 )
                 if (commentSessionId == sessionId && sentReplies === store && currentSubject == subject &&
                     TokenManager.accountIdentity.value == account) {
                     result.onSuccess {
-                        if (liked) onLikeConfirmed(action == 1)
+                        onConfirmed(action == 1)
                     }.onFailure { error ->
                         if (error is CancellationException) throw error
                         applyAction(previousAction)

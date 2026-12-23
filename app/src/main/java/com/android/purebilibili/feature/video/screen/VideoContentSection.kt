@@ -27,6 +27,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import com.android.purebilibili.core.ui.components.AppLazyColumn as LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -44,6 +45,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -513,11 +515,8 @@ internal class VideoContentEngagementState(
     val isFavorited: Boolean,
     val isLiked: Boolean,
     val likeStatusKnown: Boolean = false,
-    val isDisliked: Boolean = false,
     val coinCount: Int,
     val currentPageIndex: Int,
-    val downloadProgress: Float,
-    val isInWatchLater: Boolean,
 )
 
 internal class VideoContentCommentState(
@@ -532,7 +531,6 @@ internal class VideoContentCommentState(
     val showIdentityDecorations: Boolean,
     val dissolvingIds: Set<Long>,
     val likedComments: Set<Long>,
-    val hatedComments: Set<Long>,
     val nextPage: Int,
     val pageControl: com.android.purebilibili.data.model.response.ReplyPageControl? = null,
     val pinnedReplyIds: Set<Long> = emptySet(),
@@ -563,14 +561,11 @@ internal class VideoContentPrimaryActions(
     val onFollowClick: () -> Unit,
     val onFavoriteClick: () -> Unit,
     val onLikeClick: () -> Unit,
-    val onDislikeClick: () -> Unit = {},
     val onCoinClick: () -> Unit,
     val onTripleClick: () -> Unit,
     val onPageSelect: (Int) -> Unit,
     val onUpClick: (Long) -> Unit,
     val onRelatedVideoClick: (String, android.os.Bundle?) -> Unit,
-    val onDownloadClick: () -> Unit,
-    val onWatchLaterClick: () -> Unit,
     val onShareClick: () -> Unit,
     val onTimestampClick: ((Long) -> Unit)?,
     val onDanmakuSendClick: () -> Unit,
@@ -588,7 +583,6 @@ internal class VideoContentCommentActions(
     val onDeleteComment: (Long) -> Unit,
     val onDissolveStart: (Long) -> Unit,
     val onCommentLike: (Long) -> Unit,
-    val onCommentHate: (Long) -> Unit,
     val onCommentUrlClick: (String) -> Unit,
     val onDescriptionUrlClick: ((String) -> Unit)?,
     val onSearchKeywordClick: (String) -> Unit,
@@ -638,11 +632,8 @@ internal fun VideoContentSection(
     val isFavorited = engagementState.isFavorited
     val isLiked = engagementState.isLiked
     val likeStatusKnown = engagementState.likeStatusKnown
-    val isDisliked = engagementState.isDisliked
     val coinCount = engagementState.coinCount
     val currentPageIndex = engagementState.currentPageIndex
-    val downloadProgress = engagementState.downloadProgress
-    val isInWatchLater = engagementState.isInWatchLater
     val isRepliesLoading = commentState.isRepliesLoading
     val isRepliesRefreshing = commentState.isRepliesRefreshing
     val repliesError = commentState.repliesError
@@ -654,7 +645,6 @@ internal fun VideoContentSection(
     val showIdentityDecorations = commentState.showIdentityDecorations
     val dissolvingIds = commentState.dissolvingIds
     val likedComments = commentState.likedComments
-    val hatedComments = commentState.hatedComments
     val danmakuEnabled = presentationState.danmakuEnabled
     val transitionEnabled = presentationState.transitionEnabled
     val isQuickReturnLimitedForSharedElements = presentationState.isQuickReturnLimitedForSharedElements
@@ -671,14 +661,11 @@ internal fun VideoContentSection(
     val onFollowClick = primaryActions.onFollowClick
     val onFavoriteClick = primaryActions.onFavoriteClick
     val onLikeClick = primaryActions.onLikeClick
-    val onDislikeClick = primaryActions.onDislikeClick
     val onCoinClick = primaryActions.onCoinClick
     val onTripleClick = primaryActions.onTripleClick
     val onPageSelect = primaryActions.onPageSelect
     val onUpClick = primaryActions.onUpClick
     val onRelatedVideoClick = primaryActions.onRelatedVideoClick
-    val onDownloadClick = primaryActions.onDownloadClick
-    val onWatchLaterClick = primaryActions.onWatchLaterClick
     val onShareClick = primaryActions.onShareClick
     val onTimestampClick = primaryActions.onTimestampClick
     val onDanmakuSendClick = primaryActions.onDanmakuSendClick
@@ -693,7 +680,6 @@ internal fun VideoContentSection(
     val onDeleteComment = commentActions.onDeleteComment
     val onDissolveStart = commentActions.onDissolveStart
     val onCommentLike = commentActions.onCommentLike
-    val onCommentHate = commentActions.onCommentHate
     val onCommentUrlClick = commentActions.onCommentUrlClick
     val onDescriptionUrlClick = commentActions.onDescriptionUrlClick
     val onSearchKeywordClick = commentActions.onSearchKeywordClick
@@ -948,6 +934,14 @@ internal fun VideoContentSection(
             density = density,
         )
     }
+    // 回复栏独占底部空间，列表滚动和惯性滑动都不能画到导航键区域。
+    val commentPagePadding = remember(density, immersiveVideoContentChromeEnabled) {
+        videoContentPadding(
+            topPx = { if (immersiveVideoContentChromeEnabled) tabBarVisibleHeightPx() else 0f },
+            bottom = 8.dp,
+            density = density,
+        )
+    }
     val officialProgressiveTopBlurActive =
         com.android.purebilibili.feature.home.components.isOfficialProgressiveBlurSupported() &&
             com.android.purebilibili.core.ui.blur.LocalProgressiveBlurRenderer.current ==
@@ -1014,26 +1008,19 @@ internal fun VideoContentSection(
                             isFavorited = isFavorited,
                             isLiked = isLiked,
                             likeStatusKnown = likeStatusKnown,
-                            isDisliked = isDisliked,
                             coinCount = coinCount,
-                            downloadProgress = downloadProgress,
-                            isInWatchLater = isInWatchLater,
                             isLoggedIn = isLoggedIn,
                             isVideoPlaying = isVideoPlaying,
                             onFollowClick = onFollowClick,
                             onFavoriteClick = onFavoriteClick,
                             onLikeClick = onLikeClick,
-                            onDislikeClick = onDislikeClick,
                             onCoinClick = onCoinClick,
                             onTripleClick = onTripleClick,
-                            onCommentClick = { onTabSelected(1) },
                             onPageSelect = onPageSelect,
                             onUpClick = onUpClick,
                             onRelatedVideoClick = onRelatedVideoClick,
                             onOpenCollectionSheet = { showCollectionSheet = true },
                             onOpenPartsPanel = { showPartsPanel = true },
-                            onDownloadClick = onDownloadClick,
-                            onWatchLaterClick = onWatchLaterClick,
                             onShareClick = onShareClick,
                             contentPadding = pageContentPadding,
                             transitionEnabled = transitionEnabled,
@@ -1055,7 +1042,10 @@ internal fun VideoContentSection(
                         1 -> VideoDetailCommentUpdates(commentUpdates) { pageComments ->
                             VideoCommentTab(
                                 listState = commentListState,
-                                modifier = Modifier,
+                                modifier = Modifier
+                                    .navigationBarsPadding()
+                                    .padding(bottom = com.android.purebilibili.feature.video.ui.components.CommentEntryBarHeight)
+                                    .clipToBounds(),
                                 bvid = info.bvid,
                                 upMid = info.owner.mid,
                                 maxTimestampMs = info.pages.firstOrNull { it.cid == info.cid }?.duration?.times(1000L)
@@ -1087,15 +1077,13 @@ internal fun VideoContentSection(
                                 },
                                 onTimestampClick = onTimestampClick,
                                 showUpFlag = pageComments?.showUpFlag ?: showUpFlag,
-                                contentPadding = pageContentPadding,
+                                contentPadding = commentPagePadding,
                                 currentMid = pageComments?.currentMid ?: currentMid,
                                 dissolvingIds = pageComments?.dissolvingIds ?: dissolvingIds,
                                 onDeleteComment = onDeleteComment,
                                 onDissolveStart = onDissolveStart,
                                 onCommentLike = onCommentLike,
-                                onCommentHate = onCommentHate,
                                 likedComments = pageComments?.likedComments ?: likedComments,
-                                hatedComments = pageComments?.hatedComments ?: hatedComments,
                                 onCommentUrlClick = onCommentUrlClick,
                                 onReportComment = onReportComment,
                                 onToggleTopComment = onToggleTopComment,
@@ -1351,26 +1339,19 @@ private fun VideoIntroTab(
     isFavorited: Boolean,
     isLiked: Boolean,
     likeStatusKnown: Boolean = false,
-    isDisliked: Boolean = false,
     coinCount: Int,
-    downloadProgress: Float,
-    isInWatchLater: Boolean,
     isLoggedIn: Boolean = false,
     isVideoPlaying: Boolean = false,
     onFollowClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     onLikeClick: () -> Unit,
-    onDislikeClick: () -> Unit = {},
     onCoinClick: () -> Unit,
     onTripleClick: () -> Unit,
-    onCommentClick: () -> Unit,
     onPageSelect: (Int) -> Unit,
     onUpClick: (Long) -> Unit,
     onRelatedVideoClick: (String, android.os.Bundle?) -> Unit,
     onOpenCollectionSheet: () -> Unit,
     onOpenPartsPanel: () -> Unit,
-    onDownloadClick: () -> Unit,
-    onWatchLaterClick: () -> Unit,
     onShareClick: () -> Unit = {},
     onDescriptionUrlClick: ((String) -> Unit)? = null,
     onSearchKeywordClick: (String) -> Unit = {},
@@ -1433,24 +1414,17 @@ private fun VideoIntroTab(
                 isFavorited = isFavorited,
                 isLiked = isLiked,
                 likeStatusKnown = likeStatusKnown,
-                isDisliked = isDisliked,
                 coinCount = coinCount,
-                downloadProgress = downloadProgress,
-                isInWatchLater = isInWatchLater,
                 isLoggedIn = isLoggedIn,
                 isVideoPlaying = isVideoPlaying,
                 onFollowClick = onFollowClick,
                 onFavoriteClick = onFavoriteClick,
                 onLikeClick = onLikeClick,
-                onDislikeClick = onDislikeClick,
                 onCoinClick = onCoinClick,
                 onTripleClick = onTripleClick,
-                onCommentClick = onCommentClick,
                 onUpClick = onUpClick,
                 onOpenCollectionSheet = onOpenCollectionSheet,
                 onOpenPartsPanel = onOpenPartsPanel,
-                onDownloadClick = onDownloadClick,
-                onWatchLaterClick = onWatchLaterClick,
                 onShareClick = onShareClick,
 
                 onGloballyPositioned = { },
@@ -1575,9 +1549,7 @@ internal fun VideoCommentTab(
     onDissolveStart: (Long) -> Unit,
     // [新增] 点赞回调
     onCommentLike: (Long) -> Unit,
-    onCommentHate: (Long) -> Unit,
     likedComments: Set<Long>,
-    hatedComments: Set<Long>,
     onCommentUrlClick: (String) -> Unit,
     onReportComment: (Long, Int) -> Unit,
     onToggleTopComment: (ReplyItem) -> Unit,
@@ -1771,14 +1743,12 @@ internal fun VideoCommentTab(
                             },
                             // [新增] 点赞事件
                             onLikeClick = { onCommentLike(reply.rpid) },
-                            onHateClick = { onCommentHate(reply.rpid) },
                             onReplyClick = { onCommentReplyClick(reply) },
                             onReportClick = menuBindings.onReportClick,
                             canToggleTop = menuBindings.canToggleTop,
                             onToggleTopClick = menuBindings.onToggleTopClick,
                             // [修复] 正确传递点赞状态 (API数据 或 本地乐观更新)
                             isLiked = reply.rpid in likedComments,
-                            isHated = reply.rpid in hatedComments,
                             // [新增] 仅当评论 mid 与当前登录用户 mid 一致时显示删除按钮
                             onDeleteClick = if (currentMid > 0 && reply.mid == currentMid) {
                                 { onDissolveStart(reply.rpid) }
@@ -1835,7 +1805,6 @@ internal fun LandscapeCommentPanel(
     showIdentityDecorations: Boolean,
     dissolvingIds: Set<Long>,
     likedComments: Set<Long>,
-    hatedComments: Set<Long>,
     onSortModeChange: (CommentSortMode) -> Unit,
     onUpClick: (Long) -> Unit,
     onSubReplyClick: (ReplyItem, Long) -> Unit,
@@ -1846,7 +1815,6 @@ internal fun LandscapeCommentPanel(
     onDeleteComment: (Long) -> Unit,
     onDissolveStart: (Long) -> Unit,
     onCommentLike: (Long) -> Unit,
-    onCommentHate: (Long) -> Unit,
     onCommentUrlClick: (String) -> Unit,
     onReportComment: (Long, Int) -> Unit,
     onToggleTopComment: (ReplyItem) -> Unit,
@@ -1998,9 +1966,7 @@ internal fun LandscapeCommentPanel(
                                     onDeleteComment = onDeleteComment,
                                     onDissolveStart = onDissolveStart,
                                     onCommentLike = onCommentLike,
-                                    onCommentHate = onCommentHate,
                                     likedComments = likedComments,
-                                    hatedComments = hatedComments,
                                     sortMode = sortMode,
                                     onSortModeChange = onSortModeChange,
                                     onCommentUrlClick = onCommentUrlClick,
@@ -2046,19 +2012,11 @@ internal fun LandscapeCommentPanel(
                     // 固定入口独占底部空间，列表最后一条评论不会被输入入口覆盖。
                     // 子评论沿用线程自己的回复入口，避免把回复误发为顶层评论。
                     if (threadContent == null) {
-                        AppHorizontalDivider()
-                        AppTextButton(
+                        com.android.purebilibili.feature.video.ui.components.BiliCommentEntryBar(
+                            hint = "发条友善的评论吧…",
                             onClick = onRootCommentClick,
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        ) {
-                            com.android.purebilibili.feature.video.ui.components.CommentEntryBarContent(
-                                textColor = AppContentColors.secondaryText(),
-                                iconSize = 20.dp,
-                                iconSpacing = 8.dp,
-                                textStyle = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
+                            modifier = Modifier.navigationBarsPadding(),
+                        )
                     }
                 }
             }
@@ -2102,24 +2060,17 @@ private fun VideoHeaderContent(
     isFavorited: Boolean,
     isLiked: Boolean,
     likeStatusKnown: Boolean = false,
-    isDisliked: Boolean = false,
     coinCount: Int,
-    downloadProgress: Float,
-    isInWatchLater: Boolean,
     isLoggedIn: Boolean = false,
     isVideoPlaying: Boolean = false,
     onFollowClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     onLikeClick: () -> Unit,
-    onDislikeClick: () -> Unit = {},
     onCoinClick: () -> Unit,
     onTripleClick: () -> Unit,
-    onCommentClick: () -> Unit,
     onUpClick: (Long) -> Unit,
     onOpenCollectionSheet: () -> Unit,
     onOpenPartsPanel: () -> Unit,
-    onDownloadClick: () -> Unit,
-    onWatchLaterClick: () -> Unit,
     onShareClick: () -> Unit = {},
     onGloballyPositioned: (Float) -> Unit,
     transitionEnabled: Boolean = false,  // 🔗 共享元素过渡开关
@@ -2164,7 +2115,7 @@ private fun VideoHeaderContent(
             showOwnerAvatar = true,
             followerCount = ownerFollowerCount,
             videoCount = ownerVideoCount,
-            horizontalPadding = if (uiStyle == AppUiStyle.MATERIAL3) 16.dp else 12.dp,
+            horizontalPadding = 14.dp,
             transitionEnabled = transitionEnabled,  // 🔗 传递共享元素开关
             isQuickReturnLimitedForSharedElements = isQuickReturnLimitedForSharedElements,
             sourceRouteForSharedElement = sourceRouteForSharedElement
@@ -2185,9 +2136,6 @@ private fun VideoHeaderContent(
             transitionEnabled = transitionEnabled,  // 🔗 传递共享元素开关
             isQuickReturnLimitedForSharedElements = isQuickReturnLimitedForSharedElements,
             sourceRouteForSharedElement = sourceRouteForSharedElement,
-            trailingStatsContent = {
-                // PiliPlus 式：信息行右端的 AI 总结 / 视频笔记小图标，内容在底部抽屉展示
-            },
             onlineCount = onlineCount,
             showOnlineCount = headerSettings.showOnlineCount,
             onBgmClick = onBgmClick,
@@ -2202,21 +2150,13 @@ private fun VideoHeaderContent(
                 isFavorited = isFavorited,
                 isLiked = isLiked,
                 likeStatusKnown = likeStatusKnown,
-                isDisliked = isDisliked,
                 coinCount = coinCount,
-                downloadProgress = downloadProgress,
-                isInWatchLater = isInWatchLater,
                 onFavoriteClick = onFavoriteClick,
                 onLikeClick = onLikeClick,
-                onDislikeClick = onDislikeClick,
                 onCoinClick = onCoinClick,
                 onTripleClick = onTripleClick,
-                onCommentClick = onCommentClick,
-                onDownloadClick = onDownloadClick,
-                onWatchLaterClick = onWatchLaterClick,
                 onFavoriteLongClick = onFavoriteLongClick,
                 onShareClick = onShareClick,
-                showCommentAction = false,
             )
         }
 
@@ -2316,142 +2256,77 @@ internal fun VideoContentTabBar(
     minRowHeight: Dp = 0.dp,
     progressiveBackground: Boolean = false,
 ) {
-    val liquidGlassEnabledForTabBar = LocalAppThemeConfig.current.liquidGlassEnabled
-    val configuration = LocalConfiguration.current
-    val tabBarCtx = LocalContext.current
-    val layoutSpec = remember(configuration.screenWidthDp) {
-        resolveVideoContentTabBarLayoutSpec(widthDp = configuration.screenWidthDp)
-    }
-    val danmakuActionLayoutPolicy = remember(configuration.screenWidthDp, tabBarCtx) {
-        resolveVideoContentTabBarDanmakuActionLayoutPolicy(widthDp = configuration.screenWidthDp, context = tabBarCtx)
-    }
-    val liquidChromeSpec = remember(
-        liquidGlassEnabledForTabBar,
-        LocalAppUiStyle.current,
-        miuixBackdrop,
-        layoutSpec
-    ) {
-        resolveVideoContentTabBarLiquidChromeSpec(
-            androidNativeLiquidGlassEnabled = liquidGlassEnabledForTabBar,
-            hasBackdrop = miuixBackdrop != null,
-            layoutSpec = layoutSpec,
-        )
-    }
-    Column(
-        modifier = modifier
-    ) {
+    val accent = Color(0xFFFA638E)
+    val secondary = AppContentColors.secondaryText()
+    val capsule = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+    val compact = LocalConfiguration.current.screenWidthDp < 360
+    Column(modifier.background(MaterialTheme.colorScheme.surface)) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = minRowHeight)
-                .then(
-                    if (liquidChromeSpec.useTransparentTabRowBackground ||
-                        (!liquidGlassEnabledForTabBar && progressiveBackground)
-                    ) {
-                        Modifier
-                    } else {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    }
-                )
-                .padding(
-                    start = resolveVideoContentTabBarStartPaddingDp(
-                        reusesLiquidGlassDock = liquidChromeSpec.reusesLiquidGlassDock,
-                        containerHorizontalPaddingDp = layoutSpec.containerHorizontalPaddingDp,
-                    ).dp,
-                    end = layoutSpec.containerHorizontalPaddingDp.dp,
-                ),
+            modifier = Modifier.fillMaxWidth().heightIn(min = maxOf(minRowHeight, 48.dp))
+                .padding(horizontal = if (compact) 8.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (liquidChromeSpec.reusesLiquidGlassDock) {
-                Arrangement.spacedBy(8.dp)
-            } else {
-                Arrangement.Start
-            }
         ) {
-            val tabOptions = remember(tabs, measurementLabels) {
-                tabs.mapIndexed { index, label ->
-                    val measurementLabel = measurementLabels?.getOrNull(index)
-                    AppSegmentOption(
-                        value = index,
-                        label = label,
-                        measurementLabel = measurementLabel,
-                        fixedMeasurementLabelWidth = measurementLabel != null,
-                    )
-                }
-            }
-            AppThemeAdaptiveTabRow(
-                role = com.android.purebilibili.core.ui.components.AppTabRowRole.SECONDARY,
-                centerContent = false,
-                options = tabOptions,
-                // Counts have a metadata reservation before comment loading starts. Data arrival
-                // updates text only, rather than starting a second width spring during entry.
-                liquidGlassAnimateLabelWidthChanges = false,
-                liquidGlassIndicatorMeasurementLabels = measurementLabels,
-                // Callers opt into content-sized glass indicators; native geometry is unchanged.
-                liquidGlassLabelHorizontalPadding = 10.dp,
-                liquidGlassAdaptIndicatorToLabel = liquidGlassAdaptIndicatorToLabel,
-                liquidGlassAlignShellStart = liquidGlassAlignShellStart,
-                selectedValue = selectedTabIndex,
-                onSelectionChange = onTabSelected,
-                // 仅移动页面显式指定的玻璃 dock；原生布局及右侧弹幕操作保持原位。
-                modifier = Modifier
-                    .weight(1f)
-                    .then(
-                        if (liquidChromeSpec.reusesLiquidGlassDock) {
-                            Modifier.offset(x = liquidGlassTabsOffsetX)
-                        } else Modifier
-                    ),
-                scrollable = true,
-                compactMiuixWhenTwoOptions = false,
-                height = liquidChromeSpec.segmentedControlHeightDp.dp,
-                indicatorHeight = liquidChromeSpec.segmentedControlIndicatorHeightDp.dp,
-                labelFontSize = com.android.purebilibili.core.ui.appPrimaryTabLabelFontSize(),
-                dragSelectionEnabled = true,
-                tapPressRefractionEnabled = true,
-                miuixBackdrop = miuixBackdrop,
-                indicatorPositionProvider = indicatorPositionProvider,
-                isScrollInProgressProvider = isScrollInProgressProvider,
-                isPagerDraggingProvider = isPagerDraggingProvider,
-                pagerTargetPositionProvider = pagerTargetPositionProvider,
-            )
-
-            // 设备接力入口已统一收敛在播放器顶栏（TopControlBar）与全屏更多菜单中，
-            // 避免与「简介 / 评论」标签栏右侧同时出现两个相同的设备接力图标。
-
-            if (showDanmakuActions && shouldShowVideoContentTabBarDanmakuActions(selectedTabIndex)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AnimatedVisibility(
-                        visible = shouldShowDanmakuSendInput(isPlayerCollapsed = isPlayerCollapsed),
-                        enter = fadeIn() + expandHorizontally(expandFrom = Alignment.Start),
-                        exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start),
+            Row(
+                modifier = Modifier.weight(1f).then(tabSwipeModifier),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 14.dp),
+            ) {
+                tabs.forEachIndexed { index, label ->
+                    val selected = index == selectedTabIndex
+                    Box(
+                        modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 44.dp)
+                            .selectable(
+                                selected = selected,
+                                role = androidx.compose.ui.semantics.Role.Tab,
+                                onClick = { onTabSelected(index) },
+                            ),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        com.android.purebilibili.core.ui.components.AppIconButton(
-                            onClick = onDanmakuSendClick,
-                            modifier = Modifier
-                                .width(40.dp)
-                                .heightIn(min = AppChromeSizeTokens.MinimumTouchTarget),
-                        ) {
-                            com.android.purebilibili.feature.video.ui.components.PiliPlusDanmakuSendIcon()
+                        AppText(
+                            text = label,
+                            fontSize = 15.sp,
+                            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                            color = if (selected) accent else secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                        )
+                        if (selected) {
+                            Box(Modifier.align(Alignment.BottomCenter).width(28.dp).height(3.dp)
+                                .background(accent, androidx.compose.foundation.shape.CircleShape))
                         }
                     }
-
-                    NativeDanmakuToggleButton(
-                        enabled = danmakuEnabled,
-                        onToggle = onDanmakuToggle,
-                        activeTint = AppContentColors.selectionAccent(
-                            com.android.purebilibili.core.ui.LocalAppThemeConfig.current.liquidGlassEnabled,
-                        ),
-                        inactiveTint = AppContentColors.secondaryText(),
-                        modifier = Modifier
-                            .padding(end = danmakuActionLayoutPolicy.toggleTrailingPaddingDp.dp)
-                            .width(40.dp)
-                            .height(AppChromeSizeTokens.MinimumTouchTarget),
-                        iconSize = danmakuActionLayoutPolicy.toggleIconSizeDp.dp,
-                    )
+                }
+            }
+            if (showDanmakuActions && shouldShowVideoContentTabBarDanmakuActions(selectedTabIndex)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Box(Modifier.matchParentSize().padding(vertical = 6.dp)
+                        .background(capsule, androidx.compose.foundation.shape.CircleShape))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (shouldShowDanmakuSendInput(isPlayerCollapsed)) {
+                            Box(
+                                Modifier.heightIn(min = 44.dp).clickable(onClick = onDanmakuSendClick)
+                                    .padding(horizontal = if (compact) 10.dp else 14.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                AppText(if (compact) "发弹幕" else "点我发弹幕", fontSize = 13.sp,
+                                    color = secondary, maxLines = 1)
+                            }
+                            Box(Modifier.width(1.dp).height(18.dp).background(secondary.copy(alpha = 0.2f)))
+                        }
+                        NativeDanmakuToggleButton(
+                            enabled = danmakuEnabled,
+                            onToggle = onDanmakuToggle,
+                            activeTint = accent,
+                            inactiveTint = secondary,
+                            modifier = Modifier.size(44.dp),
+                            iconSize = 22.dp,
+                        )
+                    }
                 }
             }
         }
+        AppHorizontalDivider()
     }
 }
 

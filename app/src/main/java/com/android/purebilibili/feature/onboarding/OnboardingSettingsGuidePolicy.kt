@@ -57,9 +57,9 @@ fun resolveOnboardingSettingsGuidePreset(
 ): OnboardingSettingsGuidePreset {
     val sharedSummary = listOf(
         localizedString(R.string.w15_ob_s_md3, "默认使用 MD3 / Material 3"),
-        localizedString(R.string.w15_ob_s_native, "使用原生材质和底栏，液态玻璃按需开启"),
+        localizedString(R.string.w15_ob_s_native, "使用实色顶栏和固定底栏"),
         localizedString(R.string.w15_ob_s_tabs, "首页顶部标签纯文字显示 5 个"),
-        localizedString(R.string.w15_ob_s_nomotion, "开启一镜到底，关闭直播实时画面过渡和加载占位动效")
+        localizedString(R.string.w15_ob_s_nomotion, "使用紧凑双列视频列表")
     )
     return when (profile) {
         OnboardingSettingsProfile.RECOMMENDED -> OnboardingSettingsGuidePreset(
@@ -72,7 +72,7 @@ fun resolveOnboardingSettingsGuidePreset(
             topTabOrderIds = DEFAULT_ONBOARDING_TOP_TAB_IDS,
             topTabVisibleIds = DEFAULT_ONBOARDING_TOP_TAB_IDS.toSet(),
             homeTopLayoutOrder = HomeTopLayoutOrder.SEARCH_THEN_TABS,
-            dataSaverMode = SettingsManager.DataSaverMode.MOBILE_ONLY,
+            dataSaverMode = SettingsManager.DataSaverMode.OFF,
             lowQualityHomeCoverInDataSaver = false,
             cardTransitionEnabled = DEFAULT_CARD_TRANSITION_ENABLED,
             summaryLines = sharedSummary
@@ -88,7 +88,7 @@ fun resolveOnboardingSettingsGuidePreset(
             topTabOrderIds = DEFAULT_ONBOARDING_TOP_TAB_IDS,
             topTabVisibleIds = DEFAULT_ONBOARDING_TOP_TAB_IDS.toSet(),
             homeTopLayoutOrder = HomeTopLayoutOrder.SEARCH_THEN_TABS,
-            dataSaverMode = SettingsManager.DataSaverMode.MOBILE_ONLY,
+            dataSaverMode = SettingsManager.DataSaverMode.OFF,
             lowQualityHomeCoverInDataSaver = false,
             cardTransitionEnabled = DEFAULT_CARD_TRANSITION_ENABLED,
             summaryLines = sharedSummary

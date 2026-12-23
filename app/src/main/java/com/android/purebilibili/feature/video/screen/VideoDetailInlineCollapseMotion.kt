@@ -71,6 +71,7 @@ private data class InlinePlayerCollapseTarget(
 /** 跟手位移直接供布局/绘制读取；只有恢复与布局校正启动动画，不订阅整页重组。 */
 @Composable
 internal fun rememberInlinePlayerCollapseMotion(
+    pausedThread: Boolean,
     collapseState: InlinePortraitPlayerCollapseState,
     expandedHeight: Dp,
     collapseRangePx: Float,
@@ -87,11 +88,13 @@ internal fun rememberInlinePlayerCollapseMotion(
         label = "inline_portrait_comment_tab_collapse",
     )
     val target = remember(
-        collapseState, expandedHeight, collapseRangePx, hidePausedPlayerForComments,
+        collapseState, expandedHeight, collapseRangePx, hidePausedPlayerForComments, pausedThread,
         isPortraitFullscreen, expandForSharedReturn, density, commentProgress, durationMillis,
     ) {
         derivedStateOf {
-            val offset = if (isPortraitFullscreen) {
+            val offset = if (pausedThread && !isPortraitFullscreen) {
+                -collapseRangePx
+            } else if (isPortraitFullscreen) {
                 0f
             } else {
                 collapseState.offsetForLayout(
@@ -108,7 +111,7 @@ internal fun rememberInlinePlayerCollapseMotion(
                             isPortraitFullscreen = isPortraitFullscreen,
                         ),
                         compactForCommentTabProgress = commentProgress.value,
-                        restoreRequested = collapseState.restoreRequested,
+                        restoreRequested = !pausedThread && collapseState.restoreRequested,
                         hidePausedPlayerForComments = hidePausedPlayerForComments,
                     ),
                     expandForSharedReturn = expandForSharedReturn,
